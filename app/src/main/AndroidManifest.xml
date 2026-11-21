@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MyApplication"
+        android:networkSecurityConfig="@xml/network_security_config">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.MyApplication" />
+
+        <!-- Day 1 / Active: Sleeping Panda (Default) -->
+        <activity-alias
+            android:name=".LauncherDay1Sleep"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Day 2 Inactive: One Eye Peeking -->
+        <activity-alias
+            android:name=".LauncherDay2Peek"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_day2"
+            android:roundIcon="@mipmap/ic_launcher_day2"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Day 3 Inactive: Suspicious Panda -->
+        <activity-alias
+            android:name=".LauncherDay3Suspicious"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_day3"
+            android:roundIcon="@mipmap/ic_launcher_day3"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Day 4 Inactive: Surprised Wide-Eyed Panda -->
+        <activity-alias
+            android:name=".LauncherDay4Surprised"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_day4"
+            android:roundIcon="@mipmap/ic_launcher_day4"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Day 5-6 Inactive: Sitting Upright Staring -->
+        <activity-alias
+            android:name=".LauncherDay5SitUp"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_day5"
+            android:roundIcon="@mipmap/ic_launcher_day5"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Day 7+ Inactive: Empty Grayscale (No Panda) -->
+        <activity-alias
+            android:name=".LauncherDay7EmptyGray"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_day7"
+            android:roundIcon="@mipmap/ic_launcher_day7"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Ultra-low-battery daily JobService for dynamic launcher icon updates -->
+        <service
+            android:name=".system.PandaIconJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+    </application>
+
+</manifest>

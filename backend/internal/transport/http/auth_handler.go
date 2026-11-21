@@ -1,0 +1,78 @@
+package http
+
+import (
+	"github.com/gofiber/fiber/v2"
+	"poland-backend/internal/service"
+)
+
+type AuthHandler struct {
+	authSvc *service.AuthService
+}
+
+func NewAuthHandler(authSvc *service.AuthService) *AuthHandler {
+	return &AuthHandler{authSvc: authSvc}
+}
+
+func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
+	var req struct {
+		IDToken        string `json:"idToken"`
+		Nonce          string `json:"nonce"`
+		ActiveCourseID string `json:"activeCourseId"`
+		DisplayName    string `json:"displayName"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.AuthWithGoogle(c.UserContext(), req.IDToken, req.Nonce, req.ActiveCourseID, req.DisplayName)
+	if err != nil {
+		return writeServiceError(c, err)
+	}
+	status := fiber.StatusOK
+	if res.IsNewUser {
+		status = fiber.StatusCreated
+	}
+	return c.Status(status).JSON(res)
+}
+
+func (h *AuthHandler) Register(c *fiber.Ctx) error {
+	var req struct {
+		Username       string `json:"username"`
+		Password       string `json:"password"`
+		DisplayName    string `json:"displayName"`
+		ActiveCourseID string `json:"activeCourseId"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.Register(c.UserContext(), req.Username, req.Password, req.DisplayName, req.ActiveCourseID)
+	if err != nil {
+		return writeServiceError(c, err)
+	}
+	return c.Status(fiber.StatusCreated).JSON(res)
+}
+
+func (h *AuthHandler) Login(c *fiber.Ctx) error {
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.Login(c.UserContext(), req.Username, req.Password)
+	if err != nil {
+		return writeServiceError(c, err)
+	}
+	return c.Status(fiber.StatusOK).JSON(res)
+}
+
+func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
+	uid := currentUserID(c)
+	if err := h.authSvc.DeleteAccount(c.UserContext(), uid); err != nil {
+		return writeServiceError(c, err)
+	}
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"status":  "deleted",
+		"message": "حساب کاربری و تمامی داده‌های شما به‌صورت دائمی از پایگاه‌داده حذف شد.",
+	})
+}
