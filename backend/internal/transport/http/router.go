@@ -1,6 +1,8 @@
 package http
 
 import (
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -12,16 +14,31 @@ import (
 	"poland-backend/internal/service"
 )
 
+func resolveStaticAudioDir(dataDir string) string {
+	candidates := []string{
+		filepath.Join(dataDir, "static_audio"),
+		filepath.Join(".", "assets", "audio"),
+		filepath.Join("..", "public", "audio"),
+	}
+	for _, dir := range candidates {
+		if st, err := os.Stat(dir); err == nil && st.IsDir() {
+			return dir
+		}
+	}
+	return candidates[0]
+}
+
 func NewRouter(
 	cfg *config.Config,
 	pool *pgxpool.Pool,
 	authSvc *service.AuthService,
 	learningSvc *service.LearningService,
 	aiSvc *service.AIService,
+	coachSvc *service.CoachService,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName:      "Poland Language Backend (Fiber + PostgreSQL)",
-		BodyLimit:    1 * 1024 * 1024, // 1 MB max body
+		BodyLimit:    3 * 1024 * 1024, // 3 MB max body (supports 1.5 MB base64 profile photos)
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 90 * time.Second,
 		IdleTimeout:  120 * time.Second,
@@ -56,11 +73,17 @@ func NewRouter(
 	authH := NewAuthHandler(authSvc)
 	learnH := NewLearningHandler(learningSvc)
 	aiH := NewAIHandler(aiSvc)
+	coachH := NewCoachHandler(coachSvc)
 
 	// Health & Store-Compliance Legal Pages
 	app.Get("/health", legalH.Health)
 	app.Get("/privacy", legalH.PrivacyPolicy)
 	app.Get("/account-deletion", legalH.AccountDeletion)
+
+	// Pre-generated per-language studio MP3 packs (/audio/<lang>/<clipId>.mp3 & manifest.json)
+	app.Static("/audio", resolveStaticAudioDir(cfg.DataDir), fiber.Static{
+		MaxAge: 31536000,
+	})
 
 	v1 := app.Group("/api/v1")
 
@@ -69,13 +92,20 @@ func NewRouter(
 	authGroup.Post("/google", authH.GoogleAuth)
 	authGroup.Post("/register", authH.Register)
 	authGroup.Post("/login", authH.Login)
+	authGroup.Post("/phone", authH.PhoneAuth)
 
-	// Protected User, Learning Progress, Review Cards (Mistakes) & Social endpoints
+	// Custom uploaded user profile photos (strictly sanitized & confined)
+	v1.Get("/avatars/custom/:filename", learnH.ServeCustomAvatar)
+
+	// Protected User, Learning Progress, Daily Heart Recovery, Social & Private Smart Coach endpoints
 	protected := v1.Group("", JWTAuthMiddleware(cfg.JWTSecret))
 	protected.Delete("/account", authH.DeleteAccount)
 	protected.Get("/profile", learnH.GetProfile)
 	protected.Put("/profile", learnH.SyncProfile)
+	protected.Post("/profile/avatar", learnH.SetAvatar)
+	protected.Delete("/profile/avatar", learnH.RemoveAvatar)
 	protected.Post("/progress/lesson", learnH.CompleteLesson)
+	protected.Post("/hearts/recover-free", learnH.RecoverFreeHeart)
 	protected.Post("/mistakes", learnH.UpsertMistake)
 	protected.Delete("/mistakes/:key", learnH.DeleteMistake)
 	protected.Get("/leaderboard/weekly", learnH.WeeklyLeaderboard)
@@ -83,7 +113,18 @@ func NewRouter(
 	protected.Post("/friends/add", learnH.AddFriend)
 	protected.Post("/friends/nudge", learnH.NudgeFriend)
 
-	// Smart Panda Coach & 7-Language Studio TTS
+	// Per-User Smart Coach Settings, Multi-Provider BYOK Discovery & Saved Conversations
+	protected.Get("/coach/settings", coachH.GetSettings)
+	protected.Put("/coach/settings", coachH.UpdateSettings)
+	protected.Post("/coach/providers/analyze", aiLimiter, coachH.AnalyzeProvider)
+	protected.Get("/coach/conversations", coachH.ListConversations)
+	protected.Post("/coach/conversations", coachH.CreateConversation)
+	protected.Get("/coach/conversations/:id", coachH.GetConversation)
+	protected.Patch("/coach/conversations/:id", coachH.UpdateConversation)
+	protected.Delete("/coach/conversations/:id", coachH.DeleteConversation)
+	protected.Post("/coach/conversations/:id/messages", aiLimiter, coachH.SendMessage)
+
+	// Legacy Smart Panda Coach & 7-Language Studio TTS
 	v1.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
 	v1.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
 	v1.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)

@@ -1,0 +1,9 @@
+{
+  "name": "poland-flutter-preview",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node flutter_app/serve_web.mjs",
+    "start": "node flutter_app/serve_web.mjs"
+  }
+}

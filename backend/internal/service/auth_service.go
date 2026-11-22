@@ -163,8 +163,15 @@ func (s *AuthService) AuthWithGoogle(ctx context.Context, idToken, nonce, active
 	}, nil
 }
 
-func (s *AuthService) Register(ctx context.Context, username, password, displayName, activeCourseID string) (*domain.AuthResult, error) {
+func (s *AuthService) Register(ctx context.Context, username, email, password, displayName, activeCourseID string) (*domain.AuthResult, error) {
+	cleanEmail := strings.ToLower(strings.TrimSpace(email))
+	if cleanEmail != "" && (!strings.Contains(cleanEmail, "@") || len(cleanEmail) > 120) {
+		return nil, NewAppError(ErrInvalidInput, "فرمت ایمیل واردشده معتبر نیست")
+	}
 	username = strings.ToLower(strings.TrimSpace(username))
+	if username == "" && cleanEmail != "" {
+		username = domain.SanitizeUsername(cleanEmail)
+	}
 	if !domain.UsernameRegex.MatchString(username) {
 		return nil, NewAppError(ErrInvalidInput, "نام کاربری باید بین ۳ تا ۳۲ حرف انگلیسی/عدد باشد")
 	}
@@ -177,6 +184,13 @@ func (s *AuthService) Register(ctx context.Context, username, password, displayN
 	}
 	if exists {
 		return nil, NewAppError(ErrConflict, "این نام کاربری قبلاً ثبت شده است")
+	}
+	if cleanEmail != "" {
+		if _, err := s.q.GetUserByEmail(ctx, cleanEmail); err == nil {
+			return nil, NewAppError(ErrConflict, "این ایمیل قبلاً ثبت شده است")
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
 	}
 
 	displayName = domain.ClampString(displayName, 50)
@@ -193,7 +207,7 @@ func (s *AuthService) Register(ctx context.Context, username, password, displayN
 	user, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
 		ID:              domain.RandomHex(12),
 		Username:        username,
-		Email:           "",
+		Email:           cleanEmail,
 		GoogleSub:       "",
 		AvatarUrl:       "",
 		AuthProvider:    "password",
@@ -231,17 +245,23 @@ func (s *AuthService) Register(ctx context.Context, username, password, displayN
 	}, nil
 }
 
-func (s *AuthService) Login(ctx context.Context, username, password string) (*domain.AuthResult, error) {
-	username = strings.ToLower(strings.TrimSpace(username))
-	user, err := s.q.GetUserByUsername(ctx, username)
+func (s *AuthService) Login(ctx context.Context, identifier, password string) (*domain.AuthResult, error) {
+	identifier = strings.ToLower(strings.TrimSpace(identifier))
+	var user sqlc.User
+	var err error
+	if strings.Contains(identifier, "@") {
+		user, err = s.q.GetUserByEmail(ctx, identifier)
+	} else {
+		user, err = s.q.GetUserByUsername(ctx, identifier)
+	}
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, NewAppError(ErrUnauthorized, "نام کاربری یا رمز عبور اشتباه است")
+			return nil, NewAppError(ErrUnauthorized, "نام کاربری/ایمیل یا رمز عبور اشتباه است")
 		}
 		return nil, err
 	}
 	if user.PasswordHash == "" || !auth.VerifyPassword(password, user.PasswordSalt, user.PasswordHash) {
-		return nil, NewAppError(ErrUnauthorized, "نام کاربری یا رمز عبور اشتباه است")
+		return nil, NewAppError(ErrUnauthorized, "نام کاربری/ایمیل یا رمز عبور اشتباه است")
 	}
 
 	token, err := auth.IssueJWT(user.ID, s.jwtSecret)
@@ -259,13 +279,110 @@ func (s *AuthService) Login(ctx context.Context, username, password string) (*do
 	}, nil
 }
 
+func (s *AuthService) AuthWithPhone(ctx context.Context, rawPhone, password, displayName, activeCourseID string) (*domain.AuthResult, error) {
+	phone := domain.NormalizePhone(rawPhone)
+	if !domain.PhoneRegex.MatchString(phone) {
+		return nil, NewAppError(ErrInvalidInput, "شماره تلفن معتبر وارد کنید (مثلاً 09123456789)")
+	}
+	if len(password) < 6 || len(password) > 128 {
+		return nil, NewAppError(ErrInvalidInput, "رمز عبور باید حداقل ۶ کاراکتر باشد")
+	}
+
+	var existingID string
+	err := s.learning.pool.QueryRow(ctx, `SELECT id FROM users WHERE phone = $1 LIMIT 1`, phone).Scan(&existingID)
+	if err == nil && existingID != "" {
+		user, err := s.q.GetUserByID(ctx, existingID)
+		if err != nil {
+			return nil, err
+		}
+		if user.PasswordHash == "" || !auth.VerifyPassword(password, user.PasswordSalt, user.PasswordHash) {
+			return nil, NewAppError(ErrUnauthorized, "شماره تلفن یا رمز عبور اشتباه است")
+		}
+		token, err := auth.IssueJWT(user.ID, s.jwtSecret)
+		if err != nil {
+			return nil, err
+		}
+		profile, err := s.learning.BuildPublicProfile(ctx, user)
+		if err != nil {
+			return nil, err
+		}
+		return &domain.AuthResult{
+			Token:     token,
+			Profile:   profile,
+			IsNewUser: false,
+		}, nil
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+
+	username, err := s.uniqueUsername(ctx, "phone_"+domain.RandomHex(4))
+	if err != nil {
+		return nil, err
+	}
+	friendCode, err := s.uniqueFriendCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cleanName := domain.ClampString(displayName, 50)
+	if cleanName == "" {
+		cleanName = "زبان‌آموز پولند"
+	}
+
+	salt := domain.RandomHex(16)
+	todayEpoch := time.Now().UTC().Unix() / 86400
+	user, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
+		ID:              domain.RandomHex(12),
+		Username:        username,
+		Email:           "",
+		GoogleSub:       "",
+		AvatarUrl:       "",
+		AuthProvider:    "phone",
+		DisplayName:     cleanName,
+		FriendCode:      friendCode,
+		PasswordSalt:    salt,
+		PasswordHash:    auth.HashPassword(password, salt),
+		ActiveCourseID:  domain.ValidCourseID(activeCourseID),
+		TotalXp:         0,
+		WeeklyXp:        0,
+		LeagueTier:      "BRONZE",
+		StreakDays:      1,
+		LastActiveDay:   todayEpoch,
+		Hearts:          5,
+		Gems:            150,
+		StreakFreezes:   1,
+		DoubleXpUntilMs: 0,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.learning.pool.Exec(ctx, `UPDATE users SET phone = $2 WHERE id = $1`, user.ID, phone); err != nil {
+		return nil, err
+	}
+
+	token, err := auth.IssueJWT(user.ID, s.jwtSecret)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := s.learning.BuildPublicProfile(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	return &domain.AuthResult{
+		Token:     token,
+		Profile:   profile,
+		IsNewUser: true,
+	}, nil
+}
+
 func (s *AuthService) DeleteAccount(ctx context.Context, userID string) error {
-	if _, err := s.q.GetUserByID(ctx, userID); err != nil {
+	u, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return NewAppError(ErrNotFound, "کاربر یافت نشد")
 		}
 		return err
 	}
+	s.learning.DeleteCustomAvatarFileIfOwned(u.ID, u.AvatarUrl)
 	return s.q.DeleteUser(ctx, userID)
 }
 

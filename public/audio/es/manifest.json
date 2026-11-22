@@ -1,0 +1,921 @@
+{
+  "courseId": "es",
+  "voiceName": "Aoede",
+  "displayNameFa": "آئوده",
+  "totalClips": 152,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "bc7c4c16389a7abe29e77a67",
+      "text": "Hola",
+      "unitId": "es_a1_u0",
+      "file": "bc7c4c16389a7abe29e77a67.mp3"
+    },
+    {
+      "id": "98f18746377f008c77e706cb",
+      "text": "Adiós",
+      "unitId": "es_a1_u0",
+      "file": "98f18746377f008c77e706cb.mp3"
+    },
+    {
+      "id": "5549d9ec1428e9be0930783f",
+      "text": "Sí",
+      "unitId": "es_a1_u0",
+      "file": "5549d9ec1428e9be0930783f.mp3"
+    },
+    {
+      "id": "68f9cb39c6b06891d4ddaa90",
+      "text": "No",
+      "unitId": "es_a1_u0",
+      "file": "68f9cb39c6b06891d4ddaa90.mp3"
+    },
+    {
+      "id": "fe98dee85df67c684b4cfe00",
+      "text": "Por favor",
+      "unitId": "es_a1_u0",
+      "file": "fe98dee85df67c684b4cfe00.mp3"
+    },
+    {
+      "id": "92c1ced52b26ee5a5d1d49c3",
+      "text": "Gracias",
+      "unitId": "es_a1_u0",
+      "file": "92c1ced52b26ee5a5d1d49c3.mp3"
+    },
+    {
+      "id": "063720dcec076d90bcee35b7",
+      "text": "Lo siento",
+      "unitId": "es_a1_u0",
+      "file": "063720dcec076d90bcee35b7.mp3"
+    },
+    {
+      "id": "09adbdde54010748b9262994",
+      "text": "Perdón",
+      "unitId": "es_a1_u0",
+      "file": "09adbdde54010748b9262994.mp3"
+    },
+    {
+      "id": "7cfaa6855c328c2b7c642f2e",
+      "text": "Buenos días",
+      "unitId": "es_a1_u0",
+      "file": "7cfaa6855c328c2b7c642f2e.mp3"
+    },
+    {
+      "id": "0086f9342da7914e275a5d20",
+      "text": "Buenas tardes",
+      "unitId": "es_a1_u0",
+      "file": "0086f9342da7914e275a5d20.mp3"
+    },
+    {
+      "id": "0dbe319f57e12e0bb4ac08ee",
+      "text": "Buenas noches",
+      "unitId": "es_a1_u0",
+      "file": "0dbe319f57e12e0bb4ac08ee.mp3"
+    },
+    {
+      "id": "b70c53d039009995c37ebf1a",
+      "text": "Bienvenido",
+      "unitId": "es_a1_u0",
+      "file": "b70c53d039009995c37ebf1a.mp3"
+    },
+    {
+      "id": "b44c0269998678674e2b5e74",
+      "text": "¿Cómo estás?",
+      "unitId": "es_a1_u0",
+      "file": "b44c0269998678674e2b5e74.mp3"
+    },
+    {
+      "id": "88adbc03e35569e53450a237",
+      "text": "Estoy bien",
+      "unitId": "es_a1_u0",
+      "file": "88adbc03e35569e53450a237.mp3"
+    },
+    {
+      "id": "a332922dd7861508e70ee08c",
+      "text": "¿Y tú?",
+      "unitId": "es_a1_u0",
+      "file": "a332922dd7861508e70ee08c.mp3"
+    },
+    {
+      "id": "a80433938f4368a567667480",
+      "text": "Hola, ¿cómo estás?",
+      "unitId": "es_a1_u0",
+      "file": "a80433938f4368a567667480.mp3"
+    },
+    {
+      "id": "126813572128e755b67911ae",
+      "text": "Buenos días, estoy bien, gracias",
+      "unitId": "es_a1_u0",
+      "file": "126813572128e755b67911ae.mp3"
+    },
+    {
+      "id": "7a2b9fc4e2b3c267d11d85bb",
+      "text": "¡Buenos días! ¿Cómo estás?",
+      "unitId": "es_a1_u1",
+      "file": "7a2b9fc4e2b3c267d11d85bb.mp3"
+    },
+    {
+      "id": "77b9b4d739c26dbfe585515a",
+      "text": "Mucho gusto en conocerte.",
+      "unitId": "es_a1_u1",
+      "file": "77b9b4d739c26dbfe585515a.mp3"
+    },
+    {
+      "id": "1412f25833ea64e3c50a5333",
+      "text": "Hola, mucho gusto",
+      "unitId": "es_a1_u1",
+      "file": "1412f25833ea64e3c50a5333.mp3"
+    },
+    {
+      "id": "1bea3df5ec6ab55b78cc231e",
+      "text": "Amigo",
+      "unitId": "es_a1_u1",
+      "file": "1bea3df5ec6ab55b78cc231e.mp3"
+    },
+    {
+      "id": "71848454c7c8d9268851531d",
+      "text": "Familia",
+      "unitId": "es_a1_u1",
+      "file": "71848454c7c8d9268851531d.mp3"
+    },
+    {
+      "id": "9c3498b6685f4a1bc0e47053",
+      "text": "Nombre",
+      "unitId": "es_a1_u1",
+      "file": "9c3498b6685f4a1bc0e47053.mp3"
+    },
+    {
+      "id": "b12eef1915721538429e7bac",
+      "text": "Estudiante",
+      "unitId": "es_a1_u1",
+      "file": "b12eef1915721538429e7bac.mp3"
+    },
+    {
+      "id": "f7d21314774c5e6b9961f4ad",
+      "text": "Mi familia vive en Teherán.",
+      "unitId": "es_a1_u1",
+      "file": "f7d21314774c5e6b9961f4ad.mp3"
+    },
+    {
+      "id": "86a099595b68a23c29248f33",
+      "text": "Me llamo Ali y soy de Irán",
+      "unitId": "es_a1_u1",
+      "file": "86a099595b68a23c29248f33.mp3"
+    },
+    {
+      "id": "22b6d521f970a659466ac14b",
+      "text": "Café",
+      "unitId": "es_a1_u2",
+      "file": "22b6d521f970a659466ac14b.mp3"
+    },
+    {
+      "id": "2bb9fbd5775b7d946adda3bb",
+      "text": "Agua",
+      "unitId": "es_a1_u2",
+      "file": "2bb9fbd5775b7d946adda3bb.mp3"
+    },
+    {
+      "id": "9eb62a3f5c95b7864787f1a7",
+      "text": "Pan",
+      "unitId": "es_a1_u2",
+      "file": "9eb62a3f5c95b7864787f1a7.mp3"
+    },
+    {
+      "id": "ed4308d51e3f77c391316538",
+      "text": "Leche",
+      "unitId": "es_a1_u2",
+      "file": "ed4308d51e3f77c391316538.mp3"
+    },
+    {
+      "id": "722e2278adf60c93e9f574f9",
+      "text": "¿Dónde está la estación de metro?",
+      "unitId": "es_a1_u2",
+      "file": "722e2278adf60c93e9f574f9.mp3"
+    },
+    {
+      "id": "bf2ac9cc1b11fb511634364b",
+      "text": "Un té con azúcar, por favor.",
+      "unitId": "es_a1_u2",
+      "file": "bf2ac9cc1b11fb511634364b.mp3"
+    },
+    {
+      "id": "623bec0e0d897cdffad48f99",
+      "text": "Un café con leche, por favor",
+      "unitId": "es_a1_u2",
+      "file": "623bec0e0d897cdffad48f99.mp3"
+    },
+    {
+      "id": "f0e950d9c5b2d61f43670a95",
+      "text": "Cuenta",
+      "unitId": "es_a1_u2",
+      "file": "f0e950d9c5b2d61f43670a95.mp3"
+    },
+    {
+      "id": "a52fad5c6d28d23df6ac8ceb",
+      "text": "Mesa",
+      "unitId": "es_a1_u2",
+      "file": "a52fad5c6d28d23df6ac8ceb.mp3"
+    },
+    {
+      "id": "ee426ba6c372caffc7b7b5a2",
+      "text": "Cerca",
+      "unitId": "es_a1_u2",
+      "file": "ee426ba6c372caffc7b7b5a2.mp3"
+    },
+    {
+      "id": "1a3551adb28df77ae1fdd148",
+      "text": "Rico",
+      "unitId": "es_a1_u2",
+      "file": "1a3551adb28df77ae1fdd148.mp3"
+    },
+    {
+      "id": "f3432600e763d934ca4f00d4",
+      "text": "La comida está deliciosa hoy.",
+      "unitId": "es_a1_u2",
+      "file": "f3432600e763d934ca4f00d4.mp3"
+    },
+    {
+      "id": "b707f4bbf4bc74e9b6f0d820",
+      "text": "La cuenta, por favor",
+      "unitId": "es_a1_u2",
+      "file": "b707f4bbf4bc74e9b6f0d820.mp3"
+    },
+    {
+      "id": "68ee069aa0249f8f8dac16b8",
+      "text": "Hoy",
+      "unitId": "es_a1_u3",
+      "file": "68ee069aa0249f8f8dac16b8.mp3"
+    },
+    {
+      "id": "898e88ff57af663ca0ff5a9b",
+      "text": "Mañana",
+      "unitId": "es_a1_u3",
+      "file": "898e88ff57af663ca0ff5a9b.mp3"
+    },
+    {
+      "id": "94c36cde9648ecf34fa1d631",
+      "text": "Hora",
+      "unitId": "es_a1_u3",
+      "file": "94c36cde9648ecf34fa1d631.mp3"
+    },
+    {
+      "id": "55e545bebc56b0e136d6478c",
+      "text": "Semana",
+      "unitId": "es_a1_u3",
+      "file": "55e545bebc56b0e136d6478c.mp3"
+    },
+    {
+      "id": "af99ced80d4d15054eea6d84",
+      "text": "¿A qué hora empieza tu clase mañana?",
+      "unitId": "es_a1_u3",
+      "file": "af99ced80d4d15054eea6d84.mp3"
+    },
+    {
+      "id": "84ce39ad350947aacfde0a36",
+      "text": "Estudio español por la mañana y trabajo por la tarde.",
+      "unitId": "es_a1_u3",
+      "file": "84ce39ad350947aacfde0a36.mp3"
+    },
+    {
+      "id": "05f33b68f3d57cfae8cf529c",
+      "text": "Son las ocho de la mañana",
+      "unitId": "es_a1_u3",
+      "file": "05f33b68f3d57cfae8cf529c.mp3"
+    },
+    {
+      "id": "bc1e91ae8d021a04b1c07e03",
+      "text": "Trabajo",
+      "unitId": "es_a1_u3",
+      "file": "bc1e91ae8d021a04b1c07e03.mp3"
+    },
+    {
+      "id": "1728a1e8a346bb49339f9467",
+      "text": "Casa",
+      "unitId": "es_a1_u3",
+      "file": "1728a1e8a346bb49339f9467.mp3"
+    },
+    {
+      "id": "5fcd3004e74aaa81aee0248f",
+      "text": "Temprano",
+      "unitId": "es_a1_u3",
+      "file": "5fcd3004e74aaa81aee0248f.mp3"
+    },
+    {
+      "id": "547f4e6c6888554b2821dc9b",
+      "text": "Noche",
+      "unitId": "es_a1_u3",
+      "file": "547f4e6c6888554b2821dc9b.mp3"
+    },
+    {
+      "id": "aec052c40759c57164d86a1b",
+      "text": "Son las nueve y media de la noche.",
+      "unitId": "es_a1_u3",
+      "file": "aec052c40759c57164d86a1b.mp3"
+    },
+    {
+      "id": "1ae15e463607303b0fbcab5b",
+      "text": "Estudio español todos los días",
+      "unitId": "es_a1_u3",
+      "file": "1ae15e463607303b0fbcab5b.mp3"
+    },
+    {
+      "id": "e12a6b726189bab7a6278a6a",
+      "text": "Viaje",
+      "unitId": "es_a2_u1",
+      "file": "e12a6b726189bab7a6278a6a.mp3"
+    },
+    {
+      "id": "ea0f49a5f01e328a1d0a658d",
+      "text": "Billete",
+      "unitId": "es_a2_u1",
+      "file": "ea0f49a5f01e328a1d0a658d.mp3"
+    },
+    {
+      "id": "c54ca0ae6e9ecba918b78c04",
+      "text": "Maleta",
+      "unitId": "es_a2_u1",
+      "file": "c54ca0ae6e9ecba918b78c04.mp3"
+    },
+    {
+      "id": "914b424d394c07dfb68ad5fb",
+      "text": "Pasaporte",
+      "unitId": "es_a2_u1",
+      "file": "914b424d394c07dfb68ad5fb.mp3"
+    },
+    {
+      "id": "69e660f6b2525cfcaa352d2e",
+      "text": "Mi vuelo sale a las ocho de la mañana.",
+      "unitId": "es_a2_u1",
+      "file": "69e660f6b2525cfcaa352d2e.mp3"
+    },
+    {
+      "id": "73d4caab24ad9d3e89b706bd",
+      "text": "Anoche llegamos tarde al hotel.",
+      "unitId": "es_a2_u1",
+      "file": "73d4caab24ad9d3e89b706bd.mp3"
+    },
+    {
+      "id": "234a2c6d8f4e7d10437719a4",
+      "text": "Tengo una reserva para dos noches",
+      "unitId": "es_a2_u1",
+      "file": "234a2c6d8f4e7d10437719a4.mp3"
+    },
+    {
+      "id": "a71b2046c6689dd48702fccc",
+      "text": "Reserva",
+      "unitId": "es_a2_u1",
+      "file": "a71b2046c6689dd48702fccc.mp3"
+    },
+    {
+      "id": "c4076d790ef20713c69c078b",
+      "text": "Playa",
+      "unitId": "es_a2_u1",
+      "file": "c4076d790ef20713c69c078b.mp3"
+    },
+    {
+      "id": "a174fbecd3749b9671bc9484",
+      "text": "Ayer",
+      "unitId": "es_a2_u1",
+      "file": "a174fbecd3749b9671bc9484.mp3"
+    },
+    {
+      "id": "faf0d94f4cbe94127c1c00d4",
+      "text": "Museo",
+      "unitId": "es_a2_u1",
+      "file": "faf0d94f4cbe94127c1c00d4.mp3"
+    },
+    {
+      "id": "95f8772dc64958e492249dda",
+      "text": "¿A qué hora abre el museo?",
+      "unitId": "es_a2_u1",
+      "file": "95f8772dc64958e492249dda.mp3"
+    },
+    {
+      "id": "20806da8103bc313bd300442",
+      "text": "Ayer visité un museo increíble",
+      "unitId": "es_a2_u1",
+      "file": "20806da8103bc313bd300442.mp3"
+    },
+    {
+      "id": "164154d9a88afed49030be27",
+      "text": "Tienda",
+      "unitId": "es_a2_u2",
+      "file": "164154d9a88afed49030be27.mp3"
+    },
+    {
+      "id": "05935ddc8cc6ee4acac5978a",
+      "text": "Derecha",
+      "unitId": "es_a2_u2",
+      "file": "05935ddc8cc6ee4acac5978a.mp3"
+    },
+    {
+      "id": "d4e4d28732342e68fdaf7335",
+      "text": "Izquierda",
+      "unitId": "es_a2_u2",
+      "file": "d4e4d28732342e68fdaf7335.mp3"
+    },
+    {
+      "id": "d1d86e8106e3c4f49ea1ade9",
+      "text": "Farmacia",
+      "unitId": "es_a2_u2",
+      "file": "d1d86e8106e3c4f49ea1ade9.mp3"
+    },
+    {
+      "id": "aa1fdcf88f0884f77610ade7",
+      "text": "Sigue todo recto y gira a la derecha en la esquina.",
+      "unitId": "es_a2_u2",
+      "file": "aa1fdcf88f0884f77610ade7.mp3"
+    },
+    {
+      "id": "bb0fdd9fc92c999f4dd72089",
+      "text": "Llueve mucho hoy, lleva un paraguas.",
+      "unitId": "es_a2_u2",
+      "file": "bb0fdd9fc92c999f4dd72089.mp3"
+    },
+    {
+      "id": "958d126e47b98cefb9199f8e",
+      "text": "Disculpe, ¿dónde está la farmacia más cercana?",
+      "unitId": "es_a2_u2",
+      "file": "958d126e47b98cefb9199f8e.mp3"
+    },
+    {
+      "id": "e5ad380c68e8431edbc69d0e",
+      "text": "Médico",
+      "unitId": "es_a2_u2",
+      "file": "e5ad380c68e8431edbc69d0e.mp3"
+    },
+    {
+      "id": "5f269654e4ecdac85122543c",
+      "text": "Calor",
+      "unitId": "es_a2_u2",
+      "file": "5f269654e4ecdac85122543c.mp3"
+    },
+    {
+      "id": "9b61a12eb3760ac437687290",
+      "text": "Lluvia",
+      "unitId": "es_a2_u2",
+      "file": "9b61a12eb3760ac437687290.mp3"
+    },
+    {
+      "id": "33f2572cb7408828b4e7cc0e",
+      "text": "Barato",
+      "unitId": "es_a2_u2",
+      "file": "33f2572cb7408828b4e7cc0e.mp3"
+    },
+    {
+      "id": "6da173971693cb1d35fdb13a",
+      "text": "¿Tiene esta camisa en una talla más grande?",
+      "unitId": "es_a2_u2",
+      "file": "6da173971693cb1d35fdb13a.mp3"
+    },
+    {
+      "id": "81833f45f23f004c6e8d6e91",
+      "text": "¿Puedo pagar con tarjeta, por favor?",
+      "unitId": "es_a2_u2",
+      "file": "81833f45f23f004c6e8d6e91.mp3"
+    },
+    {
+      "id": "24d4c48d6fcbe44d9652af76",
+      "text": "Proyecto",
+      "unitId": "es_b1_u1",
+      "file": "24d4c48d6fcbe44d9652af76.mp3"
+    },
+    {
+      "id": "4595fe4e460f0e06320d5ac7",
+      "text": "Reunión",
+      "unitId": "es_b1_u1",
+      "file": "4595fe4e460f0e06320d5ac7.mp3"
+    },
+    {
+      "id": "67f303c9c387bebff9d5dc91",
+      "text": "Experiencia",
+      "unitId": "es_b1_u1",
+      "file": "67f303c9c387bebff9d5dc91.mp3"
+    },
+    {
+      "id": "c7ba9578335e165699432f26",
+      "text": "Estoy buscando nuevas oportunidades profesionales.",
+      "unitId": "es_b1_u1",
+      "file": "c7ba9578335e165699432f26.mp3"
+    },
+    {
+      "id": "af9a6f72724ea07ed0dbcc84",
+      "text": "Si estudias todos los días, mejorarás rápido.",
+      "unitId": "es_b1_u1",
+      "file": "af9a6f72724ea07ed0dbcc84.mp3"
+    },
+    {
+      "id": "6c8aa0e7e9675eb04e3e8b5a",
+      "text": "Tengo mucha experiencia trabajando en equipo",
+      "unitId": "es_b1_u1",
+      "file": "6c8aa0e7e9675eb04e3e8b5a.mp3"
+    },
+    {
+      "id": "d3844ad6596581acaeddbb8a",
+      "text": "Futuro",
+      "unitId": "es_b1_u1",
+      "file": "d3844ad6596581acaeddbb8a.mp3"
+    },
+    {
+      "id": "6d3fe1936353b8d67edb8a81",
+      "text": "Objetivo",
+      "unitId": "es_b1_u1",
+      "file": "6d3fe1936353b8d67edb8a81.mp3"
+    },
+    {
+      "id": "c5f80e2b6b5a0b4418ef091e",
+      "text": "Equipo",
+      "unitId": "es_b1_u1",
+      "file": "c5f80e2b6b5a0b4418ef091e.mp3"
+    },
+    {
+      "id": "77198e6dbb91fd196f1a93a8",
+      "text": "Éxito",
+      "unitId": "es_b1_u1",
+      "file": "77198e6dbb91fd196f1a93a8.mp3"
+    },
+    {
+      "id": "23bfc8afb1452750441a2cf8",
+      "text": "Trabajar en equipo nos ayuda a lograr el éxito.",
+      "unitId": "es_b1_u1",
+      "file": "23bfc8afb1452750441a2cf8.mp3"
+    },
+    {
+      "id": "d5bb783a5d1642cc4d976088",
+      "text": "El próximo año hablaré español con fluidez",
+      "unitId": "es_b1_u1",
+      "file": "d5bb783a5d1642cc4d976088.mp3"
+    },
+    {
+      "id": "45f9018c4eb6ce2f11d332ce",
+      "text": "Noticia",
+      "unitId": "es_b1_u2",
+      "file": "45f9018c4eb6ce2f11d332ce.mp3"
+    },
+    {
+      "id": "062eb674f62e6bda2cca80fa",
+      "text": "Película",
+      "unitId": "es_b1_u2",
+      "file": "062eb674f62e6bda2cca80fa.mp3"
+    },
+    {
+      "id": "59b04afd79706b3ec29775a7",
+      "text": "Pantalla",
+      "unitId": "es_b1_u2",
+      "file": "59b04afd79706b3ec29775a7.mp3"
+    },
+    {
+      "id": "944b40b1f703c4454b540174",
+      "text": "Cultura",
+      "unitId": "es_b1_u2",
+      "file": "944b40b1f703c4454b540174.mp3"
+    },
+    {
+      "id": "cc6f1c027a5d397f4455cb27",
+      "text": "Mientras caminábamos por el centro, empezó a llover.",
+      "unitId": "es_b1_u2",
+      "file": "cc6f1c027a5d397f4455cb27.mp3"
+    },
+    {
+      "id": "e0bd4d84d5a21361e9f03431",
+      "text": "Antes la gente leía más periódicos en papel.",
+      "unitId": "es_b1_u2",
+      "file": "e0bd4d84d5a21361e9f03431.mp3"
+    },
+    {
+      "id": "c2d81c7a22f2f2271573213f",
+      "text": "Mientras estudiaba, recibí una buena noticia",
+      "unitId": "es_b1_u2",
+      "file": "c2d81c7a22f2f2271573213f.mp3"
+    },
+    {
+      "id": "b7cc8300d421855d609cece0",
+      "text": "Costumbre",
+      "unitId": "es_b1_u2",
+      "file": "b7cc8300d421855d609cece0.mp3"
+    },
+    {
+      "id": "01a71255ad7e355fa3e6b4ed",
+      "text": "Herramienta",
+      "unitId": "es_b1_u2",
+      "file": "01a71255ad7e355fa3e6b4ed.mp3"
+    },
+    {
+      "id": "82f6a6f2928a00b684e92b65",
+      "text": "Recuerdo",
+      "unitId": "es_b1_u2",
+      "file": "82f6a6f2928a00b684e92b65.mp3"
+    },
+    {
+      "id": "c3d12cf1d0e064eb7b74a05c",
+      "text": "Compartir",
+      "unitId": "es_b1_u2",
+      "file": "c3d12cf1d0e064eb7b74a05c.mp3"
+    },
+    {
+      "id": "4a52a35ca2eb8a6ab4b26a8f",
+      "text": "Esa película dejó un recuerdo inolvidable en el público.",
+      "unitId": "es_b1_u2",
+      "file": "4a52a35ca2eb8a6ab4b26a8f.mp3"
+    },
+    {
+      "id": "23c41bfc41cdb496664ba1e3",
+      "text": "La cultura y el idioma siempre van de la mano",
+      "unitId": "es_b1_u2",
+      "file": "23c41bfc41cdb496664ba1e3.mp3"
+    },
+    {
+      "id": "c75171c0e763eef2f7b882d7",
+      "text": "Sin embargo",
+      "unitId": "es_b2_u1",
+      "file": "c75171c0e763eef2f7b882d7.mp3"
+    },
+    {
+      "id": "1f948faa7f8894481bde91fd",
+      "text": "Aunque",
+      "unitId": "es_b2_u1",
+      "file": "1f948faa7f8894481bde91fd.mp3"
+    },
+    {
+      "id": "47e4f1c23e023e3a79e5e2f6",
+      "text": "Opinión",
+      "unitId": "es_b2_u1",
+      "file": "47e4f1c23e023e3a79e5e2f6.mp3"
+    },
+    {
+      "id": "5371c6a0a4e17d5dfbc92bef",
+      "text": "Ventaja",
+      "unitId": "es_b2_u1",
+      "file": "5371c6a0a4e17d5dfbc92bef.mp3"
+    },
+    {
+      "id": "51e6327336bb9803a5487096",
+      "text": "Dudo que puedan terminar el informe antes del viernes.",
+      "unitId": "es_b2_u1",
+      "file": "51e6327336bb9803a5487096.mp3"
+    },
+    {
+      "id": "0e4fcc20aa0c240b0f0bd79c",
+      "text": "La tecnología ofrece grandes ventajas, sin embargo plantea nuevos desafíos.",
+      "unitId": "es_b2_u1",
+      "file": "0e4fcc20aa0c240b0f0bd79c.mp3"
+    },
+    {
+      "id": "57dfe26ed7fcbfaa83295039",
+      "text": "Espero que tengas mucho éxito en tu nuevo proyecto",
+      "unitId": "es_b2_u1",
+      "file": "57dfe26ed7fcbfaa83295039.mp3"
+    },
+    {
+      "id": "9bec014022d0b78a7b075cba",
+      "text": "Desarrollo",
+      "unitId": "es_b2_u1",
+      "file": "9bec014022d0b78a7b075cba.mp3"
+    },
+    {
+      "id": "d067d67ffb640b8e535aa9ab",
+      "text": "Sociedad",
+      "unitId": "es_b2_u1",
+      "file": "d067d67ffb640b8e535aa9ab.mp3"
+    },
+    {
+      "id": "a9fa8ba9b1eeaf427dca0b87",
+      "text": "Desafío",
+      "unitId": "es_b2_u1",
+      "file": "a9fa8ba9b1eeaf427dca0b87.mp3"
+    },
+    {
+      "id": "c3c10b105112e98feedb785c",
+      "text": "Solución",
+      "unitId": "es_b2_u1",
+      "file": "c3c10b105112e98feedb785c.mp3"
+    },
+    {
+      "id": "4ba3cdd2d836a6bc4687d932",
+      "text": "Te recomiendo que leas artículos en español todos los días.",
+      "unitId": "es_b2_u1",
+      "file": "4ba3cdd2d836a6bc4687d932.mp3"
+    },
+    {
+      "id": "5585de7c4971e8ba30183ea4",
+      "text": "Sin embargo, debemos analizar todas las perspectivas",
+      "unitId": "es_b2_u1",
+      "file": "5585de7c4971e8ba30183ea4.mp3"
+    },
+    {
+      "id": "3c9aa50ac2900595c79f086c",
+      "text": "No obstante",
+      "unitId": "es_c1_u1",
+      "file": "3c9aa50ac2900595c79f086c.mp3"
+    },
+    {
+      "id": "828476118adb2b77c6b01639",
+      "text": "Imprescindible",
+      "unitId": "es_c1_u1",
+      "file": "828476118adb2b77c6b01639.mp3"
+    },
+    {
+      "id": "18967cdcb0427c067828d2aa",
+      "text": "Perspectiva",
+      "unitId": "es_c1_u1",
+      "file": "18967cdcb0427c067828d2aa.mp3"
+    },
+    {
+      "id": "0a57761f64465760e819564f",
+      "text": "Matiz",
+      "unitId": "es_c1_u1",
+      "file": "0a57761f64465760e819564f.mp3"
+    },
+    {
+      "id": "af045b606ad4dba5fd8ed9be",
+      "text": "Cabe destacar que la educación transforma la sociedad.",
+      "unitId": "es_c1_u1",
+      "file": "af045b606ad4dba5fd8ed9be.mp3"
+    },
+    {
+      "id": "e4684517041398e2706b8229",
+      "text": "Alcanzar un consenso requiere escuchar cada perspectiva con respeto.",
+      "unitId": "es_c1_u1",
+      "file": "e4684517041398e2706b8229.mp3"
+    },
+    {
+      "id": "9f73f3784685334251d98570",
+      "text": "Cabe destacar que aprender idiomas amplía nuestra perspectiva",
+      "unitId": "es_c1_u1",
+      "file": "9f73f3784685334251d98570.mp3"
+    },
+    {
+      "id": "df72d7ebc49aa9be66ace9b8",
+      "text": "Sostenible",
+      "unitId": "es_c1_u1",
+      "file": "df72d7ebc49aa9be66ace9b8.mp3"
+    },
+    {
+      "id": "6e68392ce7eac3df6a7f74cb",
+      "text": "Consenso",
+      "unitId": "es_c1_u1",
+      "file": "6e68392ce7eac3df6a7f74cb.mp3"
+    },
+    {
+      "id": "cf48ca79da80cbb1138c86cc",
+      "text": "Estrategia",
+      "unitId": "es_c1_u1",
+      "file": "cf48ca79da80cbb1138c86cc.mp3"
+    },
+    {
+      "id": "1ca8181662cf79d9cfaeb280",
+      "text": "Relevante",
+      "unitId": "es_c1_u1",
+      "file": "1ca8181662cf79d9cfaeb280.mp3"
+    },
+    {
+      "id": "a3d3b8651719567f11ee64c1",
+      "text": "Si hubiera sabido la noticia antes, te habría llamado enseguida.",
+      "unitId": "es_c1_u1",
+      "file": "a3d3b8651719567f11ee64c1.mp3"
+    },
+    {
+      "id": "b2e8f07ee762fe21b3ab99fb",
+      "text": "A pesar de los desafíos, logramos una solución sostenible",
+      "unitId": "es_c1_u1",
+      "file": "b2e8f07ee762fe21b3ab99fb.mp3"
+    },
+    {
+      "id": "c42263f0a6d6d367e0d2b3e3",
+      "text": "Elocuencia",
+      "unitId": "es_c2_u1",
+      "file": "c42263f0a6d6d367e0d2b3e3.mp3"
+    },
+    {
+      "id": "b73e8e164aff1f89be07aabf",
+      "text": "Acertar",
+      "unitId": "es_c2_u1",
+      "file": "b73e8e164aff1f89be07aabf.mp3"
+    },
+    {
+      "id": "14aebe1189bb00087935cdeb",
+      "text": "Sutil",
+      "unitId": "es_c2_u1",
+      "file": "14aebe1189bb00087935cdeb.mp3"
+    },
+    {
+      "id": "8b11469bc411710305c29c2a",
+      "text": "Si hubiéramos contemplado esa paradoja a tiempo, el desenlace habría sido distinto.",
+      "unitId": "es_c2_u1",
+      "file": "8b11469bc411710305c29c2a.mp3"
+    },
+    {
+      "id": "3a0a16b31a59be8eed6a6a8e",
+      "text": "Su elocuencia y el dominio sutil de la ironía cautivaron al jurado.",
+      "unitId": "es_c2_u1",
+      "file": "3a0a16b31a59be8eed6a6a8e.mp3"
+    },
+    {
+      "id": "fe49b8d2c9888387ae19309d",
+      "text": "No cabe la menor duda de que cada matiz cuenta",
+      "unitId": "es_c2_u1",
+      "file": "fe49b8d2c9888387ae19309d.mp3"
+    },
+    {
+      "id": "ceef39cc40a39fcc53bfe069",
+      "text": "Desenlace",
+      "unitId": "es_c2_u1",
+      "file": "ceef39cc40a39fcc53bfe069.mp3"
+    },
+    {
+      "id": "13cc6662c5ced4c22af7287f",
+      "text": "Paradoja",
+      "unitId": "es_c2_u1",
+      "file": "13cc6662c5ced4c22af7287f.mp3"
+    },
+    {
+      "id": "3f7e48b35303c189b45afe28",
+      "text": "Indudable",
+      "unitId": "es_c2_u1",
+      "file": "3f7e48b35303c189b45afe28.mp3"
+    },
+    {
+      "id": "e02d81ee45bb92bdaa7546dc",
+      "text": "No cabe la menor duda de que la constancia marca la diferencia.",
+      "unitId": "es_c2_u1",
+      "file": "e02d81ee45bb92bdaa7546dc.mp3"
+    },
+    {
+      "id": "2501fda8de7cd29e00eaadb2",
+      "text": "Por muy complejo que sea el desafío, daremos en el clavo",
+      "unitId": "es_c2_u1",
+      "file": "2501fda8de7cd29e00eaadb2.mp3"
+    },
+    {
+      "id": "0a4b27b813a4cbd29c80a4e6",
+      "text": "Jurisprudencia",
+      "unitId": "es_c2_u2",
+      "file": "0a4b27b813a4cbd29c80a4e6.mp3"
+    },
+    {
+      "id": "9955becd1325fa9134ad1554",
+      "text": "Legitimidad",
+      "unitId": "es_c2_u2",
+      "file": "9955becd1325fa9134ad1554.mp3"
+    },
+    {
+      "id": "fb69d0b67bef0f935182d342",
+      "text": "Criterio",
+      "unitId": "es_c2_u2",
+      "file": "fb69d0b67bef0f935182d342.mp3"
+    },
+    {
+      "id": "cbae6f73a64bb92d0aa5e440",
+      "text": "Premisa",
+      "unitId": "es_c2_u2",
+      "file": "cbae6f73a64bb92d0aa5e440.mp3"
+    },
+    {
+      "id": "1fd2172a4960c14ca818bb44",
+      "text": "El periodismo de rigor exige contrastar las fuentes para garantizar la veracidad y neutralizar todo sesgo.",
+      "unitId": "es_c2_u2",
+      "file": "1fd2172a4960c14ca818bb44.mp3"
+    },
+    {
+      "id": "fa96ef8ebe9d4b9b955f2b3a",
+      "text": "En virtud del consenso alcanzado, se estableció un marco jurídico cuya aplicación será inmediata.",
+      "unitId": "es_c2_u2",
+      "file": "fa96ef8ebe9d4b9b955f2b3a.mp3"
+    },
+    {
+      "id": "9e2b5a1f206c83061fd2e52a",
+      "text": "En virtud del consenso alcanzado, avanzamos con rigor y transparencia",
+      "unitId": "es_c2_u2",
+      "file": "9e2b5a1f206c83061fd2e52a.mp3"
+    },
+    {
+      "id": "feaa5a6f5db55de390e8cba4",
+      "text": "Veracidad",
+      "unitId": "es_c2_u2",
+      "file": "feaa5a6f5db55de390e8cba4.mp3"
+    },
+    {
+      "id": "28b8b84c2e71dd915644008a",
+      "text": "Sesgo",
+      "unitId": "es_c2_u2",
+      "file": "28b8b84c2e71dd915644008a.mp3"
+    },
+    {
+      "id": "33c8661c2548eb0e13c02861",
+      "text": "Soberanía",
+      "unitId": "es_c2_u2",
+      "file": "33c8661c2548eb0e13c02861.mp3"
+    },
+    {
+      "id": "b4724cb1a52ed33a39ee065f",
+      "text": "Toda premisa filosófica debe someterse al escrutinio crítico de la razón.",
+      "unitId": "es_c2_u2",
+      "file": "b4724cb1a52ed33a39ee065f.mp3"
+    },
+    {
+      "id": "940dd7c3b6cf565ba574c0e2",
+      "text": "La veracidad y el pensamiento crítico son pilares de toda sociedad libre",
+      "unitId": "es_c2_u2",
+      "file": "940dd7c3b6cf565ba574c0e2.mp3"
+    }
+  ]
+}

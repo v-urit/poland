@@ -1,0 +1,873 @@
+{
+  "courseId": "tr",
+  "voiceName": "Puck",
+  "displayNameFa": "پاک",
+  "totalClips": 144,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "343c2e446d4fb5745612db05",
+      "text": "Merhaba",
+      "unitId": "tr_a1_u0",
+      "file": "343c2e446d4fb5745612db05.mp3"
+    },
+    {
+      "id": "d538c2272549b989b8ef7c22",
+      "text": "Günaydın",
+      "unitId": "tr_a1_u0",
+      "file": "d538c2272549b989b8ef7c22.mp3"
+    },
+    {
+      "id": "bcfe10da0824cc535ec39ca1",
+      "text": "İyi akşamlar",
+      "unitId": "tr_a1_u0",
+      "file": "bcfe10da0824cc535ec39ca1.mp3"
+    },
+    {
+      "id": "58caaa8bbd03908f7cb5463e",
+      "text": "Hoşça kal",
+      "unitId": "tr_a1_u0",
+      "file": "58caaa8bbd03908f7cb5463e.mp3"
+    },
+    {
+      "id": "05ede404365740887b9bb237",
+      "text": "Evet",
+      "unitId": "tr_a1_u0",
+      "file": "05ede404365740887b9bb237.mp3"
+    },
+    {
+      "id": "22717497216e0e93d236462b",
+      "text": "Hayır",
+      "unitId": "tr_a1_u0",
+      "file": "22717497216e0e93d236462b.mp3"
+    },
+    {
+      "id": "81cecc03eba32bdf14341f3b",
+      "text": "Lütfen",
+      "unitId": "tr_a1_u0",
+      "file": "81cecc03eba32bdf14341f3b.mp3"
+    },
+    {
+      "id": "38b096bda65ad1525c1ae84c",
+      "text": "Teşekkürler",
+      "unitId": "tr_a1_u0",
+      "file": "38b096bda65ad1525c1ae84c.mp3"
+    },
+    {
+      "id": "b900458de77de750e62aafc9",
+      "text": "İyiyim, teşekkür ederim.",
+      "unitId": "tr_a1_u0",
+      "file": "b900458de77de750e62aafc9.mp3"
+    },
+    {
+      "id": "218662752b4227af012c7095",
+      "text": "Merhaba, nasılsın?",
+      "unitId": "tr_a1_u0",
+      "file": "218662752b4227af012c7095.mp3"
+    },
+    {
+      "id": "ec1a6d4b8c4baf1c77e22370",
+      "text": "Evet, lütfen.",
+      "unitId": "tr_a1_u0",
+      "file": "ec1a6d4b8c4baf1c77e22370.mp3"
+    },
+    {
+      "id": "d9c442b58b7399f7b076f2a4",
+      "text": "Günaydın, hoş geldiniz.",
+      "unitId": "tr_a1_u0",
+      "file": "d9c442b58b7399f7b076f2a4.mp3"
+    },
+    {
+      "id": "5fa571e78541a65f45ba1a38",
+      "text": "Benim adım",
+      "unitId": "tr_a1_u1",
+      "file": "5fa571e78541a65f45ba1a38.mp3"
+    },
+    {
+      "id": "0f01fbfdb2570fb0a6dbf99f",
+      "text": "İranlıyım",
+      "unitId": "tr_a1_u1",
+      "file": "0f01fbfdb2570fb0a6dbf99f.mp3"
+    },
+    {
+      "id": "47db9048422c500a766030ec",
+      "text": "Öğrenci",
+      "unitId": "tr_a1_u1",
+      "file": "47db9048422c500a766030ec.mp3"
+    },
+    {
+      "id": "bf8f7355b1d8313163bca9d9",
+      "text": "Öğretmen",
+      "unitId": "tr_a1_u1",
+      "file": "bf8f7355b1d8313163bca9d9.mp3"
+    },
+    {
+      "id": "4fea36e9a48e27badbbfb90a",
+      "text": "Arkadaş",
+      "unitId": "tr_a1_u1",
+      "file": "4fea36e9a48e27badbbfb90a.mp3"
+    },
+    {
+      "id": "b015a4de3714e919a689e0dc",
+      "text": "Aile",
+      "unitId": "tr_a1_u1",
+      "file": "b015a4de3714e919a689e0dc.mp3"
+    },
+    {
+      "id": "00fb1379a7e5de61da3b917e",
+      "text": "Memnun oldum",
+      "unitId": "tr_a1_u1",
+      "file": "00fb1379a7e5de61da3b917e.mp3"
+    },
+    {
+      "id": "63c1c51905b57378a8210ed8",
+      "text": "Nerelisiniz?",
+      "unitId": "tr_a1_u1",
+      "file": "63c1c51905b57378a8210ed8.mp3"
+    },
+    {
+      "id": "29b0b280b3e2f68b6f4771c8",
+      "text": "Ben İranlıyım ve öğrenciyim.",
+      "unitId": "tr_a1_u1",
+      "file": "29b0b280b3e2f68b6f4771c8.mp3"
+    },
+    {
+      "id": "7dd2e573736aa519b8f06000",
+      "text": "Benim adım Sara.",
+      "unitId": "tr_a1_u1",
+      "file": "7dd2e573736aa519b8f06000.mp3"
+    },
+    {
+      "id": "886cfeb67c04ecbf0669860a",
+      "text": "O benim en iyi arkadaşım.",
+      "unitId": "tr_a1_u1",
+      "file": "886cfeb67c04ecbf0669860a.mp3"
+    },
+    {
+      "id": "dc3f28840ef0a5c04b53eb93",
+      "text": "Tanıştığımıza çok memnun oldum.",
+      "unitId": "tr_a1_u1",
+      "file": "dc3f28840ef0a5c04b53eb93.mp3"
+    },
+    {
+      "id": "74c8603eb04d3cb98d5f4b2a",
+      "text": "Çay",
+      "unitId": "tr_a1_u2",
+      "file": "74c8603eb04d3cb98d5f4b2a.mp3"
+    },
+    {
+      "id": "330f1106986ebe99f06dcf1c",
+      "text": "Türk kahvesi",
+      "unitId": "tr_a1_u2",
+      "file": "330f1106986ebe99f06dcf1c.mp3"
+    },
+    {
+      "id": "43146390e3f6696aa0de53e6",
+      "text": "Su",
+      "unitId": "tr_a1_u2",
+      "file": "43146390e3f6696aa0de53e6.mp3"
+    },
+    {
+      "id": "82d4c441143fb90df0596582",
+      "text": "Ekmek",
+      "unitId": "tr_a1_u2",
+      "file": "82d4c441143fb90df0596582.mp3"
+    },
+    {
+      "id": "433ca1c6af6e87f669bfef42",
+      "text": "Kahvaltı",
+      "unitId": "tr_a1_u2",
+      "file": "433ca1c6af6e87f669bfef42.mp3"
+    },
+    {
+      "id": "5d7bd5a6bd282fe471651e99",
+      "text": "Hesap",
+      "unitId": "tr_a1_u2",
+      "file": "5d7bd5a6bd282fe471651e99.mp3"
+    },
+    {
+      "id": "b9ce0e025635822a1f36aea6",
+      "text": "Lezzetli",
+      "unitId": "tr_a1_u2",
+      "file": "b9ce0e025635822a1f36aea6.mp3"
+    },
+    {
+      "id": "13b5708e100ffaa6ef6cf2c4",
+      "text": "Afiyet olsun",
+      "unitId": "tr_a1_u2",
+      "file": "13b5708e100ffaa6ef6cf2c4.mp3"
+    },
+    {
+      "id": "7d4b4c8dcf70fd3fd733affd",
+      "text": "İki çay ve bir su lütfen.",
+      "unitId": "tr_a1_u2",
+      "file": "7d4b4c8dcf70fd3fd733affd.mp3"
+    },
+    {
+      "id": "bcbc32ee6b38de91f6ffc741",
+      "text": "Bir Türk kahvesi alabilir miyim?",
+      "unitId": "tr_a1_u2",
+      "file": "bcbc32ee6b38de91f6ffc741.mp3"
+    },
+    {
+      "id": "5f57219fbcbec6350f62c711",
+      "text": "Pardon, hesap lütfen.",
+      "unitId": "tr_a1_u2",
+      "file": "5f57219fbcbec6350f62c711.mp3"
+    },
+    {
+      "id": "5d26f6a0a256a49665921de5",
+      "text": "Bu yemek çok lezzetli.",
+      "unitId": "tr_a1_u2",
+      "file": "5d26f6a0a256a49665921de5.mp3"
+    },
+    {
+      "id": "2a6ec0c12ff183c0e227d34f",
+      "text": "Çalışıyorum",
+      "unitId": "tr_a1_u3",
+      "file": "2a6ec0c12ff183c0e227d34f.mp3"
+    },
+    {
+      "id": "a98df499a32789b5dcc9b464",
+      "text": "Öğreniyorum",
+      "unitId": "tr_a1_u3",
+      "file": "a98df499a32789b5dcc9b464.mp3"
+    },
+    {
+      "id": "1035122a9baac31b62a42ba1",
+      "text": "Gidiyorum",
+      "unitId": "tr_a1_u3",
+      "file": "1035122a9baac31b62a42ba1.mp3"
+    },
+    {
+      "id": "0b10506ffc817698be49f4b3",
+      "text": "Okuyorum",
+      "unitId": "tr_a1_u3",
+      "file": "0b10506ffc817698be49f4b3.mp3"
+    },
+    {
+      "id": "8a6bff0766636f77d7386cd6",
+      "text": "Her gün",
+      "unitId": "tr_a1_u3",
+      "file": "8a6bff0766636f77d7386cd6.mp3"
+    },
+    {
+      "id": "f1dbd2dc1cb3b2ceed81619a",
+      "text": "Sabah",
+      "unitId": "tr_a1_u3",
+      "file": "f1dbd2dc1cb3b2ceed81619a.mp3"
+    },
+    {
+      "id": "46a30ec5d52b866d560f12f8",
+      "text": "Kitap",
+      "unitId": "tr_a1_u3",
+      "file": "46a30ec5d52b866d560f12f8.mp3"
+    },
+    {
+      "id": "c1aaf39e9ba408018c489779",
+      "text": "Ev",
+      "unitId": "tr_a1_u3",
+      "file": "c1aaf39e9ba408018c489779.mp3"
+    },
+    {
+      "id": "b33d1c9776ef870b17ef3e34",
+      "text": "Sabah işe gidiyorum.",
+      "unitId": "tr_a1_u3",
+      "file": "b33d1c9776ef870b17ef3e34.mp3"
+    },
+    {
+      "id": "3fb7672bad9ee41f0e81d2af",
+      "text": "Her gün Türkçe öğreniyorum.",
+      "unitId": "tr_a1_u3",
+      "file": "3fb7672bad9ee41f0e81d2af.mp3"
+    },
+    {
+      "id": "86e301fbdd68b5683bdd5164",
+      "text": "Ben büyük bir şirkette çalışıyorum.",
+      "unitId": "tr_a1_u3",
+      "file": "86e301fbdd68b5683bdd5164.mp3"
+    },
+    {
+      "id": "ca24ad07353532caba9b4ce0",
+      "text": "Akşam evde kitap okuyorum.",
+      "unitId": "tr_a1_u3",
+      "file": "ca24ad07353532caba9b4ce0.mp3"
+    },
+    {
+      "id": "ddd8d3bed2c69d5ee1c405ac",
+      "text": "Havalimanı",
+      "unitId": "tr_a2_u1",
+      "file": "ddd8d3bed2c69d5ee1c405ac.mp3"
+    },
+    {
+      "id": "f5c35f9c300ca202b678f81e",
+      "text": "Otel",
+      "unitId": "tr_a2_u1",
+      "file": "f5c35f9c300ca202b678f81e.mp3"
+    },
+    {
+      "id": "90105218d56d30be112a8ccf",
+      "text": "Bilet",
+      "unitId": "tr_a2_u1",
+      "file": "90105218d56d30be112a8ccf.mp3"
+    },
+    {
+      "id": "532df08500cf292bd86ebc68",
+      "text": "Vapur",
+      "unitId": "tr_a2_u1",
+      "file": "532df08500cf292bd86ebc68.mp3"
+    },
+    {
+      "id": "9c23a8260de8bb78d159b7e6",
+      "text": "Durak",
+      "unitId": "tr_a2_u1",
+      "file": "9c23a8260de8bb78d159b7e6.mp3"
+    },
+    {
+      "id": "b984ceb7a41f7729670d0210",
+      "text": "Pasaport",
+      "unitId": "tr_a2_u1",
+      "file": "b984ceb7a41f7729670d0210.mp3"
+    },
+    {
+      "id": "75665d3e9feacf2436efb7b8",
+      "text": "Rezervasyon",
+      "unitId": "tr_a2_u1",
+      "file": "75665d3e9feacf2436efb7b8.mp3"
+    },
+    {
+      "id": "58c986efaa18a6d7decd0d60",
+      "text": "Nerede?",
+      "unitId": "tr_a2_u1",
+      "file": "58c986efaa18a6d7decd0d60.mp3"
+    },
+    {
+      "id": "40b4b738fb1e7e6fca467960",
+      "text": "Otelde bir rezervasyonum var.",
+      "unitId": "tr_a2_u1",
+      "file": "40b4b738fb1e7e6fca467960.mp3"
+    },
+    {
+      "id": "3bfe1f8519008579a7796ec9",
+      "text": "Havalimanı nerede?",
+      "unitId": "tr_a2_u1",
+      "file": "3bfe1f8519008579a7796ec9.mp3"
+    },
+    {
+      "id": "e9152656405b2c9ea7db5fe6",
+      "text": "Vapur Kadıköy'den kalkıyor.",
+      "unitId": "tr_a2_u1",
+      "file": "e9152656405b2c9ea7db5fe6.mp3"
+    },
+    {
+      "id": "8a0f2c0da89a4b8c047a4b78",
+      "text": "İzmir için bir bilet istiyorum.",
+      "unitId": "tr_a2_u1",
+      "file": "8a0f2c0da89a4b8c047a4b78.mp3"
+    },
+    {
+      "id": "91e1715d30448eb7ab05f444",
+      "text": "Dün",
+      "unitId": "tr_a2_u2",
+      "file": "91e1715d30448eb7ab05f444.mp3"
+    },
+    {
+      "id": "5d9c1a7f82594c0377b812ee",
+      "text": "Geçen hafta",
+      "unitId": "tr_a2_u2",
+      "file": "5d9c1a7f82594c0377b812ee.mp3"
+    },
+    {
+      "id": "1cbc0d60ad8215c996c16c77",
+      "text": "Gittim",
+      "unitId": "tr_a2_u2",
+      "file": "1cbc0d60ad8215c996c16c77.mp3"
+    },
+    {
+      "id": "481cc4f58be05e01d1058ffe",
+      "text": "Gördüm",
+      "unitId": "tr_a2_u2",
+      "file": "481cc4f58be05e01d1058ffe.mp3"
+    },
+    {
+      "id": "e96f98ec09de5e6a0a5b9b8c",
+      "text": "Aldım",
+      "unitId": "tr_a2_u2",
+      "file": "e96f98ec09de5e6a0a5b9b8c.mp3"
+    },
+    {
+      "id": "c84ea0644295a71cc4f58002",
+      "text": "Konuştuk",
+      "unitId": "tr_a2_u2",
+      "file": "c84ea0644295a71cc4f58002.mp3"
+    },
+    {
+      "id": "c5d4213c62bf7954dfc0761f",
+      "text": "Müze",
+      "unitId": "tr_a2_u2",
+      "file": "c5d4213c62bf7954dfc0761f.mp3"
+    },
+    {
+      "id": "de08a1545fa452cf0d14d840",
+      "text": "Harika",
+      "unitId": "tr_a2_u2",
+      "file": "de08a1545fa452cf0d14d840.mp3"
+    },
+    {
+      "id": "11b5ddd2c90a4f13ba56aa79",
+      "text": "Geçen hafta eski bir arkadaşımı gördüm.",
+      "unitId": "tr_a2_u2",
+      "file": "11b5ddd2c90a4f13ba56aa79.mp3"
+    },
+    {
+      "id": "a0a5b3f6e0a6d9ef3d483665",
+      "text": "Dün müzeye gittim.",
+      "unitId": "tr_a2_u2",
+      "file": "a0a5b3f6e0a6d9ef3d483665.mp3"
+    },
+    {
+      "id": "f3a3841b97fc83b6ed554558",
+      "text": "Akşam telefonda uzun uzun konuştuk.",
+      "unitId": "tr_a2_u2",
+      "file": "f3a3841b97fc83b6ed554558.mp3"
+    },
+    {
+      "id": "7bd54c1f8a01415dd721917f",
+      "text": "Pazardan taze meyve aldım.",
+      "unitId": "tr_a2_u2",
+      "file": "7bd54c1f8a01415dd721917f.mp3"
+    },
+    {
+      "id": "c8fb2ef73ac807ab135784d4",
+      "text": "Yarın",
+      "unitId": "tr_b1_u1",
+      "file": "c8fb2ef73ac807ab135784d4.mp3"
+    },
+    {
+      "id": "ac7d90b8f7988b02b4b2370d",
+      "text": "Gelecek ay",
+      "unitId": "tr_b1_u1",
+      "file": "ac7d90b8f7988b02b4b2370d.mp3"
+    },
+    {
+      "id": "4de3f104409f8936ce81e346",
+      "text": "Toplantı",
+      "unitId": "tr_b1_u1",
+      "file": "4de3f104409f8936ce81e346.mp3"
+    },
+    {
+      "id": "f39fbd90d945edb6a04889a3",
+      "text": "Proje",
+      "unitId": "tr_b1_u1",
+      "file": "f39fbd90d945edb6a04889a3.mp3"
+    },
+    {
+      "id": "f3c79142fe4b54ff58afe78d",
+      "text": "Randevu",
+      "unitId": "tr_b1_u1",
+      "file": "f3c79142fe4b54ff58afe78d.mp3"
+    },
+    {
+      "id": "879ebdc835910c7570d01d30",
+      "text": "Başlamak",
+      "unitId": "tr_b1_u1",
+      "file": "879ebdc835910c7570d01d30.mp3"
+    },
+    {
+      "id": "5dc8d87dbebf7745a4db1d2c",
+      "text": "Yapacağım",
+      "unitId": "tr_b1_u1",
+      "file": "5dc8d87dbebf7745a4db1d2c.mp3"
+    },
+    {
+      "id": "480919b4397e56186c6cbc7e",
+      "text": "Gideceğiz",
+      "unitId": "tr_b1_u1",
+      "file": "480919b4397e56186c6cbc7e.mp3"
+    },
+    {
+      "id": "c2426ddcaaeff36f2adf3bf7",
+      "text": "Gelecek ay Ankara'ya gideceğiz.",
+      "unitId": "tr_b1_u1",
+      "file": "c2426ddcaaeff36f2adf3bf7.mp3"
+    },
+    {
+      "id": "510ff80c03f017cf0b472c79",
+      "text": "Yarın yeni bir projeye başlayacağım.",
+      "unitId": "tr_b1_u1",
+      "file": "510ff80c03f017cf0b472c79.mp3"
+    },
+    {
+      "id": "73fc61bd92e87f8550f6e127",
+      "text": "Doktordan randevu alacağım.",
+      "unitId": "tr_b1_u1",
+      "file": "73fc61bd92e87f8550f6e127.mp3"
+    },
+    {
+      "id": "f9c48cdea54da408119c461f",
+      "text": "Saat üçte önemli bir toplantı yapacağız.",
+      "unitId": "tr_b1_u1",
+      "file": "f9c48cdea54da408119c461f.mp3"
+    },
+    {
+      "id": "7531f746d5a5789c84e5b343",
+      "text": "Konuşabilirim",
+      "unitId": "tr_b1_u2",
+      "file": "7531f746d5a5789c84e5b343.mp3"
+    },
+    {
+      "id": "5fbc9deaaeb6bb2838701fe1",
+      "text": "Gitmeliyim",
+      "unitId": "tr_b1_u2",
+      "file": "5fbc9deaaeb6bb2838701fe1.mp3"
+    },
+    {
+      "id": "179a5d41ff33dadcd8343e5f",
+      "text": "Gelmiş",
+      "unitId": "tr_b1_u2",
+      "file": "179a5d41ff33dadcd8343e5f.mp3"
+    },
+    {
+      "id": "cef291a372c4992db96e56e5",
+      "text": "Galiba",
+      "unitId": "tr_b1_u2",
+      "file": "cef291a372c4992db96e56e5.mp3"
+    },
+    {
+      "id": "2928f7ea3d92d8c4e2743a45",
+      "text": "Karar",
+      "unitId": "tr_b1_u2",
+      "file": "2928f7ea3d92d8c4e2743a45.mp3"
+    },
+    {
+      "id": "a173cb63509ed9834d11a64e",
+      "text": "Fırsat",
+      "unitId": "tr_b1_u2",
+      "file": "a173cb63509ed9834d11a64e.mp3"
+    },
+    {
+      "id": "6e30804bf214cb14c8930deb",
+      "text": "Çözüm",
+      "unitId": "tr_b1_u2",
+      "file": "6e30804bf214cb14c8930deb.mp3"
+    },
+    {
+      "id": "bc870e87ff6b2cb7f223fd8f",
+      "text": "Tavsiye",
+      "unitId": "tr_b1_u2",
+      "file": "bc870e87ff6b2cb7f223fd8f.mp3"
+    },
+    {
+      "id": "bfc5ea72caa72e34f4f9fb8e",
+      "text": "Bu sorunu hemen çözmeliyiz.",
+      "unitId": "tr_b1_u2",
+      "file": "bfc5ea72caa72e34f4f9fb8e.mp3"
+    },
+    {
+      "id": "c439165e1dd00b0adb03b674",
+      "text": "Artık Türkçe rahatça konuşabilirim.",
+      "unitId": "tr_b1_u2",
+      "file": "c439165e1dd00b0adb03b674.mp3"
+    },
+    {
+      "id": "c43f93a6f74f4ada4f8c7a43",
+      "text": "Doğru bir karar vermelisin.",
+      "unitId": "tr_b1_u2",
+      "file": "c43f93a6f74f4ada4f8c7a43.mp3"
+    },
+    {
+      "id": "041f2f802364ad1150557f36",
+      "text": "Galiba gece kar yağmış.",
+      "unitId": "tr_b1_u2",
+      "file": "041f2f802364ad1150557f36.mp3"
+    },
+    {
+      "id": "6eab17708eff3c709a88c570",
+      "text": "Eğer",
+      "unitId": "tr_b2_u1",
+      "file": "6eab17708eff3c709a88c570.mp3"
+    },
+    {
+      "id": "3464d94527a337bd89b36a38",
+      "text": "Olsaydı",
+      "unitId": "tr_b2_u1",
+      "file": "3464d94527a337bd89b36a38.mp3"
+    },
+    {
+      "id": "7ee7550a16622bfe41de3d26",
+      "text": "Öte yandan",
+      "unitId": "tr_b2_u1",
+      "file": "7ee7550a16622bfe41de3d26.mp3"
+    },
+    {
+      "id": "37812d592345d91c2c92daf2",
+      "text": "Sürdürülebilirlik",
+      "unitId": "tr_b2_u1",
+      "file": "37812d592345d91c2c92daf2.mp3"
+    },
+    {
+      "id": "b7fceaf147db79a3a5ea0241",
+      "text": "Etki",
+      "unitId": "tr_b2_u1",
+      "file": "b7fceaf147db79a3a5ea0241.mp3"
+    },
+    {
+      "id": "48bfa90d0ab13388b537095f",
+      "text": "Bence",
+      "unitId": "tr_b2_u1",
+      "file": "48bfa90d0ab13388b537095f.mp3"
+    },
+    {
+      "id": "1ac22ac69b13ea70e9d50ffb",
+      "text": "Görüş",
+      "unitId": "tr_b2_u1",
+      "file": "1ac22ac69b13ea70e9d50ffb.mp3"
+    },
+    {
+      "id": "7876e42a9a2873364b7109c7",
+      "text": "Onaylandı",
+      "unitId": "tr_b2_u1",
+      "file": "7876e42a9a2873364b7109c7.mp3"
+    },
+    {
+      "id": "02851a7fbdabdfa81acb05ad",
+      "text": "Öte yandan bu kararın ekonomik etkileri var.",
+      "unitId": "tr_b2_u1",
+      "file": "02851a7fbdabdfa81acb05ad.mp3"
+    },
+    {
+      "id": "9901aa09d9455539bfa676c6",
+      "text": "Eğer zamanım olsaydı daha fazla okurdum.",
+      "unitId": "tr_b2_u1",
+      "file": "9901aa09d9455539bfa676c6.mp3"
+    },
+    {
+      "id": "8aaf02a01288f0c5158f4902",
+      "text": "Bence sürdürülebilirlik geleceğimiz için hayati.",
+      "unitId": "tr_b2_u1",
+      "file": "8aaf02a01288f0c5158f4902.mp3"
+    },
+    {
+      "id": "7731c01357de58b8ac12f1df",
+      "text": "Yeni yasa meclis tarafından onaylandı.",
+      "unitId": "tr_b2_u1",
+      "file": "7731c01357de58b8ac12f1df.mp3"
+    },
+    {
+      "id": "4f1e0c7aace5622868fa7072",
+      "text": "Araştırma",
+      "unitId": "tr_c1_u1",
+      "file": "4f1e0c7aace5622868fa7072.mp3"
+    },
+    {
+      "id": "bbb615dfb9235f0c65cd4382",
+      "text": "Buna karşın",
+      "unitId": "tr_c1_u1",
+      "file": "bbb615dfb9235f0c65cd4382.mp3"
+    },
+    {
+      "id": "20c64f7ebb561feaaa038490",
+      "text": "Öngörmek",
+      "unitId": "tr_c1_u1",
+      "file": "20c64f7ebb561feaaa038490.mp3"
+    },
+    {
+      "id": "73ed14428b612de442c57a4d",
+      "text": "Kapsamlı",
+      "unitId": "tr_c1_u1",
+      "file": "73ed14428b612de442c57a4d.mp3"
+    },
+    {
+      "id": "cc4c17f9d8c1699c68d9be59",
+      "text": "İşbirliği",
+      "unitId": "tr_c1_u1",
+      "file": "cc4c17f9d8c1699c68d9be59.mp3"
+    },
+    {
+      "id": "cccf034244f66dcacc3db034",
+      "text": "Veri",
+      "unitId": "tr_c1_u1",
+      "file": "cccf034244f66dcacc3db034.mp3"
+    },
+    {
+      "id": "9707948014e16a69cdb77414",
+      "text": "Dolayısıyla",
+      "unitId": "tr_c1_u1",
+      "file": "9707948014e16a69cdb77414.mp3"
+    },
+    {
+      "id": "90cf51929c48e6ab569da0c1",
+      "text": "Yaptığım",
+      "unitId": "tr_c1_u1",
+      "file": "90cf51929c48e6ab569da0c1.mp3"
+    },
+    {
+      "id": "c031a901f4d1af60b2247825",
+      "text": "Buna karşın uzun vadeli riskleri öngörmek gerekiyor.",
+      "unitId": "tr_c1_u1",
+      "file": "c031a901f4d1af60b2247825.mp3"
+    },
+    {
+      "id": "532597e4ee4e697e48194bd5",
+      "text": "Yaptığım araştırma çarpıcı veriler ortaya koydu.",
+      "unitId": "tr_c1_u1",
+      "file": "532597e4ee4e697e48194bd5.mp3"
+    },
+    {
+      "id": "f75efbe48c7bf2dccff9db7f",
+      "text": "Veriler yetersizdi; dolayısıyla hipotez yenilendi.",
+      "unitId": "tr_c1_u1",
+      "file": "f75efbe48c7bf2dccff9db7f.mp3"
+    },
+    {
+      "id": "0c379ae6bb41f7e0224d0ea2",
+      "text": "İki kurum arasında kapsamlı bir işbirliği kuruldu.",
+      "unitId": "tr_c1_u1",
+      "file": "0c379ae6bb41f7e0224d0ea2.mp3"
+    },
+    {
+      "id": "bfa8f79028e1b0225e7edd97",
+      "text": "Eline sağlık",
+      "unitId": "tr_c2_u1",
+      "file": "bfa8f79028e1b0225e7edd97.mp3"
+    },
+    {
+      "id": "d42b1931a6c8f0fa09b4e73a",
+      "text": "Gözden düşmek",
+      "unitId": "tr_c2_u1",
+      "file": "d42b1931a6c8f0fa09b4e73a.mp3"
+    },
+    {
+      "id": "d30e5590b82a3fffd4d26b2e",
+      "text": "Kulak misafiri olmak",
+      "unitId": "tr_c2_u1",
+      "file": "d30e5590b82a3fffd4d26b2e.mp3"
+    },
+    {
+      "id": "0e53a541f785c812d088edc9",
+      "text": "İğneyle kuyu kazmak",
+      "unitId": "tr_c2_u1",
+      "file": "0e53a541f785c812d088edc9.mp3"
+    },
+    {
+      "id": "0c01a2cd1f6fb0dca53ef17b",
+      "text": "Damlaya damlaya göl olur",
+      "unitId": "tr_c2_u1",
+      "file": "0c01a2cd1f6fb0dca53ef17b.mp3"
+    },
+    {
+      "id": "d6d3073668b04e838280e0ac",
+      "text": "Ağzı kulaklarına varmak",
+      "unitId": "tr_c2_u1",
+      "file": "d6d3073668b04e838280e0ac.mp3"
+    },
+    {
+      "id": "5e28f7b446f59b3148ec01f6",
+      "text": "İnce eleyip sık dokumak",
+      "unitId": "tr_c2_u1",
+      "file": "5e28f7b446f59b3148ec01f6.mp3"
+    },
+    {
+      "id": "35587c700bc5aaa7c7da01f4",
+      "text": "Lafı ağzından almak",
+      "unitId": "tr_c2_u1",
+      "file": "35587c700bc5aaa7c7da01f4.mp3"
+    },
+    {
+      "id": "b78f1dde028240086efd0ab2",
+      "text": "Bu davranışıyla herkesin gözünden düştü.",
+      "unitId": "tr_c2_u1",
+      "file": "b78f1dde028240086efd0ab2.mp3"
+    },
+    {
+      "id": "c2ce8f21f2abbd3aa842808d",
+      "text": "Yemekler harikaydı, ellerine sağlık!",
+      "unitId": "tr_c2_u1",
+      "file": "c2ce8f21f2abbd3aa842808d.mp3"
+    },
+    {
+      "id": "1bb0edfdb991426c61aa7af7",
+      "text": "Haberi duyunca ağzı kulaklarına vardı.",
+      "unitId": "tr_c2_u1",
+      "file": "1bb0edfdb991426c61aa7af7.mp3"
+    },
+    {
+      "id": "77e6ac5866ebe0af4107c824",
+      "text": "Karar vermeden önce ince eleyip sık dokur.",
+      "unitId": "tr_c2_u1",
+      "file": "77e6ac5866ebe0af4107c824.mp3"
+    },
+    {
+      "id": "fbbeb9ce736ee19d15c658df",
+      "text": "Meşruiyet",
+      "unitId": "tr_c2_u2",
+      "file": "fbbeb9ce736ee19d15c658df.mp3"
+    },
+    {
+      "id": "8d23ed56f1e4a832693010e0",
+      "text": "Ölçüt",
+      "unitId": "tr_c2_u2",
+      "file": "8d23ed56f1e4a832693010e0.mp3"
+    },
+    {
+      "id": "077a8824b28b03dd5b739cc0",
+      "text": "Önerme",
+      "unitId": "tr_c2_u2",
+      "file": "077a8824b28b03dd5b739cc0.mp3"
+    },
+    {
+      "id": "156f2ef7f5ee352aa18df1b3",
+      "text": "Bu bağlamda",
+      "unitId": "tr_c2_u2",
+      "file": "156f2ef7f5ee352aa18df1b3.mp3"
+    },
+    {
+      "id": "bbb13979b17ef46ab78cb9a2",
+      "text": "Nitekim",
+      "unitId": "tr_c2_u2",
+      "file": "bbb13979b17ef46ab78cb9a2.mp3"
+    },
+    {
+      "id": "902e5237e269f79b121eeed0",
+      "text": "Hukuki çerçeve",
+      "unitId": "tr_c2_u2",
+      "file": "902e5237e269f79b121eeed0.mp3"
+    },
+    {
+      "id": "01ee112909fe1596ab817dfc",
+      "text": "Çelişki",
+      "unitId": "tr_c2_u2",
+      "file": "01ee112909fe1596ab817dfc.mp3"
+    },
+    {
+      "id": "b92cc79d6fff1dfa32e992eb",
+      "text": "Yetkinlik",
+      "unitId": "tr_c2_u2",
+      "file": "b92cc79d6fff1dfa32e992eb.mp3"
+    },
+    {
+      "id": "cd7d7b9b5c5c7468aa619143",
+      "text": "İlk önerme kendi içinde bir çelişki barındırıyor.",
+      "unitId": "tr_c2_u2",
+      "file": "cd7d7b9b5c5c7468aa619143.mp3"
+    },
+    {
+      "id": "853559dee70f0801b80c2445",
+      "text": "Bu bağlamda hukuki çerçeve yeniden tanımlandı.",
+      "unitId": "tr_c2_u2",
+      "file": "853559dee70f0801b80c2445.mp3"
+    },
+    {
+      "id": "a305b9762f1f2e061515f778",
+      "text": "Nitekim bu reform demokratik meşruiyeti güçlendirdi.",
+      "unitId": "tr_c2_u2",
+      "file": "a305b9762f1f2e061515f778.mp3"
+    },
+    {
+      "id": "0aee25714cf80cac65be450d",
+      "text": "Değerlendirme objektif bir ölçüt üzerinden yapılmalıdır.",
+      "unitId": "tr_c2_u2",
+      "file": "0aee25714cf80cac65be450d.mp3"
+    }
+  ]
+}

@@ -1,0 +1,921 @@
+{
+  "courseId": "zh",
+  "voiceName": "Zephyr",
+  "displayNameFa": "زفیر",
+  "totalClips": 152,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "2b792ab2b6493f3b4303ce96",
+      "text": "你好",
+      "unitId": "zh_a1_u0",
+      "file": "2b792ab2b6493f3b4303ce96.mp3"
+    },
+    {
+      "id": "daa54ff44e4560943883fd0c",
+      "text": "再见",
+      "unitId": "zh_a1_u0",
+      "file": "daa54ff44e4560943883fd0c.mp3"
+    },
+    {
+      "id": "fe1d0a94d21309d56e4bccfa",
+      "text": "是",
+      "unitId": "zh_a1_u0",
+      "file": "fe1d0a94d21309d56e4bccfa.mp3"
+    },
+    {
+      "id": "9f034e02092314da0f37fae0",
+      "text": "不是",
+      "unitId": "zh_a1_u0",
+      "file": "9f034e02092314da0f37fae0.mp3"
+    },
+    {
+      "id": "481aa7809532663e0b17286b",
+      "text": "请",
+      "unitId": "zh_a1_u0",
+      "file": "481aa7809532663e0b17286b.mp3"
+    },
+    {
+      "id": "c6033ea8e3aba8f50f62c45f",
+      "text": "谢谢",
+      "unitId": "zh_a1_u0",
+      "file": "c6033ea8e3aba8f50f62c45f.mp3"
+    },
+    {
+      "id": "fb7950e73eb8008edcc4146e",
+      "text": "对不起",
+      "unitId": "zh_a1_u0",
+      "file": "fb7950e73eb8008edcc4146e.mp3"
+    },
+    {
+      "id": "9b22beacd4a519008ca3f855",
+      "text": "请问",
+      "unitId": "zh_a1_u0",
+      "file": "9b22beacd4a519008ca3f855.mp3"
+    },
+    {
+      "id": "d3153f743ae26ce58b6b12d8",
+      "text": "早上好",
+      "unitId": "zh_a1_u0",
+      "file": "d3153f743ae26ce58b6b12d8.mp3"
+    },
+    {
+      "id": "d8dfdb8381ad8d6609e23d0d",
+      "text": "晚上好",
+      "unitId": "zh_a1_u0",
+      "file": "d8dfdb8381ad8d6609e23d0d.mp3"
+    },
+    {
+      "id": "0e5273122e9be17fb5870ce3",
+      "text": "晚安",
+      "unitId": "zh_a1_u0",
+      "file": "0e5273122e9be17fb5870ce3.mp3"
+    },
+    {
+      "id": "b09d9c6dbe7f3149f870e241",
+      "text": "欢迎",
+      "unitId": "zh_a1_u0",
+      "file": "b09d9c6dbe7f3149f870e241.mp3"
+    },
+    {
+      "id": "28c43f38445ff8d33cea179e",
+      "text": "你好吗？",
+      "unitId": "zh_a1_u0",
+      "file": "28c43f38445ff8d33cea179e.mp3"
+    },
+    {
+      "id": "2bcfb40f16ed3b970e5410d4",
+      "text": "我很好",
+      "unitId": "zh_a1_u0",
+      "file": "2bcfb40f16ed3b970e5410d4.mp3"
+    },
+    {
+      "id": "70098abe288ef7290970d92c",
+      "text": "你呢？",
+      "unitId": "zh_a1_u0",
+      "file": "70098abe288ef7290970d92c.mp3"
+    },
+    {
+      "id": "c645c54bfd01952e5f94e100",
+      "text": "你好， 你好吗？",
+      "unitId": "zh_a1_u0",
+      "file": "c645c54bfd01952e5f94e100.mp3"
+    },
+    {
+      "id": "afe5e2fe48f23274ae55590b",
+      "text": "早上好，我很好，谢谢",
+      "unitId": "zh_a1_u0",
+      "file": "afe5e2fe48f23274ae55590b.mp3"
+    },
+    {
+      "id": "7b898b43ebd32153d5339897",
+      "text": "你好，很高兴认识你！",
+      "unitId": "zh_a1_u1",
+      "file": "7b898b43ebd32153d5339897.mp3"
+    },
+    {
+      "id": "6c3b380d2b84f9f01a3994fd",
+      "text": "请问，你叫什么名字？",
+      "unitId": "zh_a1_u1",
+      "file": "6c3b380d2b84f9f01a3994fd.mp3"
+    },
+    {
+      "id": "e6eee81fead9844d8209d1a6",
+      "text": "你好，谢谢",
+      "unitId": "zh_a1_u1",
+      "file": "e6eee81fead9844d8209d1a6.mp3"
+    },
+    {
+      "id": "ae9698da926ad847a77d4bd8",
+      "text": "朋友",
+      "unitId": "zh_a1_u1",
+      "file": "ae9698da926ad847a77d4bd8.mp3"
+    },
+    {
+      "id": "c464d1b5291ac295f8b13956",
+      "text": "名字",
+      "unitId": "zh_a1_u1",
+      "file": "c464d1b5291ac295f8b13956.mp3"
+    },
+    {
+      "id": "4ab8e12be35f7ee08ce98df6",
+      "text": "学生",
+      "unitId": "zh_a1_u1",
+      "file": "4ab8e12be35f7ee08ce98df6.mp3"
+    },
+    {
+      "id": "89960ee72b65393dd5803ae9",
+      "text": "伊朗",
+      "unitId": "zh_a1_u1",
+      "file": "89960ee72b65393dd5803ae9.mp3"
+    },
+    {
+      "id": "74a81578f72577a16c46c33a",
+      "text": "不客气，再见！",
+      "unitId": "zh_a1_u1",
+      "file": "74a81578f72577a16c46c33a.mp3"
+    },
+    {
+      "id": "e39201ac03267cec91725b4b",
+      "text": "很高兴认识你",
+      "unitId": "zh_a1_u1",
+      "file": "e39201ac03267cec91725b4b.mp3"
+    },
+    {
+      "id": "b618a519210c92f8d91f7ea2",
+      "text": "茶",
+      "unitId": "zh_a1_u2",
+      "file": "b618a519210c92f8d91f7ea2.mp3"
+    },
+    {
+      "id": "7667a521b4fdf11423e2b46a",
+      "text": "水",
+      "unitId": "zh_a1_u2",
+      "file": "7667a521b4fdf11423e2b46a.mp3"
+    },
+    {
+      "id": "9fa26600e3263e79880acc7e",
+      "text": "咖啡",
+      "unitId": "zh_a1_u2",
+      "file": "9fa26600e3263e79880acc7e.mp3"
+    },
+    {
+      "id": "f7d00981747b784e6bb17245",
+      "text": "米饭",
+      "unitId": "zh_a1_u2",
+      "file": "f7d00981747b784e6bb17245.mp3"
+    },
+    {
+      "id": "bf1ae1b0534d0a7bfa03b147",
+      "text": "我想喝一杯热茶，谢谢。",
+      "unitId": "zh_a1_u2",
+      "file": "bf1ae1b0534d0a7bfa03b147.mp3"
+    },
+    {
+      "id": "30206b51087de6d534fc6dda",
+      "text": "请问，这个咖啡多少钱？",
+      "unitId": "zh_a1_u2",
+      "file": "30206b51087de6d534fc6dda.mp3"
+    },
+    {
+      "id": "09e2e7815c5fc90ebe67d3d9",
+      "text": "我想喝一杯茶",
+      "unitId": "zh_a1_u2",
+      "file": "09e2e7815c5fc90ebe67d3d9.mp3"
+    },
+    {
+      "id": "9bd2b0740840f3268a7d8f2e",
+      "text": "好吃",
+      "unitId": "zh_a1_u2",
+      "file": "9bd2b0740840f3268a7d8f2e.mp3"
+    },
+    {
+      "id": "7ef51c1e5b0c8977ad1709b7",
+      "text": "多少钱",
+      "unitId": "zh_a1_u2",
+      "file": "7ef51c1e5b0c8977ad1709b7.mp3"
+    },
+    {
+      "id": "756e5f1aff9aa166c035f77a",
+      "text": "热",
+      "unitId": "zh_a1_u2",
+      "file": "756e5f1aff9aa166c035f77a.mp3"
+    },
+    {
+      "id": "bb07d08b4bb0ed01c5863d6a",
+      "text": "面包",
+      "unitId": "zh_a1_u2",
+      "file": "bb07d08b4bb0ed01c5863d6a.mp3"
+    },
+    {
+      "id": "21c8765ff284b08b122dbc0d",
+      "text": "中国菜非常好吃！",
+      "unitId": "zh_a1_u2",
+      "file": "21c8765ff284b08b122dbc0d.mp3"
+    },
+    {
+      "id": "df18af09612d83e7a5be7b3d",
+      "text": "这个很好吃",
+      "unitId": "zh_a1_u2",
+      "file": "df18af09612d83e7a5be7b3d.mp3"
+    },
+    {
+      "id": "8d5f616240f3cd29c257b5cb",
+      "text": "今天",
+      "unitId": "zh_a1_u3",
+      "file": "8d5f616240f3cd29c257b5cb.mp3"
+    },
+    {
+      "id": "c9035d42da2e3a7692a94bd0",
+      "text": "明天",
+      "unitId": "zh_a1_u3",
+      "file": "c9035d42da2e3a7692a94bd0.mp3"
+    },
+    {
+      "id": "562a68c6120d469198c728e9",
+      "text": "现在",
+      "unitId": "zh_a1_u3",
+      "file": "562a68c6120d469198c728e9.mp3"
+    },
+    {
+      "id": "60145f1383babfc3bf5beb8e",
+      "text": "点",
+      "unitId": "zh_a1_u3",
+      "file": "60145f1383babfc3bf5beb8e.mp3"
+    },
+    {
+      "id": "a8f09bd29f1c5cd50f2b13d8",
+      "text": "请问，现在几点了？",
+      "unitId": "zh_a1_u3",
+      "file": "a8f09bd29f1c5cd50f2b13d8.mp3"
+    },
+    {
+      "id": "0033728a764c43d42d189cfc",
+      "text": "我每天早上七点起床。",
+      "unitId": "zh_a1_u3",
+      "file": "0033728a764c43d42d189cfc.mp3"
+    },
+    {
+      "id": "ca39e7d636b67bd2e349744a",
+      "text": "现在八点，我学习中文",
+      "unitId": "zh_a1_u3",
+      "file": "ca39e7d636b67bd2e349744a.mp3"
+    },
+    {
+      "id": "13d16696438a298236ee30b8",
+      "text": "家",
+      "unitId": "zh_a1_u3",
+      "file": "13d16696438a298236ee30b8.mp3"
+    },
+    {
+      "id": "c498a1e667a306129b2ae9e7",
+      "text": "工作",
+      "unitId": "zh_a1_u3",
+      "file": "c498a1e667a306129b2ae9e7.mp3"
+    },
+    {
+      "id": "eb7667f995e1eab463ee86b9",
+      "text": "学习",
+      "unitId": "zh_a1_u3",
+      "file": "eb7667f995e1eab463ee86b9.mp3"
+    },
+    {
+      "id": "a69dad8488932c6a1184cd4f",
+      "text": "晚上",
+      "unitId": "zh_a1_u3",
+      "file": "a69dad8488932c6a1184cd4f.mp3"
+    },
+    {
+      "id": "86f2a0e343774df91e6d35f1",
+      "text": "明天晚上我们在家吃饭。",
+      "unitId": "zh_a1_u3",
+      "file": "86f2a0e343774df91e6d35f1.mp3"
+    },
+    {
+      "id": "7d244b62c08369558856885c",
+      "text": "明天晚上我回家",
+      "unitId": "zh_a1_u3",
+      "file": "7d244b62c08369558856885c.mp3"
+    },
+    {
+      "id": "7578f761938835996117c8cd",
+      "text": "旅行",
+      "unitId": "zh_a2_u1",
+      "file": "7578f761938835996117c8cd.mp3"
+    },
+    {
+      "id": "a822571d753b445515fbb063",
+      "text": "飞机",
+      "unitId": "zh_a2_u1",
+      "file": "a822571d753b445515fbb063.mp3"
+    },
+    {
+      "id": "543b752e16bba31123b36574",
+      "text": "火车",
+      "unitId": "zh_a2_u1",
+      "file": "543b752e16bba31123b36574.mp3"
+    },
+    {
+      "id": "61683b613da8035249d265a1",
+      "text": "护照",
+      "unitId": "zh_a2_u1",
+      "file": "61683b613da8035249d265a1.mp3"
+    },
+    {
+      "id": "da91a8e10fc3178c01384d1a",
+      "text": "我买了一张去北京的火车票。",
+      "unitId": "zh_a2_u1",
+      "file": "da91a8e10fc3178c01384d1a.mp3"
+    },
+    {
+      "id": "867e4df2fa7867183ef690c0",
+      "text": "请问，去机场怎么走？",
+      "unitId": "zh_a2_u1",
+      "file": "867e4df2fa7867183ef690c0.mp3"
+    },
+    {
+      "id": "5596f6d914f68ec011c2b843",
+      "text": "酒店",
+      "unitId": "zh_a2_u1",
+      "file": "5596f6d914f68ec011c2b843.mp3"
+    },
+    {
+      "id": "26e27643f5db7f82df759ea9",
+      "text": "昨天",
+      "unitId": "zh_a2_u1",
+      "file": "26e27643f5db7f82df759ea9.mp3"
+    },
+    {
+      "id": "4fcd42864787f5da67152014",
+      "text": "票",
+      "unitId": "zh_a2_u1",
+      "file": "4fcd42864787f5da67152014.mp3"
+    },
+    {
+      "id": "ea2c5032d800f7bcccc31398",
+      "text": "机场",
+      "unitId": "zh_a2_u1",
+      "file": "ea2c5032d800f7bcccc31398.mp3"
+    },
+    {
+      "id": "9e581c675251dd5eacbc8d22",
+      "text": "昨天我们在上海玩得很开心。",
+      "unitId": "zh_a2_u1",
+      "file": "9e581c675251dd5eacbc8d22.mp3"
+    },
+    {
+      "id": "ef115c2f2a2d6f0ce80857a1",
+      "text": "昨天我去了上海",
+      "unitId": "zh_a2_u1",
+      "file": "ef115c2f2a2d6f0ce80857a1.mp3"
+    },
+    {
+      "id": "f992a53fd6c8eb9ed54ce5b6",
+      "text": "商店",
+      "unitId": "zh_a2_u2",
+      "file": "f992a53fd6c8eb9ed54ce5b6.mp3"
+    },
+    {
+      "id": "9a64a1112e83199afa465387",
+      "text": "左边",
+      "unitId": "zh_a2_u2",
+      "file": "9a64a1112e83199afa465387.mp3"
+    },
+    {
+      "id": "afcb71db1a74eab9f5e4f357",
+      "text": "右边",
+      "unitId": "zh_a2_u2",
+      "file": "afcb71db1a74eab9f5e4f357.mp3"
+    },
+    {
+      "id": "1700f9d11c06bd1f3d2d3269",
+      "text": "医院",
+      "unitId": "zh_a2_u2",
+      "file": "1700f9d11c06bd1f3d2d3269.mp3"
+    },
+    {
+      "id": "48fffb146b86d4783769f57b",
+      "text": "请问，最近的医院怎么走？",
+      "unitId": "zh_a2_u2",
+      "file": "48fffb146b86d4783769f57b.mp3"
+    },
+    {
+      "id": "cc6055efa44ff5f96d81e1f2",
+      "text": "今天比昨天冷，多穿点衣服吧。",
+      "unitId": "zh_a2_u2",
+      "file": "cc6055efa44ff5f96d81e1f2.mp3"
+    },
+    {
+      "id": "30a2878394edff5ae3f0643f",
+      "text": "请问，可以便宜一点吗？",
+      "unitId": "zh_a2_u2",
+      "file": "30a2878394edff5ae3f0643f.mp3"
+    },
+    {
+      "id": "9eba7c1544bc747ccaeab020",
+      "text": "天气",
+      "unitId": "zh_a2_u2",
+      "file": "9eba7c1544bc747ccaeab020.mp3"
+    },
+    {
+      "id": "5c2abd594cd9370b8b602c63",
+      "text": "下雨",
+      "unitId": "zh_a2_u2",
+      "file": "5c2abd594cd9370b8b602c63.mp3"
+    },
+    {
+      "id": "88007c776bc0cf905245ede1",
+      "text": "便宜",
+      "unitId": "zh_a2_u2",
+      "file": "88007c776bc0cf905245ede1.mp3"
+    },
+    {
+      "id": "90d9f71c84edf2cb61af84d3",
+      "text": "医生",
+      "unitId": "zh_a2_u2",
+      "file": "90d9f71c84edf2cb61af84d3.mp3"
+    },
+    {
+      "id": "8bb2deb97dd41a095dcff62e",
+      "text": "这个商店的东西既便宜又好看。",
+      "unitId": "zh_a2_u2",
+      "file": "8bb2deb97dd41a095dcff62e.mp3"
+    },
+    {
+      "id": "38ddb97f5e9af1e4f0161423",
+      "text": "一直往前走，医院在右边",
+      "unitId": "zh_a2_u2",
+      "file": "38ddb97f5e9af1e4f0161423.mp3"
+    },
+    {
+      "id": "1c6da1f648662a25166b5258",
+      "text": "计划",
+      "unitId": "zh_b1_u1",
+      "file": "1c6da1f648662a25166b5258.mp3"
+    },
+    {
+      "id": "70b3da9fc84454b2e85a27c4",
+      "text": "经验",
+      "unitId": "zh_b1_u1",
+      "file": "70b3da9fc84454b2e85a27c4.mp3"
+    },
+    {
+      "id": "a89d230af7d14f330016bea9",
+      "text": "机会",
+      "unitId": "zh_b1_u1",
+      "file": "a89d230af7d14f330016bea9.mp3"
+    },
+    {
+      "id": "2a9d72f87ddc15b1d2c72702",
+      "text": "因为我每天练习，所以我的中文进步很快。",
+      "unitId": "zh_b1_u1",
+      "file": "2a9d72f87ddc15b1d2c72702.mp3"
+    },
+    {
+      "id": "581bcbe1638ede287e7291c4",
+      "text": "这个新项目给我们带来了很多机会。",
+      "unitId": "zh_b1_u1",
+      "file": "581bcbe1638ede287e7291c4.mp3"
+    },
+    {
+      "id": "f3cfed850284942fdbe21733",
+      "text": "因为我努力学习，所以我进步很快",
+      "unitId": "zh_b1_u1",
+      "file": "f3cfed850284942fdbe21733.mp3"
+    },
+    {
+      "id": "164bfbb9c26e1cd01da17b82",
+      "text": "因为",
+      "unitId": "zh_b1_u1",
+      "file": "164bfbb9c26e1cd01da17b82.mp3"
+    },
+    {
+      "id": "5bdc8b9e62fb588fe5190aec",
+      "text": "所以",
+      "unitId": "zh_b1_u1",
+      "file": "5bdc8b9e62fb588fe5190aec.mp3"
+    },
+    {
+      "id": "17a0c1e2640a47370f042c27",
+      "text": "努力",
+      "unitId": "zh_b1_u1",
+      "file": "17a0c1e2640a47370f042c27.mp3"
+    },
+    {
+      "id": "5054cd967765e9e2b98f7b53",
+      "text": "成功",
+      "unitId": "zh_b1_u1",
+      "file": "5054cd967765e9e2b98f7b53.mp3"
+    },
+    {
+      "id": "c80f2b9ae50306e8cd87fa21",
+      "text": "虽然工作很忙，但是我依然坚持学习。",
+      "unitId": "zh_b1_u1",
+      "file": "c80f2b9ae50306e8cd87fa21.mp3"
+    },
+    {
+      "id": "6c5a07e0574719a613ec2969",
+      "text": "工作经验非常重要",
+      "unitId": "zh_b1_u1",
+      "file": "6c5a07e0574719a613ec2969.mp3"
+    },
+    {
+      "id": "79061ed1a01e913f0974f527",
+      "text": "文化",
+      "unitId": "zh_b1_u2",
+      "file": "79061ed1a01e913f0974f527.mp3"
+    },
+    {
+      "id": "9c028c6bfd4296b38ece0a4b",
+      "text": "新闻",
+      "unitId": "zh_b1_u2",
+      "file": "9c028c6bfd4296b38ece0a4b.mp3"
+    },
+    {
+      "id": "16f1f422e8f209218ee12268",
+      "text": "电影",
+      "unitId": "zh_b1_u2",
+      "file": "16f1f422e8f209218ee12268.mp3"
+    },
+    {
+      "id": "3aa8dd345d511a7468eebe78",
+      "text": "网络",
+      "unitId": "zh_b1_u2",
+      "file": "3aa8dd345d511a7468eebe78.mp3"
+    },
+    {
+      "id": "69daa2a56920ea126eccee15",
+      "text": "你看过那部关于丝绸之路的纪录片吗？",
+      "unitId": "zh_b1_u2",
+      "file": "69daa2a56920ea126eccee15.mp3"
+    },
+    {
+      "id": "36e62949decfaf835496ecb6",
+      "text": "虽然工作很忙，但我每天都看新闻。",
+      "unitId": "zh_b1_u2",
+      "file": "36e62949decfaf835496ecb6.mp3"
+    },
+    {
+      "id": "143222e2e1edb4d9c60860f4",
+      "text": "我去过北京，也了解了很多中国文化",
+      "unitId": "zh_b1_u2",
+      "file": "143222e2e1edb4d9c60860f4.mp3"
+    },
+    {
+      "id": "46e76dc0f24fe4c7446a3622",
+      "text": "历史",
+      "unitId": "zh_b1_u2",
+      "file": "46e76dc0f24fe4c7446a3622.mp3"
+    },
+    {
+      "id": "2c0ebefc4e52c2fae68057cb",
+      "text": "影响",
+      "unitId": "zh_b1_u2",
+      "file": "2c0ebefc4e52c2fae68057cb.mp3"
+    },
+    {
+      "id": "286798119b87104c7441e038",
+      "text": "习惯",
+      "unitId": "zh_b1_u2",
+      "file": "286798119b87104c7441e038.mp3"
+    },
+    {
+      "id": "5e0d466637fc3fd1c818fbab",
+      "text": "分享",
+      "unitId": "zh_b1_u2",
+      "file": "5e0d466637fc3fd1c818fbab.mp3"
+    },
+    {
+      "id": "f0ceb6b63ebf206c28983de8",
+      "text": "通过学习语言，我更了解中国文化了。",
+      "unitId": "zh_b1_u2",
+      "file": "f0ceb6b63ebf206c28983de8.mp3"
+    },
+    {
+      "id": "5a35e2e746cc611182aeaeca",
+      "text": "我喜欢和朋友分享有趣的新闻",
+      "unitId": "zh_b1_u2",
+      "file": "5a35e2e746cc611182aeaeca.mp3"
+    },
+    {
+      "id": "3a750ca518dc8b1f41c821f8",
+      "text": "观点",
+      "unitId": "zh_b2_u1",
+      "file": "3a750ca518dc8b1f41c821f8.mp3"
+    },
+    {
+      "id": "b82514d77149dcae622e216e",
+      "text": "优点",
+      "unitId": "zh_b2_u1",
+      "file": "b82514d77149dcae622e216e.mp3"
+    },
+    {
+      "id": "ce6aeb72d8301e4811b82832",
+      "text": "问题",
+      "unitId": "zh_b2_u1",
+      "file": "ce6aeb72d8301e4811b82832.mp3"
+    },
+    {
+      "id": "d72c85e7780eb091f9602734",
+      "text": "解决",
+      "unitId": "zh_b2_u1",
+      "file": "d72c85e7780eb091f9602734.mp3"
+    },
+    {
+      "id": "d97931f1ced609d771df9398",
+      "text": "在我看来，多学一门语言能开阔我们的视野。",
+      "unitId": "zh_b2_u1",
+      "file": "d97931f1ced609d771df9398.mp3"
+    },
+    {
+      "id": "74de88581c7b2bb71546d349",
+      "text": "我们不仅要看到优点，也要思考如何解决挑战。",
+      "unitId": "zh_b2_u1",
+      "file": "74de88581c7b2bb71546d349.mp3"
+    },
+    {
+      "id": "128fa1080713c6f597bb449c",
+      "text": "在我看来，这个问题可以很快解决",
+      "unitId": "zh_b2_u1",
+      "file": "128fa1080713c6f597bb449c.mp3"
+    },
+    {
+      "id": "d481526fca1b13e76f5a27c3",
+      "text": "科技",
+      "unitId": "zh_b2_u1",
+      "file": "d481526fca1b13e76f5a27c3.mp3"
+    },
+    {
+      "id": "2fc27295bd572f7351a60859",
+      "text": "社会",
+      "unitId": "zh_b2_u1",
+      "file": "2fc27295bd572f7351a60859.mp3"
+    },
+    {
+      "id": "f7510f3f3a90bb54a2261e29",
+      "text": "发展",
+      "unitId": "zh_b2_u1",
+      "file": "f7510f3f3a90bb54a2261e29.mp3"
+    },
+    {
+      "id": "10c7b70d09ef6521c11eb51a",
+      "text": "请把你的想法清楚地表达出来。",
+      "unitId": "zh_b2_u1",
+      "file": "10c7b70d09ef6521c11eb51a.mp3"
+    },
+    {
+      "id": "a642fd9eaa7bf2e73369c57b",
+      "text": "科技的发展改变了我们的生活",
+      "unitId": "zh_b2_u1",
+      "file": "a642fd9eaa7bf2e73369c57b.mp3"
+    },
+    {
+      "id": "0ac2b6a80f6b1b44b1da0931",
+      "text": "持之以恒",
+      "unitId": "zh_c1_u1",
+      "file": "0ac2b6a80f6b1b44b1da0931.mp3"
+    },
+    {
+      "id": "92755d17453aa93c5e2966e3",
+      "text": "循序渐进",
+      "unitId": "zh_c1_u1",
+      "file": "92755d17453aa93c5e2966e3.mp3"
+    },
+    {
+      "id": "c0eef9d5286865455dd1907e",
+      "text": "共识",
+      "unitId": "zh_c1_u1",
+      "file": "c0eef9d5286865455dd1907e.mp3"
+    },
+    {
+      "id": "d1949cb62de4c1984c9b3938",
+      "text": "战略",
+      "unitId": "zh_c1_u1",
+      "file": "d1949cb62de4c1984c9b3938.mp3"
+    },
+    {
+      "id": "a5ef4399c70b3378f9957e01",
+      "text": "只要持之以恒、循序渐进，任何人都能掌握一门新语言。",
+      "unitId": "zh_c1_u1",
+      "file": "a5ef4399c70b3378f9957e01.mp3"
+    },
+    {
+      "id": "c1357f1a29554c51a98b6c27",
+      "text": "可持续发展已成为全球经济的核心趋势。",
+      "unitId": "zh_c1_u1",
+      "file": "c1357f1a29554c51a98b6c27.mp3"
+    },
+    {
+      "id": "4e0b90bb1bacdec7cdac215c",
+      "text": "学习语言需要持之以恒和循序渐进",
+      "unitId": "zh_c1_u1",
+      "file": "4e0b90bb1bacdec7cdac215c.mp3"
+    },
+    {
+      "id": "327e828bf851f99bdc130cb8",
+      "text": "可持续",
+      "unitId": "zh_c1_u1",
+      "file": "327e828bf851f99bdc130cb8.mp3"
+    },
+    {
+      "id": "c82f49dbbbca48efd8724fe7",
+      "text": "创新",
+      "unitId": "zh_c1_u1",
+      "file": "c82f49dbbbca48efd8724fe7.mp3"
+    },
+    {
+      "id": "175581d3e96500a0ac857e1f",
+      "text": "趋势",
+      "unitId": "zh_c1_u1",
+      "file": "175581d3e96500a0ac857e1f.mp3"
+    },
+    {
+      "id": "ded5d26332234b694a426c09",
+      "text": "核心",
+      "unitId": "zh_c1_u1",
+      "file": "ded5d26332234b694a426c09.mp3"
+    },
+    {
+      "id": "3fa5c64e9e1d13a664bf5d6c",
+      "text": "通过坦诚沟通，团队迅速达成了共识并制定了新战略。",
+      "unitId": "zh_c1_u1",
+      "file": "3fa5c64e9e1d13a664bf5d6c.mp3"
+    },
+    {
+      "id": "51931532610417ba6c6a5512",
+      "text": "创新是可持续发展的核心动力",
+      "unitId": "zh_c1_u1",
+      "file": "51931532610417ba6c6a5512.mp3"
+    },
+    {
+      "id": "01a0d8b6e335b737e2610aeb",
+      "text": "集思广益",
+      "unitId": "zh_c2_u1",
+      "file": "01a0d8b6e335b737e2610aeb.mp3"
+    },
+    {
+      "id": "2602181c1b64579225f68a97",
+      "text": "水到渠成",
+      "unitId": "zh_c2_u1",
+      "file": "2602181c1b64579225f68a97.mp3"
+    },
+    {
+      "id": "1b0a6a172b4ca0d533859199",
+      "text": "一针见血",
+      "unitId": "zh_c2_u1",
+      "file": "1b0a6a172b4ca0d533859199.mp3"
+    },
+    {
+      "id": "7d4b9917d4e164cf14e4e48e",
+      "text": "精益求精",
+      "unitId": "zh_c2_u1",
+      "file": "7d4b9917d4e164cf14e4e48e.mp3"
+    },
+    {
+      "id": "9964a8f1a24b561e3e5072ae",
+      "text": "毋庸置疑，传统智慧与现代科技能够相得益彰。",
+      "unitId": "zh_c2_u1",
+      "file": "9964a8f1a24b561e3e5072ae.mp3"
+    },
+    {
+      "id": "c321e6a9e4864a3dba5825e5",
+      "text": "做学问既要集思广益，更要精益求精。",
+      "unitId": "zh_c2_u1",
+      "file": "c321e6a9e4864a3dba5825e5.mp3"
+    },
+    {
+      "id": "72ed6c871f56812087d36211",
+      "text": "毋庸置疑，只要精益求精，成功自会水到渠成",
+      "unitId": "zh_c2_u1",
+      "file": "72ed6c871f56812087d36211.mp3"
+    },
+    {
+      "id": "f013517f21945652ed27c719",
+      "text": "内涵",
+      "unitId": "zh_c2_u1",
+      "file": "f013517f21945652ed27c719.mp3"
+    },
+    {
+      "id": "72f047fe301ad7d7907854fc",
+      "text": "微妙",
+      "unitId": "zh_c2_u1",
+      "file": "72f047fe301ad7d7907854fc.mp3"
+    },
+    {
+      "id": "e2cb73090a3b20b296260297",
+      "text": "毋庸置疑",
+      "unitId": "zh_c2_u1",
+      "file": "e2cb73090a3b20b296260297.mp3"
+    },
+    {
+      "id": "7cbe027bfcfa8b0d7897f62e",
+      "text": "相得益彰",
+      "unitId": "zh_c2_u1",
+      "file": "7cbe027bfcfa8b0d7897f62e.mp3"
+    },
+    {
+      "id": "6e99d5a3755a7dfcab5ab4b0",
+      "text": "这篇文章语言凝练，字里行间蕴含着微妙的哲理。",
+      "unitId": "zh_c2_u1",
+      "file": "6e99d5a3755a7dfcab5ab4b0.mp3"
+    },
+    {
+      "id": "935a8e7a0fda333223cd4978",
+      "text": "传统与创新相得益彰",
+      "unitId": "zh_c2_u1",
+      "file": "935a8e7a0fda333223cd4978.mp3"
+    },
+    {
+      "id": "d9134062036e3167ea92148e",
+      "text": "归根结底",
+      "unitId": "zh_c2_u2",
+      "file": "d9134062036e3167ea92148e.mp3"
+    },
+    {
+      "id": "14e2012fffd107fc15ed88e8",
+      "text": "格局",
+      "unitId": "zh_c2_u2",
+      "file": "14e2012fffd107fc15ed88e8.mp3"
+    },
+    {
+      "id": "e945dd0c3f9f05084f2a061d",
+      "text": "审视",
+      "unitId": "zh_c2_u2",
+      "file": "e945dd0c3f9f05084f2a061d.mp3"
+    },
+    {
+      "id": "fcfb9852c6510a32bc0d4b4c",
+      "text": "归根结底，文明的交流互鉴有助于消除偏见、凝聚共识。",
+      "unitId": "zh_c2_u2",
+      "file": "fcfb9852c6510a32bc0d4b4c.mp3"
+    },
+    {
+      "id": "c34c276acfc6c8d8b4a308ba",
+      "text": "唯有跳出固有格局，以客观前瞻的眼光审视未来，方能行稳致远。",
+      "unitId": "zh_c2_u2",
+      "file": "c34c276acfc6c8d8b4a308ba.mp3"
+    },
+    {
+      "id": "ca4b1c7e4fc95cf554021d2f",
+      "text": "归根结底，独立思考与客观态度最为宝贵",
+      "unitId": "zh_c2_u2",
+      "file": "ca4b1c7e4fc95cf554021d2f.mp3"
+    },
+    {
+      "id": "9040c9b83548f5dbec31c493",
+      "text": "客观",
+      "unitId": "zh_c2_u2",
+      "file": "9040c9b83548f5dbec31c493.mp3"
+    },
+    {
+      "id": "7a2240ef4b018cd1c9cd0927",
+      "text": "偏见",
+      "unitId": "zh_c2_u2",
+      "file": "7a2240ef4b018cd1c9cd0927.mp3"
+    },
+    {
+      "id": "e86f17f2c880394dbe3f6ba2",
+      "text": "前瞻性",
+      "unitId": "zh_c2_u2",
+      "file": "e86f17f2c880394dbe3f6ba2.mp3"
+    },
+    {
+      "id": "af3a7d60bc136bb0f2c96b59",
+      "text": "底蕴",
+      "unitId": "zh_c2_u2",
+      "file": "af3a7d60bc136bb0f2c96b59.mp3"
+    },
+    {
+      "id": "2195f9837cfc2d415c8d5606",
+      "text": "伊朗与中国都拥有数千年的深厚历史文化底蕴。",
+      "unitId": "zh_c2_u2",
+      "file": "2195f9837cfc2d415c8d5606.mp3"
+    },
+    {
+      "id": "8df30af58f8b14e37ed87c5d",
+      "text": "文明交流有助于消除偏见、凝聚共识",
+      "unitId": "zh_c2_u2",
+      "file": "8df30af58f8b14e37ed87c5d.mp3"
+    }
+  ]
+}

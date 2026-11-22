@@ -1,0 +1,1 @@
+ /app/applet/flutter_app/build/web/manifest.json:  /app/applet/flutter_app/web/manifest.json

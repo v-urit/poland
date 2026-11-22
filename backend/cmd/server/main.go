@@ -57,8 +57,9 @@ func main() {
 	learningSvc := service.NewLearningService(pool, queries)
 	authSvc := service.NewAuthService(queries, cfg.JWTSecret, googleVerifier, learningSvc)
 	aiSvc := service.NewAIService(cfg.GeminiAPIKey, cfg.GeminiModel, cfg.GeminiTTSModel, cfg.DataDir, httpClient)
+	coachSvc := service.NewCoachService(pool, cfg.JWTSecret, cfg.GeminiAPIKey, cfg.GeminiModel, httpClient)
 
-	app := httptransport.NewRouter(cfg, pool, authSvc, learningSvc, aiSvc)
+	app := httptransport.NewRouter(cfg, pool, authSvc, learningSvc, aiSvc, coachSvc)
 
 	go func() {
 		log.Printf("Poland Fiber + PostgreSQL backend listening on :%s (env=%s, googleAuthReady=%v, aiReady=%v)",

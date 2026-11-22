@@ -1,0 +1,969 @@
+{
+  "courseId": "fr",
+  "voiceName": "Leda",
+  "displayNameFa": "لِدا",
+  "totalClips": 160,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "1485abaef5b0fb71a1471383",
+      "text": "Bonjour",
+      "unitId": "fr_a1_u0",
+      "file": "1485abaef5b0fb71a1471383.mp3"
+    },
+    {
+      "id": "49760d10e19a410e326c4a0f",
+      "text": "Au revoir",
+      "unitId": "fr_a1_u0",
+      "file": "49760d10e19a410e326c4a0f.mp3"
+    },
+    {
+      "id": "28a344a90368946fa26c2552",
+      "text": "Oui",
+      "unitId": "fr_a1_u0",
+      "file": "28a344a90368946fa26c2552.mp3"
+    },
+    {
+      "id": "d7ba5be42bf956be1d5bdc01",
+      "text": "Non",
+      "unitId": "fr_a1_u0",
+      "file": "d7ba5be42bf956be1d5bdc01.mp3"
+    },
+    {
+      "id": "39d9cdf1231085810adb76f1",
+      "text": "S'il vous plaît",
+      "unitId": "fr_a1_u0",
+      "file": "39d9cdf1231085810adb76f1.mp3"
+    },
+    {
+      "id": "5a136c2e6bf6ad771cd76640",
+      "text": "Merci",
+      "unitId": "fr_a1_u0",
+      "file": "5a136c2e6bf6ad771cd76640.mp3"
+    },
+    {
+      "id": "7bb030beb9739923e5b66e4f",
+      "text": "Désolé",
+      "unitId": "fr_a1_u0",
+      "file": "7bb030beb9739923e5b66e4f.mp3"
+    },
+    {
+      "id": "72687c7053200ef418ea8854",
+      "text": "Excusez-moi",
+      "unitId": "fr_a1_u0",
+      "file": "72687c7053200ef418ea8854.mp3"
+    },
+    {
+      "id": "60ff7259451b6552d8b89fcc",
+      "text": "Bon matin",
+      "unitId": "fr_a1_u0",
+      "file": "60ff7259451b6552d8b89fcc.mp3"
+    },
+    {
+      "id": "5202635918962549b5ce9c5a",
+      "text": "Bonsoir",
+      "unitId": "fr_a1_u0",
+      "file": "5202635918962549b5ce9c5a.mp3"
+    },
+    {
+      "id": "b02e86312cd539d6826567c7",
+      "text": "Bonne nuit",
+      "unitId": "fr_a1_u0",
+      "file": "b02e86312cd539d6826567c7.mp3"
+    },
+    {
+      "id": "1eebcf599cb989001e4e3b8d",
+      "text": "Bienvenue",
+      "unitId": "fr_a1_u0",
+      "file": "1eebcf599cb989001e4e3b8d.mp3"
+    },
+    {
+      "id": "94e51a88e170e0c218fbfc03",
+      "text": "Comment ça va ?",
+      "unitId": "fr_a1_u0",
+      "file": "94e51a88e170e0c218fbfc03.mp3"
+    },
+    {
+      "id": "f70a84e318b9249a6d5f583f",
+      "text": "Ça va bien",
+      "unitId": "fr_a1_u0",
+      "file": "f70a84e318b9249a6d5f583f.mp3"
+    },
+    {
+      "id": "1e6093054a1d69aaf505e4c9",
+      "text": "Et vous ?",
+      "unitId": "fr_a1_u0",
+      "file": "1e6093054a1d69aaf505e4c9.mp3"
+    },
+    {
+      "id": "abcbd49a08908d1ea9cc54bc",
+      "text": "Bonjour, comment ça va ?",
+      "unitId": "fr_a1_u0",
+      "file": "abcbd49a08908d1ea9cc54bc.mp3"
+    },
+    {
+      "id": "009d25937e36f0c33a943bed",
+      "text": "Bonjour, ça va bien, merci",
+      "unitId": "fr_a1_u0",
+      "file": "009d25937e36f0c33a943bed.mp3"
+    },
+    {
+      "id": "f692013e2b386a1a15c26df6",
+      "text": "Ami",
+      "unitId": "fr_a1_u1",
+      "file": "f692013e2b386a1a15c26df6.mp3"
+    },
+    {
+      "id": "331260d22814bdc256b3b4a9",
+      "text": "Famille",
+      "unitId": "fr_a1_u1",
+      "file": "331260d22814bdc256b3b4a9.mp3"
+    },
+    {
+      "id": "9ebb5bf9aa6092e33ac74c74",
+      "text": "Nom",
+      "unitId": "fr_a1_u1",
+      "file": "9ebb5bf9aa6092e33ac74c74.mp3"
+    },
+    {
+      "id": "1524cd42114ede260be2e1ac",
+      "text": "Étudiant",
+      "unitId": "fr_a1_u1",
+      "file": "1524cd42114ede260be2e1ac.mp3"
+    },
+    {
+      "id": "1d25baf4015776c45137163c",
+      "text": "Bonjour, je m'appelle Ali et je suis d'Iran.",
+      "unitId": "fr_a1_u1",
+      "file": "1d25baf4015776c45137163c.mp3"
+    },
+    {
+      "id": "e72cd479de38c3b6c230206e",
+      "text": "Enchanté de faire votre connaissance.",
+      "unitId": "fr_a1_u1",
+      "file": "e72cd479de38c3b6c230206e.mp3"
+    },
+    {
+      "id": "6d457e1f413b07be9e36c6f4",
+      "text": "Bonjour, je m'appelle Ali",
+      "unitId": "fr_a1_u1",
+      "file": "6d457e1f413b07be9e36c6f4.mp3"
+    },
+    {
+      "id": "7f7620bd9b9ed523853a56e2",
+      "text": "Pays",
+      "unitId": "fr_a1_u1",
+      "file": "7f7620bd9b9ed523853a56e2.mp3"
+    },
+    {
+      "id": "9610c8a7a8a4a23557364dbd",
+      "text": "Ville",
+      "unitId": "fr_a1_u1",
+      "file": "9610c8a7a8a4a23557364dbd.mp3"
+    },
+    {
+      "id": "9d6cfcc138991f18313f7aec",
+      "text": "Langue",
+      "unitId": "fr_a1_u1",
+      "file": "9d6cfcc138991f18313f7aec.mp3"
+    },
+    {
+      "id": "8a8d338c800ac4b998dff0d9",
+      "text": "Enchanté",
+      "unitId": "fr_a1_u1",
+      "file": "8a8d338c800ac4b998dff0d9.mp3"
+    },
+    {
+      "id": "547e011d028f34629e401560",
+      "text": "J'apprends le français chaque jour.",
+      "unitId": "fr_a1_u1",
+      "file": "547e011d028f34629e401560.mp3"
+    },
+    {
+      "id": "25f424fe8f7d2d8e881460be",
+      "text": "Je suis étudiant et j'habite à Téhéran",
+      "unitId": "fr_a1_u1",
+      "file": "25f424fe8f7d2d8e881460be.mp3"
+    },
+    {
+      "id": "96ac3368af9422f55805cf75",
+      "text": "Café",
+      "unitId": "fr_a1_u2",
+      "file": "96ac3368af9422f55805cf75.mp3"
+    },
+    {
+      "id": "f66a6d49103b295f29ab3753",
+      "text": "Eau",
+      "unitId": "fr_a1_u2",
+      "file": "f66a6d49103b295f29ab3753.mp3"
+    },
+    {
+      "id": "04b311e3fde2802e7a1df943",
+      "text": "Pain",
+      "unitId": "fr_a1_u2",
+      "file": "04b311e3fde2802e7a1df943.mp3"
+    },
+    {
+      "id": "403e8bf72e974bd5e73e7c28",
+      "text": "Croissant",
+      "unitId": "fr_a1_u2",
+      "file": "403e8bf72e974bd5e73e7c28.mp3"
+    },
+    {
+      "id": "df67874e05faf8f4c823aab7",
+      "text": "Je voudrais un café et un croissant, s'il vous plaît.",
+      "unitId": "fr_a1_u2",
+      "file": "df67874e05faf8f4c823aab7.mp3"
+    },
+    {
+      "id": "1becf0c5a3358bc1eaa11f11",
+      "text": "Excusez-moi, c'est combien cette baguette ?",
+      "unitId": "fr_a1_u2",
+      "file": "1becf0c5a3358bc1eaa11f11.mp3"
+    },
+    {
+      "id": "959fb1f9a8c4301388148264",
+      "text": "Un café, s'il vous plaît",
+      "unitId": "fr_a1_u2",
+      "file": "959fb1f9a8c4301388148264.mp3"
+    },
+    {
+      "id": "aa7f521befdbc70b285aee88",
+      "text": "Addition",
+      "unitId": "fr_a1_u2",
+      "file": "aa7f521befdbc70b285aee88.mp3"
+    },
+    {
+      "id": "cb6709247099c9276956dddb",
+      "text": "Thé",
+      "unitId": "fr_a1_u2",
+      "file": "cb6709247099c9276956dddb.mp3"
+    },
+    {
+      "id": "4fb26e0b413dee3a3c6be723",
+      "text": "Délicieux",
+      "unitId": "fr_a1_u2",
+      "file": "4fb26e0b413dee3a3c6be723.mp3"
+    },
+    {
+      "id": "c147f1701057121e52ad8685",
+      "text": "Combien",
+      "unitId": "fr_a1_u2",
+      "file": "c147f1701057121e52ad8685.mp3"
+    },
+    {
+      "id": "454a05706112fe0913b39a8b",
+      "text": "C'était délicieux, merci beaucoup !",
+      "unitId": "fr_a1_u2",
+      "file": "454a05706112fe0913b39a8b.mp3"
+    },
+    {
+      "id": "771e31b52139cf4009b26b12",
+      "text": "C'est délicieux, merci beaucoup",
+      "unitId": "fr_a1_u2",
+      "file": "771e31b52139cf4009b26b12.mp3"
+    },
+    {
+      "id": "dfb4e20492fb89cedacf25b3",
+      "text": "Aujourd'hui",
+      "unitId": "fr_a1_u3",
+      "file": "dfb4e20492fb89cedacf25b3.mp3"
+    },
+    {
+      "id": "d57bd1a847baf896c3e7d4cf",
+      "text": "Demain",
+      "unitId": "fr_a1_u3",
+      "file": "d57bd1a847baf896c3e7d4cf.mp3"
+    },
+    {
+      "id": "2d62e99148e827d2b83930e7",
+      "text": "Heure",
+      "unitId": "fr_a1_u3",
+      "file": "2d62e99148e827d2b83930e7.mp3"
+    },
+    {
+      "id": "7417f3577fb963c440ba2ebf",
+      "text": "Semaine",
+      "unitId": "fr_a1_u3",
+      "file": "7417f3577fb963c440ba2ebf.mp3"
+    },
+    {
+      "id": "57b4856c0d0aafa377e11d7f",
+      "text": "Je me lève tôt le matin et je bois un café.",
+      "unitId": "fr_a1_u3",
+      "file": "57b4856c0d0aafa377e11d7f.mp3"
+    },
+    {
+      "id": "b45bc75eb5b21a7e9698d14a",
+      "text": "Quelle heure est-il ? Il est neuf heures et demie.",
+      "unitId": "fr_a1_u3",
+      "file": "b45bc75eb5b21a7e9698d14a.mp3"
+    },
+    {
+      "id": "05014bb2fcd68cc666cd55f4",
+      "text": "Il est huit heures du matin",
+      "unitId": "fr_a1_u3",
+      "file": "05014bb2fcd68cc666cd55f4.mp3"
+    },
+    {
+      "id": "60beb3fbffaf11191246bc5b",
+      "text": "Matin",
+      "unitId": "fr_a1_u3",
+      "file": "60beb3fbffaf11191246bc5b.mp3"
+    },
+    {
+      "id": "f53c793f890fc871ad78c281",
+      "text": "Soir",
+      "unitId": "fr_a1_u3",
+      "file": "f53c793f890fc871ad78c281.mp3"
+    },
+    {
+      "id": "8381a0f6b6202aa42220d13e",
+      "text": "Maison",
+      "unitId": "fr_a1_u3",
+      "file": "8381a0f6b6202aa42220d13e.mp3"
+    },
+    {
+      "id": "3c4418fd6a795ea487c26eb1",
+      "text": "Tôt",
+      "unitId": "fr_a1_u3",
+      "file": "3c4418fd6a795ea487c26eb1.mp3"
+    },
+    {
+      "id": "63a7558a7c78cafa7c40de84",
+      "text": "Je travaille le matin et j'étudie le français le soir.",
+      "unitId": "fr_a1_u3",
+      "file": "63a7558a7c78cafa7c40de84.mp3"
+    },
+    {
+      "id": "f1972a121d8fb2c8d56f0765",
+      "text": "Je me lève tôt et j'étudie chaque jour",
+      "unitId": "fr_a1_u3",
+      "file": "f1972a121d8fb2c8d56f0765.mp3"
+    },
+    {
+      "id": "5fe46dd61990c091c3eaa07d",
+      "text": "Billet",
+      "unitId": "fr_a2_u1",
+      "file": "5fe46dd61990c091c3eaa07d.mp3"
+    },
+    {
+      "id": "b7b3f504cc4cbb5697d06684",
+      "text": "Gare",
+      "unitId": "fr_a2_u1",
+      "file": "b7b3f504cc4cbb5697d06684.mp3"
+    },
+    {
+      "id": "b0b4145bb7b6193648bacf1f",
+      "text": "Passeport",
+      "unitId": "fr_a2_u1",
+      "file": "b0b4145bb7b6193648bacf1f.mp3"
+    },
+    {
+      "id": "a36058a30fa65f6842414c2a",
+      "text": "Valise",
+      "unitId": "fr_a2_u1",
+      "file": "a36058a30fa65f6842414c2a.mp3"
+    },
+    {
+      "id": "3265918ff3b69620d613641f",
+      "text": "Excusez-moi, à quelle heure part le train pour Paris ?",
+      "unitId": "fr_a2_u1",
+      "file": "3265918ff3b69620d613641f.mp3"
+    },
+    {
+      "id": "8a4e793a3e6570857d996c74",
+      "text": "Hier soir, nous avons dîné dans un petit restaurant.",
+      "unitId": "fr_a2_u1",
+      "file": "8a4e793a3e6570857d996c74.mp3"
+    },
+    {
+      "id": "51b21c7f79b30cea8ccc93f6",
+      "text": "J'ai réservé une chambre pour deux nuits",
+      "unitId": "fr_a2_u1",
+      "file": "51b21c7f79b30cea8ccc93f6.mp3"
+    },
+    {
+      "id": "0bd35179ef9af470038813c8",
+      "text": "Hôtel",
+      "unitId": "fr_a2_u1",
+      "file": "0bd35179ef9af470038813c8.mp3"
+    },
+    {
+      "id": "7c373d4734bcd369b00d02ed",
+      "text": "Chambre",
+      "unitId": "fr_a2_u1",
+      "file": "7c373d4734bcd369b00d02ed.mp3"
+    },
+    {
+      "id": "c10eb8e3e4f9ace1be8e0ff8",
+      "text": "Hier",
+      "unitId": "fr_a2_u1",
+      "file": "c10eb8e3e4f9ace1be8e0ff8.mp3"
+    },
+    {
+      "id": "b5bf26dc07a543ee32f63cf9",
+      "text": "Musée",
+      "unitId": "fr_a2_u1",
+      "file": "b5bf26dc07a543ee32f63cf9.mp3"
+    },
+    {
+      "id": "7356ada5ee0ce00c675ff73a",
+      "text": "J'ai une réservation au nom de Sara.",
+      "unitId": "fr_a2_u1",
+      "file": "7356ada5ee0ce00c675ff73a.mp3"
+    },
+    {
+      "id": "4bd1d9746ffb8033a8165f4f",
+      "text": "Hier, j'ai visité le musée du Louvre",
+      "unitId": "fr_a2_u1",
+      "file": "4bd1d9746ffb8033a8165f4f.mp3"
+    },
+    {
+      "id": "bdfe52251f35d179888ebf40",
+      "text": "Magasin",
+      "unitId": "fr_a2_u2",
+      "file": "bdfe52251f35d179888ebf40.mp3"
+    },
+    {
+      "id": "15211bb35939ab8bc080d373",
+      "text": "À droite",
+      "unitId": "fr_a2_u2",
+      "file": "15211bb35939ab8bc080d373.mp3"
+    },
+    {
+      "id": "fd4c53ff36fc637cc8c6c486",
+      "text": "À gauche",
+      "unitId": "fr_a2_u2",
+      "file": "fd4c53ff36fc637cc8c6c486.mp3"
+    },
+    {
+      "id": "a25cdda11d2866fc28f51ce6",
+      "text": "Pharmacie",
+      "unitId": "fr_a2_u2",
+      "file": "a25cdda11d2866fc28f51ce6.mp3"
+    },
+    {
+      "id": "f1dde5080b6512118a1daa51",
+      "text": "Allez tout droit puis tournez à droite au coin de la rue.",
+      "unitId": "fr_a2_u2",
+      "file": "f1dde5080b6512118a1daa51.mp3"
+    },
+    {
+      "id": "b477dbed8835ae5ab1f37673",
+      "text": "Il pleut beaucoup aujourd'hui, prenez un parapluie.",
+      "unitId": "fr_a2_u2",
+      "file": "b477dbed8835ae5ab1f37673.mp3"
+    },
+    {
+      "id": "0f0ddc7724bb9466e7bf3841",
+      "text": "Excusez-moi, où se trouve la pharmacie la plus proche ?",
+      "unitId": "fr_a2_u2",
+      "file": "0f0ddc7724bb9466e7bf3841.mp3"
+    },
+    {
+      "id": "204dbc455c1285c843d4ec02",
+      "text": "Médecin",
+      "unitId": "fr_a2_u2",
+      "file": "204dbc455c1285c843d4ec02.mp3"
+    },
+    {
+      "id": "7738fae757a631ed55d6be93",
+      "text": "Météo",
+      "unitId": "fr_a2_u2",
+      "file": "7738fae757a631ed55d6be93.mp3"
+    },
+    {
+      "id": "937da4f4d4aa11b483d9692b",
+      "text": "Pluie",
+      "unitId": "fr_a2_u2",
+      "file": "937da4f4d4aa11b483d9692b.mp3"
+    },
+    {
+      "id": "89dedff79f9ab506cacdf8bf",
+      "text": "Bon marché",
+      "unitId": "fr_a2_u2",
+      "file": "89dedff79f9ab506cacdf8bf.mp3"
+    },
+    {
+      "id": "3f9421839326cf248329be8c",
+      "text": "Avez-vous cette chemise dans une taille plus grande ?",
+      "unitId": "fr_a2_u2",
+      "file": "3f9421839326cf248329be8c.mp3"
+    },
+    {
+      "id": "d057fe9e7890275c0c53bf40",
+      "text": "Est-ce que je peux payer par carte, s'il vous plaît ?",
+      "unitId": "fr_a2_u2",
+      "file": "d057fe9e7890275c0c53bf40.mp3"
+    },
+    {
+      "id": "0b8d21c83cab21626e036124",
+      "text": "Réunion",
+      "unitId": "fr_b1_u1",
+      "file": "0b8d21c83cab21626e036124.mp3"
+    },
+    {
+      "id": "cdf887091d0a30dcc01cfeb0",
+      "text": "Projet",
+      "unitId": "fr_b1_u1",
+      "file": "cdf887091d0a30dcc01cfeb0.mp3"
+    },
+    {
+      "id": "6e2d1957afa2d49567f62dd4",
+      "text": "Équipe",
+      "unitId": "fr_b1_u1",
+      "file": "6e2d1957afa2d49567f62dd4.mp3"
+    },
+    {
+      "id": "6c4867c750ce54cf4896be0c",
+      "text": "Collègue",
+      "unitId": "fr_b1_u1",
+      "file": "6c4867c750ce54cf4896be0c.mp3"
+    },
+    {
+      "id": "4b0af68ea13f5428a59078c1",
+      "text": "Nous présenterons les résultats du projet lundi matin.",
+      "unitId": "fr_b1_u1",
+      "file": "4b0af68ea13f5428a59078c1.mp3"
+    },
+    {
+      "id": "9870ab265c32fe6641764f57",
+      "text": "Grâce à l'effort de toute l'équipe, nous avons réussi.",
+      "unitId": "fr_b1_u1",
+      "file": "9870ab265c32fe6641764f57.mp3"
+    },
+    {
+      "id": "f27c4dcc17de02700dbfba79",
+      "text": "Demain, nous présenterons notre nouveau projet",
+      "unitId": "fr_b1_u1",
+      "file": "f27c4dcc17de02700dbfba79.mp3"
+    },
+    {
+      "id": "0bdc8e4143effead222850c8",
+      "text": "Expérience",
+      "unitId": "fr_b1_u1",
+      "file": "0bdc8e4143effead222850c8.mp3"
+    },
+    {
+      "id": "a1119993903a972c02eec595",
+      "text": "Objectif",
+      "unitId": "fr_b1_u1",
+      "file": "a1119993903a972c02eec595.mp3"
+    },
+    {
+      "id": "7d344602076698b8028c0dce",
+      "text": "Décision",
+      "unitId": "fr_b1_u1",
+      "file": "7d344602076698b8028c0dce.mp3"
+    },
+    {
+      "id": "51cbbd381dee87671ee6029b",
+      "text": "Responsabilité",
+      "unitId": "fr_b1_u1",
+      "file": "51cbbd381dee87671ee6029b.mp3"
+    },
+    {
+      "id": "7a381bbb1a2d77edd24e5894",
+      "text": "Je vais envoyer le rapport avant midi.",
+      "unitId": "fr_b1_u1",
+      "file": "7a381bbb1a2d77edd24e5894.mp3"
+    },
+    {
+      "id": "22e7b8da1056e8b95c56b1f9",
+      "text": "Grâce à notre équipe, nous avons atteint l'objectif",
+      "unitId": "fr_b1_u1",
+      "file": "22e7b8da1056e8b95c56b1f9.mp3"
+    },
+    {
+      "id": "481a557eab3ffa0af6cecaf0",
+      "text": "Actualité",
+      "unitId": "fr_b1_u2",
+      "file": "481a557eab3ffa0af6cecaf0.mp3"
+    },
+    {
+      "id": "6d072c68014c2e44d86d154c",
+      "text": "Film",
+      "unitId": "fr_b1_u2",
+      "file": "6d072c68014c2e44d86d154c.mp3"
+    },
+    {
+      "id": "5b158138edd30f16de8bc05b",
+      "text": "Écran",
+      "unitId": "fr_b1_u2",
+      "file": "5b158138edd30f16de8bc05b.mp3"
+    },
+    {
+      "id": "448a6c36695500e5e1b942bc",
+      "text": "Culture",
+      "unitId": "fr_b1_u2",
+      "file": "448a6c36695500e5e1b942bc.mp3"
+    },
+    {
+      "id": "c87820cc0cc2e05c48301c00",
+      "text": "Pendant que nous nous promenions dans le quartier historique, il a commencé à pleuvoir.",
+      "unitId": "fr_b1_u2",
+      "file": "c87820cc0cc2e05c48301c00.mp3"
+    },
+    {
+      "id": "1b6b4025f2f81aa58208cda1",
+      "text": "Autrefois, les gens lisaient davantage de journaux papier.",
+      "unitId": "fr_b1_u2",
+      "file": "1b6b4025f2f81aa58208cda1.mp3"
+    },
+    {
+      "id": "20ca226bcd31ba250482093d",
+      "text": "Pendant que j'étudiais, j'ai reçu une excellente nouvelle",
+      "unitId": "fr_b1_u2",
+      "file": "20ca226bcd31ba250482093d.mp3"
+    },
+    {
+      "id": "67b713ab582652ee0968c969",
+      "text": "Habitude",
+      "unitId": "fr_b1_u2",
+      "file": "67b713ab582652ee0968c969.mp3"
+    },
+    {
+      "id": "0913fd3eebec9a32b4ce0dc7",
+      "text": "Outil",
+      "unitId": "fr_b1_u2",
+      "file": "0913fd3eebec9a32b4ce0dc7.mp3"
+    },
+    {
+      "id": "10f27a7905437d96c9781a41",
+      "text": "Souvenir",
+      "unitId": "fr_b1_u2",
+      "file": "10f27a7905437d96c9781a41.mp3"
+    },
+    {
+      "id": "ed7f3115235fc9009f1b1b61",
+      "text": "Partager",
+      "unitId": "fr_b1_u2",
+      "file": "ed7f3115235fc9009f1b1b61.mp3"
+    },
+    {
+      "id": "a4fe4385cec3500eedca4501",
+      "text": "Ce film a laissé un souvenir inoubliable dans l'esprit du public.",
+      "unitId": "fr_b1_u2",
+      "file": "a4fe4385cec3500eedca4501.mp3"
+    },
+    {
+      "id": "8e5356ebb78923e481eb34ad",
+      "text": "La langue et la culture vont toujours de pair",
+      "unitId": "fr_b1_u2",
+      "file": "8e5356ebb78923e481eb34ad.mp3"
+    },
+    {
+      "id": "5625929135e301442e4e8a8e",
+      "text": "Débat",
+      "unitId": "fr_b2_u1",
+      "file": "5625929135e301442e4e8a8e.mp3"
+    },
+    {
+      "id": "ccfce39e991ffb7c4f304615",
+      "text": "Point de vue",
+      "unitId": "fr_b2_u1",
+      "file": "ccfce39e991ffb7c4f304615.mp3"
+    },
+    {
+      "id": "b23f0d4a9f7c3c5d882a78f6",
+      "text": "Environnement",
+      "unitId": "fr_b2_u1",
+      "file": "b23f0d4a9f7c3c5d882a78f6.mp3"
+    },
+    {
+      "id": "9393abe8e1a1a06dc4a56bb2",
+      "text": "Solution",
+      "unitId": "fr_b2_u1",
+      "file": "9393abe8e1a1a06dc4a56bb2.mp3"
+    },
+    {
+      "id": "d08529b6cba58d2d34a2605d",
+      "text": "Bien que la technologie facilite la vie, elle pose aussi des défis éthiques.",
+      "unitId": "fr_b2_u1",
+      "file": "d08529b6cba58d2d34a2605d.mp3"
+    },
+    {
+      "id": "9059ea3168f17766bdb63c3b",
+      "text": "Il est essentiel que chaque citoyen participe à ce débat.",
+      "unitId": "fr_b2_u1",
+      "file": "9059ea3168f17766bdb63c3b.mp3"
+    },
+    {
+      "id": "03cb3a34f83ee893bb3f629b",
+      "text": "Il faut que nous trouvions une solution durable",
+      "unitId": "fr_b2_u1",
+      "file": "03cb3a34f83ee893bb3f629b.mp3"
+    },
+    {
+      "id": "bb83c859e6cebd3b90282a77",
+      "text": "Durable",
+      "unitId": "fr_b2_u1",
+      "file": "bb83c859e6cebd3b90282a77.mp3"
+    },
+    {
+      "id": "f37433bb3af51604494376d1",
+      "text": "Conséquence",
+      "unitId": "fr_b2_u1",
+      "file": "f37433bb3af51604494376d1.mp3"
+    },
+    {
+      "id": "8814db68a9b84e818cbb8efa",
+      "text": "Convaincre",
+      "unitId": "fr_b2_u1",
+      "file": "8814db68a9b84e818cbb8efa.mp3"
+    },
+    {
+      "id": "8d318d46fb0c029a97031a56",
+      "text": "Nuance",
+      "unitId": "fr_b2_u1",
+      "file": "8d318d46fb0c029a97031a56.mp3"
+    },
+    {
+      "id": "8b364f563a7673d52c1956d3",
+      "text": "J'aimerais souligner une nuance importante dans votre argument.",
+      "unitId": "fr_b2_u1",
+      "file": "8b364f563a7673d52c1956d3.mp3"
+    },
+    {
+      "id": "dd0860eac307c381cdc85062",
+      "text": "Bien que le sujet soit complexe, nous devons agir",
+      "unitId": "fr_b2_u1",
+      "file": "dd0860eac307c381cdc85062.mp3"
+    },
+    {
+      "id": "719a9d19c5b857e90fa8720b",
+      "text": "Néanmoins",
+      "unitId": "fr_c1_u1",
+      "file": "719a9d19c5b857e90fa8720b.mp3"
+    },
+    {
+      "id": "323deb312c01fd5dab0e6990",
+      "text": "Enjeu",
+      "unitId": "fr_c1_u1",
+      "file": "323deb312c01fd5dab0e6990.mp3"
+    },
+    {
+      "id": "3c8c2519c64421b43f5e640f",
+      "text": "Pertinent",
+      "unitId": "fr_c1_u1",
+      "file": "3c8c2519c64421b43f5e640f.mp3"
+    },
+    {
+      "id": "9eef45631c0a1b4933f9b877",
+      "text": "Synthèse",
+      "unitId": "fr_c1_u1",
+      "file": "9eef45631c0a1b4933f9b877.mp3"
+    },
+    {
+      "id": "de513926401909e5a8d21298",
+      "text": "Force est de constater que la transition écologique est devenue incontournable.",
+      "unitId": "fr_c1_u1",
+      "file": "de513926401909e5a8d21298.mp3"
+    },
+    {
+      "id": "de400709582d9652ce94bc1a",
+      "text": "En revanche, une approche trop rigide risquerait de freiner l'innovation.",
+      "unitId": "fr_c1_u1",
+      "file": "de400709582d9652ce94bc1a.mp3"
+    },
+    {
+      "id": "d4771953853f2114047d6f3d",
+      "text": "Force est de constater que cet enjeu est incontournable",
+      "unitId": "fr_c1_u1",
+      "file": "d4771953853f2114047d6f3d.mp3"
+    },
+    {
+      "id": "b6e878314b75f63d26c1cfb6",
+      "text": "Incontournable",
+      "unitId": "fr_c1_u1",
+      "file": "b6e878314b75f63d26c1cfb6.mp3"
+    },
+    {
+      "id": "f184ee17c423c31541f2e65e",
+      "text": "Approche",
+      "unitId": "fr_c1_u1",
+      "file": "f184ee17c423c31541f2e65e.mp3"
+    },
+    {
+      "id": "866327d6f8e6ae0633046591",
+      "text": "Équilibre",
+      "unitId": "fr_c1_u1",
+      "file": "866327d6f8e6ae0633046591.mp3"
+    },
+    {
+      "id": "8b0be9df83dd240f2f805815",
+      "text": "Perspicacité",
+      "unitId": "fr_c1_u1",
+      "file": "8b0be9df83dd240f2f805815.mp3"
+    },
+    {
+      "id": "75fa86565e78ebe775a44500",
+      "text": "La perspicacité de son analyse a immédiatement convaincu l'auditoire.",
+      "unitId": "fr_c1_u1",
+      "file": "75fa86565e78ebe775a44500.mp3"
+    },
+    {
+      "id": "38e3c3d94bb948d3a2824eca",
+      "text": "Néanmoins, nous devons préserver un équilibre durable",
+      "unitId": "fr_c1_u1",
+      "file": "38e3c3d94bb948d3a2824eca.mp3"
+    },
+    {
+      "id": "e4ee789393ffe68e6fb76797",
+      "text": "Subtilité",
+      "unitId": "fr_c2_u1",
+      "file": "e4ee789393ffe68e6fb76797.mp3"
+    },
+    {
+      "id": "90bf918c298e781fd59557e8",
+      "text": "Éloquence",
+      "unitId": "fr_c2_u1",
+      "file": "90bf918c298e781fd59557e8.mp3"
+    },
+    {
+      "id": "f1675a9718850a0c15626c35",
+      "text": "Paradoxe",
+      "unitId": "fr_c2_u1",
+      "file": "f1675a9718850a0c15626c35.mp3"
+    },
+    {
+      "id": "b89d0c48e5af8b5245e8b585",
+      "text": "Aigu",
+      "unitId": "fr_c2_u1",
+      "file": "b89d0c48e5af8b5245e8b585.mp3"
+    },
+    {
+      "id": "93278e5d277af59fac18070e",
+      "text": "Si nous avions pris en compte ce paradoxe à temps, le dénouement aurait été tout autre.",
+      "unitId": "fr_c2_u1",
+      "file": "93278e5d277af59fac18070e.mp3"
+    },
+    {
+      "id": "24a0b939595da82784f6c827",
+      "text": "Son éloquence et sa maîtrise subtile de l'ironie ont conquis l'auditoire.",
+      "unitId": "fr_c2_u1",
+      "file": "24a0b939595da82784f6c827.mp3"
+    },
+    {
+      "id": "d2f5939e960a417324924a61",
+      "text": "Il ne fait aucun doute que chaque subtilité compte",
+      "unitId": "fr_c2_u1",
+      "file": "d2f5939e960a417324924a61.mp3"
+    },
+    {
+      "id": "7a8ef865fa966b2aac0d4d7f",
+      "text": "Dénouement",
+      "unitId": "fr_c2_u1",
+      "file": "7a8ef865fa966b2aac0d4d7f.mp3"
+    },
+    {
+      "id": "dfaba9fca1de8c7b09692d55",
+      "text": "Indubitable",
+      "unitId": "fr_c2_u1",
+      "file": "dfaba9fca1de8c7b09692d55.mp3"
+    },
+    {
+      "id": "3f2e49c27bab6ffb9cc46bbd",
+      "text": "Indispensable",
+      "unitId": "fr_c2_u1",
+      "file": "3f2e49c27bab6ffb9cc46bbd.mp3"
+    },
+    {
+      "id": "83ca7aefa8e3b044a00d4833",
+      "text": "Quoique",
+      "unitId": "fr_c2_u1",
+      "file": "83ca7aefa8e3b044a00d4833.mp3"
+    },
+    {
+      "id": "ac860dd0890ccfecf333910c",
+      "text": "Il ne fait aucun doute que la constance finit toujours par porter ses fruits.",
+      "unitId": "fr_c2_u1",
+      "file": "ac860dd0890ccfecf333910c.mp3"
+    },
+    {
+      "id": "aaa3886e59a9ef119cc7057a",
+      "text": "Quoique le défi soit complexe, nous mettrons dans le mille",
+      "unitId": "fr_c2_u1",
+      "file": "aaa3886e59a9ef119cc7057a.mp3"
+    },
+    {
+      "id": "9fba31cd86b0d670e1d73d17",
+      "text": "Légitimité",
+      "unitId": "fr_c2_u2",
+      "file": "9fba31cd86b0d670e1d73d17.mp3"
+    },
+    {
+      "id": "6ab46a6ef857a559673d7005",
+      "text": "Critère",
+      "unitId": "fr_c2_u2",
+      "file": "6ab46a6ef857a559673d7005.mp3"
+    },
+    {
+      "id": "47fadbc751af018592b68c87",
+      "text": "Prémisse",
+      "unitId": "fr_c2_u2",
+      "file": "47fadbc751af018592b68c87.mp3"
+    },
+    {
+      "id": "8b83cb061baa7d25a3360ed1",
+      "text": "En vertu de",
+      "unitId": "fr_c2_u2",
+      "file": "8b83cb061baa7d25a3360ed1.mp3"
+    },
+    {
+      "id": "24a1b5bbc40f8dd944206eec",
+      "text": "Un journalisme exigeant impose de recouper les sources afin de garantir la véracité et d'écarter tout biais.",
+      "unitId": "fr_c2_u2",
+      "file": "24a1b5bbc40f8dd944206eec.mp3"
+    },
+    {
+      "id": "482d785ea81fc4fe66288684",
+      "text": "En vertu du consensus obtenu, un cadre juridique d'application immédiate a été adopté.",
+      "unitId": "fr_c2_u2",
+      "file": "482d785ea81fc4fe66288684.mp3"
+    },
+    {
+      "id": "f462255cf09bd45e4fb66629",
+      "text": "En vertu du consensus obtenu, nous avançons avec rigueur et clarté",
+      "unitId": "fr_c2_u2",
+      "file": "f462255cf09bd45e4fb66629.mp3"
+    },
+    {
+      "id": "f628f77745303cc3f83e0f9b",
+      "text": "Véracité",
+      "unitId": "fr_c2_u2",
+      "file": "f628f77745303cc3f83e0f9b.mp3"
+    },
+    {
+      "id": "593b501e1f09325fd4cc19cd",
+      "text": "Biais",
+      "unitId": "fr_c2_u2",
+      "file": "593b501e1f09325fd4cc19cd.mp3"
+    },
+    {
+      "id": "d4f7e6eed9e169526879ac27",
+      "text": "Souveraineté",
+      "unitId": "fr_c2_u2",
+      "file": "d4f7e6eed9e169526879ac27.mp3"
+    },
+    {
+      "id": "e5e4a89fd34679a75c6b1582",
+      "text": "Consensus",
+      "unitId": "fr_c2_u2",
+      "file": "e5e4a89fd34679a75c6b1582.mp3"
+    },
+    {
+      "id": "d4c15bbb29dc3f8ebb9ef5f3",
+      "text": "Toute prémisse philosophique doit se soumettre à l'examen critique de la raison.",
+      "unitId": "fr_c2_u2",
+      "file": "d4c15bbb29dc3f8ebb9ef5f3.mp3"
+    },
+    {
+      "id": "02a23b2a351e9f9b6095adb2",
+      "text": "La véracité et l'esprit critique sont les piliers d'une société libre",
+      "unitId": "fr_c2_u2",
+      "file": "02a23b2a351e9f9b6095adb2.mp3"
+    }
+  ]
+}

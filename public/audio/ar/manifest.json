@@ -1,0 +1,945 @@
+{
+  "courseId": "ar",
+  "voiceName": "Charon",
+  "displayNameFa": "کارون",
+  "totalClips": 156,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "87173c55ba9468e04fb70f2e",
+      "text": "مرحباً",
+      "unitId": "ar_a1_u0",
+      "file": "87173c55ba9468e04fb70f2e.mp3"
+    },
+    {
+      "id": "beaf3eda62b226390734b3ba",
+      "text": "مع السلامة",
+      "unitId": "ar_a1_u0",
+      "file": "beaf3eda62b226390734b3ba.mp3"
+    },
+    {
+      "id": "11091ad1f76606080ab777e5",
+      "text": "نعم",
+      "unitId": "ar_a1_u0",
+      "file": "11091ad1f76606080ab777e5.mp3"
+    },
+    {
+      "id": "671978f872fc85c75f0dc0c1",
+      "text": "لا",
+      "unitId": "ar_a1_u0",
+      "file": "671978f872fc85c75f0dc0c1.mp3"
+    },
+    {
+      "id": "f40363b0852fce6e89918452",
+      "text": "من فضلك",
+      "unitId": "ar_a1_u0",
+      "file": "f40363b0852fce6e89918452.mp3"
+    },
+    {
+      "id": "75eae1acd1946dcccb2362e4",
+      "text": "شكراً",
+      "unitId": "ar_a1_u0",
+      "file": "75eae1acd1946dcccb2362e4.mp3"
+    },
+    {
+      "id": "b8648cf88ea4d64d5d1e5657",
+      "text": "آسف",
+      "unitId": "ar_a1_u0",
+      "file": "b8648cf88ea4d64d5d1e5657.mp3"
+    },
+    {
+      "id": "ec7d36e856378c70aae13bbb",
+      "text": "عفواً",
+      "unitId": "ar_a1_u0",
+      "file": "ec7d36e856378c70aae13bbb.mp3"
+    },
+    {
+      "id": "2316140496de9a4642400898",
+      "text": "صباح الخير",
+      "unitId": "ar_a1_u0",
+      "file": "2316140496de9a4642400898.mp3"
+    },
+    {
+      "id": "393e7b86bc4cfa777d371e6c",
+      "text": "مساء الخير",
+      "unitId": "ar_a1_u0",
+      "file": "393e7b86bc4cfa777d371e6c.mp3"
+    },
+    {
+      "id": "6ab224958635cf5aa9c76e36",
+      "text": "تصبح على خير",
+      "unitId": "ar_a1_u0",
+      "file": "6ab224958635cf5aa9c76e36.mp3"
+    },
+    {
+      "id": "cfd2639c94de30ac081fb253",
+      "text": "أهلاً وسهلاً",
+      "unitId": "ar_a1_u0",
+      "file": "cfd2639c94de30ac081fb253.mp3"
+    },
+    {
+      "id": "8a8d26b13a6e4b7b405b5760",
+      "text": "كيف حالك؟",
+      "unitId": "ar_a1_u0",
+      "file": "8a8d26b13a6e4b7b405b5760.mp3"
+    },
+    {
+      "id": "744333678d1d2bf6e039c4a4",
+      "text": "أنا بخير",
+      "unitId": "ar_a1_u0",
+      "file": "744333678d1d2bf6e039c4a4.mp3"
+    },
+    {
+      "id": "e3fa6a3f82e3e541dc8d3522",
+      "text": "وأنت؟",
+      "unitId": "ar_a1_u0",
+      "file": "e3fa6a3f82e3e541dc8d3522.mp3"
+    },
+    {
+      "id": "5cee476e585abeddf5189cfd",
+      "text": "مرحباً، كيف حالك؟",
+      "unitId": "ar_a1_u0",
+      "file": "5cee476e585abeddf5189cfd.mp3"
+    },
+    {
+      "id": "5bad108ad1fb5407bf19c34e",
+      "text": "صباح الخير، أنا بخير، شكراً",
+      "unitId": "ar_a1_u0",
+      "file": "5bad108ad1fb5407bf19c34e.mp3"
+    },
+    {
+      "id": "3950282111e65b9ff32f0d2f",
+      "text": "صباح الخير! كيف حالك اليوم؟",
+      "unitId": "ar_a1_u1",
+      "file": "3950282111e65b9ff32f0d2f.mp3"
+    },
+    {
+      "id": "b0d05f0878490276382f1785",
+      "text": "أنا بخير، شكراً جزيلاً لك.",
+      "unitId": "ar_a1_u1",
+      "file": "b0d05f0878490276382f1785.mp3"
+    },
+    {
+      "id": "15e2affaf65aa179a65e28bc",
+      "text": "مرحباً، تشرفت بمعرفتك",
+      "unitId": "ar_a1_u1",
+      "file": "15e2affaf65aa179a65e28bc.mp3"
+    },
+    {
+      "id": "254af0e6cbb2bb346760983b",
+      "text": "صديق",
+      "unitId": "ar_a1_u1",
+      "file": "254af0e6cbb2bb346760983b.mp3"
+    },
+    {
+      "id": "a0635290d6da85bb3793d40f",
+      "text": "عائلة",
+      "unitId": "ar_a1_u1",
+      "file": "a0635290d6da85bb3793d40f.mp3"
+    },
+    {
+      "id": "a80fa2d2c2acc3d4ddfce03a",
+      "text": "اسم",
+      "unitId": "ar_a1_u1",
+      "file": "a80fa2d2c2acc3d4ddfce03a.mp3"
+    },
+    {
+      "id": "299059d0c9d0b3efb4e628df",
+      "text": "طالب",
+      "unitId": "ar_a1_u1",
+      "file": "299059d0c9d0b3efb4e628df.mp3"
+    },
+    {
+      "id": "f92980a894a38a3abf30ff75",
+      "text": "عائلتي تسكن في مدينة طهران.",
+      "unitId": "ar_a1_u1",
+      "file": "f92980a894a38a3abf30ff75.mp3"
+    },
+    {
+      "id": "04623194dc1c6d923f0fc1d2",
+      "text": "صباح الخير، كيف حالك؟",
+      "unitId": "ar_a1_u1",
+      "file": "04623194dc1c6d923f0fc1d2.mp3"
+    },
+    {
+      "id": "4825cc519d1d1b87d662fb2c",
+      "text": "قهوة",
+      "unitId": "ar_a1_u2",
+      "file": "4825cc519d1d1b87d662fb2c.mp3"
+    },
+    {
+      "id": "25b31832c66b78343648ce25",
+      "text": "ماء",
+      "unitId": "ar_a1_u2",
+      "file": "25b31832c66b78343648ce25.mp3"
+    },
+    {
+      "id": "32d2a5d2f0acf535d0ea1cf7",
+      "text": "شاي",
+      "unitId": "ar_a1_u2",
+      "file": "32d2a5d2f0acf535d0ea1cf7.mp3"
+    },
+    {
+      "id": "c10d556a2d757b3aadcf8fcf",
+      "text": "خبز",
+      "unitId": "ar_a1_u2",
+      "file": "c10d556a2d757b3aadcf8fcf.mp3"
+    },
+    {
+      "id": "a4707b163f8a33746af3374f",
+      "text": "أريد قهوة بدون سكر، من فضلك.",
+      "unitId": "ar_a1_u2",
+      "file": "a4707b163f8a33746af3374f.mp3"
+    },
+    {
+      "id": "281cb9005d07f1a8b4bcbe86",
+      "text": "لو سمحت، أين أقرب مقهى هنا؟",
+      "unitId": "ar_a1_u2",
+      "file": "281cb9005d07f1a8b4bcbe86.mp3"
+    },
+    {
+      "id": "3ae9f082c854eb43781a4295",
+      "text": "أريد كوب شاي من فضلك",
+      "unitId": "ar_a1_u2",
+      "file": "3ae9f082c854eb43781a4295.mp3"
+    },
+    {
+      "id": "e8e01e514e585b14f0810c82",
+      "text": "الحساب",
+      "unitId": "ar_a1_u2",
+      "file": "e8e01e514e585b14f0810c82.mp3"
+    },
+    {
+      "id": "8b64407a55503adb132f115e",
+      "text": "لذيذ",
+      "unitId": "ar_a1_u2",
+      "file": "8b64407a55503adb132f115e.mp3"
+    },
+    {
+      "id": "532d6c8b083d9eca6cdfa787",
+      "text": "بارد",
+      "unitId": "ar_a1_u2",
+      "file": "532d6c8b083d9eca6cdfa787.mp3"
+    },
+    {
+      "id": "36ef52f35e49543c0666d950",
+      "text": "بكم",
+      "unitId": "ar_a1_u2",
+      "file": "36ef52f35e49543c0666d950.mp3"
+    },
+    {
+      "id": "7c8c0785d4973532768187d0",
+      "text": "الطعام في هذا المطعم لذيذ للغاية.",
+      "unitId": "ar_a1_u2",
+      "file": "7c8c0785d4973532768187d0.mp3"
+    },
+    {
+      "id": "568a6b868337ea339ecffc56",
+      "text": "لو سمحت، الحساب من فضلك",
+      "unitId": "ar_a1_u2",
+      "file": "568a6b868337ea339ecffc56.mp3"
+    },
+    {
+      "id": "2f4925b8bba6413e59c6b3e1",
+      "text": "اليوم",
+      "unitId": "ar_a1_u3",
+      "file": "2f4925b8bba6413e59c6b3e1.mp3"
+    },
+    {
+      "id": "b9c169cf807ed43466539026",
+      "text": "غداً",
+      "unitId": "ar_a1_u3",
+      "file": "b9c169cf807ed43466539026.mp3"
+    },
+    {
+      "id": "dca4a83686b166f12b124626",
+      "text": "الساعة",
+      "unitId": "ar_a1_u3",
+      "file": "dca4a83686b166f12b124626.mp3"
+    },
+    {
+      "id": "0107b8d1b48e45f99ce39f7c",
+      "text": "أسبوع",
+      "unitId": "ar_a1_u3",
+      "file": "0107b8d1b48e45f99ce39f7c.mp3"
+    },
+    {
+      "id": "538749bda2f76c87e412e315",
+      "text": "أستيقظ مبكراً في الصباح وأشرب فنجان قهوة.",
+      "unitId": "ar_a1_u3",
+      "file": "538749bda2f76c87e412e315.mp3"
+    },
+    {
+      "id": "b58f6753f5b78b1768713c21",
+      "text": "كم الساعة الآن؟ إنها التاسعة والنصف.",
+      "unitId": "ar_a1_u3",
+      "file": "b58f6753f5b78b1768713c21.mp3"
+    },
+    {
+      "id": "fb88d5e87934c06c88adb75f",
+      "text": "أستيقظ مبكراً وأدرس العربية كل يوم",
+      "unitId": "ar_a1_u3",
+      "file": "fb88d5e87934c06c88adb75f.mp3"
+    },
+    {
+      "id": "de4608ef71e18894b0f1c75f",
+      "text": "صباح",
+      "unitId": "ar_a1_u3",
+      "file": "de4608ef71e18894b0f1c75f.mp3"
+    },
+    {
+      "id": "984877c94c5b4c2b02631181",
+      "text": "مساء",
+      "unitId": "ar_a1_u3",
+      "file": "984877c94c5b4c2b02631181.mp3"
+    },
+    {
+      "id": "2bda08b3f56221564bb2873a",
+      "text": "بيت",
+      "unitId": "ar_a1_u3",
+      "file": "2bda08b3f56221564bb2873a.mp3"
+    },
+    {
+      "id": "ebdb567c796a851ddb32e725",
+      "text": "مبكراً",
+      "unitId": "ar_a1_u3",
+      "file": "ebdb567c796a851ddb32e725.mp3"
+    },
+    {
+      "id": "ae43a6f3df26ca89346b4cb3",
+      "text": "أذهب إلى العمل صباحاً وأعود إلى البيت مساءً.",
+      "unitId": "ar_a1_u3",
+      "file": "ae43a6f3df26ca89346b4cb3.mp3"
+    },
+    {
+      "id": "745e4534797676c05df7fadf",
+      "text": "الساعة الآن الثامنة صباحاً",
+      "unitId": "ar_a1_u3",
+      "file": "745e4534797676c05df7fadf.mp3"
+    },
+    {
+      "id": "4538d592ef440c181fcd7e32",
+      "text": "مطار",
+      "unitId": "ar_a2_u1",
+      "file": "4538d592ef440c181fcd7e32.mp3"
+    },
+    {
+      "id": "0873f60a4259f6e29534129c",
+      "text": "تذكرة",
+      "unitId": "ar_a2_u1",
+      "file": "0873f60a4259f6e29534129c.mp3"
+    },
+    {
+      "id": "f81dfc7d3fe0cda248b82be9",
+      "text": "حقيبة",
+      "unitId": "ar_a2_u1",
+      "file": "f81dfc7d3fe0cda248b82be9.mp3"
+    },
+    {
+      "id": "3d9a85154cf51387e930d66d",
+      "text": "جواز سفر",
+      "unitId": "ar_a2_u1",
+      "file": "3d9a85154cf51387e930d66d.mp3"
+    },
+    {
+      "id": "8ff0b5f16ff69f35c62a6ff6",
+      "text": "متى تقلع الرحلة المتجهة إلى مسقط؟",
+      "unitId": "ar_a2_u1",
+      "file": "8ff0b5f16ff69f35c62a6ff6.mp3"
+    },
+    {
+      "id": "804c6cb781902ccbc4f3f3bc",
+      "text": "وصلنا أمس إلى الفندق وكان الاستقبال رائعاً.",
+      "unitId": "ar_a2_u1",
+      "file": "804c6cb781902ccbc4f3f3bc.mp3"
+    },
+    {
+      "id": "a00f555726e4859ddb73fbd8",
+      "text": "لدي حجز في هذا الفندق",
+      "unitId": "ar_a2_u1",
+      "file": "a00f555726e4859ddb73fbd8.mp3"
+    },
+    {
+      "id": "ae33d901ba28579f858568c2",
+      "text": "فندق",
+      "unitId": "ar_a2_u1",
+      "file": "ae33d901ba28579f858568c2.mp3"
+    },
+    {
+      "id": "46455e558da49b6e759077cc",
+      "text": "حجز",
+      "unitId": "ar_a2_u1",
+      "file": "46455e558da49b6e759077cc.mp3"
+    },
+    {
+      "id": "0feb1de95e1265dca38427b6",
+      "text": "أمس",
+      "unitId": "ar_a2_u1",
+      "file": "0feb1de95e1265dca38427b6.mp3"
+    },
+    {
+      "id": "99b5bf7c5303d23a53b61de6",
+      "text": "رحلة",
+      "unitId": "ar_a2_u1",
+      "file": "99b5bf7c5303d23a53b61de6.mp3"
+    },
+    {
+      "id": "109cdfbd7dcc656358964071",
+      "text": "هل يمكنك مساعدتي في حمل هذه الحقيبة؟",
+      "unitId": "ar_a2_u1",
+      "file": "109cdfbd7dcc656358964071.mp3"
+    },
+    {
+      "id": "29d8daddfe6ee6b8bb4dd537",
+      "text": "أين بوابة الصعود من فضلك؟",
+      "unitId": "ar_a2_u1",
+      "file": "29d8daddfe6ee6b8bb4dd537.mp3"
+    },
+    {
+      "id": "fde09888fb4404958d20714a",
+      "text": "متجر",
+      "unitId": "ar_a2_u2",
+      "file": "fde09888fb4404958d20714a.mp3"
+    },
+    {
+      "id": "5e1682602efd4a569dc4a47f",
+      "text": "يمين",
+      "unitId": "ar_a2_u2",
+      "file": "5e1682602efd4a569dc4a47f.mp3"
+    },
+    {
+      "id": "77d18db78b864a274aed4bf5",
+      "text": "يسار",
+      "unitId": "ar_a2_u2",
+      "file": "77d18db78b864a274aed4bf5.mp3"
+    },
+    {
+      "id": "ebb0866e406b25ae90fb29ea",
+      "text": "صيدلية",
+      "unitId": "ar_a2_u2",
+      "file": "ebb0866e406b25ae90fb29ea.mp3"
+    },
+    {
+      "id": "f57c9a5517dcc635316b3e28",
+      "text": "سر مباشرة للأمام ثم انعطف إلى اليمين عند الزاوية.",
+      "unitId": "ar_a2_u2",
+      "file": "f57c9a5517dcc635316b3e28.mp3"
+    },
+    {
+      "id": "a079c0c9233b6397c75ede2c",
+      "text": "المطر غزير اليوم، لا تنسَ أخذ المظلة معك.",
+      "unitId": "ar_a2_u2",
+      "file": "a079c0c9233b6397c75ede2c.mp3"
+    },
+    {
+      "id": "0e262e2405443bee5e0a35a6",
+      "text": "لو سمحت، أين تقع أقرب صيدلية؟",
+      "unitId": "ar_a2_u2",
+      "file": "0e262e2405443bee5e0a35a6.mp3"
+    },
+    {
+      "id": "3bb4115d5f487964a28320c3",
+      "text": "طبيب",
+      "unitId": "ar_a2_u2",
+      "file": "3bb4115d5f487964a28320c3.mp3"
+    },
+    {
+      "id": "f9088590b82649b2ef5455d4",
+      "text": "طقس",
+      "unitId": "ar_a2_u2",
+      "file": "f9088590b82649b2ef5455d4.mp3"
+    },
+    {
+      "id": "f7bfd2a6ca2d1f2ea2c85676",
+      "text": "مطر",
+      "unitId": "ar_a2_u2",
+      "file": "f7bfd2a6ca2d1f2ea2c85676.mp3"
+    },
+    {
+      "id": "3005748999da40aa856e6cde",
+      "text": "رخيص",
+      "unitId": "ar_a2_u2",
+      "file": "3005748999da40aa856e6cde.mp3"
+    },
+    {
+      "id": "57ff072c4fd0a68e1727c19b",
+      "text": "هل لديكم هذا القميص بمقاس أكبر من فضلك؟",
+      "unitId": "ar_a2_u2",
+      "file": "57ff072c4fd0a68e1727c19b.mp3"
+    },
+    {
+      "id": "027606cd9e4060986b4133c4",
+      "text": "هل يمكنني الدفع بواسطة البطاقة من فضلك؟",
+      "unitId": "ar_a2_u2",
+      "file": "027606cd9e4060986b4133c4.mp3"
+    },
+    {
+      "id": "4f5da5b0a975237976a080f1",
+      "text": "عمل",
+      "unitId": "ar_b1_u1",
+      "file": "4f5da5b0a975237976a080f1.mp3"
+    },
+    {
+      "id": "b947d4fbfddf5eae03fb2fe6",
+      "text": "مشروع",
+      "unitId": "ar_b1_u1",
+      "file": "b947d4fbfddf5eae03fb2fe6.mp3"
+    },
+    {
+      "id": "6d44fb90b1d5d15902a298d2",
+      "text": "اجتماع",
+      "unitId": "ar_b1_u1",
+      "file": "6d44fb90b1d5d15902a298d2.mp3"
+    },
+    {
+      "id": "1e4d054caa7dc4d2ed069fe7",
+      "text": "خبرة",
+      "unitId": "ar_b1_u1",
+      "file": "1e4d054caa7dc4d2ed069fe7.mp3"
+    },
+    {
+      "id": "b95c4707bd2f832604117075",
+      "text": "أبحث عن فرصة عمل تتيح لي تطوير مهاراتي.",
+      "unitId": "ar_b1_u1",
+      "file": "b95c4707bd2f832604117075.mp3"
+    },
+    {
+      "id": "8e31096fba26767c9f3222a2",
+      "text": "إذا تدربت كل يوم، ستتحدث العربية بطلاقة قريباً.",
+      "unitId": "ar_b1_u1",
+      "file": "8e31096fba26767c9f3222a2.mp3"
+    },
+    {
+      "id": "b02856973c930a1a09ae5c9a",
+      "text": "لدي خبرة جيدة في العمل الجماعي",
+      "unitId": "ar_b1_u1",
+      "file": "b02856973c930a1a09ae5c9a.mp3"
+    },
+    {
+      "id": "2967794b29c17399fee66dcb",
+      "text": "مستقبل",
+      "unitId": "ar_b1_u1",
+      "file": "2967794b29c17399fee66dcb.mp3"
+    },
+    {
+      "id": "612a307d36e7499bdbdf2e52",
+      "text": "هدف",
+      "unitId": "ar_b1_u1",
+      "file": "612a307d36e7499bdbdf2e52.mp3"
+    },
+    {
+      "id": "6d475f01dc5cec8d26f67635",
+      "text": "فريق",
+      "unitId": "ar_b1_u1",
+      "file": "6d475f01dc5cec8d26f67635.mp3"
+    },
+    {
+      "id": "89d5bee5001ea8e20cded3ec",
+      "text": "نجاح",
+      "unitId": "ar_b1_u1",
+      "file": "89d5bee5001ea8e20cded3ec.mp3"
+    },
+    {
+      "id": "5b1d2584e0d8eebb3ad32d1d",
+      "text": "نحن فخورون بالنتائج التي حققها الفريق هذا الشهر.",
+      "unitId": "ar_b1_u1",
+      "file": "5b1d2584e0d8eebb3ad32d1d.mp3"
+    },
+    {
+      "id": "6036d024e02de126da0ba16b",
+      "text": "سأواصل التعلم حتى أتقن اللغة العربية",
+      "unitId": "ar_b1_u1",
+      "file": "6036d024e02de126da0ba16b.mp3"
+    },
+    {
+      "id": "cf67c969b209b4291768c251",
+      "text": "خبر",
+      "unitId": "ar_b1_u2",
+      "file": "cf67c969b209b4291768c251.mp3"
+    },
+    {
+      "id": "c2305b24dbbb6b6e62f1b631",
+      "text": "فيلم",
+      "unitId": "ar_b1_u2",
+      "file": "c2305b24dbbb6b6e62f1b631.mp3"
+    },
+    {
+      "id": "b6be51721125c248657a9e13",
+      "text": "شاشة",
+      "unitId": "ar_b1_u2",
+      "file": "b6be51721125c248657a9e13.mp3"
+    },
+    {
+      "id": "d1ef3cba11e755c60c8d09fc",
+      "text": "ثقافة",
+      "unitId": "ar_b1_u2",
+      "file": "d1ef3cba11e755c60c8d09fc.mp3"
+    },
+    {
+      "id": "803d976f10efe59bfc10a781",
+      "text": "بينما كنا نتجول في المدينة القديمة، بدأ المطر بالهطول.",
+      "unitId": "ar_b1_u2",
+      "file": "803d976f10efe59bfc10a781.mp3"
+    },
+    {
+      "id": "5a1a1b6b4979cc5f39f853eb",
+      "text": "في الماضي، كان الناس يقرؤون الصحف الورقية أكثر من اليوم.",
+      "unitId": "ar_b1_u2",
+      "file": "5a1a1b6b4979cc5f39f853eb.mp3"
+    },
+    {
+      "id": "1a9ec7f73e1a01a394aa0445",
+      "text": "بينما كنت أدرس، وصلني خبر سار جداً",
+      "unitId": "ar_b1_u2",
+      "file": "1a9ec7f73e1a01a394aa0445.mp3"
+    },
+    {
+      "id": "4238479adf3993181860dcc1",
+      "text": "عادة",
+      "unitId": "ar_b1_u2",
+      "file": "4238479adf3993181860dcc1.mp3"
+    },
+    {
+      "id": "59336f5c74ccc177e44db46f",
+      "text": "أداة",
+      "unitId": "ar_b1_u2",
+      "file": "59336f5c74ccc177e44db46f.mp3"
+    },
+    {
+      "id": "61d49c97f93765f9d00f286b",
+      "text": "ذكرى",
+      "unitId": "ar_b1_u2",
+      "file": "61d49c97f93765f9d00f286b.mp3"
+    },
+    {
+      "id": "530959159bfb719e36af58e9",
+      "text": "مشاركة",
+      "unitId": "ar_b1_u2",
+      "file": "530959159bfb719e36af58e9.mp3"
+    },
+    {
+      "id": "576d2f9363e512c2bef46c4e",
+      "text": "ترك ذلك الفيلم ذكرى لا تُنسى في أذهان المشاهدين.",
+      "unitId": "ar_b1_u2",
+      "file": "576d2f9363e512c2bef46c4e.mp3"
+    },
+    {
+      "id": "fe375f418342ece29a4585a9",
+      "text": "اللغة والثقافة تسيران دائماً جنباً إلى جنب",
+      "unitId": "ar_b1_u2",
+      "file": "fe375f418342ece29a4585a9.mp3"
+    },
+    {
+      "id": "5721a35535463aef6296ab05",
+      "text": "رأي",
+      "unitId": "ar_b2_u1",
+      "file": "5721a35535463aef6296ab05.mp3"
+    },
+    {
+      "id": "bf9186648d367db0e943fbda",
+      "text": "ميزة",
+      "unitId": "ar_b2_u1",
+      "file": "bf9186648d367db0e943fbda.mp3"
+    },
+    {
+      "id": "b2f2e973c801a8ad919cc3a0",
+      "text": "تحدٍّ",
+      "unitId": "ar_b2_u1",
+      "file": "b2f2e973c801a8ad919cc3a0.mp3"
+    },
+    {
+      "id": "968b3016e413419e2c93f6d6",
+      "text": "حل",
+      "unitId": "ar_b2_u1",
+      "file": "968b3016e413419e2c93f6d6.mp3"
+    },
+    {
+      "id": "c620a8295f7faee3f3d9d89b",
+      "text": "في رأيي، التوازن بين العمل والحياة ضروري لصحتنا.",
+      "unitId": "ar_b2_u1",
+      "file": "c620a8295f7faee3f3d9d89b.mp3"
+    },
+    {
+      "id": "50cb97977d0f80be472e67b8",
+      "text": "أحدث التطور التكنولوجي تغييرات جذرية في أسلوب التواصل.",
+      "unitId": "ar_b2_u1",
+      "file": "50cb97977d0f80be472e67b8.mp3"
+    },
+    {
+      "id": "bc5a9926a561b637ae8950c4",
+      "text": "من وجهة نظري، التعاون هو مفتاح حل التحديات",
+      "unitId": "ar_b2_u1",
+      "file": "bc5a9926a561b637ae8950c4.mp3"
+    },
+    {
+      "id": "04f9232f237efd25eb28cc1d",
+      "text": "تكنولوجيا",
+      "unitId": "ar_b2_u1",
+      "file": "04f9232f237efd25eb28cc1d.mp3"
+    },
+    {
+      "id": "054bc70d3d3f56a8ae98096b",
+      "text": "مجتمع",
+      "unitId": "ar_b2_u1",
+      "file": "054bc70d3d3f56a8ae98096b.mp3"
+    },
+    {
+      "id": "ffdd67d076899dce955162e7",
+      "text": "تأثير",
+      "unitId": "ar_b2_u1",
+      "file": "ffdd67d076899dce955162e7.mp3"
+    },
+    {
+      "id": "03b344b169f04f373523153a",
+      "text": "تطور",
+      "unitId": "ar_b2_u1",
+      "file": "03b344b169f04f373523153a.mp3"
+    },
+    {
+      "id": "9aee76d747b5a102f5f91ba8",
+      "text": "ومع ذلك، تبقى القراءة المستمرة أفضل وسيلة لتوسيع المعرفة.",
+      "unitId": "ar_b2_u1",
+      "file": "9aee76d747b5a102f5f91ba8.mp3"
+    },
+    {
+      "id": "91363cb12c5351b6d79b3a7e",
+      "text": "بالرغم من الصعوبات، حققنا تطوراً ملموساً",
+      "unitId": "ar_b2_u1",
+      "file": "91363cb12c5351b6d79b3a7e.mp3"
+    },
+    {
+      "id": "4b80f9a04cfb63e059d26a2a",
+      "text": "لا سيما",
+      "unitId": "ar_c1_u1",
+      "file": "4b80f9a04cfb63e059d26a2a.mp3"
+    },
+    {
+      "id": "febcd4952a331422a2215219",
+      "text": "استدامة",
+      "unitId": "ar_c1_u1",
+      "file": "febcd4952a331422a2215219.mp3"
+    },
+    {
+      "id": "bec3d177ef760c9c459828df",
+      "text": "توافق",
+      "unitId": "ar_c1_u1",
+      "file": "bec3d177ef760c9c459828df.mp3"
+    },
+    {
+      "id": "12ffbeb9193f50b39ff6bdf7",
+      "text": "رؤية",
+      "unitId": "ar_c1_u1",
+      "file": "12ffbeb9193f50b39ff6bdf7.mp3"
+    },
+    {
+      "id": "a1727c6b1f4b4d3f670b8a62",
+      "text": "تجدر الإشارة إلى أن الحوار البنّاء يمهّد الطريق نحو توافق مستدام.",
+      "unitId": "ar_c1_u1",
+      "file": "a1727c6b1f4b4d3f670b8a62.mp3"
+    },
+    {
+      "id": "4cf965b4384e681cdd75932e",
+      "text": "بغض النظر عن التحديات الراهنة، تظل المعرفة أعظم استثمار للمستقبل.",
+      "unitId": "ar_c1_u1",
+      "file": "4cf965b4384e681cdd75932e.mp3"
+    },
+    {
+      "id": "4ebcbe17ee340408d362fe67",
+      "text": "تجدر الإشارة إلى أن الاستمرارية سر الإتقان",
+      "unitId": "ar_c1_u1",
+      "file": "4ebcbe17ee340408d362fe67.mp3"
+    },
+    {
+      "id": "56777418cf1a337fce5f7cd4",
+      "text": "ابتكار",
+      "unitId": "ar_c1_u1",
+      "file": "56777418cf1a337fce5f7cd4.mp3"
+    },
+    {
+      "id": "0016024c83427bbb849e1448",
+      "text": "استراتيجية",
+      "unitId": "ar_c1_u1",
+      "file": "0016024c83427bbb849e1448.mp3"
+    },
+    {
+      "id": "4f5e549d816f996aabaa61cb",
+      "text": "منهجية",
+      "unitId": "ar_c1_u1",
+      "file": "4f5e549d816f996aabaa61cb.mp3"
+    },
+    {
+      "id": "d5313c20b808370c5c721b32",
+      "text": "جوهري",
+      "unitId": "ar_c1_u1",
+      "file": "d5313c20b808370c5c721b32.mp3"
+    },
+    {
+      "id": "46888b462594f43dbe51c490",
+      "text": "كلما تعمق الإنسان في ثقافة الآخرين، ازداد وعيه وتسامحه.",
+      "unitId": "ar_c1_u1",
+      "file": "46888b462594f43dbe51c490.mp3"
+    },
+    {
+      "id": "5cce3440af6dead76e793b77",
+      "text": "كلما قرأت أكثر، ازدادت لغتك ثراءً ودقةً",
+      "unitId": "ar_c1_u1",
+      "file": "5cce3440af6dead76e793b77.mp3"
+    },
+    {
+      "id": "e16c1f5447cce5ffc6d3568e",
+      "text": "بلاغة",
+      "unitId": "ar_c2_u1",
+      "file": "e16c1f5447cce5ffc6d3568e.mp3"
+    },
+    {
+      "id": "813bb682ff6b7b7c0294fd0b",
+      "text": "دقة",
+      "unitId": "ar_c2_u1",
+      "file": "813bb682ff6b7b7c0294fd0b.mp3"
+    },
+    {
+      "id": "b96b622e53a1cbd7b006b9d4",
+      "text": "مفارقة",
+      "unitId": "ar_c2_u1",
+      "file": "b96b622e53a1cbd7b006b9d4.mp3"
+    },
+    {
+      "id": "241985f1dca10261c64e9c3a",
+      "text": "كناية",
+      "unitId": "ar_c2_u1",
+      "file": "241985f1dca10261c64e9c3a.mp3"
+    },
+    {
+      "id": "826eabe16945a0b0540716cb",
+      "text": "لولا البصيرة النقدية وتدقيق التفاصيل، لاختلفت الخاتمة تماماً.",
+      "unitId": "ar_c2_u1",
+      "file": "826eabe16945a0b0540716cb.mp3"
+    },
+    {
+      "id": "4e7a695b1e521d2fed72b064",
+      "text": "أَسَرَت بلاغته وحسن توظيفه للكناية قلوب الحاضرين.",
+      "unitId": "ar_c2_u1",
+      "file": "4e7a695b1e521d2fed72b064.mp3"
+    },
+    {
+      "id": "90db6cdd8c2e91b4f10750b6",
+      "text": "لا يساورني أدنى شك في أن كل تفصيل دقيق يصنع فرقاً",
+      "unitId": "ar_c2_u1",
+      "file": "90db6cdd8c2e91b4f10750b6.mp3"
+    },
+    {
+      "id": "46dc9cadab7aa4b371072b2f",
+      "text": "خاتمة",
+      "unitId": "ar_c2_u1",
+      "file": "46dc9cadab7aa4b371072b2f.mp3"
+    },
+    {
+      "id": "8dc2b790478c321184d53771",
+      "text": "حتمي",
+      "unitId": "ar_c2_u1",
+      "file": "8dc2b790478c321184d53771.mp3"
+    },
+    {
+      "id": "75ce515bb466609a9be6e314",
+      "text": "لا غرو",
+      "unitId": "ar_c2_u1",
+      "file": "75ce515bb466609a9be6e314.mp3"
+    },
+    {
+      "id": "ec6c70007f18c8ebbfb4c1da",
+      "text": "جوهر",
+      "unitId": "ar_c2_u1",
+      "file": "ec6c70007f18c8ebbfb4c1da.mp3"
+    },
+    {
+      "id": "d73fcfae448af33cc79c5e3c",
+      "text": "لا يساورني أدنى شك في أن الإتقان ثمرة الدأب المتواصل.",
+      "unitId": "ar_c2_u1",
+      "file": "d73fcfae448af33cc79c5e3c.mp3"
+    },
+    {
+      "id": "c6157d81cf6ee76037b1bbfc",
+      "text": "لولا المثابرة، لما بلغنا ذروة الإتقان",
+      "unitId": "ar_c2_u1",
+      "file": "c6157d81cf6ee76037b1bbfc.mp3"
+    },
+    {
+      "id": "1b7b42ee5c3eab4f8537de2c",
+      "text": "مشروعية",
+      "unitId": "ar_c2_u2",
+      "file": "1b7b42ee5c3eab4f8537de2c.mp3"
+    },
+    {
+      "id": "d6d73c3a6d3939a2d30dc295",
+      "text": "معيار",
+      "unitId": "ar_c2_u2",
+      "file": "d6d73c3a6d3939a2d30dc295.mp3"
+    },
+    {
+      "id": "b13371ca29dce4fffd9adc8b",
+      "text": "مقدمة منطقية",
+      "unitId": "ar_c2_u2",
+      "file": "b13371ca29dce4fffd9adc8b.mp3"
+    },
+    {
+      "id": "d0569d3959d994735acf66d5",
+      "text": "بمقتضى",
+      "unitId": "ar_c2_u2",
+      "file": "d0569d3959d994735acf66d5.mp3"
+    },
+    {
+      "id": "c1a4b9e2ebb1e9359509890f",
+      "text": "تقتضي الصحافة الرصينة التحقق من المصادر لضمان المصداقية وتفادي كل انحياز.",
+      "unitId": "ar_c2_u2",
+      "file": "c1a4b9e2ebb1e9359509890f.mp3"
+    },
+    {
+      "id": "98fd8ca7795231b26e481a0a",
+      "text": "بمقتضى الإجماع الدولي، وُضع إطار قانوني يدخل حيز التنفيذ فوراً.",
+      "unitId": "ar_c2_u2",
+      "file": "98fd8ca7795231b26e481a0a.mp3"
+    },
+    {
+      "id": "8fa7f6bb6965fd22f086f31d",
+      "text": "بمقتضى الإجماع المحقق، نمضي قدماً بدقة وشفافية",
+      "unitId": "ar_c2_u2",
+      "file": "8fa7f6bb6965fd22f086f31d.mp3"
+    },
+    {
+      "id": "ff62ebd9b56e028fd64086d1",
+      "text": "مصداقية",
+      "unitId": "ar_c2_u2",
+      "file": "ff62ebd9b56e028fd64086d1.mp3"
+    },
+    {
+      "id": "80e2700090a1f0a17aa18cbb",
+      "text": "انحياز",
+      "unitId": "ar_c2_u2",
+      "file": "80e2700090a1f0a17aa18cbb.mp3"
+    },
+    {
+      "id": "895656abe9155b825ad5e267",
+      "text": "سيادة",
+      "unitId": "ar_c2_u2",
+      "file": "895656abe9155b825ad5e267.mp3"
+    },
+    {
+      "id": "9b3740ae0cee14a1e514dcc1",
+      "text": "إجماع",
+      "unitId": "ar_c2_u2",
+      "file": "9b3740ae0cee14a1e514dcc1.mp3"
+    },
+    {
+      "id": "eb26362e4c6322b77674a427",
+      "text": "كل مقدمة فلسفية يجب أن تخضع للفحص النقدي العقلاني.",
+      "unitId": "ar_c2_u2",
+      "file": "eb26362e4c6322b77674a427.mp3"
+    },
+    {
+      "id": "17486ff5ec2533c6136ca146",
+      "text": "المصداقية والتفكير النقدي ركيزتان لكل مجتمع واعٍ",
+      "unitId": "ar_c2_u2",
+      "file": "17486ff5ec2533c6136ca146.mp3"
+    }
+  ]
+}

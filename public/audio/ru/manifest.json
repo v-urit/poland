@@ -1,0 +1,927 @@
+{
+  "courseId": "ru",
+  "voiceName": "Kore",
+  "displayNameFa": "کوره",
+  "totalClips": 153,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "338520e8016adf62a5219842",
+      "text": "Привет",
+      "unitId": "ru_a1_u0",
+      "file": "338520e8016adf62a5219842.mp3"
+    },
+    {
+      "id": "c20e8b157fde5b1cea35908b",
+      "text": "Пока",
+      "unitId": "ru_a1_u0",
+      "file": "c20e8b157fde5b1cea35908b.mp3"
+    },
+    {
+      "id": "bfc3fce7a4954d156111535a",
+      "text": "Да",
+      "unitId": "ru_a1_u0",
+      "file": "bfc3fce7a4954d156111535a.mp3"
+    },
+    {
+      "id": "0a65eb755cbb306a88040ca7",
+      "text": "Нет",
+      "unitId": "ru_a1_u0",
+      "file": "0a65eb755cbb306a88040ca7.mp3"
+    },
+    {
+      "id": "433b66511a44fe4260380c43",
+      "text": "Пожалуйста",
+      "unitId": "ru_a1_u0",
+      "file": "433b66511a44fe4260380c43.mp3"
+    },
+    {
+      "id": "18a75cb6fa81a1881fa12c0c",
+      "text": "Спасибо",
+      "unitId": "ru_a1_u0",
+      "file": "18a75cb6fa81a1881fa12c0c.mp3"
+    },
+    {
+      "id": "958d587609debd00bd88606c",
+      "text": "Простите",
+      "unitId": "ru_a1_u0",
+      "file": "958d587609debd00bd88606c.mp3"
+    },
+    {
+      "id": "14407d5c177486a760d902f9",
+      "text": "Извините",
+      "unitId": "ru_a1_u0",
+      "file": "14407d5c177486a760d902f9.mp3"
+    },
+    {
+      "id": "97de6781294e23b5f45f2232",
+      "text": "Доброе утро",
+      "unitId": "ru_a1_u0",
+      "file": "97de6781294e23b5f45f2232.mp3"
+    },
+    {
+      "id": "a5df19c6c1fb207e1450a497",
+      "text": "Добрый вечер",
+      "unitId": "ru_a1_u0",
+      "file": "a5df19c6c1fb207e1450a497.mp3"
+    },
+    {
+      "id": "2384066c938aa95cdef2a3b1",
+      "text": "Спокойной ночи",
+      "unitId": "ru_a1_u0",
+      "file": "2384066c938aa95cdef2a3b1.mp3"
+    },
+    {
+      "id": "045e47b8448790f01e608d52",
+      "text": "Добро пожаловать",
+      "unitId": "ru_a1_u0",
+      "file": "045e47b8448790f01e608d52.mp3"
+    },
+    {
+      "id": "15eef089f037fc6d4dcdf22c",
+      "text": "Как дела?",
+      "unitId": "ru_a1_u0",
+      "file": "15eef089f037fc6d4dcdf22c.mp3"
+    },
+    {
+      "id": "9e5914d0f293f25166a3e5a5",
+      "text": "Хорошо",
+      "unitId": "ru_a1_u0",
+      "file": "9e5914d0f293f25166a3e5a5.mp3"
+    },
+    {
+      "id": "b60f4cba1ae94ddf225eb84d",
+      "text": "А у тебя?",
+      "unitId": "ru_a1_u0",
+      "file": "b60f4cba1ae94ddf225eb84d.mp3"
+    },
+    {
+      "id": "8007b03c8e611a086471777e",
+      "text": "Привет, как дела?",
+      "unitId": "ru_a1_u0",
+      "file": "8007b03c8e611a086471777e.mp3"
+    },
+    {
+      "id": "49767600f4ef7658edcb96d8",
+      "text": "Доброе утро, хорошо, спасибо",
+      "unitId": "ru_a1_u0",
+      "file": "49767600f4ef7658edcb96d8.mp3"
+    },
+    {
+      "id": "ee78019c2b6372c808153cde",
+      "text": "Здравствуйте! Как ваши дела?",
+      "unitId": "ru_a1_u1",
+      "file": "ee78019c2b6372c808153cde.mp3"
+    },
+    {
+      "id": "2713a9c85e22a047a9ec3323",
+      "text": "Меня зовут Реза, я из Ирана.",
+      "unitId": "ru_a1_u1",
+      "file": "2713a9c85e22a047a9ec3323.mp3"
+    },
+    {
+      "id": "d69317d0f003066c57c81ec7",
+      "text": "Друг",
+      "unitId": "ru_a1_u1",
+      "file": "d69317d0f003066c57c81ec7.mp3"
+    },
+    {
+      "id": "d73ca568d116d5073f6fd74b",
+      "text": "Семья",
+      "unitId": "ru_a1_u1",
+      "file": "d73ca568d116d5073f6fd74b.mp3"
+    },
+    {
+      "id": "4fa36c008252092598333dfe",
+      "text": "Имя",
+      "unitId": "ru_a1_u1",
+      "file": "4fa36c008252092598333dfe.mp3"
+    },
+    {
+      "id": "4fc0726345fe510c764c0383",
+      "text": "Студент",
+      "unitId": "ru_a1_u1",
+      "file": "4fc0726345fe510c764c0383.mp3"
+    },
+    {
+      "id": "6ac7fec527fa0eedae707017",
+      "text": "Моя семья живёт в Тегеране.",
+      "unitId": "ru_a1_u1",
+      "file": "6ac7fec527fa0eedae707017.mp3"
+    },
+    {
+      "id": "19bbf6bac8ab15a92b4ce171",
+      "text": "Очень приятно познакомиться",
+      "unitId": "ru_a1_u1",
+      "file": "19bbf6bac8ab15a92b4ce171.mp3"
+    },
+    {
+      "id": "1175b643a87ca5d595c2da19",
+      "text": "Чай",
+      "unitId": "ru_a1_u2",
+      "file": "1175b643a87ca5d595c2da19.mp3"
+    },
+    {
+      "id": "e012d36d2427164967d8e4b3",
+      "text": "Кофе",
+      "unitId": "ru_a1_u2",
+      "file": "e012d36d2427164967d8e4b3.mp3"
+    },
+    {
+      "id": "3bb769c02cf1351b4480035f",
+      "text": "Вода",
+      "unitId": "ru_a1_u2",
+      "file": "3bb769c02cf1351b4480035f.mp3"
+    },
+    {
+      "id": "51c766851fc247403433ab06",
+      "text": "Хлеб",
+      "unitId": "ru_a1_u2",
+      "file": "51c766851fc247403433ab06.mp3"
+    },
+    {
+      "id": "36d0602797446df91bd30a76",
+      "text": "Можно мне, пожалуйста, зелёный чай?",
+      "unitId": "ru_a1_u2",
+      "file": "36d0602797446df91bd30a76.mp3"
+    },
+    {
+      "id": "63c4c10faf40006081569b0e",
+      "text": "Извините, сколько стоит этот торт?",
+      "unitId": "ru_a1_u2",
+      "file": "63c4c10faf40006081569b0e.mp3"
+    },
+    {
+      "id": "facc596040b006c38ae52ab3",
+      "text": "Можно мне кофе с молоком, пожалуйста?",
+      "unitId": "ru_a1_u2",
+      "file": "facc596040b006c38ae52ab3.mp3"
+    },
+    {
+      "id": "8a14f430171d00e604c605d4",
+      "text": "Счёт",
+      "unitId": "ru_a1_u2",
+      "file": "8a14f430171d00e604c605d4.mp3"
+    },
+    {
+      "id": "34b27d2bdb79ddf441a6843b",
+      "text": "Молоко",
+      "unitId": "ru_a1_u2",
+      "file": "34b27d2bdb79ddf441a6843b.mp3"
+    },
+    {
+      "id": "f2214f61672ca7017ac78130",
+      "text": "Вкусно",
+      "unitId": "ru_a1_u2",
+      "file": "f2214f61672ca7017ac78130.mp3"
+    },
+    {
+      "id": "fd8d9f31ed616c630d664cfa",
+      "text": "Сколько",
+      "unitId": "ru_a1_u2",
+      "file": "fd8d9f31ed616c630d664cfa.mp3"
+    },
+    {
+      "id": "7de59877f22dde4a6dd7d0fb",
+      "text": "Всё было очень вкусно, спасибо!",
+      "unitId": "ru_a1_u2",
+      "file": "7de59877f22dde4a6dd7d0fb.mp3"
+    },
+    {
+      "id": "a52487049b3e2879e31ea1c6",
+      "text": "Спасибо, это очень вкусно!",
+      "unitId": "ru_a1_u2",
+      "file": "a52487049b3e2879e31ea1c6.mp3"
+    },
+    {
+      "id": "c1f9bd8caa21bc4b22b404eb",
+      "text": "Сегодня",
+      "unitId": "ru_a1_u3",
+      "file": "c1f9bd8caa21bc4b22b404eb.mp3"
+    },
+    {
+      "id": "5cbea82beea42b66e9681ff6",
+      "text": "Завтра",
+      "unitId": "ru_a1_u3",
+      "file": "5cbea82beea42b66e9681ff6.mp3"
+    },
+    {
+      "id": "f5125316245ad7a8a43d46e9",
+      "text": "Время",
+      "unitId": "ru_a1_u3",
+      "file": "f5125316245ad7a8a43d46e9.mp3"
+    },
+    {
+      "id": "d01628ba113fe9f293c33728",
+      "text": "Неделя",
+      "unitId": "ru_a1_u3",
+      "file": "d01628ba113fe9f293c33728.mp3"
+    },
+    {
+      "id": "d7db62c6760fcf7cc96e8356",
+      "text": "Я встаю рано утром и пью горячий чай.",
+      "unitId": "ru_a1_u3",
+      "file": "d7db62c6760fcf7cc96e8356.mp3"
+    },
+    {
+      "id": "1cfb8b9ec9731107253068ea",
+      "text": "Сколько сейчас времени? Сейчас половина девятого.",
+      "unitId": "ru_a1_u3",
+      "file": "1cfb8b9ec9731107253068ea.mp3"
+    },
+    {
+      "id": "dc70b1bf8e23724ec676f723",
+      "text": "Я встаю рано и учу русский каждый день",
+      "unitId": "ru_a1_u3",
+      "file": "dc70b1bf8e23724ec676f723.mp3"
+    },
+    {
+      "id": "93b9fb1bc4d738090675390d",
+      "text": "Утро",
+      "unitId": "ru_a1_u3",
+      "file": "93b9fb1bc4d738090675390d.mp3"
+    },
+    {
+      "id": "c955a027f0ad51ce3dbe91bf",
+      "text": "Вечер",
+      "unitId": "ru_a1_u3",
+      "file": "c955a027f0ad51ce3dbe91bf.mp3"
+    },
+    {
+      "id": "737b1b376ce05d6c950d50d7",
+      "text": "Дом",
+      "unitId": "ru_a1_u3",
+      "file": "737b1b376ce05d6c950d50d7.mp3"
+    },
+    {
+      "id": "6069c2b2e8f8e5ce79e7861d",
+      "text": "Рано",
+      "unitId": "ru_a1_u3",
+      "file": "6069c2b2e8f8e5ce79e7861d.mp3"
+    },
+    {
+      "id": "66dc54debc77e7fc313444df",
+      "text": "Утром я работаю, а вечером читаю книги дома.",
+      "unitId": "ru_a1_u3",
+      "file": "66dc54debc77e7fc313444df.mp3"
+    },
+    {
+      "id": "29c17ca8c48dd111833b2b86",
+      "text": "Сейчас восемь часов утра",
+      "unitId": "ru_a1_u3",
+      "file": "29c17ca8c48dd111833b2b86.mp3"
+    },
+    {
+      "id": "0cd7f7df14ceadcb16cc7550",
+      "text": "Билет",
+      "unitId": "ru_a2_u1",
+      "file": "0cd7f7df14ceadcb16cc7550.mp3"
+    },
+    {
+      "id": "6eab082341dae37d749d2547",
+      "text": "Поезд",
+      "unitId": "ru_a2_u1",
+      "file": "6eab082341dae37d749d2547.mp3"
+    },
+    {
+      "id": "283da14c387aec1f2e27a788",
+      "text": "Аэропорт",
+      "unitId": "ru_a2_u1",
+      "file": "283da14c387aec1f2e27a788.mp3"
+    },
+    {
+      "id": "2dfb1303be6577a2bc38761f",
+      "text": "Паспорт",
+      "unitId": "ru_a2_u1",
+      "file": "2dfb1303be6577a2bc38761f.mp3"
+    },
+    {
+      "id": "99e774f1b1bef7865bc8b96b",
+      "text": "Извините, как пройти к станции метро?",
+      "unitId": "ru_a2_u1",
+      "file": "99e774f1b1bef7865bc8b96b.mp3"
+    },
+    {
+      "id": "7d71763601e9e2ab00ab49fb",
+      "text": "Вчера мы прилетели в Санкт-Петербург.",
+      "unitId": "ru_a2_u1",
+      "file": "7d71763601e9e2ab00ab49fb.mp3"
+    },
+    {
+      "id": "109ec3f5318d8daa69f1a74d",
+      "text": "Извините, где находится метро?",
+      "unitId": "ru_a2_u1",
+      "file": "109ec3f5318d8daa69f1a74d.mp3"
+    },
+    {
+      "id": "6c4497d868a984ec218f3a2f",
+      "text": "Гостиница",
+      "unitId": "ru_a2_u1",
+      "file": "6c4497d868a984ec218f3a2f.mp3"
+    },
+    {
+      "id": "889158fdb66538295b68052e",
+      "text": "Вчера",
+      "unitId": "ru_a2_u1",
+      "file": "889158fdb66538295b68052e.mp3"
+    },
+    {
+      "id": "07dc10d3770f1b6b03d9dce7",
+      "text": "Чемодан",
+      "unitId": "ru_a2_u1",
+      "file": "07dc10d3770f1b6b03d9dce7.mp3"
+    },
+    {
+      "id": "b93529a2251ecc066fc65f03",
+      "text": "Музей",
+      "unitId": "ru_a2_u1",
+      "file": "b93529a2251ecc066fc65f03.mp3"
+    },
+    {
+      "id": "2e295e2b6e8063432bd64f5a",
+      "text": "У меня забронирован номер на две ночи.",
+      "unitId": "ru_a2_u1",
+      "file": "2e295e2b6e8063432bd64f5a.mp3"
+    },
+    {
+      "id": "d9841166471d7145915cbd62",
+      "text": "Вчера мы гуляли в центре города",
+      "unitId": "ru_a2_u1",
+      "file": "d9841166471d7145915cbd62.mp3"
+    },
+    {
+      "id": "c52e05c7b0a146810e53edd2",
+      "text": "Магазин",
+      "unitId": "ru_a2_u2",
+      "file": "c52e05c7b0a146810e53edd2.mp3"
+    },
+    {
+      "id": "e51d2a5d45efd182a59e0ae2",
+      "text": "Направо",
+      "unitId": "ru_a2_u2",
+      "file": "e51d2a5d45efd182a59e0ae2.mp3"
+    },
+    {
+      "id": "3ecf83050976cb9fd398278b",
+      "text": "Налево",
+      "unitId": "ru_a2_u2",
+      "file": "3ecf83050976cb9fd398278b.mp3"
+    },
+    {
+      "id": "4330d3b8475c1e217372001e",
+      "text": "Аптека",
+      "unitId": "ru_a2_u2",
+      "file": "4330d3b8475c1e217372001e.mp3"
+    },
+    {
+      "id": "96005ee5f51797e302ec9bb2",
+      "text": "Идите прямо до перекрёстка, потом поверните направо.",
+      "unitId": "ru_a2_u2",
+      "file": "96005ee5f51797e302ec9bb2.mp3"
+    },
+    {
+      "id": "a7203ccfed7808778ae3a0f7",
+      "text": "Сегодня идёт дождь, не забудьте взять зонт.",
+      "unitId": "ru_a2_u2",
+      "file": "a7203ccfed7808778ae3a0f7.mp3"
+    },
+    {
+      "id": "e8fca3cb692f0fb3385e882e",
+      "text": "Извините, где находится ближайшая аптека?",
+      "unitId": "ru_a2_u2",
+      "file": "e8fca3cb692f0fb3385e882e.mp3"
+    },
+    {
+      "id": "4192a470262922315d1a00d0",
+      "text": "Врач",
+      "unitId": "ru_a2_u2",
+      "file": "4192a470262922315d1a00d0.mp3"
+    },
+    {
+      "id": "39afad31f6e5004b8feee964",
+      "text": "Погода",
+      "unitId": "ru_a2_u2",
+      "file": "39afad31f6e5004b8feee964.mp3"
+    },
+    {
+      "id": "6d3d09d08eca639dd554fa76",
+      "text": "Дождь",
+      "unitId": "ru_a2_u2",
+      "file": "6d3d09d08eca639dd554fa76.mp3"
+    },
+    {
+      "id": "68447fdeb93ff238ce843a72",
+      "text": "Дёшево",
+      "unitId": "ru_a2_u2",
+      "file": "68447fdeb93ff238ce843a72.mp3"
+    },
+    {
+      "id": "f2ed1449f68118c0ed05ecff",
+      "text": "У вас есть эта рубашка на размер больше?",
+      "unitId": "ru_a2_u2",
+      "file": "f2ed1449f68118c0ed05ecff.mp3"
+    },
+    {
+      "id": "9f9323fa7da214e3f4e18f68",
+      "text": "Можно оплатить картой, пожалуйста?",
+      "unitId": "ru_a2_u2",
+      "file": "9f9323fa7da214e3f4e18f68.mp3"
+    },
+    {
+      "id": "3e93c18373a737b58082c54a",
+      "text": "Работа",
+      "unitId": "ru_b1_u1",
+      "file": "3e93c18373a737b58082c54a.mp3"
+    },
+    {
+      "id": "ed379d25a693068d64e7aa1e",
+      "text": "Проект",
+      "unitId": "ru_b1_u1",
+      "file": "ed379d25a693068d64e7aa1e.mp3"
+    },
+    {
+      "id": "b882e38a2629b6e0dea37153",
+      "text": "Встреча",
+      "unitId": "ru_b1_u1",
+      "file": "b882e38a2629b6e0dea37153.mp3"
+    },
+    {
+      "id": "7cffd1a206d936c86f3adaba",
+      "text": "Опыт",
+      "unitId": "ru_b1_u1",
+      "file": "7cffd1a206d936c86f3adaba.mp3"
+    },
+    {
+      "id": "ca374db04b94c1ca3682c84b",
+      "text": "Мы работаем над интересным международным проектом.",
+      "unitId": "ru_b1_u1",
+      "file": "ca374db04b94c1ca3682c84b.mp3"
+    },
+    {
+      "id": "4b8891e5c9acb376e36a9c0f",
+      "text": "Если ты будешь практиковаться каждый день, скоро увидишь результат.",
+      "unitId": "ru_b1_u1",
+      "file": "4b8891e5c9acb376e36a9c0f.mp3"
+    },
+    {
+      "id": "e6b65b251bf20dd804639dbc",
+      "text": "У меня большой опыт работы в команде",
+      "unitId": "ru_b1_u1",
+      "file": "e6b65b251bf20dd804639dbc.mp3"
+    },
+    {
+      "id": "d2ff3e5ff7991a57bdbc29b0",
+      "text": "Будущее",
+      "unitId": "ru_b1_u1",
+      "file": "d2ff3e5ff7991a57bdbc29b0.mp3"
+    },
+    {
+      "id": "721c660ac43451ca9af7dd51",
+      "text": "Цель",
+      "unitId": "ru_b1_u1",
+      "file": "721c660ac43451ca9af7dd51.mp3"
+    },
+    {
+      "id": "7d0b4a9747fd29a2d0909a65",
+      "text": "Команда",
+      "unitId": "ru_b1_u1",
+      "file": "7d0b4a9747fd29a2d0909a65.mp3"
+    },
+    {
+      "id": "ec65069148e98e018a040542",
+      "text": "Успех",
+      "unitId": "ru_b1_u1",
+      "file": "ec65069148e98e018a040542.mp3"
+    },
+    {
+      "id": "903c66682a022e7b1a334373",
+      "text": "Командная работа помогает нам быстрее достигать целей.",
+      "unitId": "ru_b1_u1",
+      "file": "903c66682a022e7b1a334373.mp3"
+    },
+    {
+      "id": "385d912609ee0c7c87849145",
+      "text": "Я учу русский язык каждый день",
+      "unitId": "ru_b1_u1",
+      "file": "385d912609ee0c7c87849145.mp3"
+    },
+    {
+      "id": "a6134a38a932a209c6570632",
+      "text": "Новость",
+      "unitId": "ru_b1_u2",
+      "file": "a6134a38a932a209c6570632.mp3"
+    },
+    {
+      "id": "40a249939556ef8ad046ccee",
+      "text": "Фильм",
+      "unitId": "ru_b1_u2",
+      "file": "40a249939556ef8ad046ccee.mp3"
+    },
+    {
+      "id": "8f19d606e29c7287ae27e3b8",
+      "text": "Экран",
+      "unitId": "ru_b1_u2",
+      "file": "8f19d606e29c7287ae27e3b8.mp3"
+    },
+    {
+      "id": "2f52c16313e664814b7386d3",
+      "text": "Культура",
+      "unitId": "ru_b1_u2",
+      "file": "2f52c16313e664814b7386d3.mp3"
+    },
+    {
+      "id": "d748cfa932fb5542ee9654e1",
+      "text": "Пока мы гуляли по старому городу, неожиданно пошёл дождь.",
+      "unitId": "ru_b1_u2",
+      "file": "d748cfa932fb5542ee9654e1.mp3"
+    },
+    {
+      "id": "02df579a9eb6ed5b0902099f",
+      "text": "Раньше люди чаще читали бумажные газеты.",
+      "unitId": "ru_b1_u2",
+      "file": "02df579a9eb6ed5b0902099f.mp3"
+    },
+    {
+      "id": "b554af14a212083310821cd6",
+      "text": "Пока я учился, пришла отличная новость",
+      "unitId": "ru_b1_u2",
+      "file": "b554af14a212083310821cd6.mp3"
+    },
+    {
+      "id": "fbac05ee0e8f587e6f23bb00",
+      "text": "Традиция",
+      "unitId": "ru_b1_u2",
+      "file": "fbac05ee0e8f587e6f23bb00.mp3"
+    },
+    {
+      "id": "b84b6437af3c0029d32029cd",
+      "text": "Инструмент",
+      "unitId": "ru_b1_u2",
+      "file": "b84b6437af3c0029d32029cd.mp3"
+    },
+    {
+      "id": "3973548765dc38f0d69e65d9",
+      "text": "Воспоминание",
+      "unitId": "ru_b1_u2",
+      "file": "3973548765dc38f0d69e65d9.mp3"
+    },
+    {
+      "id": "840f43c177dc928bf09903b3",
+      "text": "Делиться",
+      "unitId": "ru_b1_u2",
+      "file": "840f43c177dc928bf09903b3.mp3"
+    },
+    {
+      "id": "833680ba111f2de4f838d8d0",
+      "text": "Этот фильм оставил незабываемое воспоминание у зрителей.",
+      "unitId": "ru_b1_u2",
+      "file": "833680ba111f2de4f838d8d0.mp3"
+    },
+    {
+      "id": "2e715fd11b75086bd9a60507",
+      "text": "Язык и культура всегда идут рука об руку",
+      "unitId": "ru_b1_u2",
+      "file": "2e715fd11b75086bd9a60507.mp3"
+    },
+    {
+      "id": "723df66312e9e144e33b6e2e",
+      "text": "Мнение",
+      "unitId": "ru_b2_u1",
+      "file": "723df66312e9e144e33b6e2e.mp3"
+    },
+    {
+      "id": "1c0e73a3a5e8822dc78b8bb2",
+      "text": "Преимущество",
+      "unitId": "ru_b2_u1",
+      "file": "1c0e73a3a5e8822dc78b8bb2.mp3"
+    },
+    {
+      "id": "14dae8120bd8b0e00555af84",
+      "text": "Однако",
+      "unitId": "ru_b2_u1",
+      "file": "14dae8120bd8b0e00555af84.mp3"
+    },
+    {
+      "id": "03cb1fdba0afc7c683898955",
+      "text": "Решение",
+      "unitId": "ru_b2_u1",
+      "file": "03cb1fdba0afc7c683898955.mp3"
+    },
+    {
+      "id": "8bae94bff89e915b8b5c1459",
+      "text": "На мой взгляд, изучение иностранных языков расширяет кругозор.",
+      "unitId": "ru_b2_u1",
+      "file": "8bae94bff89e915b8b5c1459.mp3"
+    },
+    {
+      "id": "bb5744b9d5d047fbbd0b1ba4",
+      "text": "Несмотря на сложности, мы смогли найти разумное решение.",
+      "unitId": "ru_b2_u1",
+      "file": "bb5744b9d5d047fbbd0b1ba4.mp3"
+    },
+    {
+      "id": "7c759266f514724c003d075b",
+      "text": "На мой взгляд, это очень перспективное решение",
+      "unitId": "ru_b2_u1",
+      "file": "7c759266f514724c003d075b.mp3"
+    },
+    {
+      "id": "67909b4a2bd2359b0a5c0606",
+      "text": "Технология",
+      "unitId": "ru_b2_u1",
+      "file": "67909b4a2bd2359b0a5c0606.mp3"
+    },
+    {
+      "id": "fa98da336d449e50f0d651e8",
+      "text": "Общество",
+      "unitId": "ru_b2_u1",
+      "file": "fa98da336d449e50f0d651e8.mp3"
+    },
+    {
+      "id": "0df1688b7bf199ffdd32e3a6",
+      "text": "Влияние",
+      "unitId": "ru_b2_u1",
+      "file": "0df1688b7bf199ffdd32e3a6.mp3"
+    },
+    {
+      "id": "460542c22c312772e6a2e6c4",
+      "text": "Развитие",
+      "unitId": "ru_b2_u1",
+      "file": "460542c22c312772e6a2e6c4.mp3"
+    },
+    {
+      "id": "e450e500a5b25ca56cb0ea86",
+      "text": "Если бы не поддержка команды, мы бы не успели в срок.",
+      "unitId": "ru_b2_u1",
+      "file": "e450e500a5b25ca56cb0ea86.mp3"
+    },
+    {
+      "id": "bd6cea220a97a06645cf988a",
+      "text": "Несмотря на трудности, мы достигли отличного результата",
+      "unitId": "ru_b2_u1",
+      "file": "bd6cea220a97a06645cf988a.mp3"
+    },
+    {
+      "id": "ce831580edb4965365a9c426",
+      "text": "Устойчивый",
+      "unitId": "ru_c1_u1",
+      "file": "ce831580edb4965365a9c426.mp3"
+    },
+    {
+      "id": "d1a8cd2a148b003a094ba1e0",
+      "text": "Консенсус",
+      "unitId": "ru_c1_u1",
+      "file": "d1a8cd2a148b003a094ba1e0.mp3"
+    },
+    {
+      "id": "f0cb893dfc82f7bd0679b89a",
+      "text": "Стратегия",
+      "unitId": "ru_c1_u1",
+      "file": "f0cb893dfc82f7bd0679b89a.mp3"
+    },
+    {
+      "id": "9f34de154c0c36d72af6d10c",
+      "text": "Перспектива",
+      "unitId": "ru_c1_u1",
+      "file": "9f34de154c0c36d72af6d10c.mp3"
+    },
+    {
+      "id": "aa3ecaf8e883111812261b8a",
+      "text": "Следует подчеркнуть, что системный подход обеспечивает устойчивый успех.",
+      "unitId": "ru_c1_u1",
+      "file": "aa3ecaf8e883111812261b8a.mp3"
+    },
+    {
+      "id": "7e7aaa258a97891cb0523e2c",
+      "text": "Благодаря конструктивному диалогу стороны достигли долгосрочного консенсуса.",
+      "unitId": "ru_c1_u1",
+      "file": "7e7aaa258a97891cb0523e2c.mp3"
+    },
+    {
+      "id": "2a938f4c76847a0f1df29d4b",
+      "text": "Следует отметить, что постоянная практика ведёт к мастерству",
+      "unitId": "ru_c1_u1",
+      "file": "2a938f4c76847a0f1df29d4b.mp3"
+    },
+    {
+      "id": "4fcfe05a4caf1e64a325d626",
+      "text": "Инновация",
+      "unitId": "ru_c1_u1",
+      "file": "4fcfe05a4caf1e64a325d626.mp3"
+    },
+    {
+      "id": "183a0a6c0452603ba69b3261",
+      "text": "Нюанс",
+      "unitId": "ru_c1_u1",
+      "file": "183a0a6c0452603ba69b3261.mp3"
+    },
+    {
+      "id": "4edd5f8bad93ac41afcfff2e",
+      "text": "Приоритет",
+      "unitId": "ru_c1_u1",
+      "file": "4edd5f8bad93ac41afcfff2e.mp3"
+    },
+    {
+      "id": "b0d210e8fc7020f822a940d3",
+      "text": "Взаимодействие",
+      "unitId": "ru_c1_u1",
+      "file": "b0d210e8fc7020f822a940d3.mp3"
+    },
+    {
+      "id": "3e0b8955174a295f864ee436",
+      "text": "Понимание тонких нюансов языка открывает дверь к подлинному мастерству.",
+      "unitId": "ru_c1_u1",
+      "file": "3e0b8955174a295f864ee436.mp3"
+    },
+    {
+      "id": "ab07366fa7f4b139150f9fbd",
+      "text": "Чем глубже мы изучаем язык, тем шире становится мир",
+      "unitId": "ru_c1_u1",
+      "file": "ab07366fa7f4b139150f9fbd.mp3"
+    },
+    {
+      "id": "91a40c6268b0280a0eaecd40",
+      "text": "Красноречие",
+      "unitId": "ru_c2_u1",
+      "file": "91a40c6268b0280a0eaecd40.mp3"
+    },
+    {
+      "id": "d796814bb6b9b4a8b9eb0deb",
+      "text": "Парадокс",
+      "unitId": "ru_c2_u1",
+      "file": "d796814bb6b9b4a8b9eb0deb.mp3"
+    },
+    {
+      "id": "67f3f08a85079c0d04bdfb70",
+      "text": "Тонкий",
+      "unitId": "ru_c2_u1",
+      "file": "67f3f08a85079c0d04bdfb70.mp3"
+    },
+    {
+      "id": "724a1cbfb1fecee8252313ad",
+      "text": "Если бы мы вовремя учли этот тонкий парадокс, развязка оказалась бы совершенно иной.",
+      "unitId": "ru_c2_u1",
+      "file": "724a1cbfb1fecee8252313ad.mp3"
+    },
+    {
+      "id": "d989db3e3411bb1a2d2060b5",
+      "text": "Его красноречие и тонкая ирония покорили всю аудиторию.",
+      "unitId": "ru_c2_u1",
+      "file": "d989db3e3411bb1a2d2060b5.mp3"
+    },
+    {
+      "id": "ea1a99920e7131fe9449dd07",
+      "text": "Не подлежит сомнению, что каждый тонкий нюанс имеет значение",
+      "unitId": "ru_c2_u1",
+      "file": "ea1a99920e7131fe9449dd07.mp3"
+    },
+    {
+      "id": "39f8da5cc92067d7b8910824",
+      "text": "Развязка",
+      "unitId": "ru_c2_u1",
+      "file": "39f8da5cc92067d7b8910824.mp3"
+    },
+    {
+      "id": "21568da468402dbf73369475",
+      "text": "Несомненно",
+      "unitId": "ru_c2_u1",
+      "file": "21568da468402dbf73369475.mp3"
+    },
+    {
+      "id": "aaf4a2d2b7a2236c70575051",
+      "text": "Неотъемлемый",
+      "unitId": "ru_c2_u1",
+      "file": "aaf4a2d2b7a2236c70575051.mp3"
+    },
+    {
+      "id": "e88af81a42ca40b7bc7d4aac",
+      "text": "Учитывая",
+      "unitId": "ru_c2_u1",
+      "file": "e88af81a42ca40b7bc7d4aac.mp3"
+    },
+    {
+      "id": "2dba551258b9e6dd8544cd8f",
+      "text": "Не подлежит сомнению, что вдумчивое чтение обогащает речь.",
+      "unitId": "ru_c2_u1",
+      "file": "2dba551258b9e6dd8544cd8f.mp3"
+    },
+    {
+      "id": "3c5402b5a63165059253227c",
+      "text": "Как бы сложна ни была задача, мы обязательно попадём в точку",
+      "unitId": "ru_c2_u1",
+      "file": "3c5402b5a63165059253227c.mp3"
+    },
+    {
+      "id": "8fe0fd3d2877e0a64753d207",
+      "text": "Легитимность",
+      "unitId": "ru_c2_u2",
+      "file": "8fe0fd3d2877e0a64753d207.mp3"
+    },
+    {
+      "id": "0f2c1fa2a00c7c4a64494062",
+      "text": "Критерий",
+      "unitId": "ru_c2_u2",
+      "file": "0f2c1fa2a00c7c4a64494062.mp3"
+    },
+    {
+      "id": "6b6aec554a14d49040cd1f1c",
+      "text": "Предпосылка",
+      "unitId": "ru_c2_u2",
+      "file": "6b6aec554a14d49040cd1f1c.mp3"
+    },
+    {
+      "id": "437615bae63273179f057b25",
+      "text": "В силу",
+      "unitId": "ru_c2_u2",
+      "file": "437615bae63273179f057b25.mp3"
+    },
+    {
+      "id": "b756cac05439ee34d29cb7bc",
+      "text": "Ответственная журналистика требует перекрёстной проверки источников ради достоверности и отсутствия предвзятости.",
+      "unitId": "ru_c2_u2",
+      "file": "b756cac05439ee34d29cb7bc.mp3"
+    },
+    {
+      "id": "35f90ab1efb92f3f0521972a",
+      "text": "В силу достигнутого консенсуса была принята правовая норма немедленного действия.",
+      "unitId": "ru_c2_u2",
+      "file": "35f90ab1efb92f3f0521972a.mp3"
+    },
+    {
+      "id": "dca0f7817fe86f2dab3a198f",
+      "text": "В силу достигнутого консенсуса мы движемся вперёд с предельной ясностью",
+      "unitId": "ru_c2_u2",
+      "file": "dca0f7817fe86f2dab3a198f.mp3"
+    },
+    {
+      "id": "32c5c3371c6bd7eb6aedf11f",
+      "text": "Достоверность",
+      "unitId": "ru_c2_u2",
+      "file": "32c5c3371c6bd7eb6aedf11f.mp3"
+    },
+    {
+      "id": "c11967898ae99f524fc524aa",
+      "text": "Предвзятость",
+      "unitId": "ru_c2_u2",
+      "file": "c11967898ae99f524fc524aa.mp3"
+    },
+    {
+      "id": "e4597c179240d61ee6cb63d6",
+      "text": "Суверенитет",
+      "unitId": "ru_c2_u2",
+      "file": "e4597c179240d61ee6cb63d6.mp3"
+    },
+    {
+      "id": "8b859464402224eef003f159",
+      "text": "Любая философская предпосылка должна подвергаться критическому анализу разума.",
+      "unitId": "ru_c2_u2",
+      "file": "8b859464402224eef003f159.mp3"
+    },
+    {
+      "id": "47556bb8f1cc9c0c5282c3a0",
+      "text": "Достоверность и критическое мышление — опора свободного общества",
+      "unitId": "ru_c2_u2",
+      "file": "47556bb8f1cc9c0c5282c3a0.mp3"
+    }
+  ]
+}

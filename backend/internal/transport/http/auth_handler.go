@@ -37,6 +37,7 @@ func (h *AuthHandler) GoogleAuth(c *fiber.Ctx) error {
 func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	var req struct {
 		Username       string `json:"username"`
+		Email          string `json:"email"`
 		Password       string `json:"password"`
 		DisplayName    string `json:"displayName"`
 		ActiveCourseID string `json:"activeCourseId"`
@@ -44,7 +45,7 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
 	}
-	res, err := h.authSvc.Register(c.UserContext(), req.Username, req.Password, req.DisplayName, req.ActiveCourseID)
+	res, err := h.authSvc.Register(c.UserContext(), req.Username, req.Email, req.Password, req.DisplayName, req.ActiveCourseID)
 	if err != nil {
 		return writeServiceError(c, err)
 	}
@@ -54,16 +55,42 @@ func (h *AuthHandler) Register(c *fiber.Ctx) error {
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	var req struct {
 		Username string `json:"username"`
+		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
 	}
-	res, err := h.authSvc.Login(c.UserContext(), req.Username, req.Password)
+	identifier := req.Username
+	if identifier == "" {
+		identifier = req.Email
+	}
+	res, err := h.authSvc.Login(c.UserContext(), identifier, req.Password)
 	if err != nil {
 		return writeServiceError(c, err)
 	}
 	return c.Status(fiber.StatusOK).JSON(res)
+}
+
+func (h *AuthHandler) PhoneAuth(c *fiber.Ctx) error {
+	var req struct {
+		Phone          string `json:"phone"`
+		Password       string `json:"password"`
+		DisplayName    string `json:"displayName"`
+		ActiveCourseID string `json:"activeCourseId"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.AuthWithPhone(c.UserContext(), req.Phone, req.Password, req.DisplayName, req.ActiveCourseID)
+	if err != nil {
+		return writeServiceError(c, err)
+	}
+	status := fiber.StatusOK
+	if res.IsNewUser {
+		status = fiber.StatusCreated
+	}
+	return c.Status(status).JSON(res)
 }
 
 func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {

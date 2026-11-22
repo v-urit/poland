@@ -1,0 +1,1 @@
+ /app/applet/flutter_app/.dart_tool/flutter_build/b662d395e37f372b043a242acf96e7f0/build_hooks_result.json:  /app/applet/flutter_app/.dart_tool/package_config.json /app/applet/flutter_app/pubspec.yaml

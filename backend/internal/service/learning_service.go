@@ -2,7 +2,11 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -10,6 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"poland-backend/internal/db/sqlc"
 	"poland-backend/internal/domain"
+)
+
+const (
+	customAvatarURLPrefix = "/api/v1/avatars/custom/"
+	customAvatarDirRel    = "uploads/avatars"
+	maxCustomAvatarBytes  = 1536 * 1024 // 1.5 MB
 )
 
 type LearningService struct {
@@ -21,11 +31,19 @@ func NewLearningService(pool *pgxpool.Pool, q *sqlc.Queries) *LearningService {
 	return &LearningService{pool: pool, q: q}
 }
 
-func (s *LearningService) BuildPublicProfile(ctx context.Context, u sqlc.User) (domain.PublicUserProfile, error) {
-	return s.buildPublicProfileWithQueries(ctx, s.q, u)
+type rowQueryer interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-func (s *LearningService) buildPublicProfileWithQueries(ctx context.Context, q sqlc.Querier, u sqlc.User) (domain.PublicUserProfile, error) {
+func (s *LearningService) BuildPublicProfile(ctx context.Context, u sqlc.User) (domain.PublicUserProfile, error) {
+	return s.buildPublicProfileWithQueries(ctx, s.q, s.pool, u)
+}
+
+func (s *LearningService) buildPublicProfileWithQueries(ctx context.Context, q sqlc.Querier, rq rowQueryer, u sqlc.User) (domain.PublicUserProfile, error) {
+	var lastFreeHeartDay int64
+	var phone string
+	_ = rq.QueryRow(ctx, `SELECT last_free_heart_recovery_day, COALESCE(phone, '') FROM users WHERE id = $1`, u.ID).Scan(&lastFreeHeartDay, &phone)
+
 	lessons, err := q.ListLessonProgressByUser(ctx, u.ID)
 	if err != nil {
 		return domain.PublicUserProfile{}, err
@@ -88,6 +106,7 @@ func (s *LearningService) buildPublicProfileWithQueries(ctx context.Context, q s
 		ID:              u.ID,
 		Username:        u.Username,
 		Email:           u.Email,
+		Phone:           phone,
 		AvatarURL:       u.AvatarUrl,
 		AuthProvider:    u.AuthProvider,
 		DisplayName:     u.DisplayName,
@@ -98,14 +117,15 @@ func (s *LearningService) buildPublicProfileWithQueries(ctx context.Context, q s
 		LeagueTier:      u.LeagueTier,
 		StreakDays:      int(u.StreakDays),
 		LastActiveDay:   u.LastActiveDay,
-		Hearts:          int(u.Hearts),
-		Gems:            int(u.Gems),
-		StreakFreezes:   int(u.StreakFreezes),
-		DoubleXPUntilMs: u.DoubleXpUntilMs,
-		LessonProgress:  lessonMap,
-		TimedBest:       timedMap,
-		Mistakes:        mistakes,
-		DailyQuests:     quests,
+		Hearts:                   int(u.Hearts),
+		Gems:                     int(u.Gems),
+		StreakFreezes:            int(u.StreakFreezes),
+		DoubleXPUntilMs:          u.DoubleXpUntilMs,
+		LastFreeHeartRecoveryDay: lastFreeHeartDay,
+		LessonProgress:           lessonMap,
+		TimedBest:                timedMap,
+		Mistakes:                 mistakes,
+		DailyQuests:              quests,
 	}, nil
 }
 
@@ -198,6 +218,18 @@ func (s *LearningService) SyncProfile(ctx context.Context, userID string, req do
 		return domain.PublicUserProfile{}, err
 	}
 
+	// Never let client downgrade last_free_heart_recovery_day; only advance monotonically up to today
+	todayEpoch := time.Now().UTC().Unix() / 86400
+	if req.LastFreeHeartRecoveryDay > 0 && req.LastFreeHeartRecoveryDay <= todayEpoch {
+		_, err = tx.Exec(ctx,
+			`UPDATE users SET last_free_heart_recovery_day = GREATEST(last_free_heart_recovery_day, $2) WHERE id = $1`,
+			userID, req.LastFreeHeartRecoveryDay,
+		)
+		if err != nil {
+			return domain.PublicUserProfile{}, err
+		}
+	}
+
 	for lessonID, count := range req.LessonProgress {
 		if len(lessonID) > 0 && len(lessonID) <= 64 && count >= 0 && count <= 4 {
 			_, err = qtx.UpsertLessonProgress(ctx, sqlc.UpsertLessonProgressParams{
@@ -288,7 +320,60 @@ func (s *LearningService) SyncProfile(ctx context.Context, userID string, req do
 		}
 	}
 
-	profile, err := s.buildPublicProfileWithQueries(ctx, qtx, updatedUser)
+	profile, err := s.buildPublicProfileWithQueries(ctx, qtx, tx, updatedUser)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	return profile, nil
+}
+
+// RecoverFreeHeart enforces strictly 1 free heart recovery per UTC calendar day per account in PostgreSQL.
+func (s *LearningService) RecoverFreeHeart(ctx context.Context, userID string) (domain.PublicUserProfile, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var currentHearts int32
+	var lastRecoveryDay int64
+	err = tx.QueryRow(ctx,
+		`SELECT hearts, last_free_heart_recovery_day FROM users WHERE id = $1 FOR UPDATE`,
+		userID,
+	).Scan(&currentHearts, &lastRecoveryDay)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.PublicUserProfile{}, NewAppError(ErrNotFound, "کاربر یافت نشد")
+		}
+		return domain.PublicUserProfile{}, err
+	}
+
+	todayEpoch := time.Now().UTC().Unix() / 86400
+	if lastRecoveryDay >= todayEpoch {
+		return domain.PublicUserProfile{}, NewAppError(ErrConflict, "امروز قبلاً بازیابی رایگان جان را برای این حساب انجام داده‌اید. فردا دوباره می‌توانید از آن استفاده کنید.")
+	}
+
+	nextHearts := currentHearts + 1
+	if nextHearts > 5 {
+		nextHearts = 5
+	}
+	_, err = tx.Exec(ctx,
+		`UPDATE users SET hearts = $2, last_free_heart_recovery_day = $3, updated_at = NOW() WHERE id = $1`,
+		userID, nextHearts, todayEpoch,
+	)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+
+	qtx := s.q.WithTx(tx)
+	updatedUser, err := qtx.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	profile, err := s.buildPublicProfileWithQueries(ctx, qtx, tx, updatedUser)
 	if err != nil {
 		return domain.PublicUserProfile{}, err
 	}
@@ -404,7 +489,7 @@ func (s *LearningService) CompleteLesson(ctx context.Context, userID string, req
 		}
 	}
 
-	profile, err := s.buildPublicProfileWithQueries(ctx, qtx, updatedUser)
+	profile, err := s.buildPublicProfileWithQueries(ctx, qtx, tx, updatedUser)
 	if err != nil {
 		return domain.PublicUserProfile{}, false, err
 	}
@@ -611,11 +696,186 @@ func (s *LearningService) NudgeFriend(ctx context.Context, userID, targetUserID,
 	})
 }
 
+func (s *LearningService) SetPresetAvatar(ctx context.Context, userID, presetID string) (domain.PublicUserProfile, error) {
+	cleanID := strings.TrimSpace(presetID)
+	if !domain.IsValidAvatarPreset(cleanID) {
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "شناسه تصویر پیش‌فرض معتبر نیست (باید بین ۱ تا ۴۰ باشد)")
+	}
+	u, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.PublicUserProfile{}, NewAppError(ErrNotFound, "کاربر یافت نشد")
+		}
+		return domain.PublicUserProfile{}, err
+	}
+	if strings.TrimSpace(u.AvatarUrl) != "" {
+		return domain.PublicUserProfile{}, NewAppError(ErrConflict, "برای تغییر عکس پروفایل، ابتدا عکس فعلی را حذف کنید")
+	}
+
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET avatar_url = $2, updated_at = NOW() WHERE id = $1`, userID, cleanID); err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	return s.GetProfile(ctx, userID)
+}
+
+func (s *LearningService) UploadCustomAvatar(ctx context.Context, userID, imageBase64 string) (domain.PublicUserProfile, error) {
+	u, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.PublicUserProfile{}, NewAppError(ErrNotFound, "کاربر یافت نشد")
+		}
+		return domain.PublicUserProfile{}, err
+	}
+	if strings.TrimSpace(u.AvatarUrl) != "" {
+		return domain.PublicUserProfile{}, NewAppError(ErrConflict, "برای تغییر عکس پروفایل، ابتدا عکس فعلی را حذف کنید")
+	}
+
+	rawB64 := strings.TrimSpace(imageBase64)
+	if idx := strings.Index(rawB64, ","); idx >= 0 && strings.HasPrefix(strings.ToLower(rawB64), "data:image/") {
+		rawB64 = rawB64[idx+1:]
+	}
+	if rawB64 == "" {
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "داده تصویر ارسال نشده است")
+	}
+	data, err := base64.StdEncoding.DecodeString(rawB64)
+	if err != nil {
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "فرمت تصویر نامعتبر است")
+	}
+	if len(data) == 0 || len(data) > maxCustomAvatarBytes {
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "حجم تصویر باید کمتر از ۱.۵ مگابایت باشد")
+	}
+
+	mime := http.DetectContentType(data)
+	var ext string
+	switch mime {
+	case "image/jpeg":
+		ext = "jpg"
+	case "image/png":
+		ext = "png"
+	case "image/webp":
+		ext = "webp"
+	default:
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "فقط فرمت‌های JPG، PNG و WebP مجاز هستند")
+	}
+
+	baseDir, err := filepath.Abs(customAvatarDirRel)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	if err := os.MkdirAll(baseDir, 0o750); err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+
+	filename := userID + "_" + domain.RandomHex(8) + "." + ext
+	if !domain.CustomAvatarFilenameRegex.MatchString(filename) {
+		return domain.PublicUserProfile{}, NewAppError(ErrInvalidInput, "نام فایل نامعتبر است")
+	}
+	targetPath, err := confinedAvatarPath(baseDir, filename)
+	if err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+	if err := os.WriteFile(targetPath, data, 0o640); err != nil {
+		return domain.PublicUserProfile{}, err
+	}
+
+	avatarURL := customAvatarURLPrefix + filename
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET avatar_url = $2, updated_at = NOW() WHERE id = $1`, userID, avatarURL); err != nil {
+		_ = os.Remove(targetPath)
+		return domain.PublicUserProfile{}, err
+	}
+	return s.GetProfile(ctx, userID)
+}
+
+// RemoveAvatar detaches the user's current profile picture.
+// If it was a user-uploaded custom photo, it is physically deleted from the server too.
+// If it was one of the 40 built-in server presets, it is NEVER deleted from the server.
+func (s *LearningService) RemoveAvatar(ctx context.Context, userID string) (bool, domain.PublicUserProfile, error) {
+	u, err := s.q.GetUserByID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, domain.PublicUserProfile{}, NewAppError(ErrNotFound, "کاربر یافت نشد")
+		}
+		return false, domain.PublicUserProfile{}, err
+	}
+
+	current := strings.TrimSpace(u.AvatarUrl)
+	deletedFromServer := false
+	if strings.HasPrefix(current, customAvatarURLPrefix) {
+		deletedFromServer = s.DeleteCustomAvatarFileIfOwned(userID, current)
+	}
+	// Note: If domain.IsValidAvatarPreset(current), never delete anything on the server!
+
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET avatar_url = '', updated_at = NOW() WHERE id = $1`, userID); err != nil {
+		return false, domain.PublicUserProfile{}, err
+	}
+	profile, err := s.GetProfile(ctx, userID)
+	if err != nil {
+		return deletedFromServer, domain.PublicUserProfile{}, err
+	}
+	return deletedFromServer, profile, nil
+}
+
+func (s *LearningService) DeleteCustomAvatarFileIfOwned(userID, avatarURL string) bool {
+	if !strings.HasPrefix(avatarURL, customAvatarURLPrefix) {
+		return false
+	}
+	filename := strings.TrimPrefix(avatarURL, customAvatarURLPrefix)
+	if !domain.CustomAvatarFilenameRegex.MatchString(filename) {
+		return false
+	}
+	if !strings.HasPrefix(filename, userID+"_") {
+		return false
+	}
+	baseDir, err := filepath.Abs(customAvatarDirRel)
+	if err != nil {
+		return false
+	}
+	targetPath, err := confinedAvatarPath(baseDir, filename)
+	if err != nil {
+		return false
+	}
+	if err := os.Remove(targetPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	return true
+}
+
+func (s *LearningService) ResolveCustomAvatarFile(filename string) (string, error) {
+	clean := strings.TrimSpace(filename)
+	if !domain.CustomAvatarFilenameRegex.MatchString(clean) {
+		return "", NewAppError(ErrNotFound, "تصویر یافت نشد")
+	}
+	baseDir, err := filepath.Abs(customAvatarDirRel)
+	if err != nil {
+		return "", err
+	}
+	targetPath, err := confinedAvatarPath(baseDir, clean)
+	if err != nil {
+		return "", NewAppError(ErrNotFound, "تصویر یافت نشد")
+	}
+	if _, err := os.Stat(targetPath); err != nil {
+		return "", NewAppError(ErrNotFound, "تصویر یافت نشد")
+	}
+	return targetPath, nil
+}
+
+func confinedAvatarPath(baseDir, filename string) (string, error) {
+	joined, err := filepath.Abs(filepath.Join(baseDir, filename))
+	if err != nil {
+		return "", err
+	}
+	prefix := baseDir + string(filepath.Separator)
+	if !strings.HasPrefix(joined, prefix) {
+		return "", NewAppError(ErrForbidden, "مسیر فایل غیرمجاز است")
+	}
+	return joined, nil
+}
+
 func courseFromPrefix(id, fallback string) string {
 	parts := strings.SplitN(strings.ToLower(id), "_", 2)
 	if len(parts) > 0 {
 		switch parts[0] {
-		case "en", "de", "fr", "es", "zh", "ar", "ru":
+		case "en", "de", "fr", "es", "zh", "ar", "ru", "tr", "hy":
 			return parts[0]
 		}
 	}

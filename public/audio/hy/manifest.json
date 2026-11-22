@@ -1,0 +1,873 @@
+{
+  "courseId": "hy",
+  "voiceName": "Vindemiatrix",
+  "displayNameFa": "ویندِمیاتریکس",
+  "totalClips": 144,
+  "generatedClips": 0,
+  "clips": [
+    {
+      "id": "de6ddac5e53dbaa5a645dd19",
+      "text": "Բարև ձեզ",
+      "unitId": "hy_a1_u0",
+      "file": "de6ddac5e53dbaa5a645dd19.mp3"
+    },
+    {
+      "id": "fe59b5ded0d9dfda202290ca",
+      "text": "Բարի լույս",
+      "unitId": "hy_a1_u0",
+      "file": "fe59b5ded0d9dfda202290ca.mp3"
+    },
+    {
+      "id": "5d9a5a0d4582502edf9a7dac",
+      "text": "Բարի երեկո",
+      "unitId": "hy_a1_u0",
+      "file": "5d9a5a0d4582502edf9a7dac.mp3"
+    },
+    {
+      "id": "538a02dbf4133a8e82a6965c",
+      "text": "Ցտեսություն",
+      "unitId": "hy_a1_u0",
+      "file": "538a02dbf4133a8e82a6965c.mp3"
+    },
+    {
+      "id": "d25cb770722a1b6c104d0191",
+      "text": "Այո",
+      "unitId": "hy_a1_u0",
+      "file": "d25cb770722a1b6c104d0191.mp3"
+    },
+    {
+      "id": "11dedec279a83ee3063265fb",
+      "text": "Ոչ",
+      "unitId": "hy_a1_u0",
+      "file": "11dedec279a83ee3063265fb.mp3"
+    },
+    {
+      "id": "bf1d431bf67b5ae09d7692e1",
+      "text": "Խնդրում եմ",
+      "unitId": "hy_a1_u0",
+      "file": "bf1d431bf67b5ae09d7692e1.mp3"
+    },
+    {
+      "id": "0189ec947431b2824e2735d7",
+      "text": "Շնորհակալություն",
+      "unitId": "hy_a1_u0",
+      "file": "0189ec947431b2824e2735d7.mp3"
+    },
+    {
+      "id": "94fa6156cc50a72afa178e39",
+      "text": "Լավ եմ, շնորհակալություն։",
+      "unitId": "hy_a1_u0",
+      "file": "94fa6156cc50a72afa178e39.mp3"
+    },
+    {
+      "id": "c536a6ac62b50b92dfd6beaa",
+      "text": "Բարև ձեզ, ինչպե՞ս եք։",
+      "unitId": "hy_a1_u0",
+      "file": "c536a6ac62b50b92dfd6beaa.mp3"
+    },
+    {
+      "id": "51094b6c68e0beffbaf2ffe4",
+      "text": "Այո, խնդրում եմ։",
+      "unitId": "hy_a1_u0",
+      "file": "51094b6c68e0beffbaf2ffe4.mp3"
+    },
+    {
+      "id": "39e2448c1487598c06987779",
+      "text": "Բարի լույս, բարի գալուստ։",
+      "unitId": "hy_a1_u0",
+      "file": "39e2448c1487598c06987779.mp3"
+    },
+    {
+      "id": "edd8fdaa40d179531b955a04",
+      "text": "Իմ անունը",
+      "unitId": "hy_a1_u1",
+      "file": "edd8fdaa40d179531b955a04.mp3"
+    },
+    {
+      "id": "17a2d42e1679f9ac08ac64b5",
+      "text": "Ես Իրանից եմ",
+      "unitId": "hy_a1_u1",
+      "file": "17a2d42e1679f9ac08ac64b5.mp3"
+    },
+    {
+      "id": "37413115feee36dfa47ca1dd",
+      "text": "Ուսանող",
+      "unitId": "hy_a1_u1",
+      "file": "37413115feee36dfa47ca1dd.mp3"
+    },
+    {
+      "id": "f6dc075c0e7668d1de3f4e5a",
+      "text": "Ուսուցիչ",
+      "unitId": "hy_a1_u1",
+      "file": "f6dc075c0e7668d1de3f4e5a.mp3"
+    },
+    {
+      "id": "62c685112d1ff3b08d9386b0",
+      "text": "Ընկեր",
+      "unitId": "hy_a1_u1",
+      "file": "62c685112d1ff3b08d9386b0.mp3"
+    },
+    {
+      "id": "4cbd37be5092139c1ee280df",
+      "text": "Ընտանիք",
+      "unitId": "hy_a1_u1",
+      "file": "4cbd37be5092139c1ee280df.mp3"
+    },
+    {
+      "id": "64655e790420376680970776",
+      "text": "Հաճելի է",
+      "unitId": "hy_a1_u1",
+      "file": "64655e790420376680970776.mp3"
+    },
+    {
+      "id": "5080c6a4f6d36d4c8dad6df2",
+      "text": "Որտեղի՞ց եք",
+      "unitId": "hy_a1_u1",
+      "file": "5080c6a4f6d36d4c8dad6df2.mp3"
+    },
+    {
+      "id": "0155f883a7fccf3d42f0a5c5",
+      "text": "Ես Իրանից եմ և ուսանող եմ։",
+      "unitId": "hy_a1_u1",
+      "file": "0155f883a7fccf3d42f0a5c5.mp3"
+    },
+    {
+      "id": "990acf6e44bfaec14fc5acc4",
+      "text": "Իմ անունը Արամ է։",
+      "unitId": "hy_a1_u1",
+      "file": "990acf6e44bfaec14fc5acc4.mp3"
+    },
+    {
+      "id": "25b77055ea1e2f3198b55644",
+      "text": "Նա իմ լավ ընկերն է։",
+      "unitId": "hy_a1_u1",
+      "file": "25b77055ea1e2f3198b55644.mp3"
+    },
+    {
+      "id": "a68a7281e7486d962e0d2d7a",
+      "text": "Շատ հաճելի է ծանոթանալ։",
+      "unitId": "hy_a1_u1",
+      "file": "a68a7281e7486d962e0d2d7a.mp3"
+    },
+    {
+      "id": "3e6cd68d94cf84982e9bffaa",
+      "text": "Սուրճ",
+      "unitId": "hy_a1_u2",
+      "file": "3e6cd68d94cf84982e9bffaa.mp3"
+    },
+    {
+      "id": "e89ff87e75884fab0796f1fc",
+      "text": "Թեյ",
+      "unitId": "hy_a1_u2",
+      "file": "e89ff87e75884fab0796f1fc.mp3"
+    },
+    {
+      "id": "0af378b16b602f91b1defee4",
+      "text": "Ջուր",
+      "unitId": "hy_a1_u2",
+      "file": "0af378b16b602f91b1defee4.mp3"
+    },
+    {
+      "id": "7599b7247ffa28b529f8a842",
+      "text": "Հաց",
+      "unitId": "hy_a1_u2",
+      "file": "7599b7247ffa28b529f8a842.mp3"
+    },
+    {
+      "id": "f250c41304041170f9ff0c94",
+      "text": "Համեղ",
+      "unitId": "hy_a1_u2",
+      "file": "f250c41304041170f9ff0c94.mp3"
+    },
+    {
+      "id": "e3ea38cc2871425ead51a986",
+      "text": "Հաշիվ",
+      "unitId": "hy_a1_u2",
+      "file": "e3ea38cc2871425ead51a986.mp3"
+    },
+    {
+      "id": "a7bd9372f817fc1e3ea1e0d4",
+      "text": "Ինչքա՞ն արժե",
+      "unitId": "hy_a1_u2",
+      "file": "a7bd9372f817fc1e3ea1e0d4.mp3"
+    },
+    {
+      "id": "b51a048e5173861fb00a77a3",
+      "text": "Բարի ախորժակ",
+      "unitId": "hy_a1_u2",
+      "file": "b51a048e5173861fb00a77a3.mp3"
+    },
+    {
+      "id": "fb4ad1c8af17b419c5abc034",
+      "text": "Այս ուտելիքը շատ համեղ է։",
+      "unitId": "hy_a1_u2",
+      "file": "fb4ad1c8af17b419c5abc034.mp3"
+    },
+    {
+      "id": "94af14ea4a18595211e95651",
+      "text": "Խնդրում եմ մեկ սուրճ և ջուր։",
+      "unitId": "hy_a1_u2",
+      "file": "94af14ea4a18595211e95651.mp3"
+    },
+    {
+      "id": "96f42721ce0d994b2a67bd0a",
+      "text": "Կներեք, սա ինչքա՞ն արժե։",
+      "unitId": "hy_a1_u2",
+      "file": "96f42721ce0d994b2a67bd0a.mp3"
+    },
+    {
+      "id": "fc108094244176d726360065",
+      "text": "Հաշիվը, խնդրում եմ։",
+      "unitId": "hy_a1_u2",
+      "file": "fc108094244176d726360065.mp3"
+    },
+    {
+      "id": "2d5e1a5e6b7c7c219bb7ad02",
+      "text": "Սովորում եմ",
+      "unitId": "hy_a1_u3",
+      "file": "2d5e1a5e6b7c7c219bb7ad02.mp3"
+    },
+    {
+      "id": "acbe7556622d2be0c02840c7",
+      "text": "Աշխատում եմ",
+      "unitId": "hy_a1_u3",
+      "file": "acbe7556622d2be0c02840c7.mp3"
+    },
+    {
+      "id": "94e7a507f9c66c94d690f991",
+      "text": "Գնում եմ",
+      "unitId": "hy_a1_u3",
+      "file": "94e7a507f9c66c94d690f991.mp3"
+    },
+    {
+      "id": "e739ef4825e24d0c79bd4a5f",
+      "text": "Կարդում եմ",
+      "unitId": "hy_a1_u3",
+      "file": "e739ef4825e24d0c79bd4a5f.mp3"
+    },
+    {
+      "id": "350526e7e7a6b3b3a6393edc",
+      "text": "Ամեն օր",
+      "unitId": "hy_a1_u3",
+      "file": "350526e7e7a6b3b3a6393edc.mp3"
+    },
+    {
+      "id": "a76db06a9fc9c9d4253fc3cb",
+      "text": "Գիրք",
+      "unitId": "hy_a1_u3",
+      "file": "a76db06a9fc9c9d4253fc3cb.mp3"
+    },
+    {
+      "id": "da4a7d44de9343fea5beb691",
+      "text": "Տուն",
+      "unitId": "hy_a1_u3",
+      "file": "da4a7d44de9343fea5beb691.mp3"
+    },
+    {
+      "id": "39d6fd2c756aa9527f6c2fc5",
+      "text": "Առավոտյան",
+      "unitId": "hy_a1_u3",
+      "file": "39d6fd2c756aa9527f6c2fc5.mp3"
+    },
+    {
+      "id": "08c2b45dfe8ebb2c72cf211b",
+      "text": "Առավոտյան աշխատանքի եմ գնում։",
+      "unitId": "hy_a1_u3",
+      "file": "08c2b45dfe8ebb2c72cf211b.mp3"
+    },
+    {
+      "id": "4e6db6daab30b4a3ace77fa5",
+      "text": "Ես ամեն օր հայերեն եմ սովորում։",
+      "unitId": "hy_a1_u3",
+      "file": "4e6db6daab30b4a3ace77fa5.mp3"
+    },
+    {
+      "id": "9216cef69a1685d370dda188",
+      "text": "Ես մեծ ընկերությունում եմ աշխատում։",
+      "unitId": "hy_a1_u3",
+      "file": "9216cef69a1685d370dda188.mp3"
+    },
+    {
+      "id": "c64b3065cbe3b72fdcad2cf4",
+      "text": "Երեկոյան տանը գիրք եմ կարդում։",
+      "unitId": "hy_a1_u3",
+      "file": "c64b3065cbe3b72fdcad2cf4.mp3"
+    },
+    {
+      "id": "e37fe44d8d1607338d6ca38b",
+      "text": "Օդանավակայան",
+      "unitId": "hy_a2_u1",
+      "file": "e37fe44d8d1607338d6ca38b.mp3"
+    },
+    {
+      "id": "51b0f985aca65df2289d0ccb",
+      "text": "Հյուրանոց",
+      "unitId": "hy_a2_u1",
+      "file": "51b0f985aca65df2289d0ccb.mp3"
+    },
+    {
+      "id": "b078ff1b58262f477c6cd17f",
+      "text": "Տոմս",
+      "unitId": "hy_a2_u1",
+      "file": "b078ff1b58262f477c6cd17f.mp3"
+    },
+    {
+      "id": "6d42b5822e7f2235c71503ad",
+      "text": "Անձնագիր",
+      "unitId": "hy_a2_u1",
+      "file": "6d42b5822e7f2235c71503ad.mp3"
+    },
+    {
+      "id": "5ef7a81821b916a85adb6813",
+      "text": "Հրապարակ",
+      "unitId": "hy_a2_u1",
+      "file": "5ef7a81821b916a85adb6813.mp3"
+    },
+    {
+      "id": "ceb4729534652690a645b42d",
+      "text": "Ամրագրում",
+      "unitId": "hy_a2_u1",
+      "file": "ceb4729534652690a645b42d.mp3"
+    },
+    {
+      "id": "cb24124ddd0a3f9aefb798e7",
+      "text": "Որտե՞ղ է",
+      "unitId": "hy_a2_u1",
+      "file": "cb24124ddd0a3f9aefb798e7.mp3"
+    },
+    {
+      "id": "1079a0100dfe96963fab2f0b",
+      "text": "Կանգառ",
+      "unitId": "hy_a2_u1",
+      "file": "1079a0100dfe96963fab2f0b.mp3"
+    },
+    {
+      "id": "dd28e734c048052b81341368",
+      "text": "Ես հյուրանոցում ամրագրում ունեմ։",
+      "unitId": "hy_a2_u1",
+      "file": "dd28e734c048052b81341368.mp3"
+    },
+    {
+      "id": "4023c03703c498162240bc4f",
+      "text": "Որտե՞ղ է Հանրապետության հրապարակը։",
+      "unitId": "hy_a2_u1",
+      "file": "4023c03703c498162240bc4f.mp3"
+    },
+    {
+      "id": "c736a4df5569b2d3d6896e7a",
+      "text": "Օդանավակայանից հյուրանոց գնացինք տաքսիով։",
+      "unitId": "hy_a2_u1",
+      "file": "c736a4df5569b2d3d6896e7a.mp3"
+    },
+    {
+      "id": "a509f1cb3d5bfb915ec46545",
+      "text": "Ես ուզում եմ երկու տոմս գնել։",
+      "unitId": "hy_a2_u1",
+      "file": "a509f1cb3d5bfb915ec46545.mp3"
+    },
+    {
+      "id": "1c4c49a1273b54d101f64373",
+      "text": "Երեկ",
+      "unitId": "hy_a2_u2",
+      "file": "1c4c49a1273b54d101f64373.mp3"
+    },
+    {
+      "id": "e3e42dfaa7afdce87342509a",
+      "text": "Անցյալ շաբաթ",
+      "unitId": "hy_a2_u2",
+      "file": "e3e42dfaa7afdce87342509a.mp3"
+    },
+    {
+      "id": "f0ffb8a08b923be12f0718aa",
+      "text": "Գնացի",
+      "unitId": "hy_a2_u2",
+      "file": "f0ffb8a08b923be12f0718aa.mp3"
+    },
+    {
+      "id": "7616f98e4f2281a5e43b91f6",
+      "text": "Տեսա",
+      "unitId": "hy_a2_u2",
+      "file": "7616f98e4f2281a5e43b91f6.mp3"
+    },
+    {
+      "id": "9a8f5afc291572441f0ca1df",
+      "text": "Գնեցի",
+      "unitId": "hy_a2_u2",
+      "file": "9a8f5afc291572441f0ca1df.mp3"
+    },
+    {
+      "id": "2ff4357265401ec90ba83c41",
+      "text": "Խոսեցինք",
+      "unitId": "hy_a2_u2",
+      "file": "2ff4357265401ec90ba83c41.mp3"
+    },
+    {
+      "id": "6a975268382d6a8fef277f9e",
+      "text": "Թանգարան",
+      "unitId": "hy_a2_u2",
+      "file": "6a975268382d6a8fef277f9e.mp3"
+    },
+    {
+      "id": "fd6132ae85258b2ba521c7c7",
+      "text": "Հրաշալի",
+      "unitId": "hy_a2_u2",
+      "file": "fd6132ae85258b2ba521c7c7.mp3"
+    },
+    {
+      "id": "4b6de00fefdcfd7847125aa3",
+      "text": "Անցյալ շաբաթ իմ հին ընկերոջը տեսա։",
+      "unitId": "hy_a2_u2",
+      "file": "4b6de00fefdcfd7847125aa3.mp3"
+    },
+    {
+      "id": "931c6e097b567f5eee3c0082",
+      "text": "Երեկ ես թանգարան գնացի։",
+      "unitId": "hy_a2_u2",
+      "file": "931c6e097b567f5eee3c0082.mp3"
+    },
+    {
+      "id": "da671e195c8223297a09e81a",
+      "text": "Մենք երկար խոսեցինք ու ծիծաղեցինք։",
+      "unitId": "hy_a2_u2",
+      "file": "da671e195c8223297a09e81a.mp3"
+    },
+    {
+      "id": "3a6fa52efa64b80eb465b768",
+      "text": "Շուկայից թարմ միրգ գնեցի։",
+      "unitId": "hy_a2_u2",
+      "file": "3a6fa52efa64b80eb465b768.mp3"
+    },
+    {
+      "id": "3a8e6dc59ff65a158cd0f79e",
+      "text": "Վաղը",
+      "unitId": "hy_b1_u1",
+      "file": "3a8e6dc59ff65a158cd0f79e.mp3"
+    },
+    {
+      "id": "e5e54ef0cb6deb43310cdc6a",
+      "text": "Հաջորդ ամիս",
+      "unitId": "hy_b1_u1",
+      "file": "e5e54ef0cb6deb43310cdc6a.mp3"
+    },
+    {
+      "id": "40234accd06a1f623aac9c30",
+      "text": "Հանդիպում",
+      "unitId": "hy_b1_u1",
+      "file": "40234accd06a1f623aac9c30.mp3"
+    },
+    {
+      "id": "71d21d6a3bb48c1d1789fc56",
+      "text": "Ծրագիր",
+      "unitId": "hy_b1_u1",
+      "file": "71d21d6a3bb48c1d1789fc56.mp3"
+    },
+    {
+      "id": "3b8e329775dcfb1830098575",
+      "text": "Կգնամ",
+      "unitId": "hy_b1_u1",
+      "file": "3b8e329775dcfb1830098575.mp3"
+    },
+    {
+      "id": "0b38cb5385027cc1be9a993d",
+      "text": "Կանենք",
+      "unitId": "hy_b1_u1",
+      "file": "0b38cb5385027cc1be9a993d.mp3"
+    },
+    {
+      "id": "3945f9adb2aba2aee1e8cbd6",
+      "text": "Կսկսեմ",
+      "unitId": "hy_b1_u1",
+      "file": "3945f9adb2aba2aee1e8cbd6.mp3"
+    },
+    {
+      "id": "7eb031b4b993f9e36a3a8346",
+      "text": "Պայմանավորվել",
+      "unitId": "hy_b1_u1",
+      "file": "7eb031b4b993f9e36a3a8346.mp3"
+    },
+    {
+      "id": "725032c64a978064b31254f4",
+      "text": "Հաջորդ ամիս Երևան կգնամ։",
+      "unitId": "hy_b1_u1",
+      "file": "725032c64a978064b31254f4.mp3"
+    },
+    {
+      "id": "9ca0279b4731e4936ba11f78",
+      "text": "Վաղը նոր ծրագիր կսկսեմ։",
+      "unitId": "hy_b1_u1",
+      "file": "9ca0279b4731e4936ba11f78.mp3"
+    },
+    {
+      "id": "d064c0dd24a5ca6e4b4b5490",
+      "text": "Այս աշխատանքը միասին կանենք։",
+      "unitId": "hy_b1_u1",
+      "file": "d064c0dd24a5ca6e4b4b5490.mp3"
+    },
+    {
+      "id": "bf3d98cbd1d012d18a9e4d21",
+      "text": "Ժամը երեքին կարևոր հանդիպում ունենք։",
+      "unitId": "hy_b1_u1",
+      "file": "bf3d98cbd1d012d18a9e4d21.mp3"
+    },
+    {
+      "id": "93104668369ac4c083952570",
+      "text": "Կարող եմ",
+      "unitId": "hy_b1_u2",
+      "file": "93104668369ac4c083952570.mp3"
+    },
+    {
+      "id": "4768d414c11c0589515502d5",
+      "text": "Պետք է",
+      "unitId": "hy_b1_u2",
+      "file": "4768d414c11c0589515502d5.mp3"
+    },
+    {
+      "id": "602a9197e039e944f5614272",
+      "text": "Իմ կարծիքով",
+      "unitId": "hy_b1_u2",
+      "file": "602a9197e039e944f5614272.mp3"
+    },
+    {
+      "id": "1e7e8532302007de1a465f2b",
+      "text": "Համաձայն եմ",
+      "unitId": "hy_b1_u2",
+      "file": "1e7e8532302007de1a465f2b.mp3"
+    },
+    {
+      "id": "00fa1e59956dcd38cba3e1b0",
+      "text": "Որոշում",
+      "unitId": "hy_b1_u2",
+      "file": "00fa1e59956dcd38cba3e1b0.mp3"
+    },
+    {
+      "id": "bc31ae321cf2d8aa2b96a1b3",
+      "text": "Հնարավորություն",
+      "unitId": "hy_b1_u2",
+      "file": "bc31ae321cf2d8aa2b96a1b3.mp3"
+    },
+    {
+      "id": "b2560f600639d983ac9fccc4",
+      "text": "Լուծում",
+      "unitId": "hy_b1_u2",
+      "file": "b2560f600639d983ac9fccc4.mp3"
+    },
+    {
+      "id": "20b6654695096af071b97b84",
+      "text": "Խորհուրդ",
+      "unitId": "hy_b1_u2",
+      "file": "20b6654695096af071b97b84.mp3"
+    },
+    {
+      "id": "3431714b378204d4d64751a5",
+      "text": "Մենք պետք է արագ լուծում գտնենք։",
+      "unitId": "hy_b1_u2",
+      "file": "3431714b378204d4d64751a5.mp3"
+    },
+    {
+      "id": "962353acf643e6aee6ad40d3",
+      "text": "Ես արդեն կարող եմ ազատ հայերեն խոսել։",
+      "unitId": "hy_b1_u2",
+      "file": "962353acf643e6aee6ad40d3.mp3"
+    },
+    {
+      "id": "96266e8cf52270630c090078",
+      "text": "Ես լիովին համաձայն եմ ձեզ հետ։",
+      "unitId": "hy_b1_u2",
+      "file": "96266e8cf52270630c090078.mp3"
+    },
+    {
+      "id": "e4ea720a53b2ce2e279f0904",
+      "text": "Իմ կարծիքով սա լավ հնարավորություն է։",
+      "unitId": "hy_b1_u2",
+      "file": "e4ea720a53b2ce2e279f0904.mp3"
+    },
+    {
+      "id": "351520896f996c6310b51040",
+      "text": "Եթե",
+      "unitId": "hy_b2_u1",
+      "file": "351520896f996c6310b51040.mp3"
+    },
+    {
+      "id": "085276ebff7f65c2fbcd4139",
+      "text": "Մյուս կողմից",
+      "unitId": "hy_b2_u1",
+      "file": "085276ebff7f65c2fbcd4139.mp3"
+    },
+    {
+      "id": "6546122ca98c6bef634439b2",
+      "text": "Կայուն զարգացում",
+      "unitId": "hy_b2_u1",
+      "file": "6546122ca98c6bef634439b2.mp3"
+    },
+    {
+      "id": "e96a13a5c0804e7cfcb6c938",
+      "text": "Ազդեցություն",
+      "unitId": "hy_b2_u1",
+      "file": "e96a13a5c0804e7cfcb6c938.mp3"
+    },
+    {
+      "id": "059f4340e538e27eab962eba",
+      "text": "Հասարակություն",
+      "unitId": "hy_b2_u1",
+      "file": "059f4340e538e27eab962eba.mp3"
+    },
+    {
+      "id": "9f445465c7365227c7082d7e",
+      "text": "Տեսակետ",
+      "unitId": "hy_b2_u1",
+      "file": "9f445465c7365227c7082d7e.mp3"
+    },
+    {
+      "id": "8e5dfaf2e3eeb83bc03c0e84",
+      "text": "Հաստատվեց",
+      "unitId": "hy_b2_u1",
+      "file": "8e5dfaf2e3eeb83bc03c0e84.mp3"
+    },
+    {
+      "id": "96dc4a16cea4a99b6b947b2a",
+      "text": "Փաստարկ",
+      "unitId": "hy_b2_u1",
+      "file": "96dc4a16cea4a99b6b947b2a.mp3"
+    },
+    {
+      "id": "f20a60d29d0bee1e72d7abb0",
+      "text": "Մյուս կողմից, այս որոշումը տնտեսական ազդեցություն ունի։",
+      "unitId": "hy_b2_u1",
+      "file": "f20a60d29d0bee1e72d7abb0.mp3"
+    },
+    {
+      "id": "9f5cc28b368f8fc1e08f550a",
+      "text": "Եթե ավելի շատ ժամանակ ունենայի, ավելի շատ կկարդայի։",
+      "unitId": "hy_b2_u1",
+      "file": "9f5cc28b368f8fc1e08f550a.mp3"
+    },
+    {
+      "id": "36e489f4562d096f91366298",
+      "text": "Կայուն զարգացումը կարևոր է մեր հասարակության համար։",
+      "unitId": "hy_b2_u1",
+      "file": "36e489f4562d096f91366298.mp3"
+    },
+    {
+      "id": "32ca532c4dbef4ce59124ec8",
+      "text": "Նոր օրենքը խորհրդարանի կողմից հաստատվեց։",
+      "unitId": "hy_b2_u1",
+      "file": "32ca532c4dbef4ce59124ec8.mp3"
+    },
+    {
+      "id": "e962212b32360652fa4edb99",
+      "text": "Հետազոտություն",
+      "unitId": "hy_c1_u1",
+      "file": "e962212b32360652fa4edb99.mp3"
+    },
+    {
+      "id": "1d85d34ccdc0f57e8f358de0",
+      "text": "Այնուամենայնիվ",
+      "unitId": "hy_c1_u1",
+      "file": "1d85d34ccdc0f57e8f358de0.mp3"
+    },
+    {
+      "id": "0711eb41fc2bb5c1c91e1a06",
+      "text": "Հետևաբար",
+      "unitId": "hy_c1_u1",
+      "file": "0711eb41fc2bb5c1c91e1a06.mp3"
+    },
+    {
+      "id": "7be48b5ee9149c41812d3b50",
+      "text": "Կանխատեսել",
+      "unitId": "hy_c1_u1",
+      "file": "7be48b5ee9149c41812d3b50.mp3"
+    },
+    {
+      "id": "cb25f8c695254cb82b87aff4",
+      "text": "Համապարփակ",
+      "unitId": "hy_c1_u1",
+      "file": "cb25f8c695254cb82b87aff4.mp3"
+    },
+    {
+      "id": "5a880e4656632603866147a7",
+      "text": "Համագործակցություն",
+      "unitId": "hy_c1_u1",
+      "file": "5a880e4656632603866147a7.mp3"
+    },
+    {
+      "id": "08d6939c8f8f0d0696618e8a",
+      "text": "Տվյալներ",
+      "unitId": "hy_c1_u1",
+      "file": "08d6939c8f8f0d0696618e8a.mp3"
+    },
+    {
+      "id": "fd7ea54270bd4c46af9097c4",
+      "text": "Ենթադրություն",
+      "unitId": "hy_c1_u1",
+      "file": "fd7ea54270bd4c46af9097c4.mp3"
+    },
+    {
+      "id": "9e2b395e56aed3dd9c9b0d14",
+      "text": "Այնուամենայնիվ, երկարաժամկետ ռիսկերը պետք է կանխատեսել։",
+      "unitId": "hy_c1_u1",
+      "file": "9e2b395e56aed3dd9c9b0d14.mp3"
+    },
+    {
+      "id": "9c2d8f856bbfa3c3b06b53e7",
+      "text": "Մեր հետազոտությունը կարևոր տվյալներ բացահայտեց։",
+      "unitId": "hy_c1_u1",
+      "file": "9c2d8f856bbfa3c3b06b53e7.mp3"
+    },
+    {
+      "id": "80e3468a3318c0ccc9670d40",
+      "text": "Տվյալները անբավարար էին, հետևաբար ենթադրությունը վերանայվեց։",
+      "unitId": "hy_c1_u1",
+      "file": "80e3468a3318c0ccc9670d40.mp3"
+    },
+    {
+      "id": "e1c6931591cad9eca355546a",
+      "text": "Երկու կողմերի միջև համապարփակ համագործակցություն հաստատվեց։",
+      "unitId": "hy_c1_u1",
+      "file": "e1c6931591cad9eca355546a.mp3"
+    },
+    {
+      "id": "618f9424ab9b70ee2827a564",
+      "text": "Անուշ լինի",
+      "unitId": "hy_c2_u1",
+      "file": "618f9424ab9b70ee2827a564.mp3"
+    },
+    {
+      "id": "9fe21324f9cf8fb0fc274d10",
+      "text": "Աչքի լույսի պես պահել",
+      "unitId": "hy_c2_u1",
+      "file": "9fe21324f9cf8fb0fc274d10.mp3"
+    },
+    {
+      "id": "d99966487e5aff6562a9066c",
+      "text": "Ջուրը ծեծել",
+      "unitId": "hy_c2_u1",
+      "file": "d99966487e5aff6562a9066c.mp3"
+    },
+    {
+      "id": "6f39627361a5941102e5a94e",
+      "text": "Սիրտը կոտրել",
+      "unitId": "hy_c2_u1",
+      "file": "6f39627361a5941102e5a94e.mp3"
+    },
+    {
+      "id": "de60e8c5032a4b3e33697a94",
+      "text": "Կաթիլ-կաթիլ ծով է դառնում",
+      "unitId": "hy_c2_u1",
+      "file": "de60e8c5032a4b3e33697a94.mp3"
+    },
+    {
+      "id": "6571ee8d49d2e95cbbd3941a",
+      "text": "Գլուխը կորցնել",
+      "unitId": "hy_c2_u1",
+      "file": "6571ee8d49d2e95cbbd3941a.mp3"
+    },
+    {
+      "id": "9c61bc25836c6f1d263828ad",
+      "text": "Ձեռք մեկնել",
+      "unitId": "hy_c2_u1",
+      "file": "9c61bc25836c6f1d263828ad.mp3"
+    },
+    {
+      "id": "55852765d2e88004b71edb04",
+      "text": "Խոսքը տեղ հասցնել",
+      "unitId": "hy_c2_u1",
+      "file": "55852765d2e88004b71edb04.mp3"
+    },
+    {
+      "id": "222812d6f18701d8dcb1ccbc",
+      "text": "Նա այս գիրքը աչքի լույսի պես է պահում։",
+      "unitId": "hy_c2_u1",
+      "file": "222812d6f18701d8dcb1ccbc.mp3"
+    },
+    {
+      "id": "e18cf1fe6d70602b0739a3d5",
+      "text": "Շատ համեղ թեյ էր, անուշ լինի։",
+      "unitId": "hy_c2_u1",
+      "file": "e18cf1fe6d70602b0739a3d5.mp3"
+    },
+    {
+      "id": "c0387f791275906b2f195896",
+      "text": "Առանց պլանի աշխատելը նման է ջուրը ծեծելուն։",
+      "unitId": "hy_c2_u1",
+      "file": "c0387f791275906b2f195896.mp3"
+    },
+    {
+      "id": "1befcc518b51bb28d271c8d9",
+      "text": "Դժվար պահին պետք է օգնության ձեռք մեկնել։",
+      "unitId": "hy_c2_u1",
+      "file": "1befcc518b51bb28d271c8d9.mp3"
+    },
+    {
+      "id": "a1aaf111a110fccd05330d31",
+      "text": "Օրինականություն",
+      "unitId": "hy_c2_u2",
+      "file": "a1aaf111a110fccd05330d31.mp3"
+    },
+    {
+      "id": "4832ec71f591f08c3ba1b9cc",
+      "text": "Չափանիշ",
+      "unitId": "hy_c2_u2",
+      "file": "4832ec71f591f08c3ba1b9cc.mp3"
+    },
+    {
+      "id": "0faa051039401ac8b8a2f1bb",
+      "text": "Նախադրյալ",
+      "unitId": "hy_c2_u2",
+      "file": "0faa051039401ac8b8a2f1bb.mp3"
+    },
+    {
+      "id": "4d2bee85c2e71730591353ab",
+      "text": "Այս համատեքստում",
+      "unitId": "hy_c2_u2",
+      "file": "4d2bee85c2e71730591353ab.mp3"
+    },
+    {
+      "id": "81c53c744197f3a52444a52a",
+      "text": "Իրավական շրջանակ",
+      "unitId": "hy_c2_u2",
+      "file": "81c53c744197f3a52444a52a.mp3"
+    },
+    {
+      "id": "aa608b894e9b8de058ad10b8",
+      "text": "Հակասություն",
+      "unitId": "hy_c2_u2",
+      "file": "aa608b894e9b8de058ad10b8.mp3"
+    },
+    {
+      "id": "b376a93065f0ff3c74f2ee60",
+      "text": "Հետևողական",
+      "unitId": "hy_c2_u2",
+      "file": "b376a93065f0ff3c74f2ee60.mp3"
+    },
+    {
+      "id": "1c33bc75d6ab896a7f1c00ca",
+      "text": "Լեզվական վարպետություն",
+      "unitId": "hy_c2_u2",
+      "file": "1c33bc75d6ab896a7f1c00ca.mp3"
+    },
+    {
+      "id": "3415049fda986004154a5cfa",
+      "text": "Առաջին նախադրյալը ներքին հակասություն է պարունակում։",
+      "unitId": "hy_c2_u2",
+      "file": "3415049fda986004154a5cfa.mp3"
+    },
+    {
+      "id": "118c5b46fe28a3f603203b07",
+      "text": "Այս համատեքստում իրավական շրջանակը վերասահմանվեց։",
+      "unitId": "hy_c2_u2",
+      "file": "118c5b46fe28a3f603203b07.mp3"
+    },
+    {
+      "id": "ac3560c26b25856182916bd2",
+      "text": "Բարեփոխումները ամրապնդեցին ժողովրդավարական օրինականությունը։",
+      "unitId": "hy_c2_u2",
+      "file": "ac3560c26b25856182916bd2.mp3"
+    },
+    {
+      "id": "d2ffd8a90caf50cf9ff963cc",
+      "text": "Գնահատումը պետք է հիմնվի հստակ չափանիշի վրա։",
+      "unitId": "hy_c2_u2",
+      "file": "d2ffd8a90caf50cf9ff963cc.mp3"
+    }
+  ]
+}

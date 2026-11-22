@@ -1,0 +1,1441 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:speech_to_text/speech_to_text.dart';
+import '../../data/curriculum/persian_pronunciation_engine.dart';
+import '../../data/models/models.dart';
+import '../../system/audio_feedback_manager.dart';
+import '../../viewmodel/poland_controller.dart';
+import '../components/animated_poland_panda.dart';
+import '../components/pronunciation_text.dart';
+import '../components/tactile_components.dart';
+import '../theme/poland_colors.dart';
+
+/// Full-screen interactive Lesson Player supporting all 8 Exercise types,
+/// live speech recognition, AI mistake explanation, timed countdown, and victory celebration.
+class LessonScreen extends StatefulWidget {
+  const LessonScreen({super.key});
+
+  @override
+  State<LessonScreen> createState() => _LessonScreenState();
+}
+
+class _LessonScreenState extends State<LessonScreen> {
+  String _lastExerciseId = '';
+
+  // Per-exercise local input states
+  String? _selectedOption;
+  final List<String> _chosenWordBank = [];
+  List<String> _availableWordBank = [];
+  final TextEditingController _typeCtrl = TextEditingController();
+
+  // MatchingPairs state
+  List<String> _leftItems = [];
+  List<String> _rightItems = [];
+  String? _pickedLeft;
+  String? _pickedRight;
+  final Set<String> _matchedLeft = {};
+  final Set<String> _matchedRight = {};
+  String? _wrongPairHint;
+
+  // Speaking state
+  final SpeechToText _stt = SpeechToText();
+  bool _sttListening = false;
+  String _sttHeard = '';
+
+  @override
+  void dispose() {
+    _typeCtrl.dispose();
+    _stt.stop();
+    super.dispose();
+  }
+
+  void _resetForExercise(Exercise ex) {
+    _lastExerciseId = ex.id;
+    _selectedOption = null;
+    _chosenWordBank.clear();
+    _typeCtrl.clear();
+    _pickedLeft = null;
+    _pickedRight = null;
+    _matchedLeft.clear();
+    _matchedRight.clear();
+    _wrongPairHint = null;
+    _sttHeard = '';
+    _sttListening = false;
+
+    if (ex is WordBankExercise) {
+      _availableWordBank = [...ex.orderedTokens, ...ex.distractors]..shuffle(Random(ex.id.hashCode));
+    } else if (ex is MatchingPairsExercise) {
+      _leftItems = ex.pairs.map((p) => p.$1).toList();
+      _rightItems = ex.pairs.map((p) => p.$2).toList()..shuffle(Random(ex.id.hashCode + 3));
+    }
+  }
+
+  void _speak(String text, String langTag, {bool slow = false}) {
+    AudioFeedbackManager.instance.speak(text, languageTag: langTag, slow: slow);
+  }
+
+  Future<void> _toggleMic(String langTag) async {
+    if (_sttListening) {
+      await _stt.stop();
+      setState(() => _sttListening = false);
+      return;
+    }
+    try {
+      final ok = await _stt.initialize();
+      if (!ok) {
+        setState(() => _sttHeard = 'میکروفون در دسترس نیست — می‌تونی با دکمه «گفتم!» ادامه بدی.');
+        return;
+      }
+      setState(() {
+        _sttListening = true;
+        _sttHeard = '';
+      });
+      await _stt.listen(
+        localeId: langTag.replaceAll('-', '_'),
+        onResult: (res) {
+          if (mounted) {
+            setState(() => _sttHeard = res.recognizedWords);
+          }
+        },
+      );
+    } catch (_) {
+      setState(() => _sttListening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = context.watch<PolandController>();
+    final session = ctrl.activeSession;
+    if (session == null) return const SizedBox.shrink();
+
+    // Terminal overlays: Victory, Timed Out, Out of Hearts
+    if (session.finishOutcome != null) {
+      return _VictoryView(session: session, onDone: ctrl.exitSession);
+    }
+    if (session.timedOut) {
+      return _TerminalNoticeView(
+        mood: PandaMood.noHappy,
+        title: 'زمان تمام شد! ⏱️',
+        subtitle: 'اشکالی نداره! یک‌بار دیگه با سرعت بیشتر امتحان کن و رکورد بزن.',
+        primaryLabel: 'بازگشت به مسیر',
+        onPrimary: ctrl.exitSession,
+      );
+    }
+    if (session.outOfHearts && session.feedback == null) {
+      return _TerminalNoticeView(
+        mood: PandaMood.noHappy,
+        title: 'جان‌های تو تمام شد! 💔',
+        subtitle: 'با تمرین رایگان بازیابی جان یا خرید از فروشگاه بامبو دوباره برگرد.',
+        primaryLabel: 'تمرین رایگان برای ۱ جان ❤️',
+        onPrimary: () {
+          ctrl.exitSession();
+          ctrl.startHeartRecoveryPractice();
+        },
+        secondaryLabel: 'بازگشت به مسیر',
+        onSecondary: ctrl.exitSession,
+      );
+    }
+
+    final ex = session.currentExercise;
+    if (ex == null) return const SizedBox.shrink();
+    if (_lastExerciseId != ex.id) {
+      _resetForExercise(ex);
+    }
+
+    final feedback = session.feedback;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _showQuitConfirmSheet(context, ctrl);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                children: [
+                  // Top Bar
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => _showQuitConfirmSheet(context, ctrl),
+                          icon: const Icon(Icons.close_rounded, size: 28),
+                        ),
+                        Expanded(
+                          child: DuolingoProgressBar(
+                            progress: session.progress,
+                            color: session.roundNumber >= 4
+                                ? PolandColors.duoGold
+                                : PolandColors.duoGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        if (session.timedSecondsLeft != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: session.timedSecondsLeft! <= 15
+                                  ? PolandColors.heartRuby
+                                  : PolandColors.duoSkyBlue,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${session.timedSecondsLeft}s ⏱️',
+                              style: context.tt.labelMedium?.copyWith(color: Colors.white),
+                            ),
+                          )
+                        else
+                          Row(
+                            children: [
+                              const Icon(Icons.favorite_rounded,
+                                  color: PolandColors.heartRuby, size: 22),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${ctrl.profile.hearts}',
+                                style: context.tt.titleSmall
+                                    ?.copyWith(color: PolandColors.heartRuby),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Round subtitle badge
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Row(
+                      children: [
+                        Text(
+                          session.subtitleFa,
+                          style: context.tt.labelSmall?.copyWith(color: PolandColors.duoSkyBlue),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${session.currentIndex + 1} / ${session.exercises.length}',
+                          style: context.tt.labelSmall,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Exercise Content
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                      child: _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                    ),
+                  ),
+
+                  // Bottom Check Button OR Animated Slide-Up Feedback Banner
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, anim) => SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, 0.35),
+                        end: Offset.zero,
+                      ).animate(anim),
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: feedback != null
+                        ? _FeedbackBanner(
+                            key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
+                            feedback: feedback,
+                            onAskPanda: ctrl.askAiWhy,
+                            onContinue: () {
+                              if (session.outOfHearts) {
+                                ctrl.exitSession();
+                              } else {
+                                ctrl.advanceExercise();
+                              }
+                            },
+                          )
+                        : Padding(
+                            key: ValueKey('act_${ex.id}'),
+                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                            child: _buildPrimaryActionButton(context, session, ex, ctrl),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExerciseBody(
+    BuildContext context,
+    ActiveLessonSession session,
+    Exercise ex,
+    bool locked,
+    PolandController ctrl,
+  ) {
+    switch (ex) {
+      case VocabIntroExercise():
+        return Column(
+          children: [
+            if (ex.indexLabelFa.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(
+                  color: PolandColors.coachViolet.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  ex.indexLabelFa,
+                  style: context.tt.labelMedium?.copyWith(color: PolandColors.coachVioletShadow),
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text(ex.promptFa, style: context.tt.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: PolandColors.duoSkyBlue, width: 2),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton.filled(
+                        onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
+                        style: IconButton.styleFrom(
+                          backgroundColor: PolandColors.duoSkyBlue,
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: const Icon(Icons.volume_up_rounded, size: 28),
+                      ),
+                      const SizedBox(width: 12),
+                      IconButton.outlined(
+                        onPressed: () => _speak(ex.targetText, session.ttsLanguageTag, slow: true),
+                        icon: const Icon(Icons.slow_motion_video_rounded),
+                        tooltip: 'تلفظ آهسته',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  PronunciationText(
+                    text: ex.targetText,
+                    courseId: session.courseId,
+                    textStyle: context.tt.displaySmall,
+                  ),
+                  const SizedBox(height: 18),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  Text(
+                    ex.meaningFa,
+                    style: context.tt.headlineSmall?.copyWith(color: PolandColors.duoGreenShadow),
+                    textAlign: TextAlign.center,
+                  ),
+                  if (ex.grammarTipFa.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      '💡 ${ex.grammarTipFa}',
+                      style: context.tt.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+
+      case MultipleChoiceExercise():
+        final showTargetPron = !ex.isReverseFaToEn &&
+            PersianPronunciationEngine.looksLikeForeignText(ex.targetText, session.courseId);
+        final promptPandaMood = session.feedback?.isCorrect == true
+            ? PandaMood.happyJump
+            : (session.feedback?.isCorrect == false
+                ? PandaMood.noHappy
+                : (session.unitIdForTimedBoss != null
+                    ? PandaMood.kungFu
+                    : PandaMood.peekingCurious));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge),
+            const SizedBox(height: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AnimatedPolandPanda(mood: promptPandaMood, size: 88),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: context.cs.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: context.polandColors.border, width: 2),
+                    ),
+                    child: Row(
+                      children: [
+                        if (ex.speakTarget && !ex.isReverseFaToEn) ...[
+                          IconButton.filled(
+                            onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
+                            style: IconButton.styleFrom(
+                              backgroundColor: PolandColors.duoSkyBlue,
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(Icons.volume_up_rounded),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: showTargetPron
+                              ? PronunciationText(
+                                  text: ex.targetText,
+                                  courseId: session.courseId,
+                                  textStyle: context.tt.titleLarge,
+                                  textAlign: TextAlign.start,
+                                )
+                              : Text(ex.targetText, style: context.tt.titleLarge),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            for (final opt in ex.options) ...[
+              _OptionTile(
+                text: opt,
+                courseId: session.courseId,
+                showForeignPron: ex.isReverseFaToEn,
+                selected: _selectedOption == opt,
+                onTap: locked
+                    ? null
+                    : () {
+                        AudioFeedbackManager.instance.playSoftTap();
+                        if (ex.isReverseFaToEn) {
+                          _speak(opt, session.ttsLanguageTag);
+                        }
+                        setState(() => _selectedOption = opt);
+                      },
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+
+      case ListeningExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: () => _speak(ex.targetText, session.ttsLanguageTag),
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: PolandColors.duoSkyBlue,
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(color: PolandColors.duoSkyBlueShadow, offset: Offset(0, 6)),
+                      ],
+                    ),
+                    child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 48),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                GestureDetector(
+                  onTap: () => _speak(ex.targetText, session.ttsLanguageTag, slow: true),
+                  child: Container(
+                    width: 68,
+                    height: 68,
+                    decoration: BoxDecoration(
+                      color: context.polandColors.infoContainer,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: PolandColors.duoSkyBlue, width: 2),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.speed_rounded, color: PolandColors.duoSkyBlue, size: 24),
+                        Text('آهسته', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            for (final opt in ex.options) ...[
+              _OptionTile(
+                text: opt,
+                courseId: session.courseId,
+                showForeignPron: true,
+                selected: _selectedOption == opt,
+                onTap: locked
+                    ? null
+                    : () {
+                        AudioFeedbackManager.instance.playSoftTap();
+                        setState(() => _selectedOption = opt);
+                      },
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+
+      case FillBlankExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: context.polandColors.border, width: 1.5),
+              ),
+              child: Column(
+                children: [
+                  PronunciationText(
+                    text: ex.sentenceWithBlank.replaceAll('___', _selectedOption ?? '_____'),
+                    courseId: session.courseId,
+                    showPronunciation: _selectedOption != null,
+                    textStyle: context.tt.headlineSmall,
+                  ),
+                  if (ex.translationFa.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(ex.translationFa, style: context.tt.bodySmall, textAlign: TextAlign.center),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            for (final opt in ex.options) ...[
+              _OptionTile(
+                text: opt,
+                courseId: session.courseId,
+                showForeignPron: true,
+                selected: _selectedOption == opt,
+                onTap: locked
+                    ? null
+                    : () {
+                        AudioFeedbackManager.instance.playSoftTap();
+                        setState(() => _selectedOption = opt);
+                      },
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+
+      case WordBankExercise():
+        final isSpelling = ex.isLetterSpelling;
+        final displayPromptTarget =
+            ex.targetText.trim().toLowerCase() == ex.correctAnswer.trim().toLowerCase()
+                ? (RegExp(r'«([^»]+)»').firstMatch(ex.promptFa)?.group(1) ?? ex.promptFa)
+                : ex.targetText;
+        final isRtlTarget = session.courseId == 'ar';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(ex.promptFa, style: context.tt.titleLarge)),
+                if (isSpelling)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: PolandColors.coachViolet.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'املای بلوکی',
+                      style: context.tt.labelSmall?.copyWith(
+                        color: PolandColors.coachVioletShadow,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: context.polandColors.border, width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  IconButton.filled(
+                    onPressed: () => _speak(ex.correctAnswer, session.ttsLanguageTag),
+                    style: IconButton.styleFrom(
+                      backgroundColor: PolandColors.duoSkyBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                    tooltip: 'شنیدن تلفظ',
+                    icon: const Icon(Icons.volume_up_rounded),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      displayPromptTarget,
+                      style: context.tt.titleLarge,
+                      textAlign: TextAlign.start,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Answer tray
+            Container(
+              constraints: const BoxConstraints(minHeight: 78),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: isSpelling ? PolandColors.coachViolet : PolandColors.duoSkyBlue,
+                  width: 2,
+                ),
+              ),
+              child: _chosenWordBank.isEmpty
+                  ? Center(
+                      child: Text(
+                        isSpelling
+                            ? 'حروف پایین را به ترتیب درست لمس کن تا املای کلمه ساخته شود...'
+                            : 'کلمات پایین را به ترتیب درست لمس کن...',
+                        style: context.tt.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Directionality(
+                          textDirection: isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
+                          child: Wrap(
+                            spacing: isSpelling ? 6 : 8,
+                            runSpacing: 8,
+                            alignment: isSpelling ? WrapAlignment.center : WrapAlignment.start,
+                            children: [
+                              for (var i = 0; i < _chosenWordBank.length; i++)
+                                _SpellingTileChip(
+                                  label: _chosenWordBank[i],
+                                  compact: isSpelling,
+                                  selected: true,
+                                  onTap: locked
+                                      ? null
+                                      : () {
+                                          AudioFeedbackManager.instance.playSoftTap();
+                                          setState(() {
+                                            final token = _chosenWordBank.removeAt(i);
+                                            _availableWordBank.add(token);
+                                          });
+                                        },
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (isSpelling) ...[
+                          const SizedBox(height: 10),
+                          Directionality(
+                            textDirection: isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
+                            child: Text(
+                              _chosenWordBank.join(''),
+                              textAlign: TextAlign.center,
+                              style: context.tt.titleMedium?.copyWith(
+                                color: PolandColors.coachVioletShadow,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 18),
+            Directionality(
+              textDirection: isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
+              child: Wrap(
+                spacing: isSpelling ? 8 : 8,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (var i = 0; i < _availableWordBank.length; i++)
+                    _SpellingTileChip(
+                      label: _availableWordBank[i],
+                      compact: isSpelling,
+                      selected: false,
+                      onTap: locked
+                          ? null
+                          : () {
+                              final token = _availableWordBank[i];
+                              AudioFeedbackManager.instance.playSoftTap();
+                              if (!isSpelling) {
+                                _speak(token, session.ttsLanguageTag);
+                              }
+                              setState(() {
+                                _availableWordBank.removeAt(i);
+                                _chosenWordBank.add(token);
+                              });
+                            },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+
+      case MatchingPairsExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge),
+            const SizedBox(height: 14),
+            if (_wrongPairHint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  _wrongPairHint!,
+                  style: context.tt.bodySmall?.copyWith(color: PolandColors.heartRuby),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    children: _leftItems.map((left) {
+                      final done = _matchedLeft.contains(left);
+                      final sel = _pickedLeft == left;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _PairCard(
+                          text: left,
+                          matched: done,
+                          selected: sel,
+                          onTap: (done || locked)
+                              ? null
+                              : () {
+                                  _speak(left, session.ttsLanguageTag);
+                                  setState(() {
+                                    _pickedLeft = left;
+                                    _wrongPairHint = null;
+                                  });
+                                  _tryMatchPair(ex, ctrl);
+                                },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    children: _rightItems.map((right) {
+                      final done = _matchedRight.contains(right);
+                      final sel = _pickedRight == right;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _PairCard(
+                          text: right,
+                          matched: done,
+                          selected: sel,
+                          onTap: (done || locked)
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _pickedRight = right;
+                                    _wrongPairHint = null;
+                                  });
+                                  _tryMatchPair(ex, ctrl);
+                                },
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+
+      case TypeTranslationExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                children: [
+                  Text(ex.targetText, style: context.tt.headlineSmall, textAlign: TextAlign.center),
+                  if (ex.hintFa.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'راهنما: ${ex.hintFa}',
+                      style: context.tt.bodySmall?.copyWith(color: PolandColors.duoSkyBlue),
+                    ),
+                  ] else if (session.roundNumber >= 4) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '🏆 چالش طلایی — بدون راهنمای املا',
+                      style: context.tt.labelSmall?.copyWith(color: PolandColors.duoGoldShadow),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _typeCtrl,
+              enabled: !locked,
+              textDirection: session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'پاسخ را اینجا تایپ کن...',
+                filled: true,
+                fillColor: context.cs.surface,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide(color: context.polandColors.border, width: 2),
+                ),
+              ),
+            ),
+          ],
+        );
+
+      case SpeakingExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex.promptFa, style: context.tt.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: context.polandColors.border, width: 1.5),
+              ),
+              child: Column(
+                children: [
+                  IconButton.filled(
+                    onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
+                    style: IconButton.styleFrom(
+                      backgroundColor: PolandColors.duoSkyBlue,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.volume_up_rounded),
+                  ),
+                  const SizedBox(height: 12),
+                  PronunciationText(
+                    text: ex.targetText,
+                    courseId: session.courseId,
+                    textStyle: context.tt.headlineMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(ex.meaningFa, style: context.tt.bodyMedium),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            Center(
+              child: GestureDetector(
+                onTap: locked ? null : () => _toggleMic(session.ttsLanguageTag),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _sttListening ? PolandColors.heartRuby : PolandColors.duoSkyBlue,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _sttListening
+                            ? PolandColors.heartRubyShadow
+                            : PolandColors.duoSkyBlueShadow,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    _sttListening ? Icons.stop_rounded : Icons.mic_rounded,
+                    color: Colors.white,
+                    size: 42,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _sttListening
+                  ? 'در حال گوش دادن... با صدای واضح بگو 🎙️'
+                  : (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
+              textAlign: TextAlign.center,
+              style: context.tt.bodyMedium,
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: TextButton(
+                onPressed: locked ? null : () => ctrl.submitAnswer(ex.targetText, forceCorrect: true),
+                child: const Text('الان نمی‌توانم صحبت کنم (عبور با تایید)'),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  void _tryMatchPair(MatchingPairsExercise ex, PolandController ctrl) {
+    if (_pickedLeft == null || _pickedRight == null) return;
+    final left = _pickedLeft!;
+    final right = _pickedRight!;
+    final isMatch = ex.pairs.any((p) => p.$1 == left && p.$2 == right);
+    if (isMatch) {
+      AudioFeedbackManager.instance.playPairMatch();
+      setState(() {
+        _matchedLeft.add(left);
+        _matchedRight.add(right);
+        _pickedLeft = null;
+        _pickedRight = null;
+      });
+      if (_matchedLeft.length == ex.pairs.length) {
+        ctrl.submitAnswer(ex.correctAnswer, forceCorrect: true);
+      }
+    } else {
+      AudioFeedbackManager.instance.playWrong();
+      setState(() {
+        _pickedLeft = null;
+        _pickedRight = null;
+        _wrongPairHint = 'این دو مورد هم‌معنی نیستند — دوباره امتحان کن!';
+      });
+    }
+  }
+
+  Widget _buildPrimaryActionButton(
+    BuildContext context,
+    ActiveLessonSession session,
+    Exercise ex,
+    PolandController ctrl,
+  ) {
+    switch (ex) {
+      case VocabIntroExercise():
+        return TactileButton(
+          text: 'یاد گرفتم! ادامه بده ✨',
+          onPressed: () => ctrl.submitAnswer(ex.meaningFa, forceCorrect: true),
+        );
+      case MatchingPairsExercise():
+        return TactileButton(
+          text: '${_matchedLeft.length} از ${ex.pairs.length} جفت پیدا شد',
+          onPressed: null,
+        );
+      case WordBankExercise():
+        return TactileButton(
+          text: ex.isLetterSpelling ? 'بررسی املا' : 'بررسی پاسخ',
+          onPressed: _chosenWordBank.isEmpty
+              ? null
+              : () => ctrl.submitAnswer(_chosenWordBank.join(ex.isLetterSpelling ? '' : ' ')),
+        );
+      case TypeTranslationExercise():
+        return TactileButton(
+          text: 'بررسی املا',
+          onPressed: _typeCtrl.text.trim().isEmpty
+              ? null
+              : () => ctrl.submitAnswer(_typeCtrl.text.trim()),
+        );
+      case SpeakingExercise():
+        return TactileButton(
+          text: _sttHeard.trim().isNotEmpty ? 'بررسی تلفظ 🎙️' : 'گفتم! ادامه بده',
+          onPressed: () => ctrl.submitAnswer(
+            _sttHeard.trim().isNotEmpty ? _sttHeard.trim() : ex.targetText,
+            forceCorrect: _sttHeard.trim().isEmpty,
+          ),
+        );
+      case MultipleChoiceExercise():
+      case ListeningExercise():
+      case FillBlankExercise():
+        return TactileButton(
+          text: 'بررسی پاسخ',
+          onPressed: _selectedOption == null ? null : () => ctrl.submitAnswer(_selectedOption!),
+        );
+    }
+  }
+
+  void _showQuitConfirmSheet(BuildContext context, PolandController ctrl) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AnimatedPolandPanda(
+                mood: PandaMood.noHappy,
+                size: 112,
+              ),
+              const SizedBox(height: 12),
+              Text('مطمئنی می‌خوای وسط درس بری؟ 😢', style: context.tt.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                'اگر الان خارج بشی، پیشرفت این مرحله ذخیره نمی‌شه!',
+                style: context.tt.bodyMedium?.copyWith(color: context.polandColors.onMuted),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              TactileButton(
+                text: 'ادامه می‌دم! 💪',
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  ctrl.exitSession();
+                },
+                child: const Text(
+                  'خروج از درس',
+                  style: TextStyle(color: PolandColors.heartRuby, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionTile extends StatelessWidget {
+  final String text;
+  final String courseId;
+  final bool showForeignPron;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _OptionTile({
+    required this.text,
+    required this.courseId,
+    required this.showForeignPron,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? context.polandColors.infoContainer : context.cs.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? PolandColors.duoSkyBlue : context.polandColors.border,
+            width: selected ? 2.4 : 1.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: selected ? PolandColors.duoSkyBlueShadow : context.polandColors.borderShadow,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: showForeignPron
+            ? PronunciationText(
+                text: text,
+                courseId: courseId,
+                textStyle: context.tt.titleMedium,
+                textAlign: TextAlign.start,
+              )
+            : Text(text, style: context.tt.titleMedium),
+      ),
+    );
+  }
+}
+
+class _PairCard extends StatelessWidget {
+  final String text;
+  final bool matched;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _PairCard({
+    required this.text,
+    required this.matched,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 220),
+        opacity: matched ? 0.35 : 1.0,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: matched
+                ? context.polandColors.successContainer
+                : (selected ? context.polandColors.infoContainer : context.cs.surface),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: matched
+                  ? PolandColors.duoGreen
+                  : (selected ? PolandColors.duoSkyBlue : context.polandColors.border),
+              width: 2,
+            ),
+          ),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.tt.titleSmall,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  final AnswerFeedback feedback;
+  final VoidCallback onAskPanda;
+  final VoidCallback onContinue;
+
+  const _FeedbackBanner({
+    super.key,
+    required this.feedback,
+    required this.onAskPanda,
+    required this.onContinue,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = feedback.isCorrect
+        ? context.polandColors.successContainer
+        : context.polandColors.errorContainer;
+    final accent = feedback.isCorrect ? PolandColors.duoGreenShadow : PolandColors.heartRuby;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Icon(
+                feedback.isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                color: accent,
+                size: 28,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                feedback.isCorrect ? 'آفرین! کاملاً درسته 🎉' : 'ایراد نداره! پاسخ درست:',
+                style: context.tt.titleLarge?.copyWith(color: accent),
+              ),
+            ],
+          ),
+          if (!feedback.isCorrect) ...[
+            const SizedBox(height: 6),
+            Text(
+              feedback.correctAnswer,
+              style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ],
+          if (feedback.grammarTipFa.isNotEmpty && feedback.aiExplanation == null) ...[
+            const SizedBox(height: 6),
+            Text('💡 ${feedback.grammarTipFa}', style: context.tt.bodySmall),
+          ],
+          if (feedback.aiExplanation != null) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(feedback.aiExplanation!, style: context.tt.bodySmall),
+            ),
+          ] else if (!feedback.isCorrect) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: feedback.isLoadingAi ? null : onAskPanda,
+                icon: feedback.isLoadingAi
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome_rounded, size: 18),
+                label: const Text('از مربی پاندا بپرس چرا؟ 🐼'),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TactileButton(
+            text: 'ادامه',
+            backgroundColor: feedback.isCorrect ? PolandColors.duoGreen : PolandColors.heartRuby,
+            shadowColor: feedback.isCorrect
+                ? PolandColors.duoGreenShadow
+                : PolandColors.heartRubyShadow,
+            onPressed: onContinue,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VictoryView extends StatelessWidget {
+  final ActiveLessonSession session;
+  final VoidCallback onDone;
+
+  const _VictoryView({required this.session, required this.onDone});
+
+  @override
+  Widget build(BuildContext context) {
+    final outcome = session.finishOutcome!;
+    const victoryMoods = [
+      PandaMood.coolSunglasses,
+      PandaMood.chillGaming,
+      PandaMood.kungFu,
+      PandaMood.happyJump,
+    ];
+    final mood = victoryMoods[session.victoryPoseSeed % victoryMoods.length];
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedPolandPanda(mood: mood, size: 196),
+                  const SizedBox(height: 16),
+                  Text(
+                    outcome.justBecameGolden ? 'تسلط طلایی کامل شد! 🏆' : 'درس کامل شد! 🎉',
+                    style: context.tt.displaySmall?.copyWith(color: PolandColors.duoGoldShadow),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(session.titleFa, style: context.tt.titleMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _RewardBox(
+                          label: 'امتیاز XP',
+                          value: '+${outcome.xpEarned}',
+                          color: PolandColors.duoGold,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _RewardBox(
+                          label: 'بامبو',
+                          value: '+${outcome.gemsEarned}',
+                          color: PolandColors.duoGreen,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _RewardBox(
+                          label: 'استریک',
+                          value: '${outcome.streakDays}🔥',
+                          color: PolandColors.streakFlame,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  TactileButton(text: 'بازگشت به مسیر یادگیری', onPressed: onDone),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RewardBox extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color color;
+
+  const _RewardBox({required this.label, required this.value, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color, width: 2),
+      ),
+      child: Column(
+        children: [
+          Text(label, style: context.tt.labelSmall?.copyWith(color: color)),
+          const SizedBox(height: 4),
+          Text(value, style: context.tt.headlineSmall?.copyWith(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+class _TerminalNoticeView extends StatelessWidget {
+  final PandaMood mood;
+  final String title;
+  final String subtitle;
+  final String primaryLabel;
+  final VoidCallback onPrimary;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+
+  const _TerminalNoticeView({
+    required this.mood,
+    required this.title,
+    required this.subtitle,
+    required this.primaryLabel,
+    required this.onPrimary,
+    this.secondaryLabel,
+    this.onSecondary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedPolandPanda(mood: mood, size: 176),
+                const SizedBox(height: 14),
+                Text(title, style: context.tt.headlineMedium, textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(subtitle, style: context.tt.bodyMedium, textAlign: TextAlign.center),
+                const SizedBox(height: 24),
+                TactileButton(text: primaryLabel, onPressed: onPrimary),
+                if (secondaryLabel != null && onSecondary != null) ...[
+                  const SizedBox(height: 10),
+                  TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SpellingTileChip extends StatelessWidget {
+  final String label;
+  final bool compact;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _SpellingTileChip({
+    required this.label,
+    required this.compact,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = selected
+        ? (compact ? PolandColors.coachViolet : PolandColors.duoSkyBlue)
+        : context.polandColors.border;
+    final shadowColor = selected
+        ? (compact ? PolandColors.coachVioletShadow : PolandColors.duoSkyBlueShadow)
+        : context.polandColors.borderShadow;
+    final bgColor = selected
+        ? (compact
+            ? PolandColors.coachViolet.withValues(alpha: 0.14)
+            : context.polandColors.infoContainer)
+        : context.cs.surface;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 110),
+        constraints: BoxConstraints(
+          minWidth: compact ? 44 : 56,
+          minHeight: compact ? 44 : 42,
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 14,
+          vertical: compact ? 9 : 9,
+        ),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: borderColor, width: 2),
+          boxShadow: [
+            BoxShadow(color: shadowColor, offset: const Offset(0, 3)),
+          ],
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: compact
+              ? context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)
+              : context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+

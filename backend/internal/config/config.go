@@ -61,7 +61,7 @@ func Load() (*Config, error) {
 	}
 	geminiTTSModel := strings.TrimSpace(os.Getenv("GEMINI_TTS_MODEL"))
 	if geminiTTSModel == "" {
-		geminiTTSModel = "gemini-2.5-flash-preview-tts"
+		geminiTTSModel = "gemini-3.8-flash-lite-tts"
 	}
 
 	var googleClientIDs []string

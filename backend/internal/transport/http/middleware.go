@@ -26,7 +26,7 @@ func SecurityHeadersMiddleware(isProd bool, allowedOrigins map[string]bool) fibe
 			c.Set("Access-Control-Allow-Origin", origin)
 			c.Set("Vary", "Origin")
 			c.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			c.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			c.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		}
 		if c.Method() == fiber.MethodOptions {
 			return c.SendStatus(fiber.StatusNoContent)
