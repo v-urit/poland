@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "courseId": "fr",
+  "voiceName": "Leda",
+  "levels": {
+    "a1": {
+      "file": "a1.polpack",
+      "phraseCount": 56,
+      "clipCount": 112,
+      "missingCount": 0,
+      "totalBytes": 585109,
+      "sha256": "de3776773b883589"
+    },
+    "a2": {
+      "file": "a2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 305730,
+      "sha256": "e9049eeb16985895"
+    },
+    "b1": {
+      "file": "b1.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 332159,
+      "sha256": "436386495384f44c"
+    },
+    "b2": {
+      "file": "b2.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 168689,
+      "sha256": "2ef1440eea8ae742"
+    },
+    "c1": {
+      "file": "c1.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 182296,
+      "sha256": "cf25088280f1c04f"
+    },
+    "c2": {
+      "file": "c2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 385163,
+      "sha256": "da75884e9e17732d"
+    }
+  }
+}

@@ -10,7 +10,12 @@ import '../data/models/coach_models.dart';
 import '../data/models/models.dart';
 import '../data/remote/poland_api_service.dart';
 import 'acoustic_sound_engine.dart';
-import 'audio_cache_stub.dart' if (dart.library.io) 'audio_cache_io.dart';
+import 'audio_cache_stub.dart'
+    if (dart.library.js_interop) 'audio_cache_web.dart'
+    if (dart.library.io) 'audio_cache_io.dart';
+import 'audio_pack_downloader.dart';
+import 'audio_web_player_stub.dart'
+    if (dart.library.js_interop) 'audio_web_player_web.dart';
 
 class LanguageNarratorProfile {
   final String languageCode;
@@ -32,7 +37,6 @@ enum StudioSpeakStatus {
   playedFromCache,
   playedFromBundledAsset,
   playedFromStaticPack,
-  playedFromServer,
   playedFromByokGoogleAi,
   skippedDisabled,
   unavailable,
@@ -53,7 +57,6 @@ class StudioSpeakResult {
       status == StudioSpeakStatus.playedFromCache ||
       status == StudioSpeakStatus.playedFromBundledAsset ||
       status == StudioSpeakStatus.playedFromStaticPack ||
-      status == StudioSpeakStatus.playedFromServer ||
       status == StudioSpeakStatus.playedFromByokGoogleAi;
 }
 
@@ -63,6 +66,7 @@ class LanguageAudioPackStatus {
   final int cachedClips;
   final int totalClips;
   final int cachedBytes;
+  final int failedClips;
   final bool staticPackMissingOnServer;
 
   const LanguageAudioPackStatus({
@@ -71,11 +75,18 @@ class LanguageAudioPackStatus {
     this.cachedClips = 0,
     this.totalClips = 0,
     this.cachedBytes = 0,
+    this.failedClips = 0,
     this.staticPackMissingOnServer = false,
   });
 
   double get progress =>
       totalClips > 0 ? (cachedClips / totalClips).clamp(0.0, 1.0) : 0.0;
+
+  bool get isComplete => !isDownloading && totalClips > 0 && cachedClips >= totalClips;
+
+  bool get hasError =>
+      staticPackMissingOnServer ||
+      (!isDownloading && failedClips > 0 && cachedClips < totalClips);
 
   String get sizeLabelFa {
     if (cachedBytes <= 0) return '۰ کیلوبایت';
@@ -185,9 +196,10 @@ class AudioFeedbackManager {
   AudioPlayer get _sfxPlayer => _sfxPlayerInstance ??= AudioPlayer();
   AudioPlayer get _voicePlayer => _voicePlayerInstance ??= AudioPlayer();
 
-  final PolandApiClient _api = PolandApiClient();
   final http.Client _http = http.Client();
   final AudioFileCache _cache = AudioFileCache();
+  late final ResumableAudioPackDownloader _packDownloader =
+      ResumableAudioPackDownloader(cache: _cache, httpClient: _http);
 
   bool soundEffectsEnabled = true;
   bool autoSpeechEnabled = true;
@@ -199,7 +211,13 @@ class AudioFeedbackManager {
   final ValueNotifier<Map<String, LanguageAudioPackStatus>> languagePacksNotifier =
       ValueNotifier<Map<String, LanguageAudioPackStatus>>({});
 
+  /// Live per-(language, CEFR level) single-bundle resumable download & unpack progress (`"es:a1"`).
+  final ValueNotifier<Map<String, LevelPackProgress>> levelPacksNotifier =
+      ValueNotifier<Map<String, LevelPackProgress>>({});
+
   final Set<String> _activePrefetches = {};
+  final Set<String> _activeLevelDownloads = {};
+  int _speakToken = 0;
 
   /// Optional UI hook invoked ONLY when manual playback cannot reach any studio voice source.
   void Function(String messageFa)? onStudioAudioUnavailable;
@@ -226,14 +244,23 @@ class AudioFeedbackManager {
 
   Future<void> _playSfxBytes(Uint8List wav) async {
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    if (WebNativeAudioPlayer.instance.isSupported) {
+      await WebNativeAudioPlayer.instance.playSfxBytes(wav, mimeType: 'audio/wav');
+      return;
+    }
     try {
       await _sfxPlayer.stop();
-      await _sfxPlayer.play(BytesSource(wav));
+      await _sfxPlayer.play(BytesSource(wav, mimeType: 'audio/wav'));
     } catch (_) {}
   }
 
   Future<void> stopSpeaking() async {
+    _speakToken++;
     if (disableNativeAudioForTest) return;
+    if (WebNativeAudioPlayer.instance.isSupported) {
+      await WebNativeAudioPlayer.instance.stopVoice();
+      return;
+    }
     try {
       await _voicePlayerInstance?.stop();
     } catch (_) {}
@@ -241,7 +268,6 @@ class AudioFeedbackManager {
 
   /// Deterministic canonical clip ID shared across Flutter client, static audio packs,
   /// Go backend, and the one-time generator script (`scripts/generate_studio_audio_packs.mjs`).
-  /// Intentionally excludes `slow` because slow playback uses `setPlaybackRate(0.72)`.
   static String buildClipId(String text, String languageTag, String voiceName) {
     final langCode = languageTag.trim().toLowerCase().split('-').first;
     final normalized = text.trim();
@@ -251,8 +277,15 @@ class AudioFeedbackManager {
         .substring(0, 24);
   }
 
-  /// Extracts all unique spoken phrases belonging to a course for per-language audio pack syncing.
-  static List<String> extractCoursePhrases(LanguageCourse course) {
+  /// Returns the cache/file stem for normal (`<clipId>`) or dedicated natural slow (`<clipId>_slow`).
+  static String buildClipFileKey(String clipId, {bool slow = false}) =>
+      slow ? '${clipId}_slow' : clipId;
+
+  /// Maps a [CourseLevel] enum to canonical lowercase CEFR pack filename stem (`a1`..`c2`).
+  static String levelToPackCode(CourseLevel level) => level.badge.toLowerCase();
+
+  /// Extracts the core spoken phrases packaged in `<level>.polpack` (with dedicated `_slow` clips).
+  static List<String> extractSectionPhrases(CourseSection section) {
     final seen = <String>{};
     final out = <String>[];
     void addPhrase(String raw) {
@@ -262,23 +295,113 @@ class AudioFeedbackManager {
       }
     }
 
-    for (final sec in course.sections) {
-      for (final unit in sec.units) {
-        for (final lesson in unit.lessons) {
-          for (final ex in lesson.exercises) {
-            if (ex is VocabIntroExercise ||
-                ex is ListeningExercise ||
-                ex is SpeakingExercise) {
-              addPhrase(ex.targetText);
-            } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
-              addPhrase(ex.targetText);
-            } else if (ex is MatchingPairsExercise) {
-              for (final pair in ex.pairs) {
-                addPhrase(pair.$1);
-              }
+    for (final unit in section.units) {
+      for (final lesson in unit.lessons) {
+        for (final ex in lesson.exercises) {
+          if (ex is VocabIntroExercise ||
+              ex is ListeningExercise ||
+              ex is SpeakingExercise) {
+            addPhrase(ex.targetText);
+          } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
+            addPhrase(ex.targetText);
+          } else if (ex is MatchingPairsExercise) {
+            for (final pair in ex.pairs) {
+              addPhrase(pair.$1);
             }
           }
         }
+      }
+    }
+    return out;
+  }
+
+  /// Extracts EVERY interactive spoken phrase, sentence, option, and word-bank token
+  /// belonging to a single CEFR section (e.g. A1) so no interactive chip or sentence is silent.
+  static List<String> extractAllLessonSpeakables(CourseSection section, {String courseId = 'en'}) {
+    final seen = <String>{};
+    final out = <String>[];
+    final persianRe = RegExp(r'[\u0600-\u06FF]');
+    void addPhrase(String raw) {
+      final clean = raw.trim();
+      if (clean.isEmpty) return;
+      if (courseId != 'ar' && persianRe.hasMatch(clean)) return;
+      if (seen.add(clean)) {
+        out.add(clean);
+      }
+    }
+
+    for (final unit in section.units) {
+      for (final lesson in unit.lessons) {
+        for (final ex in lesson.exercises) {
+          if (ex is VocabIntroExercise ||
+              ex is ListeningExercise ||
+              ex is SpeakingExercise) {
+            addPhrase(ex.targetText);
+          } else if (ex is MultipleChoiceExercise) {
+            if (ex.isReverseFaToEn) {
+              for (final opt in ex.options) {
+                addPhrase(opt);
+              }
+            } else {
+              addPhrase(ex.targetText);
+            }
+          } else if (ex is MatchingPairsExercise) {
+            for (final pair in ex.pairs) {
+              addPhrase(pair.$1);
+            }
+          } else if (ex is WordBankExercise) {
+            addPhrase(ex.targetText);
+            addPhrase(ex.correctAnswer);
+            if (!ex.isLetterSpelling) {
+              for (final tok in ex.orderedTokens) {
+                addPhrase(tok);
+              }
+              for (final d in ex.distractors) {
+                addPhrase(d);
+              }
+            }
+          } else if (ex is FillBlankExercise) {
+            if (ex.sentenceWithBlank.isNotEmpty && ex.correctAnswer.isNotEmpty) {
+              addPhrase(ex.sentenceWithBlank.replaceAll('___', ex.correctAnswer));
+            }
+            for (final opt in ex.options) {
+              addPhrase(opt);
+            }
+          } else if (ex is TypeTranslationExercise) {
+            addPhrase(ex.targetText);
+            for (final ans in ex.acceptedAnswers) {
+              addPhrase(ans);
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Returns all expected normal + dedicated slow clip keys for a single CEFR section.
+  static List<String> expectedClipKeysForSection(
+    LanguageCourse course,
+    CourseSection section,
+  ) {
+    final narrator = narratorForLanguage(course.ttsLanguageTag);
+    final phrases = extractSectionPhrases(section);
+    final keys = <String>[];
+    for (final phrase in phrases) {
+      final id = buildClipId(phrase, course.ttsLanguageTag, narrator.voiceName);
+      keys.add(id);
+      keys.add(buildClipFileKey(id, slow: true));
+    }
+    return keys;
+  }
+
+  /// Extracts all unique spoken phrases belonging to a course for per-language audio pack syncing.
+  static List<String> extractCoursePhrases(LanguageCourse course) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final sec in course.sections) {
+      for (final p in extractSectionPhrases(sec)) {
+        if (seen.add(p)) out.add(p);
       }
     }
     return out;
@@ -301,7 +424,7 @@ class AudioFeedbackManager {
     return AcousticSoundEngine.wrapPcm16ToWav(rawBytes, sampleRate: sampleRate);
   }
 
-  /// Resolves which server base URL hosts `/audio/<lang>/<clipId>.mp3` and `/api/v1/tts`.
+  /// Resolves which server base URL hosts static pre-generated `/audio/<lang>/<clipId>.mp3` and `.polpack` packs.
   static String resolveStudioBaseUrl(String configuredApiBaseUrl, {bool isWeb = kIsWeb}) {
     final configured = PolandApiClient.normalizeBaseUrl(configuredApiBaseUrl);
     if (configured.isNotEmpty) return configured;
@@ -314,38 +437,120 @@ class AudioFeedbackManager {
     return '';
   }
 
-  Future<void> _playBytesWithRate(Uint8List bytes, {required bool slow}) async {
-    await _voicePlayer.setPlaybackRate(slow ? slowPlaybackRate : 1.0);
-    await _voicePlayer.play(BytesSource(bytes));
+  Future<bool> _playBytesWithRate(
+    Uint8List bytes, {
+    required bool slow,
+    required int token,
+    String? fallbackUrl,
+  }) async {
+    if (token != _speakToken) return false;
+    final mimeType = isMp3Bytes(bytes) ? 'audio/mpeg' : 'audio/wav';
+    final rate = slow ? slowPlaybackRate : 1.0;
+
+    if (WebNativeAudioPlayer.instance.isSupported) {
+      final ok = await WebNativeAudioPlayer.instance.playVoiceBytes(
+        bytes,
+        mimeType: mimeType,
+        playbackRate: rate,
+      );
+      if (ok || token != _speakToken) return ok;
+      if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
+        return WebNativeAudioPlayer.instance.playVoiceUrl(
+          fallbackUrl,
+          playbackRate: rate,
+        );
+      }
+      return false;
+    }
+
+    try {
+      await _voicePlayer.setPlaybackRate(rate);
+    } catch (_) {}
+    if (token != _speakToken) return false;
+    try {
+      await _voicePlayer.play(BytesSource(bytes, mimeType: mimeType));
+      if (slow && token == _speakToken) {
+        try {
+          await _voicePlayer.setPlaybackRate(rate);
+        } catch (_) {}
+      }
+      return true;
+    } catch (_) {
+      if (fallbackUrl != null && fallbackUrl.isNotEmpty && token == _speakToken) {
+        try {
+          await _voicePlayer.setPlaybackRate(rate);
+        } catch (_) {}
+        try {
+          await _voicePlayer.play(UrlSource(fallbackUrl, mimeType: mimeType));
+          if (slow && token == _speakToken) {
+            try {
+              await _voicePlayer.setPlaybackRate(rate);
+            } catch (_) {}
+          }
+          return true;
+        } catch (_) {}
+      }
+      return false;
+    }
   }
 
-  Future<void> _playFileWithRate(String path, {required bool slow}) async {
-    await _voicePlayer.setPlaybackRate(slow ? slowPlaybackRate : 1.0);
-    await _voicePlayer.play(DeviceFileSource(path));
+  Future<bool> _playFileWithRate(
+    String path, {
+    required bool slow,
+    required int token,
+  }) async {
+    if (token != _speakToken) return false;
+    final rate = slow ? slowPlaybackRate : 1.0;
+    try {
+      await _voicePlayer.setPlaybackRate(rate);
+    } catch (_) {}
+    if (token != _speakToken) return false;
+    try {
+      await _voicePlayer.play(DeviceFileSource(path));
+      if (slow && token == _speakToken) {
+        try {
+          await _voicePlayer.setPlaybackRate(rate);
+        } catch (_) {}
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  Future<void> _playAndCache(
+  Future<bool> _playAndCache(
     String langCode,
-    String clipId,
+    String clipKey,
     Uint8List playableBytes, {
     required bool slow,
+    required int token,
+    String? fallbackUrl,
   }) async {
     final ext = isMp3Bytes(playableBytes) ? 'mp3' : 'wav';
-    final savedPath = await _cache.writeBytes(langCode, clipId, playableBytes, ext: ext);
+    String? savedPath;
+    try {
+      savedPath = await _cache.writeBytes(langCode, clipKey, playableBytes, ext: ext);
+    } catch (_) {}
+    if (token != _speakToken) return false;
     if (savedPath != null) {
-      try {
-        await _playFileWithRate(savedPath, slow: slow);
-        return;
-      } catch (_) {}
+      if (await _playFileWithRate(savedPath, slow: slow, token: token)) {
+        return true;
+      }
     }
-    await _playBytesWithRate(playableBytes, slow: slow);
+    return _playBytesWithRate(
+      playableBytes,
+      slow: slow,
+      token: token,
+      fallbackUrl: fallbackUrl,
+    );
   }
 
-  /// Refreshes cached size & clip count for a single language (for Language Picker UI).
+  /// Refreshes cached size & clip count for a single language (for Language Picker & Download UI).
   Future<LanguageAudioPackStatus> refreshLanguageStat(
     String languageCode, {
     int? totalClips,
     bool? isDownloading,
+    int? failedClips,
     bool? staticPackMissingOnServer,
   }) async {
     final lang = languageCode.trim().toLowerCase().split('-').first;
@@ -357,6 +562,7 @@ class AudioFeedbackManager {
       cachedClips: stat.clips,
       totalClips: totalClips ?? prev?.totalClips ?? 0,
       cachedBytes: stat.bytes,
+      failedClips: failedClips ?? prev?.failedClips ?? 0,
       staticPackMissingOnServer:
           staticPackMissingOnServer ?? prev?.staticPackMissingOnServer ?? false,
     );
@@ -366,87 +572,173 @@ class AudioFeedbackManager {
     return next;
   }
 
+  /// Returns true when the language's full audio pack (normal + dedicated slow) is already cached locally.
+  Future<bool> isLanguagePackCached(LanguageCourse course) async {
+    final lang = course.id.trim().toLowerCase();
+    final phrases = extractCoursePhrases(course);
+    if (phrases.isEmpty) return true;
+    final stat = await _cache.languageStat(lang);
+    return stat.clips >= phrases.length * 2;
+  }
+
+  /// Smart-scans persistent storage to check whether a specific CEFR level (`A1`..`C2`)
+  /// already has all of its normal + slow audio clips extracted locally.
+  Future<bool> isLevelPackCached(LanguageCourse course, CourseLevel level) async {
+    final section = course.sections.firstWhere(
+      (s) => s.level == level,
+      orElse: () => course.sections.first,
+    );
+    final expectedKeys = expectedClipKeysForSection(course, section);
+    return _packDownloader.isLevelFullyCached(
+      courseId: course.id,
+      expectedClipKeys: expectedKeys,
+    );
+  }
+
+  void _emitLevelProgress(LevelPackProgress state) {
+    final updated = Map<String, LevelPackProgress>.from(levelPacksNotifier.value);
+    updated[state.packId] = state;
+    levelPacksNotifier.value = updated;
+  }
+
+  /// Downloads ONE single resumable `.polpack` bundle for `(course, level)` using HTTP Range (`206`)
+  /// and unpacks all normal + slow MP3 clips locally into persistent IndexedDB / disk cache.
+  /// If previously interrupted, scans saved bytes and resumes cleanly from where it stopped!
+  Future<LevelPackProgress> downloadLevelPack(
+    LanguageCourse course,
+    CourseLevel level,
+  ) async {
+    final lang = course.id.trim().toLowerCase();
+    final levelCode = levelToPackCode(level);
+    final packId = '$lang:$levelCode';
+    final section = course.sections.firstWhere(
+      (s) => s.level == level,
+      orElse: () => course.sections.first,
+    );
+    final expectedKeys = expectedClipKeysForSection(course, section);
+    final courseTotalClips = extractCoursePhrases(course).length * 2;
+
+    if (disableNativeAudioForTest) {
+      final done = LevelPackProgress(
+        courseId: lang,
+        levelCode: levelCode,
+        phase: PackDownloadPhase.complete,
+        unpackedClips: expectedKeys.length,
+        totalClips: expectedKeys.length,
+      );
+      _emitLevelProgress(done);
+      return done;
+    }
+
+    if (_activeLevelDownloads.contains(packId)) {
+      return levelPacksNotifier.value[packId] ??
+          LevelPackProgress(
+            courseId: lang,
+            levelCode: levelCode,
+            phase: PackDownloadPhase.downloading,
+            totalClips: expectedKeys.length,
+          );
+    }
+
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
+    if (baseUrl.isEmpty) {
+      final err = LevelPackProgress(
+        courseId: lang,
+        levelCode: levelCode,
+        phase: PackDownloadPhase.error,
+        totalClips: expectedKeys.length,
+        errorMessageFa: 'آدرس سرور برای دانلود بسته صوتی تنظیم نشده است.',
+      );
+      _emitLevelProgress(err);
+      return err;
+    }
+
+    _activeLevelDownloads.add(packId);
+    await refreshLanguageStat(lang, totalClips: courseTotalClips, isDownloading: true);
+    try {
+      final result = await _packDownloader.downloadAndUnpack(
+        baseUrl: baseUrl,
+        courseId: lang,
+        levelCode: levelCode,
+        expectedClipKeys: expectedKeys,
+        onProgress: (p) {
+          _emitLevelProgress(p);
+        },
+      );
+      await refreshLanguageStat(
+        lang,
+        totalClips: courseTotalClips,
+        isDownloading: false,
+        failedClips: result.hasError ? 1 : 0,
+      );
+      return result;
+    } finally {
+      _activeLevelDownloads.remove(packId);
+    }
+  }
+
   Future<void> clearLanguageCache(String languageCode, {int totalClips = 0}) async {
     final lang = languageCode.trim().toLowerCase().split('-').first;
     await _cache.clearLanguage(lang);
-    await refreshLanguageStat(lang, totalClips: totalClips, isDownloading: false);
+    for (final lvl in CourseLevel.values) {
+      await _cache.clearPartialPack('$lang:${levelToPackCode(lvl)}');
+    }
+    final nextLevels = Map<String, LevelPackProgress>.from(levelPacksNotifier.value)
+      ..removeWhere((k, _) => k.startsWith('$lang:'));
+    levelPacksNotifier.value = nextLevels;
+    await refreshLanguageStat(
+      lang,
+      totalClips: totalClips,
+      isDownloading: false,
+      failedClips: 0,
+      staticPackMissingOnServer: false,
+    );
   }
 
-  /// Downloads ONLY the pre-generated static `.mp3` clips for the selected language
-  /// into that language's isolated cache folder (zero TTS API calls!).
+  /// Downloads ALL CEFR level `.polpack` bundles sequentially for the selected language
+  /// (using single-file resumable downloads instead of hundreds of individual MP3 requests!).
   Future<void> prefetchLanguagePack(LanguageCourse course) async {
     if (disableNativeAudioForTest) return;
     final lang = course.id.trim().toLowerCase();
     if (_activePrefetches.contains(lang)) return;
 
-    final narrator = narratorForLanguage(course.ttsLanguageTag);
-    final phrases = extractCoursePhrases(course);
-    if (phrases.isEmpty) return;
-
-    final settings = await AppPreferences.instance.load();
-    final baseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
-    if (baseUrl.isEmpty) {
-      await refreshLanguageStat(lang, totalClips: phrases.length, isDownloading: false);
-      return;
-    }
+    final targetTotal = extractCoursePhrases(course).length * 2;
+    if (targetTotal == 0) return;
 
     _activePrefetches.add(lang);
+    var failedCount = 0;
     await refreshLanguageStat(
       lang,
-      totalClips: phrases.length,
+      totalClips: targetTotal,
       isDownloading: true,
+      failedClips: 0,
       staticPackMissingOnServer: false,
     );
 
     try {
-      // Probe first missing clip so we stop immediately if static audio pack hasn't been uploaded yet
-      final missingIds = <String>[];
-      for (final phrase in phrases) {
-        final id = buildClipId(phrase, course.ttsLanguageTag, narrator.voiceName);
-        if (!await _cache.hasClip(lang, id)) {
-          missingIds.add(id);
+      for (final section in course.sections) {
+        final res = await downloadLevelPack(course, section.level);
+        if (res.hasError) {
+          failedCount++;
         }
-      }
-      if (missingIds.isEmpty) {
-        await refreshLanguageStat(lang, totalClips: phrases.length, isDownloading: false);
-        return;
-      }
-
-      final firstClipBytes = await _fetchStaticMp3(baseUrl, lang, missingIds.first);
-      if (firstClipBytes == null) {
         await refreshLanguageStat(
           lang,
-          totalClips: phrases.length,
-          isDownloading: false,
-          staticPackMissingOnServer: true,
+          totalClips: targetTotal,
+          isDownloading: true,
+          failedClips: failedCount,
         );
-        return;
-      }
-      await _cache.writeBytes(lang, missingIds.first, firstClipBytes, ext: 'mp3');
-      await refreshLanguageStat(lang, totalClips: phrases.length, isDownloading: true);
-
-      // Download remaining static MP3 files in gentle 4-way batches (static HTTP, zero API calls)
-      const batchSize = 4;
-      for (var i = 1; i < missingIds.length; i += batchSize) {
-        final batch = missingIds.sublist(
-          i,
-          (i + batchSize > missingIds.length) ? missingIds.length : i + batchSize,
-        );
-        await Future.wait(
-          batch.map((clipId) async {
-            final bytes = await _fetchStaticMp3(baseUrl, lang, clipId);
-            if (bytes != null && bytes.isNotEmpty) {
-              await _cache.writeBytes(lang, clipId, bytes, ext: 'mp3');
-            }
-          }),
-        );
-        await refreshLanguageStat(lang, totalClips: phrases.length, isDownloading: true);
       }
     } catch (_) {
-      // Keep any downloaded clips safely cached
+      failedCount++;
     } finally {
       _activePrefetches.remove(lang);
-      await refreshLanguageStat(lang, totalClips: phrases.length, isDownloading: false);
+      await refreshLanguageStat(
+        lang,
+        totalClips: targetTotal,
+        isDownloading: false,
+        failedClips: failedCount,
+      );
     }
   }
 
@@ -481,132 +773,191 @@ class AudioFeedbackManager {
     final langCode = narrator.languageCode;
     final voiceName = narrator.voiceName;
 
-    if (disableNativeAudioForTest) {
-      return StudioSpeakResult(
-        status: StudioSpeakStatus.skippedDisabled,
-        voiceName: voiceName,
-      );
-    }
-    final clean = text.trim();
-    if (clean.isEmpty || (isAuto && !autoSpeechEnabled)) {
-      return StudioSpeakResult(
-        status: StudioSpeakStatus.skippedDisabled,
-        voiceName: voiceName,
-      );
-    }
-
-    await stopSpeaking();
-    lastStudioErrorFa = null;
-
-    final clipId = buildClipId(clean, languageTag, voiceName);
-
-    // 1. Per-language local cache (instant offline playback, zero network)
-    final cachedPath = await _cache.cachedFilePath(langCode, clipId);
-    if (cachedPath != null) {
-      try {
-        await _playFileWithRate(cachedPath, slow: slow);
-        return StudioSpeakResult(
-          status: StudioSpeakStatus.playedFromCache,
-          voiceName: voiceName,
-        );
-      } catch (_) {}
-    } else {
-      final memBytes = await _cache.readBytes(langCode, clipId);
-      if (memBytes != null) {
-        try {
-          await _playBytesWithRate(memBytes, slow: slow);
-          return StudioSpeakResult(
-            status: StudioSpeakStatus.playedFromCache,
-            voiceName: voiceName,
-          );
-        } catch (_) {}
-      }
-    }
-
-    // 2. Bundled offline static MP3 asset (if packaged directly in assets/audio/<lang>/)
-    final bundledBytes = await _loadBundledStaticAsset(langCode, clipId);
-    if (bundledBytes != null) {
-      await _playAndCache(langCode, clipId, bundledBytes, slow: slow);
-      return StudioSpeakResult(
-        status: StudioSpeakStatus.playedFromBundledAsset,
-        voiceName: voiceName,
-      );
-    }
-
-    // 3. Pre-generated static MP3 from server (`/audio/<lang>/<clipId>.mp3` — zero TTS API calls!)
-    final settings = await AppPreferences.instance.load();
-    final serverBaseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
-    if (serverBaseUrl.isNotEmpty) {
-      final staticBytes = await _fetchStaticMp3(serverBaseUrl, langCode, clipId);
-      if (staticBytes != null) {
-        await _playAndCache(langCode, clipId, staticBytes, slow: slow);
-        await refreshLanguageStat(langCode);
-        return StudioSpeakResult(
-          status: StudioSpeakStatus.playedFromStaticPack,
-          voiceName: voiceName,
-        );
-      }
-    }
-
-    // 4. Optional dynamic studio TTS ONLY if static clip doesn't exist (e.g. Coach free chat)
-    if (serverBaseUrl.isNotEmpty) {
-      try {
-        final res = await _api.synthesizeSpeech(
-          serverBaseUrl,
-          text: clean,
-          languageTag: languageTag,
-          slow: false, // Always cache normal speed; apply 0.72x playback rate locally
-          voiceName: voiceName,
-        );
-        if (res.audioBase64.isNotEmpty) {
-          final playableBytes = ensurePlayableAudioBytes(
-            base64Decode(res.audioBase64),
-            sampleRate: res.sampleRate,
-          );
-          await _playAndCache(langCode, clipId, playableBytes, slow: slow);
-          await refreshLanguageStat(langCode);
-          return StudioSpeakResult(
-            status: StudioSpeakStatus.playedFromServer,
-            voiceName: voiceName,
-          );
-        }
-      } catch (_) {}
-    }
-
-    // 5. Optional BYOK Google AI Studio key (if user configured it in Smart Coach)
     try {
-      final coachSettings = await PolandDatabase.instance.getCoachSettings(activeAccountKey);
-      final googleKey = coachSettings.configFor(AiProviderType.googleAiStudio).localApiKey.trim();
-      if (googleKey.isNotEmpty) {
-        final byokAudio = await _synthesizeDirectWithUserGoogleKey(
-          apiKey: googleKey,
-          text: clean,
-          narrator: narrator,
+      if (disableNativeAudioForTest) {
+        return StudioSpeakResult(
+          status: StudioSpeakStatus.skippedDisabled,
+          voiceName: voiceName,
         );
-        if (byokAudio != null && byokAudio.isNotEmpty) {
-          final playableBytes = ensurePlayableAudioBytes(byokAudio);
-          await _playAndCache(langCode, clipId, playableBytes, slow: slow);
-          await refreshLanguageStat(langCode);
+      }
+      final clean = text.trim();
+      if (clean.isEmpty || (isAuto && !autoSpeechEnabled)) {
+        return StudioSpeakResult(
+          status: StudioSpeakStatus.skippedDisabled,
+          voiceName: voiceName,
+        );
+      }
+
+      await stopSpeaking();
+      final token = _speakToken;
+      lastStudioErrorFa = null;
+
+      final clipId = buildClipId(clean, languageTag, voiceName);
+      final settings = await AppPreferences.instance.load();
+      final serverBaseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
+
+      // Helper to resolve cache -> bundled asset -> static pack for a specific key
+      Future<StudioSpeakResult?> tryPlayStaticKey(
+        String key, {
+        required bool applyTimeStretchSlow,
+      }) async {
+        final staticUrl =
+            serverBaseUrl.isNotEmpty ? '${serverBaseUrl}audio/$langCode/$key.mp3' : null;
+
+        // 1. Per-language local cache (instant offline playback, zero network)
+        final cachedPath = await _cache.cachedFilePath(langCode, key);
+        if (cachedPath != null) {
+          final played = await _playFileWithRate(
+            cachedPath,
+            slow: applyTimeStretchSlow,
+            token: token,
+          );
+          if (played || token != _speakToken || isAuto) {
+            return StudioSpeakResult(
+              status: StudioSpeakStatus.playedFromCache,
+              voiceName: voiceName,
+            );
+          }
+        } else {
+          final memBytes = await _cache.readBytes(langCode, key);
+          if (memBytes != null) {
+            final played = await _playBytesWithRate(
+              memBytes,
+              slow: applyTimeStretchSlow,
+              token: token,
+              fallbackUrl: staticUrl,
+            );
+            if (played || token != _speakToken || isAuto) {
+              return StudioSpeakResult(
+                status: StudioSpeakStatus.playedFromCache,
+                voiceName: voiceName,
+              );
+            }
+          }
+        }
+
+        if (token != _speakToken) {
           return StudioSpeakResult(
-            status: StudioSpeakStatus.playedFromByokGoogleAi,
+            status: StudioSpeakStatus.skippedDisabled,
             voiceName: voiceName,
           );
         }
-      }
-    } catch (_) {}
 
-    // Never fall back to robotic OS TTS!
-    final errMsg =
-        'فایل صوتی گوینده «${narrator.displayNameFa}» هنوز ساخته نشده است. بسته صوتی استاتیک این زبان را بسازید یا کلید Google AI Studio را متصل کنید.';
-    lastStudioErrorFa = errMsg;
-    if (!isAuto) {
-      onStudioAudioUnavailable?.call(errMsg);
+        // 2. Bundled offline static MP3 asset
+        final bundledBytes = await _loadBundledStaticAsset(langCode, key);
+        if (bundledBytes != null) {
+          await _playAndCache(
+            langCode,
+            key,
+            bundledBytes,
+            slow: applyTimeStretchSlow,
+            token: token,
+            fallbackUrl: staticUrl,
+          );
+          return StudioSpeakResult(
+            status: StudioSpeakStatus.playedFromBundledAsset,
+            voiceName: voiceName,
+          );
+        }
+
+        // 3. Pre-generated static MP3 from server (`/audio/<lang>/<key>.mp3`)
+        if (serverBaseUrl.isNotEmpty) {
+          final staticBytes = await _fetchStaticMp3(serverBaseUrl, langCode, key);
+          if (staticBytes != null) {
+            await _playAndCache(
+              langCode,
+              key,
+              staticBytes,
+              slow: applyTimeStretchSlow,
+              token: token,
+              fallbackUrl: staticUrl,
+            );
+            await refreshLanguageStat(langCode);
+            return StudioSpeakResult(
+              status: StudioSpeakStatus.playedFromStaticPack,
+              voiceName: voiceName,
+            );
+          }
+        }
+        return null;
+      }
+
+      // If slow mode requested, prefer dedicated natural slow clip (`<clipId>_slow.mp3`) at 1.0x!
+      if (slow) {
+        final slowKey = buildClipFileKey(clipId, slow: true);
+        final slowResult = await tryPlayStaticKey(slowKey, applyTimeStretchSlow: false);
+        if (slowResult != null) return slowResult;
+      }
+
+      // Normal clip (or fallback for slow when dedicated `_slow.mp3` isn't available yet)
+      final normalResult = await tryPlayStaticKey(clipId, applyTimeStretchSlow: slow);
+      if (normalResult != null) return normalResult;
+
+      // Secondary normalized lookup: lowercase and edge-punctuation-stripped forms
+      // (ensures capitalized chips like "Hello" or punctuated tokens like "you?" match vocab clips too)
+      final candidates = <String>{};
+      final stripped = clean.replaceAll(RegExp(r'^[?!.,;:«»"¡¿]+|[?!.,;:«»"¡¿]+$'), '').trim();
+      if (stripped.isNotEmpty && stripped != clean) candidates.add(stripped);
+      final lower = clean.toLowerCase();
+      if (lower != clean) candidates.add(lower);
+      final strippedLower = stripped.toLowerCase();
+      if (strippedLower.isNotEmpty && strippedLower != clean) candidates.add(strippedLower);
+
+      for (final alt in candidates) {
+        if (token != _speakToken) break;
+        final altId = buildClipId(alt, languageTag, voiceName);
+        if (altId == clipId) continue;
+        final altResult = await tryPlayStaticKey(altId, applyTimeStretchSlow: slow);
+        if (altResult != null) return altResult;
+      }
+
+      if (token != _speakToken) {
+        return StudioSpeakResult(
+          status: StudioSpeakStatus.skippedDisabled,
+          voiceName: voiceName,
+        );
+      }
+
+      // 4. Optional BYOK Google AI Studio key ONLY for free-form Coach chat (never server-side TTS)
+      try {
+        final coachSettings = await PolandDatabase.instance.getCoachSettings(activeAccountKey);
+        final googleKey = coachSettings.configFor(AiProviderType.googleAiStudio).localApiKey.trim();
+        if (googleKey.isNotEmpty) {
+          final byokAudio = await _synthesizeDirectWithUserGoogleKey(
+            apiKey: googleKey,
+            text: clean,
+            narrator: narrator,
+          );
+          if (byokAudio != null && byokAudio.isNotEmpty) {
+            final playableBytes = ensurePlayableAudioBytes(byokAudio);
+            await _playAndCache(langCode, clipId, playableBytes, slow: slow, token: token);
+            await refreshLanguageStat(langCode);
+            return StudioSpeakResult(
+              status: StudioSpeakStatus.playedFromByokGoogleAi,
+              voiceName: voiceName,
+            );
+          }
+        }
+      } catch (_) {}
+
+      // Never fall back to robotic OS TTS or server-side runtime TTS!
+      final errMsg =
+          'فایل صوتی استاتیک گوینده «${narrator.displayNameFa}» برای این واژه در بسته پروژه یافت نشد.';
+      lastStudioErrorFa = errMsg;
+      if (!isAuto && token == _speakToken) {
+        onStudioAudioUnavailable?.call(errMsg);
+      }
+      return StudioSpeakResult(
+        status: StudioSpeakStatus.unavailable,
+        voiceName: voiceName,
+        errorMessageFa: errMsg,
+      );
+    } catch (_) {
+      return StudioSpeakResult(
+        status: StudioSpeakStatus.unavailable,
+        voiceName: voiceName,
+      );
     }
-    return StudioSpeakResult(
-      status: StudioSpeakStatus.unavailable,
-      voiceName: voiceName,
-      errorMessageFa: errMsg,
-    );
   }
 
   Future<Uint8List?> _synthesizeDirectWithUserGoogleKey({

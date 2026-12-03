@@ -1,927 +1,4780 @@
 {
   "courseId": "ru",
   "voiceName": "Kore",
+  "edgeVoice": "ru-RU-SvetlanaNeural",
   "displayNameFa": "کوره",
-  "totalClips": 153,
-  "generatedClips": 0,
+  "provider": "manifest",
+  "totalClips": 681,
+  "generatedClips": 153,
+  "generatedSlowClips": 153,
+  "totalBytes": 6058368,
   "clips": [
     {
       "id": "338520e8016adf62a5219842",
       "text": "Привет",
       "unitId": "ru_a1_u0",
-      "file": "338520e8016adf62a5219842.mp3"
+      "file": "338520e8016adf62a5219842.mp3",
+      "slowFile": "338520e8016adf62a5219842_slow.mp3"
     },
     {
       "id": "c20e8b157fde5b1cea35908b",
       "text": "Пока",
       "unitId": "ru_a1_u0",
-      "file": "c20e8b157fde5b1cea35908b.mp3"
+      "file": "c20e8b157fde5b1cea35908b.mp3",
+      "slowFile": "c20e8b157fde5b1cea35908b_slow.mp3"
     },
     {
       "id": "bfc3fce7a4954d156111535a",
       "text": "Да",
       "unitId": "ru_a1_u0",
-      "file": "bfc3fce7a4954d156111535a.mp3"
+      "file": "bfc3fce7a4954d156111535a.mp3",
+      "slowFile": "bfc3fce7a4954d156111535a_slow.mp3"
     },
     {
       "id": "0a65eb755cbb306a88040ca7",
       "text": "Нет",
       "unitId": "ru_a1_u0",
-      "file": "0a65eb755cbb306a88040ca7.mp3"
+      "file": "0a65eb755cbb306a88040ca7.mp3",
+      "slowFile": "0a65eb755cbb306a88040ca7_slow.mp3"
     },
     {
       "id": "433b66511a44fe4260380c43",
       "text": "Пожалуйста",
       "unitId": "ru_a1_u0",
-      "file": "433b66511a44fe4260380c43.mp3"
+      "file": "433b66511a44fe4260380c43.mp3",
+      "slowFile": "433b66511a44fe4260380c43_slow.mp3"
     },
     {
       "id": "18a75cb6fa81a1881fa12c0c",
       "text": "Спасибо",
       "unitId": "ru_a1_u0",
-      "file": "18a75cb6fa81a1881fa12c0c.mp3"
+      "file": "18a75cb6fa81a1881fa12c0c.mp3",
+      "slowFile": "18a75cb6fa81a1881fa12c0c_slow.mp3"
     },
     {
       "id": "958d587609debd00bd88606c",
       "text": "Простите",
       "unitId": "ru_a1_u0",
-      "file": "958d587609debd00bd88606c.mp3"
+      "file": "958d587609debd00bd88606c.mp3",
+      "slowFile": "958d587609debd00bd88606c_slow.mp3"
     },
     {
       "id": "14407d5c177486a760d902f9",
       "text": "Извините",
       "unitId": "ru_a1_u0",
-      "file": "14407d5c177486a760d902f9.mp3"
+      "file": "14407d5c177486a760d902f9.mp3",
+      "slowFile": "14407d5c177486a760d902f9_slow.mp3"
     },
     {
       "id": "97de6781294e23b5f45f2232",
       "text": "Доброе утро",
       "unitId": "ru_a1_u0",
-      "file": "97de6781294e23b5f45f2232.mp3"
+      "file": "97de6781294e23b5f45f2232.mp3",
+      "slowFile": "97de6781294e23b5f45f2232_slow.mp3"
     },
     {
       "id": "a5df19c6c1fb207e1450a497",
       "text": "Добрый вечер",
       "unitId": "ru_a1_u0",
-      "file": "a5df19c6c1fb207e1450a497.mp3"
+      "file": "a5df19c6c1fb207e1450a497.mp3",
+      "slowFile": "a5df19c6c1fb207e1450a497_slow.mp3"
     },
     {
       "id": "2384066c938aa95cdef2a3b1",
       "text": "Спокойной ночи",
       "unitId": "ru_a1_u0",
-      "file": "2384066c938aa95cdef2a3b1.mp3"
+      "file": "2384066c938aa95cdef2a3b1.mp3",
+      "slowFile": "2384066c938aa95cdef2a3b1_slow.mp3"
     },
     {
       "id": "045e47b8448790f01e608d52",
       "text": "Добро пожаловать",
       "unitId": "ru_a1_u0",
-      "file": "045e47b8448790f01e608d52.mp3"
+      "file": "045e47b8448790f01e608d52.mp3",
+      "slowFile": "045e47b8448790f01e608d52_slow.mp3"
     },
     {
       "id": "15eef089f037fc6d4dcdf22c",
       "text": "Как дела?",
       "unitId": "ru_a1_u0",
-      "file": "15eef089f037fc6d4dcdf22c.mp3"
+      "file": "15eef089f037fc6d4dcdf22c.mp3",
+      "slowFile": "15eef089f037fc6d4dcdf22c_slow.mp3"
     },
     {
       "id": "9e5914d0f293f25166a3e5a5",
       "text": "Хорошо",
       "unitId": "ru_a1_u0",
-      "file": "9e5914d0f293f25166a3e5a5.mp3"
+      "file": "9e5914d0f293f25166a3e5a5.mp3",
+      "slowFile": "9e5914d0f293f25166a3e5a5_slow.mp3"
     },
     {
       "id": "b60f4cba1ae94ddf225eb84d",
       "text": "А у тебя?",
       "unitId": "ru_a1_u0",
-      "file": "b60f4cba1ae94ddf225eb84d.mp3"
+      "file": "b60f4cba1ae94ddf225eb84d.mp3",
+      "slowFile": "b60f4cba1ae94ddf225eb84d_slow.mp3"
     },
     {
       "id": "8007b03c8e611a086471777e",
       "text": "Привет, как дела?",
       "unitId": "ru_a1_u0",
-      "file": "8007b03c8e611a086471777e.mp3"
+      "file": "8007b03c8e611a086471777e.mp3",
+      "slowFile": "8007b03c8e611a086471777e_slow.mp3"
     },
     {
       "id": "49767600f4ef7658edcb96d8",
       "text": "Доброе утро, хорошо, спасибо",
       "unitId": "ru_a1_u0",
-      "file": "49767600f4ef7658edcb96d8.mp3"
+      "file": "49767600f4ef7658edcb96d8.mp3",
+      "slowFile": "49767600f4ef7658edcb96d8_slow.mp3"
     },
     {
       "id": "ee78019c2b6372c808153cde",
       "text": "Здравствуйте! Как ваши дела?",
       "unitId": "ru_a1_u1",
-      "file": "ee78019c2b6372c808153cde.mp3"
+      "file": "ee78019c2b6372c808153cde.mp3",
+      "slowFile": "ee78019c2b6372c808153cde_slow.mp3"
     },
     {
       "id": "2713a9c85e22a047a9ec3323",
       "text": "Меня зовут Реза, я из Ирана.",
       "unitId": "ru_a1_u1",
-      "file": "2713a9c85e22a047a9ec3323.mp3"
+      "file": "2713a9c85e22a047a9ec3323.mp3",
+      "slowFile": "2713a9c85e22a047a9ec3323_slow.mp3"
     },
     {
       "id": "d69317d0f003066c57c81ec7",
       "text": "Друг",
       "unitId": "ru_a1_u1",
-      "file": "d69317d0f003066c57c81ec7.mp3"
+      "file": "d69317d0f003066c57c81ec7.mp3",
+      "slowFile": "d69317d0f003066c57c81ec7_slow.mp3"
     },
     {
       "id": "d73ca568d116d5073f6fd74b",
       "text": "Семья",
       "unitId": "ru_a1_u1",
-      "file": "d73ca568d116d5073f6fd74b.mp3"
+      "file": "d73ca568d116d5073f6fd74b.mp3",
+      "slowFile": "d73ca568d116d5073f6fd74b_slow.mp3"
     },
     {
       "id": "4fa36c008252092598333dfe",
       "text": "Имя",
       "unitId": "ru_a1_u1",
-      "file": "4fa36c008252092598333dfe.mp3"
+      "file": "4fa36c008252092598333dfe.mp3",
+      "slowFile": "4fa36c008252092598333dfe_slow.mp3"
     },
     {
       "id": "4fc0726345fe510c764c0383",
       "text": "Студент",
       "unitId": "ru_a1_u1",
-      "file": "4fc0726345fe510c764c0383.mp3"
+      "file": "4fc0726345fe510c764c0383.mp3",
+      "slowFile": "4fc0726345fe510c764c0383_slow.mp3"
     },
     {
       "id": "6ac7fec527fa0eedae707017",
       "text": "Моя семья живёт в Тегеране.",
       "unitId": "ru_a1_u1",
-      "file": "6ac7fec527fa0eedae707017.mp3"
+      "file": "6ac7fec527fa0eedae707017.mp3",
+      "slowFile": "6ac7fec527fa0eedae707017_slow.mp3"
     },
     {
       "id": "19bbf6bac8ab15a92b4ce171",
       "text": "Очень приятно познакомиться",
       "unitId": "ru_a1_u1",
-      "file": "19bbf6bac8ab15a92b4ce171.mp3"
+      "file": "19bbf6bac8ab15a92b4ce171.mp3",
+      "slowFile": "19bbf6bac8ab15a92b4ce171_slow.mp3"
     },
     {
       "id": "1175b643a87ca5d595c2da19",
       "text": "Чай",
       "unitId": "ru_a1_u2",
-      "file": "1175b643a87ca5d595c2da19.mp3"
+      "file": "1175b643a87ca5d595c2da19.mp3",
+      "slowFile": "1175b643a87ca5d595c2da19_slow.mp3"
     },
     {
       "id": "e012d36d2427164967d8e4b3",
       "text": "Кофе",
       "unitId": "ru_a1_u2",
-      "file": "e012d36d2427164967d8e4b3.mp3"
+      "file": "e012d36d2427164967d8e4b3.mp3",
+      "slowFile": "e012d36d2427164967d8e4b3_slow.mp3"
     },
     {
       "id": "3bb769c02cf1351b4480035f",
       "text": "Вода",
       "unitId": "ru_a1_u2",
-      "file": "3bb769c02cf1351b4480035f.mp3"
+      "file": "3bb769c02cf1351b4480035f.mp3",
+      "slowFile": "3bb769c02cf1351b4480035f_slow.mp3"
     },
     {
       "id": "51c766851fc247403433ab06",
       "text": "Хлеб",
       "unitId": "ru_a1_u2",
-      "file": "51c766851fc247403433ab06.mp3"
+      "file": "51c766851fc247403433ab06.mp3",
+      "slowFile": "51c766851fc247403433ab06_slow.mp3"
     },
     {
       "id": "36d0602797446df91bd30a76",
       "text": "Можно мне, пожалуйста, зелёный чай?",
       "unitId": "ru_a1_u2",
-      "file": "36d0602797446df91bd30a76.mp3"
+      "file": "36d0602797446df91bd30a76.mp3",
+      "slowFile": "36d0602797446df91bd30a76_slow.mp3"
     },
     {
       "id": "63c4c10faf40006081569b0e",
       "text": "Извините, сколько стоит этот торт?",
       "unitId": "ru_a1_u2",
-      "file": "63c4c10faf40006081569b0e.mp3"
+      "file": "63c4c10faf40006081569b0e.mp3",
+      "slowFile": "63c4c10faf40006081569b0e_slow.mp3"
     },
     {
       "id": "facc596040b006c38ae52ab3",
       "text": "Можно мне кофе с молоком, пожалуйста?",
       "unitId": "ru_a1_u2",
-      "file": "facc596040b006c38ae52ab3.mp3"
+      "file": "facc596040b006c38ae52ab3.mp3",
+      "slowFile": "facc596040b006c38ae52ab3_slow.mp3"
     },
     {
       "id": "8a14f430171d00e604c605d4",
       "text": "Счёт",
       "unitId": "ru_a1_u2",
-      "file": "8a14f430171d00e604c605d4.mp3"
+      "file": "8a14f430171d00e604c605d4.mp3",
+      "slowFile": "8a14f430171d00e604c605d4_slow.mp3"
     },
     {
       "id": "34b27d2bdb79ddf441a6843b",
       "text": "Молоко",
       "unitId": "ru_a1_u2",
-      "file": "34b27d2bdb79ddf441a6843b.mp3"
+      "file": "34b27d2bdb79ddf441a6843b.mp3",
+      "slowFile": "34b27d2bdb79ddf441a6843b_slow.mp3"
     },
     {
       "id": "f2214f61672ca7017ac78130",
       "text": "Вкусно",
       "unitId": "ru_a1_u2",
-      "file": "f2214f61672ca7017ac78130.mp3"
+      "file": "f2214f61672ca7017ac78130.mp3",
+      "slowFile": "f2214f61672ca7017ac78130_slow.mp3"
     },
     {
       "id": "fd8d9f31ed616c630d664cfa",
       "text": "Сколько",
       "unitId": "ru_a1_u2",
-      "file": "fd8d9f31ed616c630d664cfa.mp3"
+      "file": "fd8d9f31ed616c630d664cfa.mp3",
+      "slowFile": "fd8d9f31ed616c630d664cfa_slow.mp3"
     },
     {
       "id": "7de59877f22dde4a6dd7d0fb",
       "text": "Всё было очень вкусно, спасибо!",
       "unitId": "ru_a1_u2",
-      "file": "7de59877f22dde4a6dd7d0fb.mp3"
+      "file": "7de59877f22dde4a6dd7d0fb.mp3",
+      "slowFile": "7de59877f22dde4a6dd7d0fb_slow.mp3"
     },
     {
       "id": "a52487049b3e2879e31ea1c6",
       "text": "Спасибо, это очень вкусно!",
       "unitId": "ru_a1_u2",
-      "file": "a52487049b3e2879e31ea1c6.mp3"
+      "file": "a52487049b3e2879e31ea1c6.mp3",
+      "slowFile": "a52487049b3e2879e31ea1c6_slow.mp3"
     },
     {
       "id": "c1f9bd8caa21bc4b22b404eb",
       "text": "Сегодня",
       "unitId": "ru_a1_u3",
-      "file": "c1f9bd8caa21bc4b22b404eb.mp3"
+      "file": "c1f9bd8caa21bc4b22b404eb.mp3",
+      "slowFile": "c1f9bd8caa21bc4b22b404eb_slow.mp3"
     },
     {
       "id": "5cbea82beea42b66e9681ff6",
       "text": "Завтра",
       "unitId": "ru_a1_u3",
-      "file": "5cbea82beea42b66e9681ff6.mp3"
+      "file": "5cbea82beea42b66e9681ff6.mp3",
+      "slowFile": "5cbea82beea42b66e9681ff6_slow.mp3"
     },
     {
       "id": "f5125316245ad7a8a43d46e9",
       "text": "Время",
       "unitId": "ru_a1_u3",
-      "file": "f5125316245ad7a8a43d46e9.mp3"
+      "file": "f5125316245ad7a8a43d46e9.mp3",
+      "slowFile": "f5125316245ad7a8a43d46e9_slow.mp3"
     },
     {
       "id": "d01628ba113fe9f293c33728",
       "text": "Неделя",
       "unitId": "ru_a1_u3",
-      "file": "d01628ba113fe9f293c33728.mp3"
+      "file": "d01628ba113fe9f293c33728.mp3",
+      "slowFile": "d01628ba113fe9f293c33728_slow.mp3"
     },
     {
       "id": "d7db62c6760fcf7cc96e8356",
       "text": "Я встаю рано утром и пью горячий чай.",
       "unitId": "ru_a1_u3",
-      "file": "d7db62c6760fcf7cc96e8356.mp3"
+      "file": "d7db62c6760fcf7cc96e8356.mp3",
+      "slowFile": "d7db62c6760fcf7cc96e8356_slow.mp3"
     },
     {
       "id": "1cfb8b9ec9731107253068ea",
       "text": "Сколько сейчас времени? Сейчас половина девятого.",
       "unitId": "ru_a1_u3",
-      "file": "1cfb8b9ec9731107253068ea.mp3"
+      "file": "1cfb8b9ec9731107253068ea.mp3",
+      "slowFile": "1cfb8b9ec9731107253068ea_slow.mp3"
     },
     {
       "id": "dc70b1bf8e23724ec676f723",
       "text": "Я встаю рано и учу русский каждый день",
       "unitId": "ru_a1_u3",
-      "file": "dc70b1bf8e23724ec676f723.mp3"
+      "file": "dc70b1bf8e23724ec676f723.mp3",
+      "slowFile": "dc70b1bf8e23724ec676f723_slow.mp3"
     },
     {
       "id": "93b9fb1bc4d738090675390d",
       "text": "Утро",
       "unitId": "ru_a1_u3",
-      "file": "93b9fb1bc4d738090675390d.mp3"
+      "file": "93b9fb1bc4d738090675390d.mp3",
+      "slowFile": "93b9fb1bc4d738090675390d_slow.mp3"
     },
     {
       "id": "c955a027f0ad51ce3dbe91bf",
       "text": "Вечер",
       "unitId": "ru_a1_u3",
-      "file": "c955a027f0ad51ce3dbe91bf.mp3"
+      "file": "c955a027f0ad51ce3dbe91bf.mp3",
+      "slowFile": "c955a027f0ad51ce3dbe91bf_slow.mp3"
     },
     {
       "id": "737b1b376ce05d6c950d50d7",
       "text": "Дом",
       "unitId": "ru_a1_u3",
-      "file": "737b1b376ce05d6c950d50d7.mp3"
+      "file": "737b1b376ce05d6c950d50d7.mp3",
+      "slowFile": "737b1b376ce05d6c950d50d7_slow.mp3"
     },
     {
       "id": "6069c2b2e8f8e5ce79e7861d",
       "text": "Рано",
       "unitId": "ru_a1_u3",
-      "file": "6069c2b2e8f8e5ce79e7861d.mp3"
+      "file": "6069c2b2e8f8e5ce79e7861d.mp3",
+      "slowFile": "6069c2b2e8f8e5ce79e7861d_slow.mp3"
     },
     {
       "id": "66dc54debc77e7fc313444df",
       "text": "Утром я работаю, а вечером читаю книги дома.",
       "unitId": "ru_a1_u3",
-      "file": "66dc54debc77e7fc313444df.mp3"
+      "file": "66dc54debc77e7fc313444df.mp3",
+      "slowFile": "66dc54debc77e7fc313444df_slow.mp3"
     },
     {
       "id": "29c17ca8c48dd111833b2b86",
       "text": "Сейчас восемь часов утра",
       "unitId": "ru_a1_u3",
-      "file": "29c17ca8c48dd111833b2b86.mp3"
+      "file": "29c17ca8c48dd111833b2b86.mp3",
+      "slowFile": "29c17ca8c48dd111833b2b86_slow.mp3"
+    },
+    {
+      "id": "68b04b612c1f8538d6f38d59",
+      "text": "мама",
+      "unitId": "ru_a1_u4",
+      "file": "68b04b612c1f8538d6f38d59.mp3",
+      "slowFile": "68b04b612c1f8538d6f38d59_slow.mp3"
+    },
+    {
+      "id": "8b0f90b19c0d1ab016179f6a",
+      "text": "папа",
+      "unitId": "ru_a1_u4",
+      "file": "8b0f90b19c0d1ab016179f6a.mp3",
+      "slowFile": "8b0f90b19c0d1ab016179f6a_slow.mp3"
+    },
+    {
+      "id": "93d0507ce1bff95ece29a768",
+      "text": "брат",
+      "unitId": "ru_a1_u4",
+      "file": "93d0507ce1bff95ece29a768.mp3",
+      "slowFile": "93d0507ce1bff95ece29a768_slow.mp3"
+    },
+    {
+      "id": "6c56d8117d8d4e8c13410988",
+      "text": "сестра",
+      "unitId": "ru_a1_u4",
+      "file": "6c56d8117d8d4e8c13410988.mp3",
+      "slowFile": "6c56d8117d8d4e8c13410988_slow.mp3"
+    },
+    {
+      "id": "08a342afd56f07cbdda8e2dd",
+      "text": "родители",
+      "unitId": "ru_a1_u4",
+      "file": "08a342afd56f07cbdda8e2dd.mp3",
+      "slowFile": "08a342afd56f07cbdda8e2dd_slow.mp3"
+    },
+    {
+      "id": "c169dfc664c66558f50e5e89",
+      "text": "семья",
+      "unitId": "ru_a1_u4",
+      "file": "c169dfc664c66558f50e5e89.mp3",
+      "slowFile": "c169dfc664c66558f50e5e89_slow.mp3"
+    },
+    {
+      "id": "ba50eaaf1cc4ed75bb12ceec",
+      "text": "У меня есть старший брат",
+      "unitId": "ru_a1_u4",
+      "file": "ba50eaaf1cc4ed75bb12ceec.mp3",
+      "slowFile": "ba50eaaf1cc4ed75bb12ceec_slow.mp3"
+    },
+    {
+      "id": "5e4b29b57417752c1f719c34",
+      "text": "Моя сестра учится в университете",
+      "unitId": "ru_a1_u4",
+      "file": "5e4b29b57417752c1f719c34.mp3",
+      "slowFile": "5e4b29b57417752c1f719c34_slow.mp3"
+    },
+    {
+      "id": "ba9f4161274a198cc9e48614",
+      "text": "Мои родители живут в Москве",
+      "unitId": "ru_a1_u4",
+      "file": "ba9f4161274a198cc9e48614.mp3",
+      "slowFile": "ba9f4161274a198cc9e48614_slow.mp3"
+    },
+    {
+      "id": "397c66abb64063efd853ed3b",
+      "text": "У тебя есть домашнее животное?",
+      "unitId": "ru_a1_u4",
+      "file": "397c66abb64063efd853ed3b.mp3",
+      "slowFile": "397c66abb64063efd853ed3b_slow.mp3"
+    },
+    {
+      "id": "fa921bcac2c9210bceadc795",
+      "text": "Наш друг очень добрый человек",
+      "unitId": "ru_a1_u4",
+      "file": "fa921bcac2c9210bceadc795.mp3",
+      "slowFile": "fa921bcac2c9210bceadc795_slow.mp3"
+    },
+    {
+      "id": "f6600771914d23034735d605",
+      "text": "Это фотография всей моей семьи",
+      "unitId": "ru_a1_u4",
+      "file": "f6600771914d23034735d605.mp3",
+      "slowFile": "f6600771914d23034735d605_slow.mp3"
+    },
+    {
+      "id": "5c8e18412e16af46af81df00",
+      "text": "квартира",
+      "unitId": "ru_a1_u5",
+      "file": "5c8e18412e16af46af81df00.mp3",
+      "slowFile": "5c8e18412e16af46af81df00_slow.mp3"
+    },
+    {
+      "id": "fd9dff78857f9c237380ebb2",
+      "text": "кухня",
+      "unitId": "ru_a1_u5",
+      "file": "fd9dff78857f9c237380ebb2.mp3",
+      "slowFile": "fd9dff78857f9c237380ebb2_slow.mp3"
+    },
+    {
+      "id": "48e9cd40dcb9dfb195af434e",
+      "text": "комната",
+      "unitId": "ru_a1_u5",
+      "file": "48e9cd40dcb9dfb195af434e.mp3",
+      "slowFile": "48e9cd40dcb9dfb195af434e_slow.mp3"
+    },
+    {
+      "id": "1ca5b91485d78a5f17886cd2",
+      "text": "стол",
+      "unitId": "ru_a1_u5",
+      "file": "1ca5b91485d78a5f17886cd2.mp3",
+      "slowFile": "1ca5b91485d78a5f17886cd2_slow.mp3"
+    },
+    {
+      "id": "db6aff2cb2ea435cb7069409",
+      "text": "стул",
+      "unitId": "ru_a1_u5",
+      "file": "db6aff2cb2ea435cb7069409.mp3",
+      "slowFile": "db6aff2cb2ea435cb7069409_slow.mp3"
+    },
+    {
+      "id": "746e6ce0eb8aad1ac938893b",
+      "text": "окно",
+      "unitId": "ru_a1_u5",
+      "file": "746e6ce0eb8aad1ac938893b.mp3",
+      "slowFile": "746e6ce0eb8aad1ac938893b_slow.mp3"
+    },
+    {
+      "id": "b9536c80494ebe2f56272e78",
+      "text": "кровать",
+      "unitId": "ru_a1_u5",
+      "file": "b9536c80494ebe2f56272e78.mp3",
+      "slowFile": "b9536c80494ebe2f56272e78_slow.mp3"
+    },
+    {
+      "id": "f6a9b45f682c7b1851cda9dc",
+      "text": "ключи",
+      "unitId": "ru_a1_u5",
+      "file": "f6a9b45f682c7b1851cda9dc.mp3",
+      "slowFile": "f6a9b45f682c7b1851cda9dc_slow.mp3"
+    },
+    {
+      "id": "10ad8f4ed3cb86a7b217aed9",
+      "text": "Ключи лежат на столе",
+      "unitId": "ru_a1_u5",
+      "file": "10ad8f4ed3cb86a7b217aed9.mp3",
+      "slowFile": "10ad8f4ed3cb86a7b217aed9_slow.mp3"
+    },
+    {
+      "id": "609acb9ac210d663758b39da",
+      "text": "В нашей квартире три светлые комнаты",
+      "unitId": "ru_a1_u5",
+      "file": "609acb9ac210d663758b39da.mp3",
+      "slowFile": "609acb9ac210d663758b39da_slow.mp3"
+    },
+    {
+      "id": "e155f2e8ff637405bc80cd2e",
+      "text": "Мама готовит ужин на кухне",
+      "unitId": "ru_a1_u5",
+      "file": "e155f2e8ff637405bc80cd2e.mp3",
+      "slowFile": "e155f2e8ff637405bc80cd2e_slow.mp3"
+    },
+    {
+      "id": "944108269f5ccc8e7b33f60b",
+      "text": "Мой телефон лежит в сумке",
+      "unitId": "ru_a1_u5",
+      "file": "944108269f5ccc8e7b33f60b.mp3",
+      "slowFile": "944108269f5ccc8e7b33f60b_slow.mp3"
+    },
+    {
+      "id": "f1e97e7dbe38ad0e74f29b98",
+      "text": "читать",
+      "unitId": "ru_a1_u6",
+      "file": "f1e97e7dbe38ad0e74f29b98.mp3",
+      "slowFile": "f1e97e7dbe38ad0e74f29b98_slow.mp3"
+    },
+    {
+      "id": "d61416e634194584b3eb1cc6",
+      "text": "работать",
+      "unitId": "ru_a1_u6",
+      "file": "d61416e634194584b3eb1cc6.mp3",
+      "slowFile": "d61416e634194584b3eb1cc6_slow.mp3"
+    },
+    {
+      "id": "ac76b328f76f23863ef8b3e8",
+      "text": "говорить",
+      "unitId": "ru_a1_u6",
+      "file": "ac76b328f76f23863ef8b3e8.mp3",
+      "slowFile": "ac76b328f76f23863ef8b3e8_slow.mp3"
+    },
+    {
+      "id": "4d01944c297d2cef66b5f93a",
+      "text": "понимать",
+      "unitId": "ru_a1_u6",
+      "file": "4d01944c297d2cef66b5f93a.mp3",
+      "slowFile": "4d01944c297d2cef66b5f93a_slow.mp3"
+    },
+    {
+      "id": "ade265b7d50251d19e831fee",
+      "text": "любить",
+      "unitId": "ru_a1_u6",
+      "file": "ade265b7d50251d19e831fee.mp3",
+      "slowFile": "ade265b7d50251d19e831fee_slow.mp3"
+    },
+    {
+      "id": "d8ba994e1ef1a5b2c0b77bee",
+      "text": "писать",
+      "unitId": "ru_a1_u6",
+      "file": "d8ba994e1ef1a5b2c0b77bee.mp3",
+      "slowFile": "d8ba994e1ef1a5b2c0b77bee_slow.mp3"
+    },
+    {
+      "id": "14b3d28b0481e7b1f0f5725d",
+      "text": "Я немного говорю по-русски",
+      "unitId": "ru_a1_u6",
+      "file": "14b3d28b0481e7b1f0f5725d.mp3",
+      "slowFile": "14b3d28b0481e7b1f0f5725d_slow.mp3"
+    },
+    {
+      "id": "a2b2cc4983c513b8734ad512",
+      "text": "Мы работаем в центре города",
+      "unitId": "ru_a1_u6",
+      "file": "a2b2cc4983c513b8734ad512.mp3",
+      "slowFile": "a2b2cc4983c513b8734ad512_slow.mp3"
+    },
+    {
+      "id": "335fde99279186147e758101",
+      "text": "Ты понимаешь, что он говорит?",
+      "unitId": "ru_a1_u6",
+      "file": "335fde99279186147e758101.mp3",
+      "slowFile": "335fde99279186147e758101_slow.mp3"
+    },
+    {
+      "id": "470f912fb9468f2159de1270",
+      "text": "Она каждый день читает новости",
+      "unitId": "ru_a1_u6",
+      "file": "470f912fb9468f2159de1270.mp3",
+      "slowFile": "470f912fb9468f2159de1270_slow.mp3"
+    },
+    {
+      "id": "5670505f8d47378cfc232fb2",
+      "text": "Я люблю слушать классическую музыку",
+      "unitId": "ru_a1_u6",
+      "file": "5670505f8d47378cfc232fb2.mp3",
+      "slowFile": "5670505f8d47378cfc232fb2_slow.mp3"
+    },
+    {
+      "id": "12c6be252e463b04cb4f6999",
+      "text": "Они пишут длинное письмо домой",
+      "unitId": "ru_a1_u6",
+      "file": "12c6be252e463b04cb4f6999.mp3",
+      "slowFile": "12c6be252e463b04cb4f6999_slow.mp3"
+    },
+    {
+      "id": "690977ddbcc9e95a8df51f72",
+      "text": "вокзал",
+      "unitId": "ru_a1_u7",
+      "file": "690977ddbcc9e95a8df51f72.mp3",
+      "slowFile": "690977ddbcc9e95a8df51f72_slow.mp3"
+    },
+    {
+      "id": "26a80fb640edc06987f33a18",
+      "text": "метро",
+      "unitId": "ru_a1_u7",
+      "file": "26a80fb640edc06987f33a18.mp3",
+      "slowFile": "26a80fb640edc06987f33a18_slow.mp3"
+    },
+    {
+      "id": "50fa7a16b2c8a5ec6c5625e0",
+      "text": "автобус",
+      "unitId": "ru_a1_u7",
+      "file": "50fa7a16b2c8a5ec6c5625e0.mp3",
+      "slowFile": "50fa7a16b2c8a5ec6c5625e0_slow.mp3"
+    },
+    {
+      "id": "8ddef10ffd90d89be3731d77",
+      "text": "аэропорт",
+      "unitId": "ru_a1_u7",
+      "file": "8ddef10ffd90d89be3731d77.mp3",
+      "slowFile": "8ddef10ffd90d89be3731d77_slow.mp3"
+    },
+    {
+      "id": "4af8a3531c6e94876adfc75c",
+      "text": "прямо",
+      "unitId": "ru_a1_u7",
+      "file": "4af8a3531c6e94876adfc75c.mp3",
+      "slowFile": "4af8a3531c6e94876adfc75c_slow.mp3"
+    },
+    {
+      "id": "d1fcfacaeed343b7cbdcb678",
+      "text": "направо",
+      "unitId": "ru_a1_u7",
+      "file": "d1fcfacaeed343b7cbdcb678.mp3",
+      "slowFile": "d1fcfacaeed343b7cbdcb678_slow.mp3"
+    },
+    {
+      "id": "ea4680932a59cf192231c339",
+      "text": "налево",
+      "unitId": "ru_a1_u7",
+      "file": "ea4680932a59cf192231c339.mp3",
+      "slowFile": "ea4680932a59cf192231c339_slow.mp3"
+    },
+    {
+      "id": "0467b58a87886551a7ffcdd0",
+      "text": "аптека",
+      "unitId": "ru_a1_u7",
+      "file": "0467b58a87886551a7ffcdd0.mp3",
+      "slowFile": "0467b58a87886551a7ffcdd0_slow.mp3"
+    },
+    {
+      "id": "446632c99cdef622b2fba2c3",
+      "text": "Извините, где находится станция метро?",
+      "unitId": "ru_a1_u7",
+      "file": "446632c99cdef622b2fba2c3.mp3",
+      "slowFile": "446632c99cdef622b2fba2c3_slow.mp3"
+    },
+    {
+      "id": "134799cabb95c6df2874432d",
+      "text": "Утром я еду на работу на метро",
+      "unitId": "ru_a1_u7",
+      "file": "134799cabb95c6df2874432d.mp3",
+      "slowFile": "134799cabb95c6df2874432d_slow.mp3"
+    },
+    {
+      "id": "4ba34cb5d9c899464bc99fc3",
+      "text": "Идите прямо, а потом поверните направо",
+      "unitId": "ru_a1_u7",
+      "file": "4ba34cb5d9c899464bc99fc3.mp3",
+      "slowFile": "4ba34cb5d9c899464bc99fc3_slow.mp3"
+    },
+    {
+      "id": "5e54fba334326cac991b6de9",
+      "text": "Аптека находится рядом с банком",
+      "unitId": "ru_a1_u7",
+      "file": "5e54fba334326cac991b6de9.mp3",
+      "slowFile": "5e54fba334326cac991b6de9_slow.mp3"
+    },
+    {
+      "id": "4bc5e15ecee18726b155fd01",
+      "text": "магазин",
+      "unitId": "ru_a1_u8",
+      "file": "4bc5e15ecee18726b155fd01.mp3",
+      "slowFile": "4bc5e15ecee18726b155fd01_slow.mp3"
+    },
+    {
+      "id": "96c9d82bc539d9296e405aec",
+      "text": "рубашка",
+      "unitId": "ru_a1_u8",
+      "file": "96c9d82bc539d9296e405aec.mp3",
+      "slowFile": "96c9d82bc539d9296e405aec_slow.mp3"
+    },
+    {
+      "id": "497b4844d5e34b3daab18408",
+      "text": "куртка",
+      "unitId": "ru_a1_u8",
+      "file": "497b4844d5e34b3daab18408.mp3",
+      "slowFile": "497b4844d5e34b3daab18408_slow.mp3"
+    },
+    {
+      "id": "23f40feb84d863e28b722fcb",
+      "text": "обувь",
+      "unitId": "ru_a1_u8",
+      "file": "23f40feb84d863e28b722fcb.mp3",
+      "slowFile": "23f40feb84d863e28b722fcb_slow.mp3"
+    },
+    {
+      "id": "d74aefb7d58b538f491b80ed",
+      "text": "красный",
+      "unitId": "ru_a1_u8",
+      "file": "d74aefb7d58b538f491b80ed.mp3",
+      "slowFile": "d74aefb7d58b538f491b80ed_slow.mp3"
+    },
+    {
+      "id": "957fd4586961695c58a4ffb6",
+      "text": "синий",
+      "unitId": "ru_a1_u8",
+      "file": "957fd4586961695c58a4ffb6.mp3",
+      "slowFile": "957fd4586961695c58a4ffb6_slow.mp3"
+    },
+    {
+      "id": "ee174610efe55e53556b16ae",
+      "text": "дёшево",
+      "unitId": "ru_a1_u8",
+      "file": "ee174610efe55e53556b16ae.mp3",
+      "slowFile": "ee174610efe55e53556b16ae_slow.mp3"
+    },
+    {
+      "id": "bb666540f92f457b2ec77dee",
+      "text": "размер",
+      "unitId": "ru_a1_u8",
+      "file": "bb666540f92f457b2ec77dee.mp3",
+      "slowFile": "bb666540f92f457b2ec77dee_slow.mp3"
+    },
+    {
+      "id": "db0a93f663299e424dddbf68",
+      "text": "Сколько стоит эта рубашка?",
+      "unitId": "ru_a1_u8",
+      "file": "db0a93f663299e424dddbf68.mp3",
+      "slowFile": "db0a93f663299e424dddbf68_slow.mp3"
+    },
+    {
+      "id": "7d1e146db8500c6166f97e1c",
+      "text": "Я хочу купить тёплую куртку",
+      "unitId": "ru_a1_u8",
+      "file": "7d1e146db8500c6166f97e1c.mp3",
+      "slowFile": "7d1e146db8500c6166f97e1c_slow.mp3"
+    },
+    {
+      "id": "0cbfdb680ffb69d671b81305",
+      "text": "Можно оплатить банковской картой?",
+      "unitId": "ru_a1_u8",
+      "file": "0cbfdb680ffb69d671b81305.mp3",
+      "slowFile": "0cbfdb680ffb69d671b81305_slow.mp3"
+    },
+    {
+      "id": "bef2a84cefb9c3340047ad56",
+      "text": "У вас есть размер побольше?",
+      "unitId": "ru_a1_u8",
+      "file": "bef2a84cefb9c3340047ad56.mp3",
+      "slowFile": "bef2a84cefb9c3340047ad56_slow.mp3"
+    },
+    {
+      "id": "35f8d74db33c5927f7e060f5",
+      "text": "весна",
+      "unitId": "ru_a1_u9",
+      "file": "35f8d74db33c5927f7e060f5.mp3",
+      "slowFile": "35f8d74db33c5927f7e060f5_slow.mp3"
+    },
+    {
+      "id": "4aec91b874c45f46ed964f7b",
+      "text": "лето",
+      "unitId": "ru_a1_u9",
+      "file": "4aec91b874c45f46ed964f7b.mp3",
+      "slowFile": "4aec91b874c45f46ed964f7b_slow.mp3"
+    },
+    {
+      "id": "adfe1e2d188d24c4f2a1c082",
+      "text": "осень",
+      "unitId": "ru_a1_u9",
+      "file": "adfe1e2d188d24c4f2a1c082.mp3",
+      "slowFile": "adfe1e2d188d24c4f2a1c082_slow.mp3"
+    },
+    {
+      "id": "3396ba8bcf2d9dcc7229e35a",
+      "text": "зима",
+      "unitId": "ru_a1_u9",
+      "file": "3396ba8bcf2d9dcc7229e35a.mp3",
+      "slowFile": "3396ba8bcf2d9dcc7229e35a_slow.mp3"
+    },
+    {
+      "id": "bf8445699b2b245aa0e17058",
+      "text": "идёт дождь",
+      "unitId": "ru_a1_u9",
+      "file": "bf8445699b2b245aa0e17058.mp3",
+      "slowFile": "bf8445699b2b245aa0e17058_slow.mp3"
+    },
+    {
+      "id": "ebe67135f1da7438bce9a9f2",
+      "text": "было тепло",
+      "unitId": "ru_a1_u9",
+      "file": "ebe67135f1da7438bce9a9f2.mp3",
+      "slowFile": "ebe67135f1da7438bce9a9f2_slow.mp3"
+    },
+    {
+      "id": "f387d84d59f66bfbbac000ac",
+      "text": "Сегодня на улице солнечно и тепло",
+      "unitId": "ru_a1_u9",
+      "file": "f387d84d59f66bfbbac000ac.mp3",
+      "slowFile": "f387d84d59f66bfbbac000ac_slow.mp3"
+    },
+    {
+      "id": "fbd7052797acac267b627cea",
+      "text": "Вчера весь вечер шёл сильный дождь",
+      "unitId": "ru_a1_u9",
+      "file": "fbd7052797acac267b627cea.mp3",
+      "slowFile": "fbd7052797acac267b627cea_slow.mp3"
+    },
+    {
+      "id": "c612419033f6fcb583025672",
+      "text": "Летом мы отдыхали на море",
+      "unitId": "ru_a1_u9",
+      "file": "c612419033f6fcb583025672.mp3",
+      "slowFile": "c612419033f6fcb583025672_slow.mp3"
+    },
+    {
+      "id": "3af6492d35237d1607ebd884",
+      "text": "Зимой в Сибири бывает очень холодно",
+      "unitId": "ru_a1_u9",
+      "file": "3af6492d35237d1607ebd884.mp3",
+      "slowFile": "3af6492d35237d1607ebd884_slow.mp3"
+    },
+    {
+      "id": "5364c404dbb3a59922bc2947",
+      "text": "Она вчера смотрела интересный фильм",
+      "unitId": "ru_a1_u9",
+      "file": "5364c404dbb3a59922bc2947.mp3",
+      "slowFile": "5364c404dbb3a59922bc2947_slow.mp3"
+    },
+    {
+      "id": "81d587bde64b330a54340335",
+      "text": "Мне очень нравится изучать русский язык",
+      "unitId": "ru_a1_u9",
+      "file": "81d587bde64b330a54340335.mp3",
+      "slowFile": "81d587bde64b330a54340335_slow.mp3"
     },
     {
       "id": "0cd7f7df14ceadcb16cc7550",
       "text": "Билет",
       "unitId": "ru_a2_u1",
-      "file": "0cd7f7df14ceadcb16cc7550.mp3"
+      "file": "0cd7f7df14ceadcb16cc7550.mp3",
+      "slowFile": "0cd7f7df14ceadcb16cc7550_slow.mp3"
     },
     {
       "id": "6eab082341dae37d749d2547",
       "text": "Поезд",
       "unitId": "ru_a2_u1",
-      "file": "6eab082341dae37d749d2547.mp3"
+      "file": "6eab082341dae37d749d2547.mp3",
+      "slowFile": "6eab082341dae37d749d2547_slow.mp3"
     },
     {
       "id": "283da14c387aec1f2e27a788",
       "text": "Аэропорт",
       "unitId": "ru_a2_u1",
-      "file": "283da14c387aec1f2e27a788.mp3"
+      "file": "283da14c387aec1f2e27a788.mp3",
+      "slowFile": "283da14c387aec1f2e27a788_slow.mp3"
     },
     {
       "id": "2dfb1303be6577a2bc38761f",
       "text": "Паспорт",
       "unitId": "ru_a2_u1",
-      "file": "2dfb1303be6577a2bc38761f.mp3"
+      "file": "2dfb1303be6577a2bc38761f.mp3",
+      "slowFile": "2dfb1303be6577a2bc38761f_slow.mp3"
     },
     {
       "id": "99e774f1b1bef7865bc8b96b",
       "text": "Извините, как пройти к станции метро?",
       "unitId": "ru_a2_u1",
-      "file": "99e774f1b1bef7865bc8b96b.mp3"
+      "file": "99e774f1b1bef7865bc8b96b.mp3",
+      "slowFile": "99e774f1b1bef7865bc8b96b_slow.mp3"
     },
     {
       "id": "7d71763601e9e2ab00ab49fb",
       "text": "Вчера мы прилетели в Санкт-Петербург.",
       "unitId": "ru_a2_u1",
-      "file": "7d71763601e9e2ab00ab49fb.mp3"
+      "file": "7d71763601e9e2ab00ab49fb.mp3",
+      "slowFile": "7d71763601e9e2ab00ab49fb_slow.mp3"
     },
     {
       "id": "109ec3f5318d8daa69f1a74d",
       "text": "Извините, где находится метро?",
       "unitId": "ru_a2_u1",
-      "file": "109ec3f5318d8daa69f1a74d.mp3"
+      "file": "109ec3f5318d8daa69f1a74d.mp3",
+      "slowFile": "109ec3f5318d8daa69f1a74d_slow.mp3"
     },
     {
       "id": "6c4497d868a984ec218f3a2f",
       "text": "Гостиница",
       "unitId": "ru_a2_u1",
-      "file": "6c4497d868a984ec218f3a2f.mp3"
+      "file": "6c4497d868a984ec218f3a2f.mp3",
+      "slowFile": "6c4497d868a984ec218f3a2f_slow.mp3"
     },
     {
       "id": "889158fdb66538295b68052e",
       "text": "Вчера",
       "unitId": "ru_a2_u1",
-      "file": "889158fdb66538295b68052e.mp3"
+      "file": "889158fdb66538295b68052e.mp3",
+      "slowFile": "889158fdb66538295b68052e_slow.mp3"
     },
     {
       "id": "07dc10d3770f1b6b03d9dce7",
       "text": "Чемодан",
       "unitId": "ru_a2_u1",
-      "file": "07dc10d3770f1b6b03d9dce7.mp3"
+      "file": "07dc10d3770f1b6b03d9dce7.mp3",
+      "slowFile": "07dc10d3770f1b6b03d9dce7_slow.mp3"
     },
     {
       "id": "b93529a2251ecc066fc65f03",
       "text": "Музей",
       "unitId": "ru_a2_u1",
-      "file": "b93529a2251ecc066fc65f03.mp3"
+      "file": "b93529a2251ecc066fc65f03.mp3",
+      "slowFile": "b93529a2251ecc066fc65f03_slow.mp3"
     },
     {
       "id": "2e295e2b6e8063432bd64f5a",
       "text": "У меня забронирован номер на две ночи.",
       "unitId": "ru_a2_u1",
-      "file": "2e295e2b6e8063432bd64f5a.mp3"
+      "file": "2e295e2b6e8063432bd64f5a.mp3",
+      "slowFile": "2e295e2b6e8063432bd64f5a_slow.mp3"
     },
     {
       "id": "d9841166471d7145915cbd62",
       "text": "Вчера мы гуляли в центре города",
       "unitId": "ru_a2_u1",
-      "file": "d9841166471d7145915cbd62.mp3"
+      "file": "d9841166471d7145915cbd62.mp3",
+      "slowFile": "d9841166471d7145915cbd62_slow.mp3"
     },
     {
       "id": "c52e05c7b0a146810e53edd2",
       "text": "Магазин",
       "unitId": "ru_a2_u2",
-      "file": "c52e05c7b0a146810e53edd2.mp3"
+      "file": "c52e05c7b0a146810e53edd2.mp3",
+      "slowFile": "c52e05c7b0a146810e53edd2_slow.mp3"
     },
     {
       "id": "e51d2a5d45efd182a59e0ae2",
       "text": "Направо",
       "unitId": "ru_a2_u2",
-      "file": "e51d2a5d45efd182a59e0ae2.mp3"
+      "file": "e51d2a5d45efd182a59e0ae2.mp3",
+      "slowFile": "e51d2a5d45efd182a59e0ae2_slow.mp3"
     },
     {
       "id": "3ecf83050976cb9fd398278b",
       "text": "Налево",
       "unitId": "ru_a2_u2",
-      "file": "3ecf83050976cb9fd398278b.mp3"
+      "file": "3ecf83050976cb9fd398278b.mp3",
+      "slowFile": "3ecf83050976cb9fd398278b_slow.mp3"
     },
     {
       "id": "4330d3b8475c1e217372001e",
       "text": "Аптека",
       "unitId": "ru_a2_u2",
-      "file": "4330d3b8475c1e217372001e.mp3"
+      "file": "4330d3b8475c1e217372001e.mp3",
+      "slowFile": "4330d3b8475c1e217372001e_slow.mp3"
     },
     {
       "id": "96005ee5f51797e302ec9bb2",
       "text": "Идите прямо до перекрёстка, потом поверните направо.",
       "unitId": "ru_a2_u2",
-      "file": "96005ee5f51797e302ec9bb2.mp3"
+      "file": "96005ee5f51797e302ec9bb2.mp3",
+      "slowFile": "96005ee5f51797e302ec9bb2_slow.mp3"
     },
     {
       "id": "a7203ccfed7808778ae3a0f7",
       "text": "Сегодня идёт дождь, не забудьте взять зонт.",
       "unitId": "ru_a2_u2",
-      "file": "a7203ccfed7808778ae3a0f7.mp3"
+      "file": "a7203ccfed7808778ae3a0f7.mp3",
+      "slowFile": "a7203ccfed7808778ae3a0f7_slow.mp3"
     },
     {
       "id": "e8fca3cb692f0fb3385e882e",
       "text": "Извините, где находится ближайшая аптека?",
       "unitId": "ru_a2_u2",
-      "file": "e8fca3cb692f0fb3385e882e.mp3"
+      "file": "e8fca3cb692f0fb3385e882e.mp3",
+      "slowFile": "e8fca3cb692f0fb3385e882e_slow.mp3"
     },
     {
       "id": "4192a470262922315d1a00d0",
       "text": "Врач",
       "unitId": "ru_a2_u2",
-      "file": "4192a470262922315d1a00d0.mp3"
+      "file": "4192a470262922315d1a00d0.mp3",
+      "slowFile": "4192a470262922315d1a00d0_slow.mp3"
     },
     {
       "id": "39afad31f6e5004b8feee964",
       "text": "Погода",
       "unitId": "ru_a2_u2",
-      "file": "39afad31f6e5004b8feee964.mp3"
+      "file": "39afad31f6e5004b8feee964.mp3",
+      "slowFile": "39afad31f6e5004b8feee964_slow.mp3"
     },
     {
       "id": "6d3d09d08eca639dd554fa76",
       "text": "Дождь",
       "unitId": "ru_a2_u2",
-      "file": "6d3d09d08eca639dd554fa76.mp3"
+      "file": "6d3d09d08eca639dd554fa76.mp3",
+      "slowFile": "6d3d09d08eca639dd554fa76_slow.mp3"
     },
     {
       "id": "68447fdeb93ff238ce843a72",
       "text": "Дёшево",
       "unitId": "ru_a2_u2",
-      "file": "68447fdeb93ff238ce843a72.mp3"
+      "file": "68447fdeb93ff238ce843a72.mp3",
+      "slowFile": "68447fdeb93ff238ce843a72_slow.mp3"
     },
     {
       "id": "f2ed1449f68118c0ed05ecff",
       "text": "У вас есть эта рубашка на размер больше?",
       "unitId": "ru_a2_u2",
-      "file": "f2ed1449f68118c0ed05ecff.mp3"
+      "file": "f2ed1449f68118c0ed05ecff.mp3",
+      "slowFile": "f2ed1449f68118c0ed05ecff_slow.mp3"
     },
     {
       "id": "9f9323fa7da214e3f4e18f68",
       "text": "Можно оплатить картой, пожалуйста?",
       "unitId": "ru_a2_u2",
-      "file": "9f9323fa7da214e3f4e18f68.mp3"
+      "file": "9f9323fa7da214e3f4e18f68.mp3",
+      "slowFile": "9f9323fa7da214e3f4e18f68_slow.mp3"
+    },
+    {
+      "id": "f91c71a9e1b3d57b0fcbca15",
+      "text": "у меня нет времени",
+      "unitId": "ru_a2_u3",
+      "file": "f91c71a9e1b3d57b0fcbca15.mp3",
+      "slowFile": "f91c71a9e1b3d57b0fcbca15_slow.mp3"
+    },
+    {
+      "id": "6852b23a461d920c6ea80553",
+      "text": "без сахара",
+      "unitId": "ru_a2_u3",
+      "file": "6852b23a461d920c6ea80553.mp3",
+      "slowFile": "6852b23a461d920c6ea80553_slow.mp3"
+    },
+    {
+      "id": "5ce4bb09391335ae7fa88741",
+      "text": "из России",
+      "unitId": "ru_a2_u3",
+      "file": "5ce4bb09391335ae7fa88741.mp3",
+      "slowFile": "5ce4bb09391335ae7fa88741_slow.mp3"
+    },
+    {
+      "id": "ed73880bc433dd045340accb",
+      "text": "книга друга",
+      "unitId": "ru_a2_u3",
+      "file": "ed73880bc433dd045340accb.mp3",
+      "slowFile": "ed73880bc433dd045340accb_slow.mp3"
+    },
+    {
+      "id": "d5324d5cab8d54907cfbccd7",
+      "text": "много работы",
+      "unitId": "ru_a2_u3",
+      "file": "d5324d5cab8d54907cfbccd7.mp3",
+      "slowFile": "d5324d5cab8d54907cfbccd7_slow.mp3"
+    },
+    {
+      "id": "4fa303b1151ea97f0887383e",
+      "text": "после урока",
+      "unitId": "ru_a2_u3",
+      "file": "4fa303b1151ea97f0887383e.mp3",
+      "slowFile": "4fa303b1151ea97f0887383e_slow.mp3"
+    },
+    {
+      "id": "c1747793678c8284b243c632",
+      "text": "Извини, у меня сегодня совсем нет времени",
+      "unitId": "ru_a2_u3",
+      "file": "c1747793678c8284b243c632.mp3",
+      "slowFile": "c1747793678c8284b243c632_slow.mp3"
+    },
+    {
+      "id": "f4c7f9295f666950a9b6be3d",
+      "text": "Я пью зелёный чай без сахара и молока",
+      "unitId": "ru_a2_u3",
+      "file": "f4c7f9295f666950a9b6be3d.mp3",
+      "slowFile": "f4c7f9295f666950a9b6be3d_slow.mp3"
+    },
+    {
+      "id": "e4b07edf1368885811117fc9",
+      "text": "После работы я обычно хожу в спортзал",
+      "unitId": "ru_a2_u3",
+      "file": "e4b07edf1368885811117fc9.mp3",
+      "slowFile": "e4b07edf1368885811117fc9_slow.mp3"
+    },
+    {
+      "id": "7b1810c0bac5d1f01a8f305d",
+      "text": "В этом городе много красивых музеев",
+      "unitId": "ru_a2_u3",
+      "file": "7b1810c0bac5d1f01a8f305d.mp3",
+      "slowFile": "7b1810c0bac5d1f01a8f305d_slow.mp3"
+    },
+    {
+      "id": "cd27869919c611af12cdf74c",
+      "text": "До станции оставалось всего пять минут",
+      "unitId": "ru_a2_u3",
+      "file": "cd27869919c611af12cdf74c.mp3",
+      "slowFile": "cd27869919c611af12cdf74c_slow.mp3"
+    },
+    {
+      "id": "a8dd7350492a70534c13e1bc",
+      "text": "Это машина моего старшего брата",
+      "unitId": "ru_a2_u3",
+      "file": "a8dd7350492a70534c13e1bc.mp3",
+      "slowFile": "a8dd7350492a70534c13e1bc_slow.mp3"
+    },
+    {
+      "id": "638dcbf5bd4239a165cc19a2",
+      "text": "мне нужно",
+      "unitId": "ru_a2_u4",
+      "file": "638dcbf5bd4239a165cc19a2.mp3",
+      "slowFile": "638dcbf5bd4239a165cc19a2_slow.mp3"
+    },
+    {
+      "id": "4b48f683c26b1da3458f45b4",
+      "text": "тебе нравится",
+      "unitId": "ru_a2_u4",
+      "file": "4b48f683c26b1da3458f45b4.mp3",
+      "slowFile": "4b48f683c26b1da3458f45b4_slow.mp3"
+    },
+    {
+      "id": "c788748271cbad2ecc6cbd00",
+      "text": "ему двадцать лет",
+      "unitId": "ru_a2_u4",
+      "file": "c788748271cbad2ecc6cbd00.mp3",
+      "slowFile": "c788748271cbad2ecc6cbd00_slow.mp3"
+    },
+    {
+      "id": "560465cdd48bcd449f87e939",
+      "text": "помогать другу",
+      "unitId": "ru_a2_u4",
+      "file": "560465cdd48bcd449f87e939.mp3",
+      "slowFile": "560465cdd48bcd449f87e939_slow.mp3"
+    },
+    {
+      "id": "f130c40bc5a88472d886e66f",
+      "text": "звонить маме",
+      "unitId": "ru_a2_u4",
+      "file": "f130c40bc5a88472d886e66f.mp3",
+      "slowFile": "f130c40bc5a88472d886e66f_slow.mp3"
+    },
+    {
+      "id": "906e0417c22590f129ac735c",
+      "text": "по электронной почте",
+      "unitId": "ru_a2_u4",
+      "file": "906e0417c22590f129ac735c.mp3",
+      "slowFile": "906e0417c22590f129ac735c_slow.mp3"
+    },
+    {
+      "id": "3d8cc5df9bd8174293bc03c8",
+      "text": "Мне очень нравится архитектура Петербурга",
+      "unitId": "ru_a2_u4",
+      "file": "3d8cc5df9bd8174293bc03c8.mp3",
+      "slowFile": "3d8cc5df9bd8174293bc03c8_slow.mp3"
+    },
+    {
+      "id": "e4dc07f20512792db5b1a7fa",
+      "text": "Я каждый вечер звоню маме и папе",
+      "unitId": "ru_a2_u4",
+      "file": "e4dc07f20512792db5b1a7fa.mp3",
+      "slowFile": "e4dc07f20512792db5b1a7fa_slow.mp3"
+    },
+    {
+      "id": "bdd7b6988bf2f041482f9d10",
+      "text": "Тебе нужно больше отдыхать на этой неделе",
+      "unitId": "ru_a2_u4",
+      "file": "bdd7b6988bf2f041482f9d10.mp3",
+      "slowFile": "bdd7b6988bf2f041482f9d10_slow.mp3"
+    },
+    {
+      "id": "21a2bd0310b3291729f83032",
+      "text": "Мы отправили документы по электронной почте",
+      "unitId": "ru_a2_u4",
+      "file": "21a2bd0310b3291729f83032.mp3",
+      "slowFile": "21a2bd0310b3291729f83032_slow.mp3"
+    },
+    {
+      "id": "54530b48b975df7614eb1406",
+      "text": "Ей интересно изучать историю искусства",
+      "unitId": "ru_a2_u4",
+      "file": "54530b48b975df7614eb1406.mp3",
+      "slowFile": "54530b48b975df7614eb1406_slow.mp3"
+    },
+    {
+      "id": "f3ed3173e7c358b238d76f7b",
+      "text": "Моему младшему брату исполнилось десять лет",
+      "unitId": "ru_a2_u4",
+      "file": "f3ed3173e7c358b238d76f7b.mp3",
+      "slowFile": "f3ed3173e7c358b238d76f7b_slow.mp3"
+    },
+    {
+      "id": "fecd520f2a11b8e0211d6e81",
+      "text": "с другом",
+      "unitId": "ru_a2_u5",
+      "file": "fecd520f2a11b8e0211d6e81.mp3",
+      "slowFile": "fecd520f2a11b8e0211d6e81_slow.mp3"
+    },
+    {
+      "id": "5bd2e46d846b07a1570ce76d",
+      "text": "с молоком",
+      "unitId": "ru_a2_u5",
+      "file": "5bd2e46d846b07a1570ce76d.mp3",
+      "slowFile": "5bd2e46d846b07a1570ce76d_slow.mp3"
+    },
+    {
+      "id": "7ae5322132bc3c57e297c540",
+      "text": "работать врачом",
+      "unitId": "ru_a2_u5",
+      "file": "7ae5322132bc3c57e297c540.mp3",
+      "slowFile": "7ae5322132bc3c57e297c540_slow.mp3"
+    },
+    {
+      "id": "4cfb78a83eee3709f9df0e4c",
+      "text": "заниматься спортом",
+      "unitId": "ru_a2_u5",
+      "file": "4cfb78a83eee3709f9df0e4c.mp3",
+      "slowFile": "4cfb78a83eee3709f9df0e4c_slow.mp3"
+    },
+    {
+      "id": "f37de9e292b0275899941b7d",
+      "text": "интересоваться музыкой",
+      "unitId": "ru_a2_u5",
+      "file": "f37de9e292b0275899941b7d.mp3",
+      "slowFile": "f37de9e292b0275899941b7d_slow.mp3"
+    },
+    {
+      "id": "7fb4bab5fd71d1be59caa628",
+      "text": "перед ужином",
+      "unitId": "ru_a2_u5",
+      "file": "7fb4bab5fd71d1be59caa628.mp3",
+      "slowFile": "7fb4bab5fd71d1be59caa628_slow.mp3"
+    },
+    {
+      "id": "a32d8f5f201bcc517f3e7fb0",
+      "text": "Я люблю пить чай с лимоном и мёдом",
+      "unitId": "ru_a2_u5",
+      "file": "a32d8f5f201bcc517f3e7fb0.mp3",
+      "slowFile": "a32d8f5f201bcc517f3e7fb0_slow.mp3"
+    },
+    {
+      "id": "86fab76742b7cc5ea5ec477e",
+      "text": "Моя сестра работает архитектором в крупной фирме",
+      "unitId": "ru_a2_u5",
+      "file": "86fab76742b7cc5ea5ec477e.mp3",
+      "slowFile": "86fab76742b7cc5ea5ec477e_slow.mp3"
+    },
+    {
+      "id": "16f3f6abdb9397b1340cbeed",
+      "text": "Он серьёзно занимается спортом и фотографией",
+      "unitId": "ru_a2_u5",
+      "file": "16f3f6abdb9397b1340cbeed.mp3",
+      "slowFile": "16f3f6abdb9397b1340cbeed_slow.mp3"
+    },
+    {
+      "id": "1ec64e4f6bbe4a48eaa90ae0",
+      "text": "Мы встретимся с коллегами перед началом конференции",
+      "unitId": "ru_a2_u5",
+      "file": "1ec64e4f6bbe4a48eaa90ae0.mp3",
+      "slowFile": "1ec64e4f6bbe4a48eaa90ae0_slow.mp3"
+    },
+    {
+      "id": "45afd80921490891377767d3",
+      "text": "В детстве я мечтал стать космонавтом",
+      "unitId": "ru_a2_u5",
+      "file": "45afd80921490891377767d3.mp3",
+      "slowFile": "45afd80921490891377767d3_slow.mp3"
+    },
+    {
+      "id": "95f3f8e563abca686401d070",
+      "text": "Мы гордимся успехами нашей команды",
+      "unitId": "ru_a2_u5",
+      "file": "95f3f8e563abca686401d070.mp3",
+      "slowFile": "95f3f8e563abca686401d070_slow.mp3"
+    },
+    {
+      "id": "429064dae06e7ef9dac41a92",
+      "text": "делать / сделать",
+      "unitId": "ru_a2_u6",
+      "file": "429064dae06e7ef9dac41a92.mp3",
+      "slowFile": "429064dae06e7ef9dac41a92_slow.mp3"
+    },
+    {
+      "id": "c6188d43ed4119458cb2d322",
+      "text": "читать / прочитать",
+      "unitId": "ru_a2_u6",
+      "file": "c6188d43ed4119458cb2d322.mp3",
+      "slowFile": "c6188d43ed4119458cb2d322_slow.mp3"
+    },
+    {
+      "id": "06c043be876db6d352609acd",
+      "text": "писать / написать",
+      "unitId": "ru_a2_u6",
+      "file": "06c043be876db6d352609acd.mp3",
+      "slowFile": "06c043be876db6d352609acd_slow.mp3"
+    },
+    {
+      "id": "c33c1e5e46130f429ec5a4f2",
+      "text": "покупать / купить",
+      "unitId": "ru_a2_u6",
+      "file": "c33c1e5e46130f429ec5a4f2.mp3",
+      "slowFile": "c33c1e5e46130f429ec5a4f2_slow.mp3"
+    },
+    {
+      "id": "aaf04ed20b7dd5b42dd70fba",
+      "text": "говорить / сказать",
+      "unitId": "ru_a2_u6",
+      "file": "aaf04ed20b7dd5b42dd70fba.mp3",
+      "slowFile": "aaf04ed20b7dd5b42dd70fba_slow.mp3"
+    },
+    {
+      "id": "535ecf905f6ce75486f64642",
+      "text": "я буду читать / я прочитаю",
+      "unitId": "ru_a2_u6",
+      "file": "535ecf905f6ce75486f64642.mp3",
+      "slowFile": "535ecf905f6ce75486f64642_slow.mp3"
+    },
+    {
+      "id": "5920b34ee5e8c6eca7277ce4",
+      "text": "Вчера я долго читал, но не прочитал главу до конца",
+      "unitId": "ru_a2_u6",
+      "file": "5920b34ee5e8c6eca7277ce4.mp3",
+      "slowFile": "5920b34ee5e8c6eca7277ce4_slow.mp3"
+    },
+    {
+      "id": "45e054b63415bea98d813c43",
+      "text": "Не волнуйся, я обязательно сделаю это к вечеру",
+      "unitId": "ru_a2_u6",
+      "file": "45e054b63415bea98d813c43.mp3",
+      "slowFile": "45e054b63415bea98d813c43_slow.mp3"
+    },
+    {
+      "id": "44f304f4a9788e2175cbe014",
+      "text": "Она уже написала и отправила важный отчёт",
+      "unitId": "ru_a2_u6",
+      "file": "44f304f4a9788e2175cbe014.mp3",
+      "slowFile": "44f304f4a9788e2175cbe014_slow.mp3"
+    },
+    {
+      "id": "5623f19dc8836d9f4aa243e9",
+      "text": "Летом я буду каждый день заниматься русским языком",
+      "unitId": "ru_a2_u6",
+      "file": "5623f19dc8836d9f4aa243e9.mp3",
+      "slowFile": "5623f19dc8836d9f4aa243e9_slow.mp3"
+    },
+    {
+      "id": "8501784d3cfdef27df12f9c6",
+      "text": "Он сказал, что купит билеты заранее",
+      "unitId": "ru_a2_u6",
+      "file": "8501784d3cfdef27df12f9c6.mp3",
+      "slowFile": "8501784d3cfdef27df12f9c6_slow.mp3"
+    },
+    {
+      "id": "a3d2d89b7788e62f6f6440b4",
+      "text": "Наконец-то мы решили эту сложную задачу",
+      "unitId": "ru_a2_u6",
+      "file": "a3d2d89b7788e62f6f6440b4.mp3",
+      "slowFile": "a3d2d89b7788e62f6f6440b4_slow.mp3"
+    },
+    {
+      "id": "d11625a14fcc8b7a39a53249",
+      "text": "идти",
+      "unitId": "ru_a2_u7",
+      "file": "d11625a14fcc8b7a39a53249.mp3",
+      "slowFile": "d11625a14fcc8b7a39a53249_slow.mp3"
+    },
+    {
+      "id": "dd27349eddfdd8f54b6f4273",
+      "text": "ходить",
+      "unitId": "ru_a2_u7",
+      "file": "dd27349eddfdd8f54b6f4273.mp3",
+      "slowFile": "dd27349eddfdd8f54b6f4273_slow.mp3"
+    },
+    {
+      "id": "38395742e85f27442407af70",
+      "text": "ехать",
+      "unitId": "ru_a2_u7",
+      "file": "38395742e85f27442407af70.mp3",
+      "slowFile": "38395742e85f27442407af70_slow.mp3"
+    },
+    {
+      "id": "ddd440199a5e52d0ced54c68",
+      "text": "ездить",
+      "unitId": "ru_a2_u7",
+      "file": "ddd440199a5e52d0ced54c68.mp3",
+      "slowFile": "ddd440199a5e52d0ced54c68_slow.mp3"
+    },
+    {
+      "id": "a582b7c6022e8da5bb627e5f",
+      "text": "приехать",
+      "unitId": "ru_a2_u7",
+      "file": "a582b7c6022e8da5bb627e5f.mp3",
+      "slowFile": "a582b7c6022e8da5bb627e5f_slow.mp3"
+    },
+    {
+      "id": "799675b36c2ac3126998d216",
+      "text": "уйти",
+      "unitId": "ru_a2_u7",
+      "file": "799675b36c2ac3126998d216.mp3",
+      "slowFile": "799675b36c2ac3126998d216_slow.mp3"
+    },
+    {
+      "id": "0003d3967b8a80792036b923",
+      "text": "Куда ты сейчас идёшь с таким большим рюкзаком?",
+      "unitId": "ru_a2_u7",
+      "file": "0003d3967b8a80792036b923.mp3",
+      "slowFile": "0003d3967b8a80792036b923_slow.mp3"
+    },
+    {
+      "id": "3cbaf91b2288c9211fa62517",
+      "text": "Каждые выходные мы ездим за город к друзьям",
+      "unitId": "ru_a2_u7",
+      "file": "3cbaf91b2288c9211fa62517.mp3",
+      "slowFile": "3cbaf91b2288c9211fa62517_slow.mp3"
+    },
+    {
+      "id": "07f5825b0fb7e3ad9e7633f1",
+      "text": "Вчера я ходил в новый музей современного искусства",
+      "unitId": "ru_a2_u7",
+      "file": "07f5825b0fb7e3ad9e7633f1.mp3",
+      "slowFile": "07f5825b0fb7e3ad9e7633f1_slow.mp3"
+    },
+    {
+      "id": "47c7d0a840890a62ebd6b0fb",
+      "text": "Наш поезд приезжает в Казань ровно в восемь утра",
+      "unitId": "ru_a2_u7",
+      "file": "47c7d0a840890a62ebd6b0fb.mp3",
+      "slowFile": "47c7d0a840890a62ebd6b0fb_slow.mp3"
+    },
+    {
+      "id": "6d37af062ceb2360830d72b9",
+      "text": "Осторожно, не переходи улицу на красный свет",
+      "unitId": "ru_a2_u7",
+      "file": "6d37af062ceb2360830d72b9.mp3",
+      "slowFile": "6d37af062ceb2360830d72b9_slow.mp3"
+    },
+    {
+      "id": "fb410149809559da701e280b",
+      "text": "Самолёт вылетел вовремя несмотря на сильный ветер",
+      "unitId": "ru_a2_u7",
+      "file": "fb410149809559da701e280b.mp3",
+      "slowFile": "fb410149809559da701e280b_slow.mp3"
+    },
+    {
+      "id": "610e12044b79c789f312099d",
+      "text": "быстрее",
+      "unitId": "ru_a2_u8",
+      "file": "610e12044b79c789f312099d.mp3",
+      "slowFile": "610e12044b79c789f312099d_slow.mp3"
+    },
+    {
+      "id": "f866cde610eb569b43843f88",
+      "text": "лучше",
+      "unitId": "ru_a2_u8",
+      "file": "f866cde610eb569b43843f88.mp3",
+      "slowFile": "f866cde610eb569b43843f88_slow.mp3"
+    },
+    {
+      "id": "9916d3d8539a22cd980fc8c1",
+      "text": "хуже",
+      "unitId": "ru_a2_u8",
+      "file": "9916d3d8539a22cd980fc8c1.mp3",
+      "slowFile": "9916d3d8539a22cd980fc8c1_slow.mp3"
+    },
+    {
+      "id": "e2568e620b299fe341374bd2",
+      "text": "дешевле",
+      "unitId": "ru_a2_u8",
+      "file": "e2568e620b299fe341374bd2.mp3",
+      "slowFile": "e2568e620b299fe341374bd2_slow.mp3"
+    },
+    {
+      "id": "a909b3a4891d9e86dbcc3ac2",
+      "text": "интереснее",
+      "unitId": "ru_a2_u8",
+      "file": "a909b3a4891d9e86dbcc3ac2.mp3",
+      "slowFile": "a909b3a4891d9e86dbcc3ac2_slow.mp3"
+    },
+    {
+      "id": "44bbcd292109174704259c9f",
+      "text": "самый красивый",
+      "unitId": "ru_a2_u8",
+      "file": "44bbcd292109174704259c9f.mp3",
+      "slowFile": "44bbcd292109174704259c9f_slow.mp3"
+    },
+    {
+      "id": "3c17eb226463ddca2f46e2d5",
+      "text": "Поезд едет быстрее, чем автобус",
+      "unitId": "ru_a2_u8",
+      "file": "3c17eb226463ddca2f46e2d5.mp3",
+      "slowFile": "3c17eb226463ddca2f46e2d5_slow.mp3"
+    },
+    {
+      "id": "888b3217c4ebe97e406ff394",
+      "text": "Сегодня я чувствую себя гораздо лучше, чем вчера",
+      "unitId": "ru_a2_u8",
+      "file": "888b3217c4ebe97e406ff394.mp3",
+      "slowFile": "888b3217c4ebe97e406ff394_slow.mp3"
+    },
+    {
+      "id": "359f396bba65245ec700da0d",
+      "text": "Эта книга оказалась намного интереснее фильма",
+      "unitId": "ru_a2_u8",
+      "file": "359f396bba65245ec700da0d.mp3",
+      "slowFile": "359f396bba65245ec700da0d_slow.mp3"
+    },
+    {
+      "id": "1cabfc598bb5cb02e75eb278",
+      "text": "Байкал — самое глубокое озеро на планете",
+      "unitId": "ru_a2_u8",
+      "file": "1cabfc598bb5cb02e75eb278.mp3",
+      "slowFile": "1cabfc598bb5cb02e75eb278_slow.mp3"
+    },
+    {
+      "id": "2560f326d3e7ee231c5771b6",
+      "text": "Чем раньше мы начнём, тем быстрее закончим",
+      "unitId": "ru_a2_u8",
+      "file": "2560f326d3e7ee231c5771b6.mp3",
+      "slowFile": "2560f326d3e7ee231c5771b6_slow.mp3"
+    },
+    {
+      "id": "1eb114d47d445ca3b0585fd3",
+      "text": "В этом районе жить спокойнее и дешевле",
+      "unitId": "ru_a2_u8",
+      "file": "1eb114d47d445ca3b0585fd3.mp3",
+      "slowFile": "1eb114d47d445ca3b0585fd3_slow.mp3"
+    },
+    {
+      "id": "b6870f09e56adfc823403f15",
+      "text": "Скажите, пожалуйста",
+      "unitId": "ru_a2_u9",
+      "file": "b6870f09e56adfc823403f15.mp3",
+      "slowFile": "b6870f09e56adfc823403f15_slow.mp3"
+    },
+    {
+      "id": "30be149028a8dcfb09e873f7",
+      "text": "У меня болит голова",
+      "unitId": "ru_a2_u9",
+      "file": "30be149028a8dcfb09e873f7.mp3",
+      "slowFile": "30be149028a8dcfb09e873f7_slow.mp3"
+    },
+    {
+      "id": "fe0ef8d150ea295a72ed409a",
+      "text": "Будьте здоровы!",
+      "unitId": "ru_a2_u9",
+      "file": "fe0ef8d150ea295a72ed409a.mp3",
+      "slowFile": "fe0ef8d150ea295a72ed409a_slow.mp3"
+    },
+    {
+      "id": "1a83ccf2fdcd2658263dc76f",
+      "text": "Выздоравливайте скорее!",
+      "unitId": "ru_a2_u9",
+      "file": "1a83ccf2fdcd2658263dc76f.mp3",
+      "slowFile": "1a83ccf2fdcd2658263dc76f_slow.mp3"
+    },
+    {
+      "id": "d81623288ff2d538c4ad4c10",
+      "text": "не переживай",
+      "unitId": "ru_a2_u9",
+      "file": "d81623288ff2d538c4ad4c10.mp3",
+      "slowFile": "d81623288ff2d538c4ad4c10_slow.mp3"
+    },
+    {
+      "id": "e08f0d7f62eee4496d35af43",
+      "text": "давайте поговорим",
+      "unitId": "ru_a2_u9",
+      "file": "e08f0d7f62eee4496d35af43.mp3",
+      "slowFile": "e08f0d7f62eee4496d35af43_slow.mp3"
+    },
+    {
+      "id": "63d6ffefe16d652175edbde4",
+      "text": "Скажите, пожалуйста, как пройти к главной площади?",
+      "unitId": "ru_a2_u9",
+      "file": "63d6ffefe16d652175edbde4.mp3",
+      "slowFile": "63d6ffefe16d652175edbde4_slow.mp3"
+    },
+    {
+      "id": "04efc8af37aab903389c841e",
+      "text": "У меня со вчерашнего дня сильно болит горло",
+      "unitId": "ru_a2_u9",
+      "file": "04efc8af37aab903389c841e.mp3",
+      "slowFile": "04efc8af37aab903389c841e_slow.mp3"
+    },
+    {
+      "id": "68774af66de7f4aebcf666da",
+      "text": "Врач посоветовал пить больше тёплого чая и отдыхать",
+      "unitId": "ru_a2_u9",
+      "file": "68774af66de7f4aebcf666da.mp3",
+      "slowFile": "68774af66de7f4aebcf666da_slow.mp3"
+    },
+    {
+      "id": "6e603306aece32d9d72e6a6e",
+      "text": "Не переживай, всё обязательно наладится",
+      "unitId": "ru_a2_u9",
+      "file": "6e603306aece32d9d72e6a6e.mp3",
+      "slowFile": "6e603306aece32d9d72e6a6e_slow.mp3"
+    },
+    {
+      "id": "7932441953b65748f4192cee",
+      "text": "Давайте обсудим все детали нашего плана завтра",
+      "unitId": "ru_a2_u9",
+      "file": "7932441953b65748f4192cee.mp3",
+      "slowFile": "7932441953b65748f4192cee_slow.mp3"
+    },
+    {
+      "id": "83fde443135e81de29dbfdf2",
+      "text": "Выздоравливайте скорее и берегите себя",
+      "unitId": "ru_a2_u9",
+      "file": "83fde443135e81de29dbfdf2.mp3",
+      "slowFile": "83fde443135e81de29dbfdf2_slow.mp3"
+    },
+    {
+      "id": "ccd6bf2fc79c9aa70a8c8378",
+      "text": "друг, который живёт здесь",
+      "unitId": "ru_a2_u10",
+      "file": "ccd6bf2fc79c9aa70a8c8378.mp3",
+      "slowFile": "ccd6bf2fc79c9aa70a8c8378_slow.mp3"
+    },
+    {
+      "id": "9ddf2e867a5782d7c1b5d1a7",
+      "text": "книга, которую я купил",
+      "unitId": "ru_a2_u10",
+      "file": "9ddf2e867a5782d7c1b5d1a7.mp3",
+      "slowFile": "9ddf2e867a5782d7c1b5d1a7_slow.mp3"
+    },
+    {
+      "id": "47b64c5b4e2b257ff604b56a",
+      "text": "город, в котором я вырос",
+      "unitId": "ru_a2_u10",
+      "file": "47b64c5b4e2b257ff604b56a.mp3",
+      "slowFile": "47b64c5b4e2b257ff604b56a_slow.mp3"
+    },
+    {
+      "id": "f86ae5f66d9ffb04a9244054",
+      "text": "люди, с которыми я работаю",
+      "unitId": "ru_a2_u10",
+      "file": "f86ae5f66d9ffb04a9244054.mp3",
+      "slowFile": "f86ae5f66d9ffb04a9244054_slow.mp3"
+    },
+    {
+      "id": "5b2bd48ef639048d85d0140d",
+      "text": "если будет время",
+      "unitId": "ru_a2_u10",
+      "file": "5b2bd48ef639048d85d0140d.mp3",
+      "slowFile": "5b2bd48ef639048d85d0140d_slow.mp3"
+    },
+    {
+      "id": "e52f2563a3621d538c7d1618",
+      "text": "чтобы лучше говорить",
+      "unitId": "ru_a2_u10",
+      "file": "e52f2563a3621d538c7d1618.mp3",
+      "slowFile": "e52f2563a3621d538c7d1618_slow.mp3"
+    },
+    {
+      "id": "abbb71040791ba37712fdc8b",
+      "text": "Это именно та книга, которую я давно искал",
+      "unitId": "ru_a2_u10",
+      "file": "abbb71040791ba37712fdc8b.mp3",
+      "slowFile": "abbb71040791ba37712fdc8b_slow.mp3"
+    },
+    {
+      "id": "81dbe82556a8192798168d3e",
+      "text": "Вот город, в котором началось наше путешествие",
+      "unitId": "ru_a2_u10",
+      "file": "81dbe82556a8192798168d3e.mp3",
+      "slowFile": "81dbe82556a8192798168d3e_slow.mp3"
+    },
+    {
+      "id": "33d5f6b4f35ca0c9db83197d",
+      "text": "Я учу новые слова каждый день, чтобы свободно общаться",
+      "unitId": "ru_a2_u10",
+      "file": "33d5f6b4f35ca0c9db83197d.mp3",
+      "slowFile": "33d5f6b4f35ca0c9db83197d_slow.mp3"
+    },
+    {
+      "id": "b041b1eb0f030840848e8e3a",
+      "text": "Если завтра будет хорошая погода, мы поедем за город",
+      "unitId": "ru_a2_u10",
+      "file": "b041b1eb0f030840848e8e3a.mp3",
+      "slowFile": "b041b1eb0f030840848e8e3a_slow.mp3"
+    },
+    {
+      "id": "f96b5414a6a3ecd043a9e2a8",
+      "text": "Коллеги, с которыми я работаю, всегда готовы помочь",
+      "unitId": "ru_a2_u10",
+      "file": "f96b5414a6a3ecd043a9e2a8.mp3",
+      "slowFile": "f96b5414a6a3ecd043a9e2a8_slow.mp3"
+    },
+    {
+      "id": "066e92560d98ceeac6e36be7",
+      "text": "Поздравляем, ты уверенно завершил базовый уровень!",
+      "unitId": "ru_a2_u10",
+      "file": "066e92560d98ceeac6e36be7.mp3",
+      "slowFile": "066e92560d98ceeac6e36be7_slow.mp3"
     },
     {
       "id": "3e93c18373a737b58082c54a",
       "text": "Работа",
       "unitId": "ru_b1_u1",
-      "file": "3e93c18373a737b58082c54a.mp3"
+      "file": "3e93c18373a737b58082c54a.mp3",
+      "slowFile": "3e93c18373a737b58082c54a_slow.mp3"
     },
     {
       "id": "ed379d25a693068d64e7aa1e",
       "text": "Проект",
       "unitId": "ru_b1_u1",
-      "file": "ed379d25a693068d64e7aa1e.mp3"
+      "file": "ed379d25a693068d64e7aa1e.mp3",
+      "slowFile": "ed379d25a693068d64e7aa1e_slow.mp3"
     },
     {
       "id": "b882e38a2629b6e0dea37153",
       "text": "Встреча",
       "unitId": "ru_b1_u1",
-      "file": "b882e38a2629b6e0dea37153.mp3"
+      "file": "b882e38a2629b6e0dea37153.mp3",
+      "slowFile": "b882e38a2629b6e0dea37153_slow.mp3"
     },
     {
       "id": "7cffd1a206d936c86f3adaba",
       "text": "Опыт",
       "unitId": "ru_b1_u1",
-      "file": "7cffd1a206d936c86f3adaba.mp3"
+      "file": "7cffd1a206d936c86f3adaba.mp3",
+      "slowFile": "7cffd1a206d936c86f3adaba_slow.mp3"
     },
     {
       "id": "ca374db04b94c1ca3682c84b",
       "text": "Мы работаем над интересным международным проектом.",
       "unitId": "ru_b1_u1",
-      "file": "ca374db04b94c1ca3682c84b.mp3"
+      "file": "ca374db04b94c1ca3682c84b.mp3",
+      "slowFile": "ca374db04b94c1ca3682c84b_slow.mp3"
     },
     {
       "id": "4b8891e5c9acb376e36a9c0f",
       "text": "Если ты будешь практиковаться каждый день, скоро увидишь результат.",
       "unitId": "ru_b1_u1",
-      "file": "4b8891e5c9acb376e36a9c0f.mp3"
+      "file": "4b8891e5c9acb376e36a9c0f.mp3",
+      "slowFile": "4b8891e5c9acb376e36a9c0f_slow.mp3"
     },
     {
       "id": "e6b65b251bf20dd804639dbc",
       "text": "У меня большой опыт работы в команде",
       "unitId": "ru_b1_u1",
-      "file": "e6b65b251bf20dd804639dbc.mp3"
+      "file": "e6b65b251bf20dd804639dbc.mp3",
+      "slowFile": "e6b65b251bf20dd804639dbc_slow.mp3"
     },
     {
       "id": "d2ff3e5ff7991a57bdbc29b0",
       "text": "Будущее",
       "unitId": "ru_b1_u1",
-      "file": "d2ff3e5ff7991a57bdbc29b0.mp3"
+      "file": "d2ff3e5ff7991a57bdbc29b0.mp3",
+      "slowFile": "d2ff3e5ff7991a57bdbc29b0_slow.mp3"
     },
     {
       "id": "721c660ac43451ca9af7dd51",
       "text": "Цель",
       "unitId": "ru_b1_u1",
-      "file": "721c660ac43451ca9af7dd51.mp3"
+      "file": "721c660ac43451ca9af7dd51.mp3",
+      "slowFile": "721c660ac43451ca9af7dd51_slow.mp3"
     },
     {
       "id": "7d0b4a9747fd29a2d0909a65",
       "text": "Команда",
       "unitId": "ru_b1_u1",
-      "file": "7d0b4a9747fd29a2d0909a65.mp3"
+      "file": "7d0b4a9747fd29a2d0909a65.mp3",
+      "slowFile": "7d0b4a9747fd29a2d0909a65_slow.mp3"
     },
     {
       "id": "ec65069148e98e018a040542",
       "text": "Успех",
       "unitId": "ru_b1_u1",
-      "file": "ec65069148e98e018a040542.mp3"
+      "file": "ec65069148e98e018a040542.mp3",
+      "slowFile": "ec65069148e98e018a040542_slow.mp3"
     },
     {
       "id": "903c66682a022e7b1a334373",
       "text": "Командная работа помогает нам быстрее достигать целей.",
       "unitId": "ru_b1_u1",
-      "file": "903c66682a022e7b1a334373.mp3"
+      "file": "903c66682a022e7b1a334373.mp3",
+      "slowFile": "903c66682a022e7b1a334373_slow.mp3"
     },
     {
       "id": "385d912609ee0c7c87849145",
       "text": "Я учу русский язык каждый день",
       "unitId": "ru_b1_u1",
-      "file": "385d912609ee0c7c87849145.mp3"
+      "file": "385d912609ee0c7c87849145.mp3",
+      "slowFile": "385d912609ee0c7c87849145_slow.mp3"
     },
     {
       "id": "a6134a38a932a209c6570632",
       "text": "Новость",
       "unitId": "ru_b1_u2",
-      "file": "a6134a38a932a209c6570632.mp3"
+      "file": "a6134a38a932a209c6570632.mp3",
+      "slowFile": "a6134a38a932a209c6570632_slow.mp3"
     },
     {
       "id": "40a249939556ef8ad046ccee",
       "text": "Фильм",
       "unitId": "ru_b1_u2",
-      "file": "40a249939556ef8ad046ccee.mp3"
+      "file": "40a249939556ef8ad046ccee.mp3",
+      "slowFile": "40a249939556ef8ad046ccee_slow.mp3"
     },
     {
       "id": "8f19d606e29c7287ae27e3b8",
       "text": "Экран",
       "unitId": "ru_b1_u2",
-      "file": "8f19d606e29c7287ae27e3b8.mp3"
+      "file": "8f19d606e29c7287ae27e3b8.mp3",
+      "slowFile": "8f19d606e29c7287ae27e3b8_slow.mp3"
     },
     {
       "id": "2f52c16313e664814b7386d3",
       "text": "Культура",
       "unitId": "ru_b1_u2",
-      "file": "2f52c16313e664814b7386d3.mp3"
+      "file": "2f52c16313e664814b7386d3.mp3",
+      "slowFile": "2f52c16313e664814b7386d3_slow.mp3"
     },
     {
       "id": "d748cfa932fb5542ee9654e1",
       "text": "Пока мы гуляли по старому городу, неожиданно пошёл дождь.",
       "unitId": "ru_b1_u2",
-      "file": "d748cfa932fb5542ee9654e1.mp3"
+      "file": "d748cfa932fb5542ee9654e1.mp3",
+      "slowFile": "d748cfa932fb5542ee9654e1_slow.mp3"
     },
     {
       "id": "02df579a9eb6ed5b0902099f",
       "text": "Раньше люди чаще читали бумажные газеты.",
       "unitId": "ru_b1_u2",
-      "file": "02df579a9eb6ed5b0902099f.mp3"
+      "file": "02df579a9eb6ed5b0902099f.mp3",
+      "slowFile": "02df579a9eb6ed5b0902099f_slow.mp3"
     },
     {
       "id": "b554af14a212083310821cd6",
       "text": "Пока я учился, пришла отличная новость",
       "unitId": "ru_b1_u2",
-      "file": "b554af14a212083310821cd6.mp3"
+      "file": "b554af14a212083310821cd6.mp3",
+      "slowFile": "b554af14a212083310821cd6_slow.mp3"
     },
     {
       "id": "fbac05ee0e8f587e6f23bb00",
       "text": "Традиция",
       "unitId": "ru_b1_u2",
-      "file": "fbac05ee0e8f587e6f23bb00.mp3"
+      "file": "fbac05ee0e8f587e6f23bb00.mp3",
+      "slowFile": "fbac05ee0e8f587e6f23bb00_slow.mp3"
     },
     {
       "id": "b84b6437af3c0029d32029cd",
       "text": "Инструмент",
       "unitId": "ru_b1_u2",
-      "file": "b84b6437af3c0029d32029cd.mp3"
+      "file": "b84b6437af3c0029d32029cd.mp3",
+      "slowFile": "b84b6437af3c0029d32029cd_slow.mp3"
     },
     {
       "id": "3973548765dc38f0d69e65d9",
       "text": "Воспоминание",
       "unitId": "ru_b1_u2",
-      "file": "3973548765dc38f0d69e65d9.mp3"
+      "file": "3973548765dc38f0d69e65d9.mp3",
+      "slowFile": "3973548765dc38f0d69e65d9_slow.mp3"
     },
     {
       "id": "840f43c177dc928bf09903b3",
       "text": "Делиться",
       "unitId": "ru_b1_u2",
-      "file": "840f43c177dc928bf09903b3.mp3"
+      "file": "840f43c177dc928bf09903b3.mp3",
+      "slowFile": "840f43c177dc928bf09903b3_slow.mp3"
     },
     {
       "id": "833680ba111f2de4f838d8d0",
       "text": "Этот фильм оставил незабываемое воспоминание у зрителей.",
       "unitId": "ru_b1_u2",
-      "file": "833680ba111f2de4f838d8d0.mp3"
+      "file": "833680ba111f2de4f838d8d0.mp3",
+      "slowFile": "833680ba111f2de4f838d8d0_slow.mp3"
     },
     {
       "id": "2e715fd11b75086bd9a60507",
       "text": "Язык и культура всегда идут рука об руку",
       "unitId": "ru_b1_u2",
-      "file": "2e715fd11b75086bd9a60507.mp3"
+      "file": "2e715fd11b75086bd9a60507.mp3",
+      "slowFile": "2e715fd11b75086bd9a60507_slow.mp3"
+    },
+    {
+      "id": "15634b2c75d0ea19ac22083e",
+      "text": "Я хочу, чтобы ты знал",
+      "unitId": "ru_b1_u3",
+      "file": "15634b2c75d0ea19ac22083e.mp3",
+      "slowFile": "15634b2c75d0ea19ac22083e_slow.mp3"
+    },
+    {
+      "id": "db6f7ae3bb1e17c85ae021c6",
+      "text": "Важно, чтобы все пришли",
+      "unitId": "ru_b1_u3",
+      "file": "db6f7ae3bb1e17c85ae021c6.mp3",
+      "slowFile": "db6f7ae3bb1e17c85ae021c6_slow.mp3"
+    },
+    {
+      "id": "d8dfd677cf9b76ac15149571",
+      "text": "Он попросил, чтобы я помог",
+      "unitId": "ru_b1_u3",
+      "file": "d8dfd677cf9b76ac15149571.mp3",
+      "slowFile": "d8dfd677cf9b76ac15149571_slow.mp3"
+    },
+    {
+      "id": "9f7a5dd0e546817e9a338fa8",
+      "text": "для того чтобы",
+      "unitId": "ru_b1_u3",
+      "file": "9f7a5dd0e546817e9a338fa8.mp3",
+      "slowFile": "9f7a5dd0e546817e9a338fa8_slow.mp3"
+    },
+    {
+      "id": "a9306192715e92219e74ce63",
+      "text": "без того чтобы",
+      "unitId": "ru_b1_u3",
+      "file": "a9306192715e92219e74ce63.mp3",
+      "slowFile": "a9306192715e92219e74ce63_slow.mp3"
+    },
+    {
+      "id": "ddebf42ff1f5c10856b8d8e6",
+      "text": "мне бы хотелось",
+      "unitId": "ru_b1_u3",
+      "file": "ddebf42ff1f5c10856b8d8e6.mp3",
+      "slowFile": "ddebf42ff1f5c10856b8d8e6_slow.mp3"
+    },
+    {
+      "id": "97a1adc8d354d10e442dd4f2",
+      "text": "Я хочу, чтобы ты прочитал эту статью сегодня",
+      "unitId": "ru_b1_u3",
+      "file": "97a1adc8d354d10e442dd4f2.mp3",
+      "slowFile": "97a1adc8d354d10e442dd4f2_slow.mp3"
+    },
+    {
+      "id": "c7476c5aba915d0e78121fd6",
+      "text": "Нам очень важно, чтобы каждый участник высказал мнение",
+      "unitId": "ru_b1_u3",
+      "file": "c7476c5aba915d0e78121fd6.mp3",
+      "slowFile": "c7476c5aba915d0e78121fd6_slow.mp3"
+    },
+    {
+      "id": "53decb1a598e8a34b2298968",
+      "text": "Директор попросил, чтобы мы подготовили отчёт к пятнице",
+      "unitId": "ru_b1_u3",
+      "file": "53decb1a598e8a34b2298968.mp3",
+      "slowFile": "53decb1a598e8a34b2298968_slow.mp3"
+    },
+    {
+      "id": "708aa86d7f20f7886390695a",
+      "text": "Я повторил правило ещё раз, чтобы студенты всё поняли",
+      "unitId": "ru_b1_u3",
+      "file": "708aa86d7f20f7886390695a.mp3",
+      "slowFile": "708aa86d7f20f7886390695a_slow.mp3"
+    },
+    {
+      "id": "8af475d155acdc03585610fa",
+      "text": "Мне бы хотелось, чтобы наша встреча прошла продуктивно",
+      "unitId": "ru_b1_u3",
+      "file": "8af475d155acdc03585610fa.mp3",
+      "slowFile": "8af475d155acdc03585610fa_slow.mp3"
+    },
+    {
+      "id": "4c9027ac908410090c8139fe",
+      "text": "Для того чтобы добиться успеха, необходима системность",
+      "unitId": "ru_b1_u3",
+      "file": "4c9027ac908410090c8139fe.mp3",
+      "slowFile": "4c9027ac908410090c8139fe_slow.mp3"
+    },
+    {
+      "id": "07fc488881fca51bb779e4da",
+      "text": "читающий студент",
+      "unitId": "ru_b1_u4",
+      "file": "07fc488881fca51bb779e4da.mp3",
+      "slowFile": "07fc488881fca51bb779e4da_slow.mp3"
+    },
+    {
+      "id": "5b4a7ac62647e27dee94ba28",
+      "text": "работающий механизм",
+      "unitId": "ru_b1_u4",
+      "file": "5b4a7ac62647e27dee94ba28.mp3",
+      "slowFile": "5b4a7ac62647e27dee94ba28_slow.mp3"
+    },
+    {
+      "id": "7cf993f23701c75cd9cfec05",
+      "text": "написанная книга",
+      "unitId": "ru_b1_u4",
+      "file": "7cf993f23701c75cd9cfec05.mp3",
+      "slowFile": "7cf993f23701c75cd9cfec05_slow.mp3"
+    },
+    {
+      "id": "005e1c8fdbc8d157bf103b27",
+      "text": "принятое решение",
+      "unitId": "ru_b1_u4",
+      "file": "005e1c8fdbc8d157bf103b27.mp3",
+      "slowFile": "005e1c8fdbc8d157bf103b27_slow.mp3"
+    },
+    {
+      "id": "fb427a476be26dd30e0128ce",
+      "text": "решённая проблема",
+      "unitId": "ru_b1_u4",
+      "file": "fb427a476be26dd30e0128ce.mp3",
+      "slowFile": "fb427a476be26dd30e0128ce_slow.mp3"
+    },
+    {
+      "id": "3adcf2c73a5ec8accc958aed",
+      "text": "растущий интерес",
+      "unitId": "ru_b1_u4",
+      "file": "3adcf2c73a5ec8accc958aed.mp3",
+      "slowFile": "3adcf2c73a5ec8accc958aed_slow.mp3"
+    },
+    {
+      "id": "f9331eab2111f1e6d6c4fa0f",
+      "text": "Мы обсудили решение, принятое вчера на общем собрании",
+      "unitId": "ru_b1_u4",
+      "file": "f9331eab2111f1e6d6c4fa0f.mp3",
+      "slowFile": "f9331eab2111f1e6d6c4fa0f_slow.mp3"
+    },
+    {
+      "id": "af2615a65902663d04502eef",
+      "text": "Растущий интерес к науке радует преподавателей",
+      "unitId": "ru_b1_u4",
+      "file": "af2615a65902663d04502eef.mp3",
+      "slowFile": "af2615a65902663d04502eef_slow.mp3"
+    },
+    {
+      "id": "6d4cf1e2710695463ad7914d",
+      "text": "Книга, написанная этим автором, сразу стала бестселлером",
+      "unitId": "ru_b1_u4",
+      "file": "6d4cf1e2710695463ad7914d.mp3",
+      "slowFile": "6d4cf1e2710695463ad7914d_slow.mp3"
+    },
+    {
+      "id": "434b051ae3887a228799d54b",
+      "text": "Люди, живущие в горах, привыкли к свежему воздуху",
+      "unitId": "ru_b1_u4",
+      "file": "434b051ae3887a228799d54b.mp3",
+      "slowFile": "434b051ae3887a228799d54b_slow.mp3"
+    },
+    {
+      "id": "51dc20c12a14c43905b340c2",
+      "text": "Все полученные данные были тщательно проверены",
+      "unitId": "ru_b1_u4",
+      "file": "51dc20c12a14c43905b340c2.mp3",
+      "slowFile": "51dc20c12a14c43905b340c2_slow.mp3"
+    },
+    {
+      "id": "501769968e9849e0e615003c",
+      "text": "Построенный недавно мост значительно сократил время пути",
+      "unitId": "ru_b1_u4",
+      "file": "501769968e9849e0e615003c.mp3",
+      "slowFile": "501769968e9849e0e615003c_slow.mp3"
+    },
+    {
+      "id": "ce2d7b825b6abbab2d679014",
+      "text": "читая",
+      "unitId": "ru_b1_u5",
+      "file": "ce2d7b825b6abbab2d679014.mp3",
+      "slowFile": "ce2d7b825b6abbab2d679014_slow.mp3"
+    },
+    {
+      "id": "7b4f796ff9a23302da7f585c",
+      "text": "работая",
+      "unitId": "ru_b1_u5",
+      "file": "7b4f796ff9a23302da7f585c.mp3",
+      "slowFile": "7b4f796ff9a23302da7f585c_slow.mp3"
+    },
+    {
+      "id": "83c28e84c9a6e01d04e0bdf0",
+      "text": "прочитав",
+      "unitId": "ru_b1_u5",
+      "file": "83c28e84c9a6e01d04e0bdf0.mp3",
+      "slowFile": "83c28e84c9a6e01d04e0bdf0_slow.mp3"
+    },
+    {
+      "id": "cfd7a0f07ae7465154b90431",
+      "text": "узнав",
+      "unitId": "ru_b1_u5",
+      "file": "cfd7a0f07ae7465154b90431.mp3",
+      "slowFile": "cfd7a0f07ae7465154b90431_slow.mp3"
+    },
+    {
+      "id": "ebef33a1468ff9c7a15803fe",
+      "text": "не глядя",
+      "unitId": "ru_b1_u5",
+      "file": "ebef33a1468ff9c7a15803fe.mp3",
+      "slowFile": "ebef33a1468ff9c7a15803fe_slow.mp3"
+    },
+    {
+      "id": "def063cb61fc1ebfe47a24df",
+      "text": "честно говоря",
+      "unitId": "ru_b1_u5",
+      "file": "def063cb61fc1ebfe47a24df.mp3",
+      "slowFile": "def063cb61fc1ebfe47a24df_slow.mp3"
+    },
+    {
+      "id": "5dcb3a8803cf6663bd5543be",
+      "text": "Узнав о результатах экзамена, она сразу позвонила домой",
+      "unitId": "ru_b1_u5",
+      "file": "5dcb3a8803cf6663bd5543be.mp3",
+      "slowFile": "5dcb3a8803cf6663bd5543be_slow.mp3"
+    },
+    {
+      "id": "c7ede3a1805ae341cefff109",
+      "text": "Честно говоря, я не ожидал такого быстрого прогресса",
+      "unitId": "ru_b1_u5",
+      "file": "c7ede3a1805ae341cefff109.mp3",
+      "slowFile": "c7ede3a1805ae341cefff109_slow.mp3"
+    },
+    {
+      "id": "44a8c86d6384b8497a40c1ac",
+      "text": "Слушая подкасты по дороге, я каждый день тренирую слух",
+      "unitId": "ru_b1_u5",
+      "file": "44a8c86d6384b8497a40c1ac.mp3",
+      "slowFile": "44a8c86d6384b8497a40c1ac_slow.mp3"
+    },
+    {
+      "id": "171658aeef80c8ecc4dbd48a",
+      "text": "Закончив работу над проектом, команда пошла праздновать",
+      "unitId": "ru_b1_u5",
+      "file": "171658aeef80c8ecc4dbd48a.mp3",
+      "slowFile": "171658aeef80c8ecc4dbd48a_slow.mp3"
+    },
+    {
+      "id": "83e529340f09cf78ca59e6cd",
+      "text": "Он вышел из комнаты, ничего не сказав на прощание",
+      "unitId": "ru_b1_u5",
+      "file": "83e529340f09cf78ca59e6cd.mp3",
+      "slowFile": "83e529340f09cf78ca59e6cd_slow.mp3"
+    },
+    {
+      "id": "56c6264db067d2b82bc1d446",
+      "text": "Обсуждая сложные вопросы, важно сохранять взаимное уважение",
+      "unitId": "ru_b1_u5",
+      "file": "56c6264db067d2b82bc1d446.mp3",
+      "slowFile": "56c6264db067d2b82bc1d446_slow.mp3"
+    },
+    {
+      "id": "5c44e00d5b99596c5562dd05",
+      "text": "строится",
+      "unitId": "ru_b1_u6",
+      "file": "5c44e00d5b99596c5562dd05.mp3",
+      "slowFile": "5c44e00d5b99596c5562dd05_slow.mp3"
+    },
+    {
+      "id": "7d0dfe726968749c9facc6d8",
+      "text": "обсуждается",
+      "unitId": "ru_b1_u6",
+      "file": "7d0dfe726968749c9facc6d8.mp3",
+      "slowFile": "7d0dfe726968749c9facc6d8_slow.mp3"
+    },
+    {
+      "id": "d50d32588aebf1992396e0af",
+      "text": "был построен",
+      "unitId": "ru_b1_u6",
+      "file": "d50d32588aebf1992396e0af.mp3",
+      "slowFile": "d50d32588aebf1992396e0af_slow.mp3"
+    },
+    {
+      "id": "d52cd87fc94a8a7ee196851a",
+      "text": "была открыта",
+      "unitId": "ru_b1_u6",
+      "file": "d52cd87fc94a8a7ee196851a.mp3",
+      "slowFile": "d52cd87fc94a8a7ee196851a_slow.mp3"
+    },
+    {
+      "id": "73a524c0a19c6b8caedf432b",
+      "text": "будет опубликован",
+      "unitId": "ru_b1_u6",
+      "file": "73a524c0a19c6b8caedf432b.mp3",
+      "slowFile": "73a524c0a19c6b8caedf432b_slow.mp3"
+    },
+    {
+      "id": "31ad42d1675ef45cadc980b3",
+      "text": "считается, что",
+      "unitId": "ru_b1_u6",
+      "file": "31ad42d1675ef45cadc980b3.mp3",
+      "slowFile": "31ad42d1675ef45cadc980b3_slow.mp3"
+    },
+    {
+      "id": "5d53cc291b4e38f24821d3ff",
+      "text": "В центре города сейчас строится новая библиотека",
+      "unitId": "ru_b1_u6",
+      "file": "5d53cc291b4e38f24821d3ff.mp3",
+      "slowFile": "5d53cc291b4e38f24821d3ff_slow.mp3"
+    },
+    {
+      "id": "83722902c1e9c2dfcd368af8",
+      "text": "Этот исторический театр был открыт ещё в прошлом веке",
+      "unitId": "ru_b1_u6",
+      "file": "83722902c1e9c2dfcd368af8.mp3",
+      "slowFile": "83722902c1e9c2dfcd368af8_slow.mp3"
+    },
+    {
+      "id": "3ee0ab679f84ba7007ba0f13",
+      "text": "Окончательные итоги конкурса будут объявлены завтра утром",
+      "unitId": "ru_b1_u6",
+      "file": "3ee0ab679f84ba7007ba0f13.mp3",
+      "slowFile": "3ee0ab679f84ba7007ba0f13_slow.mp3"
+    },
+    {
+      "id": "f3cbfa70ecb1281e43ebe15e",
+      "text": "Считается, что регулярное чтение развивает эмпатию",
+      "unitId": "ru_b1_u6",
+      "file": "f3cbfa70ecb1281e43ebe15e.mp3",
+      "slowFile": "f3cbfa70ecb1281e43ebe15e_slow.mp3"
+    },
+    {
+      "id": "14804a9fc4dfde106bde5c3b",
+      "text": "Договор был подписан обеими сторонами после переговоров",
+      "unitId": "ru_b1_u6",
+      "file": "14804a9fc4dfde106bde5c3b.mp3",
+      "slowFile": "14804a9fc4dfde106bde5c3b_slow.mp3"
+    },
+    {
+      "id": "2f341910d69a236f8779bd3c",
+      "text": "Такие ошибки легко исправляются при внимательной проверке",
+      "unitId": "ru_b1_u6",
+      "file": "2f341910d69a236f8779bd3c.mp3",
+      "slowFile": "2f341910d69a236f8779bd3c_slow.mp3"
+    },
+    {
+      "id": "371833edd55068d6fe2bf879",
+      "text": "благодаря + Дательный",
+      "unitId": "ru_b1_u7",
+      "file": "371833edd55068d6fe2bf879.mp3",
+      "slowFile": "371833edd55068d6fe2bf879_slow.mp3"
+    },
+    {
+      "id": "5af2e92f9427b4a720856194",
+      "text": "из-за + Родительный",
+      "unitId": "ru_b1_u7",
+      "file": "5af2e92f9427b4a720856194.mp3",
+      "slowFile": "5af2e92f9427b4a720856194_slow.mp3"
+    },
+    {
+      "id": "5f200d4d22a015cec8b7fb8f",
+      "text": "несмотря на + Винительный",
+      "unitId": "ru_b1_u7",
+      "file": "5f200d4d22a015cec8b7fb8f.mp3",
+      "slowFile": "5f200d4d22a015cec8b7fb8f_slow.mp3"
+    },
+    {
+      "id": "bf7f64ae37043ba2872cb112",
+      "text": "хотя ... но",
+      "unitId": "ru_b1_u7",
+      "file": "bf7f64ae37043ba2872cb112.mp3",
+      "slowFile": "bf7f64ae37043ba2872cb112_slow.mp3"
+    },
+    {
+      "id": "31703335b858dde91d2d7b3c",
+      "text": "поэтому / следовательно",
+      "unitId": "ru_b1_u7",
+      "file": "31703335b858dde91d2d7b3c.mp3",
+      "slowFile": "31703335b858dde91d2d7b3c_slow.mp3"
+    },
+    {
+      "id": "26c28b61ec19393ca9a62c84",
+      "text": "кроме того",
+      "unitId": "ru_b1_u7",
+      "file": "26c28b61ec19393ca9a62c84.mp3",
+      "slowFile": "26c28b61ec19393ca9a62c84_slow.mp3"
+    },
+    {
+      "id": "90e7390466f4f43d770c9226",
+      "text": "Благодаря упорному труду она добилась отличных результатов",
+      "unitId": "ru_b1_u7",
+      "file": "90e7390466f4f43d770c9226.mp3",
+      "slowFile": "90e7390466f4f43d770c9226_slow.mp3"
+    },
+    {
+      "id": "122e34ea86bf7fd72d22157d",
+      "text": "Несмотря на сложную погоду, экспедиция продолжила путь",
+      "unitId": "ru_b1_u7",
+      "file": "122e34ea86bf7fd72d22157d.mp3",
+      "slowFile": "122e34ea86bf7fd72d22157d_slow.mp3"
+    },
+    {
+      "id": "62229037956e153a4472365c",
+      "text": "Рейс задержали из-за густого тумана в аэропорту",
+      "unitId": "ru_b1_u7",
+      "file": "62229037956e153a4472365c.mp3",
+      "slowFile": "62229037956e153a4472365c_slow.mp3"
+    },
+    {
+      "id": "0c2946d17db31d670b9d4c3d",
+      "text": "Хотя задача казалась трудной, мы справились с ней быстро",
+      "unitId": "ru_b1_u7",
+      "file": "0c2946d17db31d670b9d4c3d.mp3",
+      "slowFile": "0c2946d17db31d670b9d4c3d_slow.mp3"
+    },
+    {
+      "id": "665399ce4de366bbf35802fa",
+      "text": "Город быстро растёт; кроме того, здесь развивается наука",
+      "unitId": "ru_b1_u7",
+      "file": "665399ce4de366bbf35802fa.mp3",
+      "slowFile": "665399ce4de366bbf35802fa_slow.mp3"
+    },
+    {
+      "id": "4265daf5337ec9b259178b08",
+      "text": "Он тщательно подготовился, поэтому чувствовал себя уверенно",
+      "unitId": "ru_b1_u7",
+      "file": "4265daf5337ec9b259178b08.mp3",
+      "slowFile": "4265daf5337ec9b259178b08_slow.mp3"
+    },
+    {
+      "id": "bdbe745943ecc0f33cf63e2f",
+      "text": "охрана окружающей среды",
+      "unitId": "ru_b1_u8",
+      "file": "bdbe745943ecc0f33cf63e2f.mp3",
+      "slowFile": "bdbe745943ecc0f33cf63e2f_slow.mp3"
+    },
+    {
+      "id": "6db09036ece3bd273d7d604e",
+      "text": "переработка отходов",
+      "unitId": "ru_b1_u8",
+      "file": "6db09036ece3bd273d7d604e.mp3",
+      "slowFile": "6db09036ece3bd273d7d604e_slow.mp3"
+    },
+    {
+      "id": "a81b12ddd043818d7bdbc8ce",
+      "text": "возобновляемая энергия",
+      "unitId": "ru_b1_u8",
+      "file": "a81b12ddd043818d7bdbc8ce.mp3",
+      "slowFile": "a81b12ddd043818d7bdbc8ce_slow.mp3"
+    },
+    {
+      "id": "6031e8b9989a8ac7fad196ea",
+      "text": "искусственный интеллект",
+      "unitId": "ru_b1_u8",
+      "file": "6031e8b9989a8ac7fad196ea.mp3",
+      "slowFile": "6031e8b9989a8ac7fad196ea_slow.mp3"
+    },
+    {
+      "id": "b70065f80cdee4ad746151a4",
+      "text": "с одной стороны",
+      "unitId": "ru_b1_u8",
+      "file": "b70065f80cdee4ad746151a4.mp3",
+      "slowFile": "b70065f80cdee4ad746151a4_slow.mp3"
+    },
+    {
+      "id": "b44bb93bd32a4ee0617e5e90",
+      "text": "образ жизни",
+      "unitId": "ru_b1_u8",
+      "file": "b44bb93bd32a4ee0617e5e90.mp3",
+      "slowFile": "b44bb93bd32a4ee0617e5e90_slow.mp3"
+    },
+    {
+      "id": "8172fbdea510dde34fd19c35",
+      "text": "Забота об окружающей среде начинается с простых привычек",
+      "unitId": "ru_b1_u8",
+      "file": "8172fbdea510dde34fd19c35.mp3",
+      "slowFile": "8172fbdea510dde34fd19c35_slow.mp3"
+    },
+    {
+      "id": "e07732072eab1aa89f50a079",
+      "text": "С одной стороны это удобно, с другой стороны требует осторожности",
+      "unitId": "ru_b1_u8",
+      "file": "e07732072eab1aa89f50a079.mp3",
+      "slowFile": "e07732072eab1aa89f50a079_slow.mp3"
+    },
+    {
+      "id": "4fc99c2140ae754880e2a724",
+      "text": "Раздельный сбор и переработка отходов уменьшают загрязнение",
+      "unitId": "ru_b1_u8",
+      "file": "4fc99c2140ae754880e2a724.mp3",
+      "slowFile": "4fc99c2140ae754880e2a724_slow.mp3"
+    },
+    {
+      "id": "8c8635a06f554c89929b7fd2",
+      "text": "Здоровый образ жизни помогает сохранять энергию и ясность ума",
+      "unitId": "ru_b1_u8",
+      "file": "8c8635a06f554c89929b7fd2.mp3",
+      "slowFile": "8c8635a06f554c89929b7fd2_slow.mp3"
+    },
+    {
+      "id": "8da340f719a2d4f79ae7646f",
+      "text": "Цифровые технологии заметно облегчают доступ к образованию",
+      "unitId": "ru_b1_u8",
+      "file": "8da340f719a2d4f79ae7646f.mp3",
+      "slowFile": "8da340f719a2d4f79ae7646f_slow.mp3"
+    },
+    {
+      "id": "a2ef7ad10ec3d052e42f96e8",
+      "text": "По моему мнению, важно сохранять баланс между работой и отдыхом",
+      "unitId": "ru_b1_u8",
+      "file": "a2ef7ad10ec3d052e42f96e8.mp3",
+      "slowFile": "a2ef7ad10ec3d052e42f96e8_slow.mp3"
+    },
+    {
+      "id": "b8b5410d5b608b35a5042051",
+      "text": "собеседование",
+      "unitId": "ru_b1_u9",
+      "file": "b8b5410d5b608b35a5042051.mp3",
+      "slowFile": "b8b5410d5b608b35a5042051_slow.mp3"
+    },
+    {
+      "id": "609926879c15a063a5f4770e",
+      "text": "опыт работы",
+      "unitId": "ru_b1_u9",
+      "file": "609926879c15a063a5f4770e.mp3",
+      "slowFile": "609926879c15a063a5f4770e_slow.mp3"
+    },
+    {
+      "id": "59cf158e0168b8145b6f3ca4",
+      "text": "удалённая работа",
+      "unitId": "ru_b1_u9",
+      "file": "59cf158e0168b8145b6f3ca4.mp3",
+      "slowFile": "59cf158e0168b8145b6f3ca4_slow.mp3"
+    },
+    {
+      "id": "9a38431bca91f652aa6faeb7",
+      "text": "отвечать за",
+      "unitId": "ru_b1_u9",
+      "file": "9a38431bca91f652aa6faeb7.mp3",
+      "slowFile": "9a38431bca91f652aa6faeb7_slow.mp3"
+    },
+    {
+      "id": "399ae39bf97577f9b8ae289e",
+      "text": "С уважением",
+      "unitId": "ru_b1_u9",
+      "file": "399ae39bf97577f9b8ae289e.mp3",
+      "slowFile": "399ae39bf97577f9b8ae289e_slow.mp3"
+    },
+    {
+      "id": "edfff480cc5b48d2c9d98819",
+      "text": "срок сдачи",
+      "unitId": "ru_b1_u9",
+      "file": "edfff480cc5b48d2c9d98819.mp3",
+      "slowFile": "edfff480cc5b48d2c9d98819_slow.mp3"
+    },
+    {
+      "id": "65c44b5f715a1e89dd0444e7",
+      "text": "У меня есть трёхлетний опыт работы в разработке программ",
+      "unitId": "ru_b1_u9",
+      "file": "65c44b5f715a1e89dd0444e7.mp3",
+      "slowFile": "65c44b5f715a1e89dd0444e7_slow.mp3"
+    },
+    {
+      "id": "e52b1542d3039aba63316d9c",
+      "text": "В этом проекте я отвечаю за качество и сроки",
+      "unitId": "ru_b1_u9",
+      "file": "e52b1542d3039aba63316d9c.mp3",
+      "slowFile": "e52b1542d3039aba63316d9c_slow.mp3"
+    },
+    {
+      "id": "0ba60e471be5904cb2ee433f",
+      "text": "Благодарю вас за приглашение на собеседование в вашу компанию",
+      "unitId": "ru_b1_u9",
+      "file": "0ba60e471be5904cb2ee433f.mp3",
+      "slowFile": "0ba60e471be5904cb2ee433f_slow.mp3"
+    },
+    {
+      "id": "e952b98246abfaa780ecb079",
+      "text": "Удалённая работа позволяет гибко планировать свой день",
+      "unitId": "ru_b1_u9",
+      "file": "e952b98246abfaa780ecb079.mp3",
+      "slowFile": "e952b98246abfaa780ecb079_slow.mp3"
+    },
+    {
+      "id": "acd1ef11065d34c646c02b5d",
+      "text": "Направляю вам обновлённую версию презентации во вложении",
+      "unitId": "ru_b1_u9",
+      "file": "acd1ef11065d34c646c02b5d.mp3",
+      "slowFile": "acd1ef11065d34c646c02b5d_slow.mp3"
+    },
+    {
+      "id": "bf5af8837a2020fe1441451c",
+      "text": "Буду рад ответить на любые вопросы. С уважением, Амин",
+      "unitId": "ru_b1_u9",
+      "file": "bf5af8837a2020fe1441451c.mp3",
+      "slowFile": "bf5af8837a2020fe1441451c_slow.mp3"
+    },
+    {
+      "id": "ffcac7be9e0944879476cf26",
+      "text": "свой дом",
+      "unitId": "ru_b1_u10",
+      "file": "ffcac7be9e0944879476cf26.mp3",
+      "slowFile": "ffcac7be9e0944879476cf26_slow.mp3"
+    },
+    {
+      "id": "2e159c352bb51120d61e2ab7",
+      "text": "своя идея",
+      "unitId": "ru_b1_u10",
+      "file": "2e159c352bb51120d61e2ab7.mp3",
+      "slowFile": "2e159c352bb51120d61e2ab7_slow.mp3"
+    },
+    {
+      "id": "0e5b1a74bf3f85342d401012",
+      "text": "свои планы",
+      "unitId": "ru_b1_u10",
+      "file": "0e5b1a74bf3f85342d401012.mp3",
+      "slowFile": "0e5b1a74bf3f85342d401012_slow.mp3"
+    },
+    {
+      "id": "d3ebccbbd28e5f20dbdbd7d8",
+      "text": "друг друга",
+      "unitId": "ru_b1_u10",
+      "file": "d3ebccbbd28e5f20dbdbd7d8.mp3",
+      "slowFile": "d3ebccbbd28e5f20dbdbd7d8_slow.mp3"
+    },
+    {
+      "id": "739b89bef5f555904280130b",
+      "text": "иметь в виду",
+      "unitId": "ru_b1_u10",
+      "file": "739b89bef5f555904280130b.mp3",
+      "slowFile": "739b89bef5f555904280130b_slow.mp3"
+    },
+    {
+      "id": "069346534de8f5b19c62a3ed",
+      "text": "в конце концов",
+      "unitId": "ru_b1_u10",
+      "file": "069346534de8f5b19c62a3ed.mp3",
+      "slowFile": "069346534de8f5b19c62a3ed_slow.mp3"
+    },
+    {
+      "id": "0b75e54fdd0836e619efe978",
+      "text": "Анна гордится своей новой книгой и своими учениками",
+      "unitId": "ru_b1_u10",
+      "file": "0b75e54fdd0836e619efe978.mp3",
+      "slowFile": "0b75e54fdd0836e619efe978_slow.mp3"
+    },
+    {
+      "id": "fbd232c6d303fe3623b12256",
+      "text": "Важно, чтобы члены команды всегда поддерживали друг друга",
+      "unitId": "ru_b1_u10",
+      "file": "fbd232c6d303fe3623b12256.mp3",
+      "slowFile": "fbd232c6d303fe3623b12256_slow.mp3"
+    },
+    {
+      "id": "bda5eae2cdfb149d1da1387f",
+      "text": "Извините, уточните, пожалуйста, что именно вы имеете в виду",
+      "unitId": "ru_b1_u10",
+      "file": "bda5eae2cdfb149d1da1387f.mp3",
+      "slowFile": "bda5eae2cdfb149d1da1387f_slow.mp3"
+    },
+    {
+      "id": "dd8e2eeb1e3f12132a48a5b3",
+      "text": "Он рассказал нам о своём незабываемом путешествии по Алтаю",
+      "unitId": "ru_b1_u10",
+      "file": "dd8e2eeb1e3f12132a48a5b3.mp3",
+      "slowFile": "dd8e2eeb1e3f12132a48a5b3_slow.mp3"
+    },
+    {
+      "id": "1708d152cc9898b67f5e82d7",
+      "text": "В конце концов, настойчивость всегда приносит плоды",
+      "unitId": "ru_b1_u10",
+      "file": "1708d152cc9898b67f5e82d7.mp3",
+      "slowFile": "1708d152cc9898b67f5e82d7_slow.mp3"
+    },
+    {
+      "id": "827a04b3dba43f19c84788e1",
+      "text": "Отличная работа: средний уровень пройден, впереди новые вершины!",
+      "unitId": "ru_b1_u10",
+      "file": "827a04b3dba43f19c84788e1.mp3",
+      "slowFile": "827a04b3dba43f19c84788e1_slow.mp3"
     },
     {
       "id": "723df66312e9e144e33b6e2e",
       "text": "Мнение",
       "unitId": "ru_b2_u1",
-      "file": "723df66312e9e144e33b6e2e.mp3"
+      "file": "723df66312e9e144e33b6e2e.mp3",
+      "slowFile": "723df66312e9e144e33b6e2e_slow.mp3"
     },
     {
       "id": "1c0e73a3a5e8822dc78b8bb2",
       "text": "Преимущество",
       "unitId": "ru_b2_u1",
-      "file": "1c0e73a3a5e8822dc78b8bb2.mp3"
+      "file": "1c0e73a3a5e8822dc78b8bb2.mp3",
+      "slowFile": "1c0e73a3a5e8822dc78b8bb2_slow.mp3"
     },
     {
       "id": "14dae8120bd8b0e00555af84",
       "text": "Однако",
       "unitId": "ru_b2_u1",
-      "file": "14dae8120bd8b0e00555af84.mp3"
+      "file": "14dae8120bd8b0e00555af84.mp3",
+      "slowFile": "14dae8120bd8b0e00555af84_slow.mp3"
     },
     {
       "id": "03cb1fdba0afc7c683898955",
       "text": "Решение",
       "unitId": "ru_b2_u1",
-      "file": "03cb1fdba0afc7c683898955.mp3"
+      "file": "03cb1fdba0afc7c683898955.mp3",
+      "slowFile": "03cb1fdba0afc7c683898955_slow.mp3"
     },
     {
       "id": "8bae94bff89e915b8b5c1459",
       "text": "На мой взгляд, изучение иностранных языков расширяет кругозор.",
       "unitId": "ru_b2_u1",
-      "file": "8bae94bff89e915b8b5c1459.mp3"
+      "file": "8bae94bff89e915b8b5c1459.mp3",
+      "slowFile": "8bae94bff89e915b8b5c1459_slow.mp3"
     },
     {
       "id": "bb5744b9d5d047fbbd0b1ba4",
       "text": "Несмотря на сложности, мы смогли найти разумное решение.",
       "unitId": "ru_b2_u1",
-      "file": "bb5744b9d5d047fbbd0b1ba4.mp3"
+      "file": "bb5744b9d5d047fbbd0b1ba4.mp3",
+      "slowFile": "bb5744b9d5d047fbbd0b1ba4_slow.mp3"
     },
     {
       "id": "7c759266f514724c003d075b",
       "text": "На мой взгляд, это очень перспективное решение",
       "unitId": "ru_b2_u1",
-      "file": "7c759266f514724c003d075b.mp3"
+      "file": "7c759266f514724c003d075b.mp3",
+      "slowFile": "7c759266f514724c003d075b_slow.mp3"
     },
     {
       "id": "67909b4a2bd2359b0a5c0606",
       "text": "Технология",
       "unitId": "ru_b2_u1",
-      "file": "67909b4a2bd2359b0a5c0606.mp3"
+      "file": "67909b4a2bd2359b0a5c0606.mp3",
+      "slowFile": "67909b4a2bd2359b0a5c0606_slow.mp3"
     },
     {
       "id": "fa98da336d449e50f0d651e8",
       "text": "Общество",
       "unitId": "ru_b2_u1",
-      "file": "fa98da336d449e50f0d651e8.mp3"
+      "file": "fa98da336d449e50f0d651e8.mp3",
+      "slowFile": "fa98da336d449e50f0d651e8_slow.mp3"
     },
     {
       "id": "0df1688b7bf199ffdd32e3a6",
       "text": "Влияние",
       "unitId": "ru_b2_u1",
-      "file": "0df1688b7bf199ffdd32e3a6.mp3"
+      "file": "0df1688b7bf199ffdd32e3a6.mp3",
+      "slowFile": "0df1688b7bf199ffdd32e3a6_slow.mp3"
     },
     {
       "id": "460542c22c312772e6a2e6c4",
       "text": "Развитие",
       "unitId": "ru_b2_u1",
-      "file": "460542c22c312772e6a2e6c4.mp3"
+      "file": "460542c22c312772e6a2e6c4.mp3",
+      "slowFile": "460542c22c312772e6a2e6c4_slow.mp3"
     },
     {
       "id": "e450e500a5b25ca56cb0ea86",
       "text": "Если бы не поддержка команды, мы бы не успели в срок.",
       "unitId": "ru_b2_u1",
-      "file": "e450e500a5b25ca56cb0ea86.mp3"
+      "file": "e450e500a5b25ca56cb0ea86.mp3",
+      "slowFile": "e450e500a5b25ca56cb0ea86_slow.mp3"
     },
     {
       "id": "bd6cea220a97a06645cf988a",
       "text": "Несмотря на трудности, мы достигли отличного результата",
       "unitId": "ru_b2_u1",
-      "file": "bd6cea220a97a06645cf988a.mp3"
+      "file": "bd6cea220a97a06645cf988a.mp3",
+      "slowFile": "bd6cea220a97a06645cf988a_slow.mp3"
+    },
+    {
+      "id": "ea2efbe7611c4c58992366c0",
+      "text": "как бы ни",
+      "unitId": "ru_b2_u2",
+      "file": "ea2efbe7611c4c58992366c0.mp3",
+      "slowFile": "ea2efbe7611c4c58992366c0_slow.mp3"
+    },
+    {
+      "id": "e18eb53746e7528fdbc92952",
+      "text": "что бы ни случилось",
+      "unitId": "ru_b2_u2",
+      "file": "e18eb53746e7528fdbc92952.mp3",
+      "slowFile": "e18eb53746e7528fdbc92952_slow.mp3"
+    },
+    {
+      "id": "84a797eb27d53a0b4430462e",
+      "text": "некуда спешить",
+      "unitId": "ru_b2_u2",
+      "file": "84a797eb27d53a0b4430462e.mp3",
+      "slowFile": "84a797eb27d53a0b4430462e_slow.mp3"
+    },
+    {
+      "id": "5c1f014dc784fb4d40cb65ce",
+      "text": "ни в коем случае",
+      "unitId": "ru_b2_u2",
+      "file": "5c1f014dc784fb4d40cb65ce.mp3",
+      "slowFile": "5c1f014dc784fb4d40cb65ce_slow.mp3"
+    },
+    {
+      "id": "5fba9cc30996079475a283bb",
+      "text": "если бы не",
+      "unitId": "ru_b2_u2",
+      "file": "5fba9cc30996079475a283bb.mp3",
+      "slowFile": "5fba9cc30996079475a283bb_slow.mp3"
+    },
+    {
+      "id": "4232f9494ebdba7d4b7426cd",
+      "text": "вряд ли",
+      "unitId": "ru_b2_u2",
+      "file": "4232f9494ebdba7d4b7426cd.mp3",
+      "slowFile": "4232f9494ebdba7d4b7426cd_slow.mp3"
+    },
+    {
+      "id": "20d128314b2e5f5fa1902066",
+      "text": "Как бы сложно ни было, мы найдём достойный выход",
+      "unitId": "ru_b2_u2",
+      "file": "20d128314b2e5f5fa1902066.mp3",
+      "slowFile": "20d128314b2e5f5fa1902066_slow.mp3"
+    },
+    {
+      "id": "59d416d4c0a979424f235a3a",
+      "text": "Если бы не твоя своевременная подсказка, я бы ошибся",
+      "unitId": "ru_b2_u2",
+      "file": "59d416d4c0a979424f235a3a.mp3",
+      "slowFile": "59d416d4c0a979424f235a3a_slow.mp3"
+    },
+    {
+      "id": "6f70864010722a122598fa0f",
+      "text": "Вряд ли эта мера принесёт мгновенный эффект",
+      "unitId": "ru_b2_u2",
+      "file": "6f70864010722a122598fa0f.mp3",
+      "slowFile": "6f70864010722a122598fa0f_slow.mp3"
+    },
+    {
+      "id": "1e40b7160af37692bab6270f",
+      "text": "Ни в коем случае не откладывай важный разговор на потом",
+      "unitId": "ru_b2_u2",
+      "file": "1e40b7160af37692bab6270f.mp3",
+      "slowFile": "1e40b7160af37692bab6270f_slow.mp3"
+    },
+    {
+      "id": "0dd687abfc91582e4eec17e2",
+      "text": "К сожалению, ему было совершенно некогда отдохнуть",
+      "unitId": "ru_b2_u2",
+      "file": "0dd687abfc91582e4eec17e2.mp3",
+      "slowFile": "0dd687abfc91582e4eec17e2_slow.mp3"
+    },
+    {
+      "id": "c422006f9efee850e44f40ca",
+      "text": "Что бы ни говорили скептики, идея доказала свою жизненность",
+      "unitId": "ru_b2_u2",
+      "file": "c422006f9efee850e44f40ca.mp3",
+      "slowFile": "c422006f9efee850e44f40ca_slow.mp3"
+    },
+    {
+      "id": "e1cdf60851f010f133730d77",
+      "text": "зайти к другу",
+      "unitId": "ru_b2_u3",
+      "file": "e1cdf60851f010f133730d77.mp3",
+      "slowFile": "e1cdf60851f010f133730d77_slow.mp3"
+    },
+    {
+      "id": "7d2356dce6d85508cb619f6a",
+      "text": "обойти препятствие",
+      "unitId": "ru_b2_u3",
+      "file": "7d2356dce6d85508cb619f6a.mp3",
+      "slowFile": "7d2356dce6d85508cb619f6a_slow.mp3"
+    },
+    {
+      "id": "e50fa19945c1d97df411e4cc",
+      "text": "пройти мимо",
+      "unitId": "ru_b2_u3",
+      "file": "e50fa19945c1d97df411e4cc.mp3",
+      "slowFile": "e50fa19945c1d97df411e4cc_slow.mp3"
+    },
+    {
+      "id": "77c157333fd4ceadbc44a9a6",
+      "text": "переехать в другой город",
+      "unitId": "ru_b2_u3",
+      "file": "77c157333fd4ceadbc44a9a6.mp3",
+      "slowFile": "77c157333fd4ceadbc44a9a6_slow.mp3"
+    },
+    {
+      "id": "8f33106e9d9fd74fcf8351a5",
+      "text": "доехать до центра",
+      "unitId": "ru_b2_u3",
+      "file": "8f33106e9d9fd74fcf8351a5.mp3",
+      "slowFile": "8f33106e9d9fd74fcf8351a5_slow.mp3"
+    },
+    {
+      "id": "b19f947de668ab5159e53fdf",
+      "text": "разойтись во мнениях",
+      "unitId": "ru_b2_u3",
+      "file": "b19f947de668ab5159e53fdf.mp3",
+      "slowFile": "b19f947de668ab5159e53fdf_slow.mp3"
+    },
+    {
+      "id": "ccc403494ad5138c2c989a90",
+      "text": "По дороге домой я на минуту зашёл в книжный магазин",
+      "unitId": "ru_b2_u3",
+      "file": "ccc403494ad5138c2c989a90.mp3",
+      "slowFile": "ccc403494ad5138c2c989a90_slow.mp3"
+    },
+    {
+      "id": "947ffb79b68c6ac5d2131395",
+      "text": "В прошлом году наша семья переехала в новый район",
+      "unitId": "ru_b2_u3",
+      "file": "947ffb79b68c6ac5d2131395.mp3",
+      "slowFile": "947ffb79b68c6ac5d2131395_slow.mp3"
+    },
+    {
+      "id": "b38e5906782cdbc63ffc803d",
+      "text": "Мы прошли мимо старого вокзала и вышли к набережной",
+      "unitId": "ru_b2_u3",
+      "file": "b38e5906782cdbc63ffc803d.mp3",
+      "slowFile": "b38e5906782cdbc63ffc803d_slow.mp3"
+    },
+    {
+      "id": "24096dcab3d84c4042de392a",
+      "text": "Эксперты разошлись во мнениях относительно прогноза",
+      "unitId": "ru_b2_u3",
+      "file": "24096dcab3d84c4042de392a.mp3",
+      "slowFile": "24096dcab3d84c4042de392a_slow.mp3"
+    },
+    {
+      "id": "4c321f74dbc4fc1d1280561b",
+      "text": "Как быстрее всего добраться до аэропорта в час пик?",
+      "unitId": "ru_b2_u3",
+      "file": "4c321f74dbc4fc1d1280561b.mp3",
+      "slowFile": "4c321f74dbc4fc1d1280561b_slow.mp3"
+    },
+    {
+      "id": "3e90c2c7f0fcb7381247a507",
+      "text": "Обойдя строящийся участок, мы сэкономили двадцать минут",
+      "unitId": "ru_b2_u3",
+      "file": "3e90c2c7f0fcb7381247a507.mp3",
+      "slowFile": "3e90c2c7f0fcb7381247a507_slow.mp3"
+    },
+    {
+      "id": "acfaacb196677d7f0478578c",
+      "text": "взаимовыгодное сотрудничество",
+      "unitId": "ru_b2_u4",
+      "file": "acfaacb196677d7f0478578c.mp3",
+      "slowFile": "acfaacb196677d7f0478578c_slow.mp3"
+    },
+    {
+      "id": "95b5c42bc9ca1acf6303f786",
+      "text": "конкурентоспособность",
+      "unitId": "ru_b2_u4",
+      "file": "95b5c42bc9ca1acf6303f786.mp3",
+      "slowFile": "95b5c42bc9ca1acf6303f786_slow.mp3"
+    },
+    {
+      "id": "47091afd7945f135f9bfcb65",
+      "text": "инвестиционный климат",
+      "unitId": "ru_b2_u4",
+      "file": "47091afd7945f135f9bfcb65.mp3",
+      "slowFile": "47091afd7945f135f9bfcb65_slow.mp3"
+    },
+    {
+      "id": "07c6a84cbe99189f767f00e3",
+      "text": "окупаемость проекта",
+      "unitId": "ru_b2_u4",
+      "file": "07c6a84cbe99189f767f00e3.mp3",
+      "slowFile": "07c6a84cbe99189f767f00e3_slow.mp3"
+    },
+    {
+      "id": "b9c143918f5fc082686ac1b7",
+      "text": "взять на себя обязательство",
+      "unitId": "ru_b2_u4",
+      "file": "b9c143918f5fc082686ac1b7.mp3",
+      "slowFile": "b9c143918f5fc082686ac1b7_slow.mp3"
+    },
+    {
+      "id": "693f822f2a9a9a2b2743b7f8",
+      "text": "прийти к соглашению",
+      "unitId": "ru_b2_u4",
+      "file": "693f822f2a9a9a2b2743b7f8.mp3",
+      "slowFile": "693f822f2a9a9a2b2743b7f8_slow.mp3"
+    },
+    {
+      "id": "e5a73f20e1a076f13360c72c",
+      "text": "Стороны заинтересованы во взаимовыгодном долгосрочном сотрудничестве",
+      "unitId": "ru_b2_u4",
+      "file": "e5a73f20e1a076f13360c72c.mp3",
+      "slowFile": "e5a73f20e1a076f13360c72c_slow.mp3"
+    },
+    {
+      "id": "554f834aeabc2f6afd7201d3",
+      "text": "После конструктивных переговоров партнёры пришли к соглашению",
+      "unitId": "ru_b2_u4",
+      "file": "554f834aeabc2f6afd7201d3.mp3",
+      "slowFile": "554f834aeabc2f6afd7201d3_slow.mp3"
+    },
+    {
+      "id": "24c32b424c648810578c0456",
+      "text": "Высокое качество сервиса укрепляет конкурентоспособность компании",
+      "unitId": "ru_b2_u4",
+      "file": "24c32b424c648810578c0456.mp3",
+      "slowFile": "24c32b424c648810578c0456_slow.mp3"
+    },
+    {
+      "id": "52b31460c0cb23788fbc9e4f",
+      "text": "Аналитики оценили срок окупаемости в три года",
+      "unitId": "ru_b2_u4",
+      "file": "52b31460c0cb23788fbc9e4f.mp3",
+      "slowFile": "52b31460c0cb23788fbc9e4f_slow.mp3"
+    },
+    {
+      "id": "f396a0a2682c4022ea0279ba",
+      "text": "Улучшение делового климата привлекает технологические стартапы",
+      "unitId": "ru_b2_u4",
+      "file": "f396a0a2682c4022ea0279ba.mp3",
+      "slowFile": "f396a0a2682c4022ea0279ba_slow.mp3"
+    },
+    {
+      "id": "d6ad949fcdf74edd63f56794",
+      "text": "Компания взяла на себя обязательство снизить издержки",
+      "unitId": "ru_b2_u4",
+      "file": "d6ad949fcdf74edd63f56794.mp3",
+      "slowFile": "d6ad949fcdf74edd63f56794_slow.mp3"
+    },
+    {
+      "id": "ec7600600f758c0a5033cd04",
+      "text": "достоверность источника",
+      "unitId": "ru_b2_u5",
+      "file": "ec7600600f758c0a5033cd04.mp3",
+      "slowFile": "ec7600600f758c0a5033cd04_slow.mp3"
+    },
+    {
+      "id": "f91d784f73c056965f690809",
+      "text": "критическое мышление",
+      "unitId": "ru_b2_u5",
+      "file": "f91d784f73c056965f690809.mp3",
+      "slowFile": "f91d784f73c056965f690809_slow.mp3"
+    },
+    {
+      "id": "d088880b24cdaa606b696d73",
+      "text": "информационная безопасность",
+      "unitId": "ru_b2_u5",
+      "file": "d088880b24cdaa606b696d73.mp3",
+      "slowFile": "d088880b24cdaa606b696d73_slow.mp3"
+    },
+    {
+      "id": "bf5d17844f2ea077fcfd577a",
+      "text": "цифровая трансформация",
+      "unitId": "ru_b2_u5",
+      "file": "bf5d17844f2ea077fcfd577a.mp3",
+      "slowFile": "bf5d17844f2ea077fcfd577a_slow.mp3"
+    },
+    {
+      "id": "0eaa550c3478e6a7e1f68deb",
+      "text": "алгоритмическая лента",
+      "unitId": "ru_b2_u5",
+      "file": "0eaa550c3478e6a7e1f68deb.mp3",
+      "slowFile": "0eaa550c3478e6a7e1f68deb_slow.mp3"
+    },
+    {
+      "id": "fa4ac7d443b8a0f732abf21f",
+      "text": "ставить под сомнение",
+      "unitId": "ru_b2_u5",
+      "file": "fa4ac7d443b8a0f732abf21f.mp3",
+      "slowFile": "fa4ac7d443b8a0f732abf21f_slow.mp3"
+    },
+    {
+      "id": "618e7c1081cb20e576818290",
+      "text": "Критическое мышление помогает проверять достоверность любых новостей",
+      "unitId": "ru_b2_u5",
+      "file": "618e7c1081cb20e576818290.mp3",
+      "slowFile": "618e7c1081cb20e576818290_slow.mp3"
+    },
+    {
+      "id": "5023999c20081a03adbbda0b",
+      "text": "Не стоит безоговорочно доверять первому попавшемуся заголовку",
+      "unitId": "ru_b2_u5",
+      "file": "5023999c20081a03adbbda0b.mp3",
+      "slowFile": "5023999c20081a03adbbda0b_slow.mp3"
+    },
+    {
+      "id": "0e215a4a575e5687ebd679a8",
+      "text": "Цифровая трансформация меняет требования к современным профессиям",
+      "unitId": "ru_b2_u5",
+      "file": "0e215a4a575e5687ebd679a8.mp3",
+      "slowFile": "0e215a4a575e5687ebd679a8_slow.mp3"
+    },
+    {
+      "id": "df88e84487cb4891302f98d1",
+      "text": "Защита персональных данных стала важнейшей задачей платформ",
+      "unitId": "ru_b2_u5",
+      "file": "df88e84487cb4891302f98d1.mp3",
+      "slowFile": "df88e84487cb4891302f98d1_slow.mp3"
+    },
+    {
+      "id": "3e1779a3f007f0743a998781",
+      "text": "Алгоритмы часто замыкают пользователя внутри привычной точки зрения",
+      "unitId": "ru_b2_u5",
+      "file": "3e1779a3f007f0743a998781.mp3",
+      "slowFile": "3e1779a3f007f0743a998781_slow.mp3"
+    },
+    {
+      "id": "51584581181a01cde376df05",
+      "text": "Учёные не боятся ставить под сомнение устаревшие гипотезы",
+      "unitId": "ru_b2_u5",
+      "file": "51584581181a01cde376df05.mp3",
+      "slowFile": "51584581181a01cde376df05_slow.mp3"
+    },
+    {
+      "id": "a68e6d19eb81fe87ac47b3b0",
+      "text": "шедевр",
+      "unitId": "ru_b2_u6",
+      "file": "a68e6d19eb81fe87ac47b3b0.mp3",
+      "slowFile": "a68e6d19eb81fe87ac47b3b0_slow.mp3"
+    },
+    {
+      "id": "42c7f8aa0591b5982a15c2e3",
+      "text": "художественный замысел",
+      "unitId": "ru_b2_u6",
+      "file": "42c7f8aa0591b5982a15c2e3.mp3",
+      "slowFile": "42c7f8aa0591b5982a15c2e3_slow.mp3"
+    },
+    {
+      "id": "eda98ac7c10e0b79b6e6bd02",
+      "text": "незабываемое впечатление",
+      "unitId": "ru_b2_u6",
+      "file": "eda98ac7c10e0b79b6e6bd02.mp3",
+      "slowFile": "eda98ac7c10e0b79b6e6bd02_slow.mp3"
+    },
+    {
+      "id": "6f6616d8ae72a3e81d4ef62b",
+      "text": "культурное наследие",
+      "unitId": "ru_b2_u6",
+      "file": "6f6616d8ae72a3e81d4ef62b.mp3",
+      "slowFile": "6f6616d8ae72a3e81d4ef62b_slow.mp3"
+    },
+    {
+      "id": "25bf86c65056132e9fb44eb1",
+      "text": "глубокий подтекст",
+      "unitId": "ru_b2_u6",
+      "file": "25bf86c65056132e9fb44eb1.mp3",
+      "slowFile": "25bf86c65056132e9fb44eb1_slow.mp3"
+    },
+    {
+      "id": "9f0a856256b0c679f63f2530",
+      "text": "передать атмосферу",
+      "unitId": "ru_b2_u6",
+      "file": "9f0a856256b0c679f63f2530.mp3",
+      "slowFile": "9f0a856256b0c679f63f2530_slow.mp3"
+    },
+    {
+      "id": "c60ca133caf923ac89981c86",
+      "text": "Этот спектакль произвёл на зрителей незабываемое впечатление",
+      "unitId": "ru_b2_u6",
+      "file": "c60ca133caf923ac89981c86.mp3",
+      "slowFile": "c60ca133caf923ac89981c86_slow.mp3"
+    },
+    {
+      "id": "5dad04b49d9d25b142ea6610",
+      "text": "Режиссёру удалось тонко передать атмосферу эпохи",
+      "unitId": "ru_b2_u6",
+      "file": "5dad04b49d9d25b142ea6610.mp3",
+      "slowFile": "5dad04b49d9d25b142ea6610_slow.mp3"
+    },
+    {
+      "id": "095b598f1881b252208556ee",
+      "text": "Пьесы Чехова славятся своим глубоким психологическим подтекстом",
+      "unitId": "ru_b2_u6",
+      "file": "095b598f1881b252208556ee.mp3",
+      "slowFile": "095b598f1881b252208556ee_slow.mp3"
+    },
+    {
+      "id": "4b30bf83589576846c8fb9f9",
+      "text": "Сохранение культурного наследия связывает поколения воедино",
+      "unitId": "ru_b2_u6",
+      "file": "4b30bf83589576846c8fb9f9.mp3",
+      "slowFile": "4b30bf83589576846c8fb9f9_slow.mp3"
+    },
+    {
+      "id": "de98cebbc9dd43eea2317a13",
+      "text": "Авторский стиль отличается лаконичностью и выразительностью",
+      "unitId": "ru_b2_u6",
+      "file": "de98cebbc9dd43eea2317a13.mp3",
+      "slowFile": "de98cebbc9dd43eea2317a13_slow.mp3"
+    },
+    {
+      "id": "9377dfe32cc99cc039fd537c",
+      "text": "Настоящий шедевр каждый раз открывается читателю по-новому",
+      "unitId": "ru_b2_u6",
+      "file": "9377dfe32cc99cc039fd537c.mp3",
+      "slowFile": "9377dfe32cc99cc039fd537c_slow.mp3"
+    },
+    {
+      "id": "86bd4b5c3a5585c36b9198fc",
+      "text": "взаимопонимание",
+      "unitId": "ru_b2_u7",
+      "file": "86bd4b5c3a5585c36b9198fc.mp3",
+      "slowFile": "86bd4b5c3a5585c36b9198fc_slow.mp3"
+    },
+    {
+      "id": "f9ea8a3014e8bfe79bbf05b3",
+      "text": "эмоциональный интеллект",
+      "unitId": "ru_b2_u7",
+      "file": "f9ea8a3014e8bfe79bbf05b3.mp3",
+      "slowFile": "f9ea8a3014e8bfe79bbf05b3_slow.mp3"
+    },
+    {
+      "id": "b6f0858413ddc1484350e1c5",
+      "text": "внутренняя мотивация",
+      "unitId": "ru_b2_u7",
+      "file": "b6f0858413ddc1484350e1c5.mp3",
+      "slowFile": "b6f0858413ddc1484350e1c5_slow.mp3"
+    },
+    {
+      "id": "5ed2492b342b93ed55c92877",
+      "text": "стрессоустойчивость",
+      "unitId": "ru_b2_u7",
+      "file": "5ed2492b342b93ed55c92877.mp3",
+      "slowFile": "5ed2492b342b93ed55c92877_slow.mp3"
+    },
+    {
+      "id": "822715cc3ef6635356d07a14",
+      "text": "обратная связь",
+      "unitId": "ru_b2_u7",
+      "file": "822715cc3ef6635356d07a14.mp3",
+      "slowFile": "822715cc3ef6635356d07a14_slow.mp3"
+    },
+    {
+      "id": "8be3ca9e0125b117fb7698bb",
+      "text": "выходить из зоны комфорта",
+      "unitId": "ru_b2_u7",
+      "file": "8be3ca9e0125b117fb7698bb.mp3",
+      "slowFile": "8be3ca9e0125b117fb7698bb_slow.mp3"
+    },
+    {
+      "id": "de8f82ed5d6ea7a5135cac39",
+      "text": "Искренний диалог является основой прочного взаимопонимания",
+      "unitId": "ru_b2_u7",
+      "file": "de8f82ed5d6ea7a5135cac39.mp3",
+      "slowFile": "de8f82ed5d6ea7a5135cac39_slow.mp3"
+    },
+    {
+      "id": "6457b10ff0a40be0cc50f068",
+      "text": "Конструктивная обратная связь помогает команде расти быстрее",
+      "unitId": "ru_b2_u7",
+      "file": "6457b10ff0a40be0cc50f068.mp3",
+      "slowFile": "6457b10ff0a40be0cc50f068_slow.mp3"
+    },
+    {
+      "id": "a407dce656ef5864f59a4ebe",
+      "text": "Внутренняя мотивация намного устойчивее внешних поощрений",
+      "unitId": "ru_b2_u7",
+      "file": "a407dce656ef5864f59a4ebe.mp3",
+      "slowFile": "a407dce656ef5864f59a4ebe_slow.mp3"
+    },
+    {
+      "id": "7040898cbbb221a28e79167f",
+      "text": "Умение слушать собеседника не менее важно, чем умение говорить",
+      "unitId": "ru_b2_u7",
+      "file": "7040898cbbb221a28e79167f.mp3",
+      "slowFile": "7040898cbbb221a28e79167f_slow.mp3"
+    },
+    {
+      "id": "7482b91e9215732566f9e16c",
+      "text": "Стрессоустойчивость развивается благодаря осознанным паузам и отдыху",
+      "unitId": "ru_b2_u7",
+      "file": "7482b91e9215732566f9e16c.mp3",
+      "slowFile": "7482b91e9215732566f9e16c_slow.mp3"
+    },
+    {
+      "id": "e38e8ee9a3a42c6727110113",
+      "text": "Иногда необходимо выйти из зоны комфорта ради нового опыта",
+      "unitId": "ru_b2_u7",
+      "file": "e38e8ee9a3a42c6727110113.mp3",
+      "slowFile": "e38e8ee9a3a42c6727110113_slow.mp3"
+    },
+    {
+      "id": "d614eb4073a8bac06c881bdf",
+      "text": "свидетельствовать о том, что",
+      "unitId": "ru_b2_u8",
+      "file": "d614eb4073a8bac06c881bdf.mp3",
+      "slowFile": "d614eb4073a8bac06c881bdf_slow.mp3"
+    },
+    {
+      "id": "1d31da07e75c01aa0592b924",
+      "text": "выдвинуть гипотезу",
+      "unitId": "ru_b2_u8",
+      "file": "1d31da07e75c01aa0592b924.mp3",
+      "slowFile": "1d31da07e75c01aa0592b924_slow.mp3"
+    },
+    {
+      "id": "32c6ff30d538c7d298989202",
+      "text": "на основании данных",
+      "unitId": "ru_b2_u8",
+      "file": "32c6ff30d538c7d298989202.mp3",
+      "slowFile": "32c6ff30d538c7d298989202_slow.mp3"
+    },
+    {
+      "id": "1628cb94404c5851318c1267",
+      "text": "закономерность",
+      "unitId": "ru_b2_u8",
+      "file": "1628cb94404c5851318c1267.mp3",
+      "slowFile": "1628cb94404c5851318c1267_slow.mp3"
+    },
+    {
+      "id": "f52b69b9f4ac7f5ae5f75077",
+      "text": "междисциплинарный подход",
+      "unitId": "ru_b2_u8",
+      "file": "f52b69b9f4ac7f5ae5f75077.mp3",
+      "slowFile": "f52b69b9f4ac7f5ae5f75077_slow.mp3"
+    },
+    {
+      "id": "b9ec8362114b6edb102b9eff",
+      "text": "подводя итог",
+      "unitId": "ru_b2_u8",
+      "file": "b9ec8362114b6edb102b9eff.mp3",
+      "slowFile": "b9ec8362114b6edb102b9eff_slow.mp3"
+    },
+    {
+      "id": "a3d9fcedbf8c2f415437ece5",
+      "text": "Результаты эксперимента свидетельствуют о высокой точности метода",
+      "unitId": "ru_b2_u8",
+      "file": "a3d9fcedbf8c2f415437ece5.mp3",
+      "slowFile": "a3d9fcedbf8c2f415437ece5_slow.mp3"
+    },
+    {
+      "id": "8802c2a92e9d825b7a74a468",
+      "text": "На основании собранных данных учёные выявили важную закономерность",
+      "unitId": "ru_b2_u8",
+      "file": "8802c2a92e9d825b7a74a468.mp3",
+      "slowFile": "8802c2a92e9d825b7a74a468_slow.mp3"
+    },
+    {
+      "id": "306aa4c14d6967789c47c036",
+      "text": "Сначала исследователи выдвинули смелую гипотезу, затем проверили её",
+      "unitId": "ru_b2_u8",
+      "file": "306aa4c14d6967789c47c036.mp3",
+      "slowFile": "306aa4c14d6967789c47c036_slow.mp3"
+    },
+    {
+      "id": "519c41a0b3086df3b7f6970c",
+      "text": "Междисциплинарный подход позволяет увидеть проблему с разных сторон",
+      "unitId": "ru_b2_u8",
+      "file": "519c41a0b3086df3b7f6970c.mp3",
+      "slowFile": "519c41a0b3086df3b7f6970c_slow.mp3"
+    },
+    {
+      "id": "cded22cdfffd13955c0bd278",
+      "text": "Необходимо чётко различать случайное совпадение и причинную связь",
+      "unitId": "ru_b2_u8",
+      "file": "cded22cdfffd13955c0bd278.mp3",
+      "slowFile": "cded22cdfffd13955c0bd278_slow.mp3"
+    },
+    {
+      "id": "f9a16b98c66b1c0c63a4ca81",
+      "text": "Подводя итог, можно утверждать, что теория подтвердилась полностью",
+      "unitId": "ru_b2_u8",
+      "file": "f9a16b98c66b1c0c63a4ca81.mp3",
+      "slowFile": "f9a16b98c66b1c0c63a4ca81_slow.mp3"
+    },
+    {
+      "id": "6b7289dceea28d098c427085",
+      "text": "безусловно",
+      "unitId": "ru_b2_u9",
+      "file": "6b7289dceea28d098c427085.mp3",
+      "slowFile": "6b7289dceea28d098c427085_slow.mp3"
+    },
+    {
+      "id": "0e28e670746ca9270c696408",
+      "text": "по-видимому",
+      "unitId": "ru_b2_u9",
+      "file": "0e28e670746ca9270c696408.mp3",
+      "slowFile": "0e28e670746ca9270c696408_slow.mp3"
+    },
+    {
+      "id": "f77b9e9aca985f1168097891",
+      "text": "тем не менее",
+      "unitId": "ru_b2_u9",
+      "file": "f77b9e9aca985f1168097891.mp3",
+      "slowFile": "f77b9e9aca985f1168097891_slow.mp3"
+    },
+    {
+      "id": "e64dda7ef4e2f30631d6dea0",
+      "text": "иными словами",
+      "unitId": "ru_b2_u9",
+      "file": "e64dda7ef4e2f30631d6dea0.mp3",
+      "slowFile": "e64dda7ef4e2f30631d6dea0_slow.mp3"
+    },
+    {
+      "id": "d7920c199256e444aacdc834",
+      "text": "к счастью / к сожалению",
+      "unitId": "ru_b2_u9",
+      "file": "d7920c199256e444aacdc834.mp3",
+      "slowFile": "d7920c199256e444aacdc834_slow.mp3"
+    },
+    {
+      "id": "ee8e5c7404df48c1fcec091b",
+      "text": "прежде всего",
+      "unitId": "ru_b2_u9",
+      "file": "ee8e5c7404df48c1fcec091b.mp3",
+      "slowFile": "ee8e5c7404df48c1fcec091b_slow.mp3"
+    },
+    {
+      "id": "86b103b65f86d97191acbede",
+      "text": "Задача непростая; тем не менее, мы обязаны найти решение",
+      "unitId": "ru_b2_u9",
+      "file": "86b103b65f86d97191acbede.mp3",
+      "slowFile": "86b103b65f86d97191acbede_slow.mp3"
+    },
+    {
+      "id": "ec3a0b0140f7708171a238f9",
+      "text": "Прежде всего, следует тщательно оценить все возможные риски",
+      "unitId": "ru_b2_u9",
+      "file": "ec3a0b0140f7708171a238f9.mp3",
+      "slowFile": "ec3a0b0140f7708171a238f9_slow.mp3"
+    },
+    {
+      "id": "47c79e0076ab674d2fd38cc9",
+      "text": "Безусловно, регулярная практика остаётся главным фактором прогресса",
+      "unitId": "ru_b2_u9",
+      "file": "47c79e0076ab674d2fd38cc9.mp3",
+      "slowFile": "47c79e0076ab674d2fd38cc9_slow.mp3"
+    },
+    {
+      "id": "b198542979f6812177b37776",
+      "text": "По-видимому, погодные условия внесут коррективы в расписание",
+      "unitId": "ru_b2_u9",
+      "file": "b198542979f6812177b37776.mp3",
+      "slowFile": "b198542979f6812177b37776_slow.mp3"
+    },
+    {
+      "id": "b310832f7c4c60584c003224",
+      "text": "Иными словами, профилактика всегда эффективнее экстренных мер",
+      "unitId": "ru_b2_u9",
+      "file": "b310832f7c4c60584c003224.mp3",
+      "slowFile": "b310832f7c4c60584c003224_slow.mp3"
+    },
+    {
+      "id": "2b0701e9a05574a471d583ab",
+      "text": "К счастью, нам удалось согласовать все пункты вовремя",
+      "unitId": "ru_b2_u9",
+      "file": "2b0701e9a05574a471d583ab.mp3",
+      "slowFile": "2b0701e9a05574a471d583ab_slow.mp3"
+    },
+    {
+      "id": "576f0805acd5870c42043948",
+      "text": "позвольте не согласиться",
+      "unitId": "ru_b2_u10",
+      "file": "576f0805acd5870c42043948.mp3",
+      "slowFile": "576f0805acd5870c42043948_slow.mp3"
+    },
+    {
+      "id": "c1ae4d182da67bd8f70007ce",
+      "text": "весомый аргумент",
+      "unitId": "ru_b2_u10",
+      "file": "c1ae4d182da67bd8f70007ce.mp3",
+      "slowFile": "c1ae4d182da67bd8f70007ce_slow.mp3"
+    },
+    {
+      "id": "8f7e82d62e7cb51d92fbd07e",
+      "text": "прийти к компромиссу",
+      "unitId": "ru_b2_u10",
+      "file": "8f7e82d62e7cb51d92fbd07e.mp3",
+      "slowFile": "8f7e82d62e7cb51d92fbd07e_slow.mp3"
+    },
+    {
+      "id": "e7cab634546ae5095088cf55",
+      "text": "нельзя не признать",
+      "unitId": "ru_b2_u10",
+      "file": "e7cab634546ae5095088cf55.mp3",
+      "slowFile": "e7cab634546ae5095088cf55_slow.mp3"
+    },
+    {
+      "id": "4ddddc2a5b9c65bd7a909d74",
+      "text": "с точки зрения",
+      "unitId": "ru_b2_u10",
+      "file": "4ddddc2a5b9c65bd7a909d74.mp3",
+      "slowFile": "4ddddc2a5b9c65bd7a909d74_slow.mp3"
+    },
+    {
+      "id": "c7fa313ca1f14244a5624e5b",
+      "text": "в конечном счёте",
+      "unitId": "ru_b2_u10",
+      "file": "c7fa313ca1f14244a5624e5b.mp3",
+      "slowFile": "c7fa313ca1f14244a5624e5b_slow.mp3"
+    },
+    {
+      "id": "27497a6767627dfea7fa801c",
+      "text": "Нельзя не признать, что в вашем предложении есть рациональное зерно",
+      "unitId": "ru_b2_u10",
+      "file": "27497a6767627dfea7fa801c.mp3",
+      "slowFile": "27497a6767627dfea7fa801c_slow.mp3"
+    },
+    {
+      "id": "8835052b63d5700bc464c391",
+      "text": "Позвольте не согласиться с этим выводом с точки зрения практики",
+      "unitId": "ru_b2_u10",
+      "file": "8835052b63d5700bc464c391.mp3",
+      "slowFile": "8835052b63d5700bc464c391_slow.mp3"
+    },
+    {
+      "id": "478fdd22de3464a04a35e736",
+      "text": "Это действительно весомый аргумент, требующий серьёзного анализа",
+      "unitId": "ru_b2_u10",
+      "file": "478fdd22de3464a04a35e736.mp3",
+      "slowFile": "478fdd22de3464a04a35e736_slow.mp3"
+    },
+    {
+      "id": "131aae3311373e71379f6109",
+      "text": "Открытый диалог позволил участникам прийти к разумному компромиссу",
+      "unitId": "ru_b2_u10",
+      "file": "131aae3311373e71379f6109.mp3",
+      "slowFile": "131aae3311373e71379f6109_slow.mp3"
+    },
+    {
+      "id": "9c5ba566ff1c05e32ab3a1f6",
+      "text": "В конечном счёте, доверие строится на последовательности действий",
+      "unitId": "ru_b2_u10",
+      "file": "9c5ba566ff1c05e32ab3a1f6.mp3",
+      "slowFile": "9c5ba566ff1c05e32ab3a1f6_slow.mp3"
+    },
+    {
+      "id": "b26d0e31db24418c3c081d94",
+      "text": "Поздравляем: этот рубеж взят, впереди продвинутый уровень!",
+      "unitId": "ru_b2_u10",
+      "file": "b26d0e31db24418c3c081d94.mp3",
+      "slowFile": "b26d0e31db24418c3c081d94_slow.mp3"
     },
     {
       "id": "ce831580edb4965365a9c426",
       "text": "Устойчивый",
       "unitId": "ru_c1_u1",
-      "file": "ce831580edb4965365a9c426.mp3"
+      "file": "ce831580edb4965365a9c426.mp3",
+      "slowFile": "ce831580edb4965365a9c426_slow.mp3"
     },
     {
       "id": "d1a8cd2a148b003a094ba1e0",
       "text": "Консенсус",
       "unitId": "ru_c1_u1",
-      "file": "d1a8cd2a148b003a094ba1e0.mp3"
+      "file": "d1a8cd2a148b003a094ba1e0.mp3",
+      "slowFile": "d1a8cd2a148b003a094ba1e0_slow.mp3"
     },
     {
       "id": "f0cb893dfc82f7bd0679b89a",
       "text": "Стратегия",
       "unitId": "ru_c1_u1",
-      "file": "f0cb893dfc82f7bd0679b89a.mp3"
+      "file": "f0cb893dfc82f7bd0679b89a.mp3",
+      "slowFile": "f0cb893dfc82f7bd0679b89a_slow.mp3"
     },
     {
       "id": "9f34de154c0c36d72af6d10c",
       "text": "Перспектива",
       "unitId": "ru_c1_u1",
-      "file": "9f34de154c0c36d72af6d10c.mp3"
+      "file": "9f34de154c0c36d72af6d10c.mp3",
+      "slowFile": "9f34de154c0c36d72af6d10c_slow.mp3"
     },
     {
       "id": "aa3ecaf8e883111812261b8a",
       "text": "Следует подчеркнуть, что системный подход обеспечивает устойчивый успех.",
       "unitId": "ru_c1_u1",
-      "file": "aa3ecaf8e883111812261b8a.mp3"
+      "file": "aa3ecaf8e883111812261b8a.mp3",
+      "slowFile": "aa3ecaf8e883111812261b8a_slow.mp3"
     },
     {
       "id": "7e7aaa258a97891cb0523e2c",
       "text": "Благодаря конструктивному диалогу стороны достигли долгосрочного консенсуса.",
       "unitId": "ru_c1_u1",
-      "file": "7e7aaa258a97891cb0523e2c.mp3"
+      "file": "7e7aaa258a97891cb0523e2c.mp3",
+      "slowFile": "7e7aaa258a97891cb0523e2c_slow.mp3"
     },
     {
       "id": "2a938f4c76847a0f1df29d4b",
       "text": "Следует отметить, что постоянная практика ведёт к мастерству",
       "unitId": "ru_c1_u1",
-      "file": "2a938f4c76847a0f1df29d4b.mp3"
+      "file": "2a938f4c76847a0f1df29d4b.mp3",
+      "slowFile": "2a938f4c76847a0f1df29d4b_slow.mp3"
     },
     {
       "id": "4fcfe05a4caf1e64a325d626",
       "text": "Инновация",
       "unitId": "ru_c1_u1",
-      "file": "4fcfe05a4caf1e64a325d626.mp3"
+      "file": "4fcfe05a4caf1e64a325d626.mp3",
+      "slowFile": "4fcfe05a4caf1e64a325d626_slow.mp3"
     },
     {
       "id": "183a0a6c0452603ba69b3261",
       "text": "Нюанс",
       "unitId": "ru_c1_u1",
-      "file": "183a0a6c0452603ba69b3261.mp3"
+      "file": "183a0a6c0452603ba69b3261.mp3",
+      "slowFile": "183a0a6c0452603ba69b3261_slow.mp3"
     },
     {
       "id": "4edd5f8bad93ac41afcfff2e",
       "text": "Приоритет",
       "unitId": "ru_c1_u1",
-      "file": "4edd5f8bad93ac41afcfff2e.mp3"
+      "file": "4edd5f8bad93ac41afcfff2e.mp3",
+      "slowFile": "4edd5f8bad93ac41afcfff2e_slow.mp3"
     },
     {
       "id": "b0d210e8fc7020f822a940d3",
       "text": "Взаимодействие",
       "unitId": "ru_c1_u1",
-      "file": "b0d210e8fc7020f822a940d3.mp3"
+      "file": "b0d210e8fc7020f822a940d3.mp3",
+      "slowFile": "b0d210e8fc7020f822a940d3_slow.mp3"
     },
     {
       "id": "3e0b8955174a295f864ee436",
       "text": "Понимание тонких нюансов языка открывает дверь к подлинному мастерству.",
       "unitId": "ru_c1_u1",
-      "file": "3e0b8955174a295f864ee436.mp3"
+      "file": "3e0b8955174a295f864ee436.mp3",
+      "slowFile": "3e0b8955174a295f864ee436_slow.mp3"
     },
     {
       "id": "ab07366fa7f4b139150f9fbd",
       "text": "Чем глубже мы изучаем язык, тем шире становится мир",
       "unitId": "ru_c1_u1",
-      "file": "ab07366fa7f4b139150f9fbd.mp3"
+      "file": "ab07366fa7f4b139150f9fbd.mp3",
+      "slowFile": "ab07366fa7f4b139150f9fbd_slow.mp3"
+    },
+    {
+      "id": "0a3760e33470d0e5af095d41",
+      "text": "вследствие + Родительный",
+      "unitId": "ru_c1_u2",
+      "file": "0a3760e33470d0e5af095d41.mp3",
+      "slowFile": "0a3760e33470d0e5af095d41_slow.mp3"
+    },
+    {
+      "id": "055f1da1ded493e3a6dd63d2",
+      "text": "вопреки + Дательный",
+      "unitId": "ru_c1_u2",
+      "file": "055f1da1ded493e3a6dd63d2.mp3",
+      "slowFile": "055f1da1ded493e3a6dd63d2_slow.mp3"
+    },
+    {
+      "id": "d0ecfea558aa10b34bd74702",
+      "text": "в соответствии с",
+      "unitId": "ru_c1_u2",
+      "file": "d0ecfea558aa10b34bd74702.mp3",
+      "slowFile": "d0ecfea558aa10b34bd74702_slow.mp3"
+    },
+    {
+      "id": "d016e34c9ac150bce4cb14f1",
+      "text": "ввиду + Родительный",
+      "unitId": "ru_c1_u2",
+      "file": "d016e34c9ac150bce4cb14f1.mp3",
+      "slowFile": "d016e34c9ac150bce4cb14f1_slow.mp3"
+    },
+    {
+      "id": "67560590db710b80c9cf9e84",
+      "text": "в рамках + Родительный",
+      "unitId": "ru_c1_u2",
+      "file": "67560590db710b80c9cf9e84.mp3",
+      "slowFile": "67560590db710b80c9cf9e84_slow.mp3"
+    },
+    {
+      "id": "3e48faa6965190fee8086b06",
+      "text": "наряду с + Творительный",
+      "unitId": "ru_c1_u2",
+      "file": "3e48faa6965190fee8086b06.mp3",
+      "slowFile": "3e48faa6965190fee8086b06_slow.mp3"
+    },
+    {
+      "id": "7caa859c8564b055c148c58f",
+      "text": "Вопреки мрачным прогнозам, проект продемонстрировал устойчивый рост",
+      "unitId": "ru_c1_u2",
+      "file": "7caa859c8564b055c148c58f.mp3",
+      "slowFile": "7caa859c8564b055c148c58f_slow.mp3"
+    },
+    {
+      "id": "8aff7da3451b4f39437cf56c",
+      "text": "Все процедуры выполняются в строгом соответствии с регламентом",
+      "unitId": "ru_c1_u2",
+      "file": "8aff7da3451b4f39437cf56c.mp3",
+      "slowFile": "8aff7da3451b4f39437cf56c_slow.mp3"
+    },
+    {
+      "id": "d460f81ff12229220cfbd9ab",
+      "text": "Ввиду изменившихся обстоятельств заседание перенесено на четверг",
+      "unitId": "ru_c1_u2",
+      "file": "d460f81ff12229220cfbd9ab.mp3",
+      "slowFile": "d460f81ff12229220cfbd9ab_slow.mp3"
+    },
+    {
+      "id": "7fc0916a477ca7f0bfb45d9a",
+      "text": "Вследствие длительной засухи урожайность региона заметно снизилась",
+      "unitId": "ru_c1_u2",
+      "file": "7fc0916a477ca7f0bfb45d9a.mp3",
+      "slowFile": "7fc0916a477ca7f0bfb45d9a_slow.mp3"
+    },
+    {
+      "id": "c16fea19d73a7a269dce4d8e",
+      "text": "В рамках форума состоялась дискуссия о будущем науки",
+      "unitId": "ru_c1_u2",
+      "file": "c16fea19d73a7a269dce4d8e.mp3",
+      "slowFile": "c16fea19d73a7a269dce4d8e_slow.mp3"
+    },
+    {
+      "id": "94bcd7c18f327c95c8b3b0b1",
+      "text": "Наряду с техническими навыками высоко ценится системное мышление",
+      "unitId": "ru_c1_u2",
+      "file": "94bcd7c18f327c95c8b3b0b1.mp3",
+      "slowFile": "94bcd7c18f327c95c8b3b0b1_slow.mp3"
+    },
+    {
+      "id": "1b331d611c9c638b2f1a9856",
+      "text": "покупательная способность",
+      "unitId": "ru_c1_u3",
+      "file": "1b331d611c9c638b2f1a9856.mp3",
+      "slowFile": "1b331d611c9c638b2f1a9856_slow.mp3"
+    },
+    {
+      "id": "658c73a9b04c4428a7902925",
+      "text": "добавленная стоимость",
+      "unitId": "ru_c1_u3",
+      "file": "658c73a9b04c4428a7902925.mp3",
+      "slowFile": "658c73a9b04c4428a7902925_slow.mp3"
+    },
+    {
+      "id": "1066991b368af681569bebce",
+      "text": "цепочка поставок",
+      "unitId": "ru_c1_u3",
+      "file": "1066991b368af681569bebce.mp3",
+      "slowFile": "1066991b368af681569bebce_slow.mp3"
+    },
+    {
+      "id": "fc1e64eaa523d881f46a794c",
+      "text": "структурная перестройка",
+      "unitId": "ru_c1_u3",
+      "file": "fc1e64eaa523d881f46a794c.mp3",
+      "slowFile": "fc1e64eaa523d881f46a794c_slow.mp3"
+    },
+    {
+      "id": "9490bb2f90dcaa0972baddf8",
+      "text": "денежно-кредитная политика",
+      "unitId": "ru_c1_u3",
+      "file": "9490bb2f90dcaa0972baddf8.mp3",
+      "slowFile": "9490bb2f90dcaa0972baddf8_slow.mp3"
+    },
+    {
+      "id": "d5d03c6f01ef30834bbe5a85",
+      "text": "устойчивое развитие",
+      "unitId": "ru_c1_u3",
+      "file": "d5d03c6f01ef30834bbe5a85.mp3",
+      "slowFile": "d5d03c6f01ef30834bbe5a85_slow.mp3"
+    },
+    {
+      "id": "a11dbcfcb2c2b07197b2014b",
+      "text": "Ускорение инфляции неизбежно ослабляет покупательную способность населения",
+      "unitId": "ru_c1_u3",
+      "file": "a11dbcfcb2c2b07197b2014b.mp3",
+      "slowFile": "a11dbcfcb2c2b07197b2014b_slow.mp3"
+    },
+    {
+      "id": "03f66b7b3adaa9ae21a709df",
+      "text": "Переход к выпуску продукции с высокой добавленной стоимостью укрепляет экспорт",
+      "unitId": "ru_c1_u3",
+      "file": "03f66b7b3adaa9ae21a709df.mp3",
+      "slowFile": "03f66b7b3adaa9ae21a709df_slow.mp3"
+    },
+    {
+      "id": "33461c30e96ec005d87c53c8",
+      "text": "Диверсификация цепочек поставок снижает уязвимость бизнеса к кризисам",
+      "unitId": "ru_c1_u3",
+      "file": "33461c30e96ec005d87c53c8.mp3",
+      "slowFile": "33461c30e96ec005d87c53c8_slow.mp3"
+    },
+    {
+      "id": "845b188f87a5717e334ee0fb",
+      "text": "Центральный банк корректирует ключевую ставку для сдерживания цен",
+      "unitId": "ru_c1_u3",
+      "file": "845b188f87a5717e334ee0fb.mp3",
+      "slowFile": "845b188f87a5717e334ee0fb_slow.mp3"
+    },
+    {
+      "id": "a4ddba31c32c2592cec02767",
+      "text": "Устойчивое развитие требует баланса между прибылью и экологией",
+      "unitId": "ru_c1_u3",
+      "file": "a4ddba31c32c2592cec02767.mp3",
+      "slowFile": "a4ddba31c32c2592cec02767_slow.mp3"
+    },
+    {
+      "id": "7b271b5788d8082918933939",
+      "text": "Инвестиции в человеческий капитал приносят наибольшую отдачу в долгосрочной перспективе",
+      "unitId": "ru_c1_u3",
+      "file": "7b271b5788d8082918933939.mp3",
+      "slowFile": "7b271b5788d8082918933939_slow.mp3"
+    },
+    {
+      "id": "112b59e017792a5f4a30682b",
+      "text": "верховенство права",
+      "unitId": "ru_c1_u4",
+      "file": "112b59e017792a5f4a30682b.mp3",
+      "slowFile": "112b59e017792a5f4a30682b_slow.mp3"
+    },
+    {
+      "id": "4a860add7c5b69ec1c77ef02",
+      "text": "правовое государство",
+      "unitId": "ru_c1_u4",
+      "file": "4a860add7c5b69ec1c77ef02.mp3",
+      "slowFile": "4a860add7c5b69ec1c77ef02_slow.mp3"
+    },
+    {
+      "id": "855d2840f079a5f2002a6abe",
+      "text": "гражданское общество",
+      "unitId": "ru_c1_u4",
+      "file": "855d2840f079a5f2002a6abe.mp3",
+      "slowFile": "855d2840f079a5f2002a6abe_slow.mp3"
+    },
+    {
+      "id": "d586a6d6e6f9c115845a20d6",
+      "text": "прозрачность и подотчётность",
+      "unitId": "ru_c1_u4",
+      "file": "d586a6d6e6f9c115845a20d6.mp3",
+      "slowFile": "d586a6d6e6f9c115845a20d6_slow.mp3"
+    },
+    {
+      "id": "f5a26b55ce4cf05cc828adb2",
+      "text": "общественный интерес",
+      "unitId": "ru_c1_u4",
+      "file": "f5a26b55ce4cf05cc828adb2.mp3",
+      "slowFile": "f5a26b55ce4cf05cc828adb2_slow.mp3"
+    },
+    {
+      "id": "5b5a29f9302bf98d60e73489",
+      "text": "соблюдение прав",
+      "unitId": "ru_c1_u4",
+      "file": "5b5a29f9302bf98d60e73489.mp3",
+      "slowFile": "5b5a29f9302bf98d60e73489_slow.mp3"
+    },
+    {
+      "id": "130c240975e5ec3634a84d0d",
+      "text": "Принцип верховенства права гарантирует равенство каждого перед законом",
+      "unitId": "ru_c1_u4",
+      "file": "130c240975e5ec3634a84d0d.mp3",
+      "slowFile": "130c240975e5ec3634a84d0d_slow.mp3"
+    },
+    {
+      "id": "7c42867a25da7676535d4736",
+      "text": "Прозрачность процедур и подотчётность институтов укрепляют общественное доверие",
+      "unitId": "ru_c1_u4",
+      "file": "7c42867a25da7676535d4736.mp3",
+      "slowFile": "7c42867a25da7676535d4736_slow.mp3"
+    },
+    {
+      "id": "bb63459b551fa5c319c88878",
+      "text": "Институты гражданского общества играют важную роль в решении локальных задач",
+      "unitId": "ru_c1_u4",
+      "file": "bb63459b551fa5c319c88878.mp3",
+      "slowFile": "bb63459b551fa5c319c88878_slow.mp3"
+    },
+    {
+      "id": "fb910feef4d0003b152782a4",
+      "text": "Независимость судебной системы служит залогом справедливого разбирательства",
+      "unitId": "ru_c1_u4",
+      "file": "fb910feef4d0003b152782a4.mp3",
+      "slowFile": "fb910feef4d0003b152782a4_slow.mp3"
+    },
+    {
+      "id": "c471b4529d90adec7ad48279",
+      "text": "Государственная политика должна ориентироваться прежде всего на общественный интерес",
+      "unitId": "ru_c1_u4",
+      "file": "c471b4529d90adec7ad48279.mp3",
+      "slowFile": "c471b4529d90adec7ad48279_slow.mp3"
+    },
+    {
+      "id": "65be902175391d510f4887fa",
+      "text": "Неукоснительное соблюдение правовых норм обеспечивает стабильность общества",
+      "unitId": "ru_c1_u4",
+      "file": "65be902175391d510f4887fa.mp3",
+      "slowFile": "65be902175391d510f4887fa_slow.mp3"
+    },
+    {
+      "id": "3180a0265c8e1c859a77763c",
+      "text": "когнитивное искажение",
+      "unitId": "ru_c1_u5",
+      "file": "3180a0265c8e1c859a77763c.mp3",
+      "slowFile": "3180a0265c8e1c859a77763c_slow.mp3"
+    },
+    {
+      "id": "bd0308d4081e443b6fd0f049",
+      "text": "нейропластичность",
+      "unitId": "ru_c1_u5",
+      "file": "bd0308d4081e443b6fd0f049.mp3",
+      "slowFile": "bd0308d4081e443b6fd0f049_slow.mp3"
+    },
+    {
+      "id": "7e77e1a597f91b9b879784a2",
+      "text": "этическое регулирование",
+      "unitId": "ru_c1_u5",
+      "file": "7e77e1a597f91b9b879784a2.mp3",
+      "slowFile": "7e77e1a597f91b9b879784a2_slow.mp3"
+    },
+    {
+      "id": "1e804de8531d5ca375ff2719",
+      "text": "прогностическая аналитика",
+      "unitId": "ru_c1_u5",
+      "file": "1e804de8531d5ca375ff2719.mp3",
+      "slowFile": "1e804de8531d5ca375ff2719_slow.mp3"
+    },
+    {
+      "id": "f24db6747643d20ee38f9f95",
+      "text": "ответственные инновации",
+      "unitId": "ru_c1_u5",
+      "file": "f24db6747643d20ee38f9f95.mp3",
+      "slowFile": "f24db6747643d20ee38f9f95_slow.mp3"
+    },
+    {
+      "id": "e23d9e38e4dfc61c3e457358",
+      "text": "информационная гигиена",
+      "unitId": "ru_c1_u5",
+      "file": "e23d9e38e4dfc61c3e457358.mp3",
+      "slowFile": "e23d9e38e4dfc61c3e457358_slow.mp3"
+    },
+    {
+      "id": "72b5677ce181f35f67f21a2f",
+      "text": "Осознание собственных когнитивных искажений делает наши решения более объективными",
+      "unitId": "ru_c1_u5",
+      "file": "72b5677ce181f35f67f21a2f.mp3",
+      "slowFile": "72b5677ce181f35f67f21a2f_slow.mp3"
+    },
+    {
+      "id": "32af0a5fca3e936c6240191c",
+      "text": "Открытия в области нейропластичности доказывают способность мозга меняться всю жизнь",
+      "unitId": "ru_c1_u5",
+      "file": "32af0a5fca3e936c6240191c.mp3",
+      "slowFile": "32af0a5fca3e936c6240191c_slow.mp3"
+    },
+    {
+      "id": "2f8604b0cc4a8fd1e846dfed",
+      "text": "Развитие автономных систем требует чёткого этического регулирования",
+      "unitId": "ru_c1_u5",
+      "file": "2f8604b0cc4a8fd1e846dfed.mp3",
+      "slowFile": "2f8604b0cc4a8fd1e846dfed_slow.mp3"
+    },
+    {
+      "id": "1ac017458060646e99ca4d3a",
+      "text": "Информационная гигиена становится необходимым навыком для сохранения фокуса",
+      "unitId": "ru_c1_u5",
+      "file": "1ac017458060646e99ca4d3a.mp3",
+      "slowFile": "1ac017458060646e99ca4d3a_slow.mp3"
+    },
+    {
+      "id": "bc3f470d8db71dc86547a584",
+      "text": "Ответственные инновации сочетают технологический прорыв с заботой о человеке",
+      "unitId": "ru_c1_u5",
+      "file": "bc3f470d8db71dc86547a584.mp3",
+      "slowFile": "bc3f470d8db71dc86547a584_slow.mp3"
+    },
+    {
+      "id": "a40b1c8df7c57b1ab6b263fe",
+      "text": "Прогностические модели помогают заранее подготовиться к глобальным сдвигам",
+      "unitId": "ru_c1_u5",
+      "file": "a40b1c8df7c57b1ab6b263fe.mp3",
+      "slowFile": "a40b1c8df7c57b1ab6b263fe_slow.mp3"
+    },
+    {
+      "id": "52aacccefbe3c8159d1e0b94",
+      "text": "биоразнообразие",
+      "unitId": "ru_c1_u6",
+      "file": "52aacccefbe3c8159d1e0b94.mp3",
+      "slowFile": "52aacccefbe3c8159d1e0b94_slow.mp3"
+    },
+    {
+      "id": "68a6d847abef9c3966227c68",
+      "text": "экономика замкнутого цикла",
+      "unitId": "ru_c1_u6",
+      "file": "68a6d847abef9c3966227c68.mp3",
+      "slowFile": "68a6d847abef9c3966227c68_slow.mp3"
+    },
+    {
+      "id": "c60ea156f76a29b1c476e459",
+      "text": "углеродный след",
+      "unitId": "ru_c1_u6",
+      "file": "c60ea156f76a29b1c476e459.mp3",
+      "slowFile": "c60ea156f76a29b1c476e459_slow.mp3"
+    },
+    {
+      "id": "cd11cd30a90d8924c8bb422d",
+      "text": "городская среда",
+      "unitId": "ru_c1_u6",
+      "file": "cd11cd30a90d8924c8bb422d.mp3",
+      "slowFile": "cd11cd30a90d8924c8bb422d_slow.mp3"
+    },
+    {
+      "id": "d0955263fcff83bffa097f89",
+      "text": "климатическая адаптация",
+      "unitId": "ru_c1_u6",
+      "file": "d0955263fcff83bffa097f89.mp3",
+      "slowFile": "d0955263fcff83bffa097f89_slow.mp3"
+    },
+    {
+      "id": "43d89bb4cb1ec8c3ecd2d39e",
+      "text": "рациональное природопользование",
+      "unitId": "ru_c1_u6",
+      "file": "43d89bb4cb1ec8c3ecd2d39e.mp3",
+      "slowFile": "43d89bb4cb1ec8c3ecd2d39e_slow.mp3"
+    },
+    {
+      "id": "c2bd6b6485e1a69c81682f58",
+      "text": "Экономика замкнутого цикла стремится свести производственные отходы к минимуму",
+      "unitId": "ru_c1_u6",
+      "file": "c2bd6b6485e1a69c81682f58.mp3",
+      "slowFile": "c2bd6b6485e1a69c81682f58_slow.mp3"
+    },
+    {
+      "id": "91fd94e75745030c3af0b7aa",
+      "text": "Утрата биоразнообразия нарушает хрупкое равновесие природных экосистем",
+      "unitId": "ru_c1_u6",
+      "file": "91fd94e75745030c3af0b7aa.mp3",
+      "slowFile": "91fd94e75745030c3af0b7aa_slow.mp3"
+    },
+    {
+      "id": "25eb8f0ca046886c3aaebc27",
+      "text": "Озеленение мегаполисов заметно смягчает летнюю жару и очищает воздух",
+      "unitId": "ru_c1_u6",
+      "file": "25eb8f0ca046886c3aaebc27.mp3",
+      "slowFile": "25eb8f0ca046886c3aaebc27_slow.mp3"
+    },
+    {
+      "id": "c7c27d05dc92e9aee17f36b4",
+      "text": "Снижение углеродного следа невозможно без модернизации энергетики",
+      "unitId": "ru_c1_u6",
+      "file": "c7c27d05dc92e9aee17f36b4.mp3",
+      "slowFile": "c7c27d05dc92e9aee17f36b4_slow.mp3"
+    },
+    {
+      "id": "c7224ee18693949b95d5f550",
+      "text": "Современная городская среда проектируется с приоритетом для пешеходов",
+      "unitId": "ru_c1_u6",
+      "file": "c7224ee18693949b95d5f550.mp3",
+      "slowFile": "c7224ee18693949b95d5f550_slow.mp3"
+    },
+    {
+      "id": "c50ff26cea0c7103b77bbdd9",
+      "text": "Климатическая адаптация требует долгосрочного научного планирования",
+      "unitId": "ru_c1_u6",
+      "file": "c50ff26cea0c7103b77bbdd9.mp3",
+      "slowFile": "c50ff26cea0c7103b77bbdd9_slow.mp3"
+    },
+    {
+      "id": "779e4984acabb8885b6b419c",
+      "text": "художественная выразительность",
+      "unitId": "ru_c1_u7",
+      "file": "779e4984acabb8885b6b419c.mp3",
+      "slowFile": "779e4984acabb8885b6b419c_slow.mp3"
+    },
+    {
+      "id": "8378527a87068ff7dd961d95",
+      "text": "читать между строк",
+      "unitId": "ru_c1_u7",
+      "file": "8378527a87068ff7dd961d95.mp3",
+      "slowFile": "8378527a87068ff7dd961d95_slow.mp3"
+    },
+    {
+      "id": "81c80e12d802cdb9528773c2",
+      "text": "интонационный оттенок",
+      "unitId": "ru_c1_u7",
+      "file": "81c80e12d802cdb9528773c2.mp3",
+      "slowFile": "81c80e12d802cdb9528773c2_slow.mp3"
+    },
+    {
+      "id": "517eee47d2f12e276c9d5ae5",
+      "text": "образность речи",
+      "unitId": "ru_c1_u7",
+      "file": "517eee47d2f12e276c9d5ae5.mp3",
+      "slowFile": "517eee47d2f12e276c9d5ae5_slow.mp3"
+    },
+    {
+      "id": "bb81832ebd104cb702458a21",
+      "text": "лаконичность",
+      "unitId": "ru_c1_u7",
+      "file": "bb81832ebd104cb702458a21.mp3",
+      "slowFile": "bb81832ebd104cb702458a21_slow.mp3"
+    },
+    {
+      "id": "a7fbc1a1a3e07bf5078c95a8",
+      "text": "живой отклик",
+      "unitId": "ru_c1_u7",
+      "file": "a7fbc1a1a3e07bf5078c95a8.mp3",
+      "slowFile": "a7fbc1a1a3e07bf5078c95a8_slow.mp3"
+    },
+    {
+      "id": "a29bec75e17c9d5ee4d2112e",
+      "text": "Краткость действительно является сестрой подлинного литературного таланта",
+      "unitId": "ru_c1_u7",
+      "file": "a29bec75e17c9d5ee4d2112e.mp3",
+      "slowFile": "a29bec75e17c9d5ee4d2112e_slow.mp3"
+    },
+    {
+      "id": "bb1cc1ab8aacb8b7a581a43f",
+      "text": "Внимательный читатель способен читать между строк и улавливать подтекст",
+      "unitId": "ru_c1_u7",
+      "file": "bb1cc1ab8aacb8b7a581a43f.mp3",
+      "slowFile": "bb1cc1ab8aacb8b7a581a43f_slow.mp3"
+    },
+    {
+      "id": "67e5015ff9d4b4738a517ee1",
+      "text": "Свободный порядок слов в русском языке позволяет тонко расставлять акценты",
+      "unitId": "ru_c1_u7",
+      "file": "67e5015ff9d4b4738a517ee1.mp3",
+      "slowFile": "67e5015ff9d4b4738a517ee1_slow.mp3"
+    },
+    {
+      "id": "06e52c00c181c122e06f0c53",
+      "text": "Произведение вызвало живой отклик у читателей разных поколений",
+      "unitId": "ru_c1_u7",
+      "file": "06e52c00c181c122e06f0c53.mp3",
+      "slowFile": "06e52c00c181c122e06f0c53_slow.mp3"
+    },
+    {
+      "id": "3069fb6527665ff3fff54c6a",
+      "text": "Богатство интонационных оттенков делает живую русскую речь необычайно гибкой",
+      "unitId": "ru_c1_u7",
+      "file": "3069fb6527665ff3fff54c6a.mp3",
+      "slowFile": "3069fb6527665ff3fff54c6a_slow.mp3"
+    },
+    {
+      "id": "e8f704733aea21b6882cdf1b",
+      "text": "Классическая литература помогает глубже осмыслить вечные вопросы бытия",
+      "unitId": "ru_c1_u7",
+      "file": "e8f704733aea21b6882cdf1b.mp3",
+      "slowFile": "e8f704733aea21b6882cdf1b_slow.mp3"
+    },
+    {
+      "id": "73b9803c838d94668dce6c05",
+      "text": "мирное урегулирование",
+      "unitId": "ru_c1_u8",
+      "file": "73b9803c838d94668dce6c05.mp3",
+      "slowFile": "73b9803c838d94668dce6c05_slow.mp3"
+    },
+    {
+      "id": "ecd952c0ab2df32b707ea30d",
+      "text": "многосторонний диалог",
+      "unitId": "ru_c1_u8",
+      "file": "ecd952c0ab2df32b707ea30d.mp3",
+      "slowFile": "ecd952c0ab2df32b707ea30d_slow.mp3"
+    },
+    {
+      "id": "34ddc62397c7bfa5d36518f2",
+      "text": "сближение позиций",
+      "unitId": "ru_c1_u8",
+      "file": "34ddc62397c7bfa5d36518f2.mp3",
+      "slowFile": "34ddc62397c7bfa5d36518f2_slow.mp3"
+    },
+    {
+      "id": "33f5624c1bf7c33c46eb654b",
+      "text": "совместное коммюнике",
+      "unitId": "ru_c1_u8",
+      "file": "33f5624c1bf7c33c46eb654b.mp3",
+      "slowFile": "33f5624c1bf7c33c46eb654b_slow.mp3"
+    },
+    {
+      "id": "b18e7e1ede6f366045d08cb9",
+      "text": "посредничество",
+      "unitId": "ru_c1_u8",
+      "file": "b18e7e1ede6f366045d08cb9.mp3",
+      "slowFile": "b18e7e1ede6f366045d08cb9_slow.mp3"
+    },
+    {
+      "id": "ef944ccdc4afbb3a38ebcd3b",
+      "text": "взаимное уважение суверенитета",
+      "unitId": "ru_c1_u8",
+      "file": "ef944ccdc4afbb3a38ebcd3b.mp3",
+      "slowFile": "ef944ccdc4afbb3a38ebcd3b_slow.mp3"
+    },
+    {
+      "id": "c48f801044d1cf612cf1ebd6",
+      "text": "Дипломатическое посредничество направлено на сближение позиций сторон",
+      "unitId": "ru_c1_u8",
+      "file": "c48f801044d1cf612cf1ebd6.mp3",
+      "slowFile": "c48f801044d1cf612cf1ebd6_slow.mp3"
+    },
+    {
+      "id": "41a1ba43af4d450ff0942e5b",
+      "text": "По итогам саммита делегации опубликовали совместное коммюнике",
+      "unitId": "ru_c1_u8",
+      "file": "41a1ba43af4d450ff0942e5b.mp3",
+      "slowFile": "41a1ba43af4d450ff0942e5b_slow.mp3"
+    },
+    {
+      "id": "5a611f48dcb23a6c2b52458c",
+      "text": "Устойчивый мир достижим лишь путём многостороннего диалога",
+      "unitId": "ru_c1_u8",
+      "file": "5a611f48dcb23a6c2b52458c.mp3",
+      "slowFile": "5a611f48dcb23a6c2b52458c_slow.mp3"
+    },
+    {
+      "id": "2b17a52053dabe1937a02e18",
+      "text": "Стороны подтвердили приверженность принципам мирного урегулирования",
+      "unitId": "ru_c1_u8",
+      "file": "2b17a52053dabe1937a02e18.mp3",
+      "slowFile": "2b17a52053dabe1937a02e18_slow.mp3"
+    },
+    {
+      "id": "81b867f195ec2a7ee6369424",
+      "text": "Культурные обмены создают прочную основу для доверия между народами",
+      "unitId": "ru_c1_u8",
+      "file": "81b867f195ec2a7ee6369424.mp3",
+      "slowFile": "81b867f195ec2a7ee6369424_slow.mp3"
+    },
+    {
+      "id": "b60b0a7da8a18753ed0b6cae",
+      "text": "Взвешенная риторика помогает снижать напряжённость в критические моменты",
+      "unitId": "ru_c1_u8",
+      "file": "b60b0a7da8a18753ed0b6cae.mp3",
+      "slowFile": "b60b0a7da8a18753ed0b6cae_slow.mp3"
+    },
+    {
+      "id": "d28a5cde55996706dd86798b",
+      "text": "ведь",
+      "unitId": "ru_c1_u9",
+      "file": "d28a5cde55996706dd86798b.mp3",
+      "slowFile": "d28a5cde55996706dd86798b_slow.mp3"
+    },
+    {
+      "id": "e90f5cca7c062bedbdcc58db",
+      "text": "же",
+      "unitId": "ru_c1_u9",
+      "file": "e90f5cca7c062bedbdcc58db.mp3",
+      "slowFile": "e90f5cca7c062bedbdcc58db_slow.mp3"
+    },
+    {
+      "id": "7dabb0e029ba8ec8bb368d35",
+      "text": "разве",
+      "unitId": "ru_c1_u9",
+      "file": "7dabb0e029ba8ec8bb368d35.mp3",
+      "slowFile": "7dabb0e029ba8ec8bb368d35_slow.mp3"
+    },
+    {
+      "id": "7c4794fb5e723df90c46079d",
+      "text": "неужели",
+      "unitId": "ru_c1_u9",
+      "file": "7c4794fb5e723df90c46079d.mp3",
+      "slowFile": "7c4794fb5e723df90c46079d_slow.mp3"
+    },
+    {
+      "id": "d4c6cfc6ad284363f64aeba1",
+      "text": "именно",
+      "unitId": "ru_c1_u9",
+      "file": "d4c6cfc6ad284363f64aeba1.mp3",
+      "slowFile": "d4c6cfc6ad284363f64aeba1_slow.mp3"
+    },
+    {
+      "id": "30599180b4c6107b0ca98445",
+      "text": "едва ли",
+      "unitId": "ru_c1_u9",
+      "file": "30599180b4c6107b0ca98445.mp3",
+      "slowFile": "30599180b4c6107b0ca98445_slow.mp3"
+    },
+    {
+      "id": "9c58e249aa3b3862c3fbac4b",
+      "text": "Ведь мы уже договаривались об этом на прошлой неделе!",
+      "unitId": "ru_c1_u9",
+      "file": "9c58e249aa3b3862c3fbac4b.mp3",
+      "slowFile": "9c58e249aa3b3862c3fbac4b_slow.mp3"
+    },
+    {
+      "id": "33774116227eef1bdc6506b1",
+      "text": "Неужели ты успел перевести весь документ за один вечер?",
+      "unitId": "ru_c1_u9",
+      "file": "33774116227eef1bdc6506b1.mp3",
+      "slowFile": "33774116227eef1bdc6506b1_slow.mp3"
+    },
+    {
+      "id": "5339e9fcef2088f7dfba2caa",
+      "text": "Именно эта деталь объясняет всю логику исследования",
+      "unitId": "ru_c1_u9",
+      "file": "5339e9fcef2088f7dfba2caa.mp3",
+      "slowFile": "5339e9fcef2088f7dfba2caa_slow.mp3"
+    },
+    {
+      "id": "62dbc6c96b9f8cab85b44d51",
+      "text": "Разве можно судить о книге, не дочитав её до конца?",
+      "unitId": "ru_c1_u9",
+      "file": "62dbc6c96b9f8cab85b44d51.mp3",
+      "slowFile": "62dbc6c96b9f8cab85b44d51_slow.mp3"
+    },
+    {
+      "id": "3cc8777bf65f9474980d66b1",
+      "text": "Едва ли кто-то оспорит важность системного образования",
+      "unitId": "ru_c1_u9",
+      "file": "3cc8777bf65f9474980d66b1.mp3",
+      "slowFile": "3cc8777bf65f9474980d66b1_slow.mp3"
+    },
+    {
+      "id": "4cf8e7d56a7239e824d275bc",
+      "text": "Скажи же наконец, что тебя так вдохновило!",
+      "unitId": "ru_c1_u9",
+      "file": "4cf8e7d56a7239e824d275bc.mp3",
+      "slowFile": "4cf8e7d56a7239e824d275bc_slow.mp3"
+    },
+    {
+      "id": "319f4ec2bede4c1fbc8db90f",
+      "text": "необходимо подчеркнуть",
+      "unitId": "ru_c1_u10",
+      "file": "319f4ec2bede4c1fbc8db90f.mp3",
+      "slowFile": "319f4ec2bede4c1fbc8db90f_slow.mp3"
+    },
+    {
+      "id": "ef8ffca732c4552635ff125d",
+      "text": "более того",
+      "unitId": "ru_c1_u10",
+      "file": "ef8ffca732c4552635ff125d.mp3",
+      "slowFile": "ef8ffca732c4552635ff125d_slow.mp3"
+    },
+    {
+      "id": "7c500e84cedbf20aa2e49c73",
+      "text": "по сути дела",
+      "unitId": "ru_c1_u10",
+      "file": "7c500e84cedbf20aa2e49c73.mp3",
+      "slowFile": "7c500e84cedbf20aa2e49c73_slow.mp3"
+    },
+    {
+      "id": "1988a2d34abe1385a67bf511",
+      "text": "вызывать резонанс",
+      "unitId": "ru_c1_u10",
+      "file": "1988a2d34abe1385a67bf511.mp3",
+      "slowFile": "1988a2d34abe1385a67bf511_slow.mp3"
+    },
+    {
+      "id": "770087f59c06a7a63230ea4c",
+      "text": "принципиальное значение",
+      "unitId": "ru_c1_u10",
+      "file": "770087f59c06a7a63230ea4c.mp3",
+      "slowFile": "770087f59c06a7a63230ea4c_slow.mp3"
+    },
+    {
+      "id": "43658736397560beda93e430",
+      "text": "резюмируя сказанное",
+      "unitId": "ru_c1_u10",
+      "file": "43658736397560beda93e430.mp3",
+      "slowFile": "43658736397560beda93e430_slow.mp3"
+    },
+    {
+      "id": "f41cf762860f5b851cb6262a",
+      "text": "Необходимо подчеркнуть, что качество важнее формальных показателей",
+      "unitId": "ru_c1_u10",
+      "file": "f41cf762860f5b851cb6262a.mp3",
+      "slowFile": "f41cf762860f5b851cb6262a_slow.mp3"
+    },
+    {
+      "id": "c9dd59bf6c3419360f387b78",
+      "text": "Идея не только реалистична; более того, она экономически выгодна",
+      "unitId": "ru_c1_u10",
+      "file": "c9dd59bf6c3419360f387b78.mp3",
+      "slowFile": "c9dd59bf6c3419360f387b78_slow.mp3"
+    },
+    {
+      "id": "24d5e1c78c4b611a3c486546",
+      "text": "По сути дела, речь идёт о долгосрочной стратегии развития",
+      "unitId": "ru_c1_u10",
+      "file": "24d5e1c78c4b611a3c486546.mp3",
+      "slowFile": "24d5e1c78c4b611a3c486546_slow.mp3"
+    },
+    {
+      "id": "abac0d7d0de26114f10a9c1b",
+      "text": "Этот вопрос имеет принципиальное значение для всей отрасли",
+      "unitId": "ru_c1_u10",
+      "file": "abac0d7d0de26114f10a9c1b.mp3",
+      "slowFile": "abac0d7d0de26114f10a9c1b_slow.mp3"
+    },
+    {
+      "id": "a268277eb66314bd40174611",
+      "text": "Выступление эксперта вызвало широкий общественный резонанс",
+      "unitId": "ru_c1_u10",
+      "file": "a268277eb66314bd40174611.mp3",
+      "slowFile": "a268277eb66314bd40174611_slow.mp3"
+    },
+    {
+      "id": "3e82b2c38dd1cf7d5813cab1",
+      "text": "Резюмируя сказанное, ты полностью готов к вершине высшего уровня!",
+      "unitId": "ru_c1_u10",
+      "file": "3e82b2c38dd1cf7d5813cab1.mp3",
+      "slowFile": "3e82b2c38dd1cf7d5813cab1_slow.mp3"
     },
     {
       "id": "91a40c6268b0280a0eaecd40",
       "text": "Красноречие",
       "unitId": "ru_c2_u1",
-      "file": "91a40c6268b0280a0eaecd40.mp3"
+      "file": "91a40c6268b0280a0eaecd40.mp3",
+      "slowFile": "91a40c6268b0280a0eaecd40_slow.mp3"
     },
     {
       "id": "d796814bb6b9b4a8b9eb0deb",
       "text": "Парадокс",
       "unitId": "ru_c2_u1",
-      "file": "d796814bb6b9b4a8b9eb0deb.mp3"
+      "file": "d796814bb6b9b4a8b9eb0deb.mp3",
+      "slowFile": "d796814bb6b9b4a8b9eb0deb_slow.mp3"
     },
     {
       "id": "67f3f08a85079c0d04bdfb70",
       "text": "Тонкий",
       "unitId": "ru_c2_u1",
-      "file": "67f3f08a85079c0d04bdfb70.mp3"
+      "file": "67f3f08a85079c0d04bdfb70.mp3",
+      "slowFile": "67f3f08a85079c0d04bdfb70_slow.mp3"
     },
     {
       "id": "724a1cbfb1fecee8252313ad",
       "text": "Если бы мы вовремя учли этот тонкий парадокс, развязка оказалась бы совершенно иной.",
       "unitId": "ru_c2_u1",
-      "file": "724a1cbfb1fecee8252313ad.mp3"
+      "file": "724a1cbfb1fecee8252313ad.mp3",
+      "slowFile": "724a1cbfb1fecee8252313ad_slow.mp3"
     },
     {
       "id": "d989db3e3411bb1a2d2060b5",
       "text": "Его красноречие и тонкая ирония покорили всю аудиторию.",
       "unitId": "ru_c2_u1",
-      "file": "d989db3e3411bb1a2d2060b5.mp3"
+      "file": "d989db3e3411bb1a2d2060b5.mp3",
+      "slowFile": "d989db3e3411bb1a2d2060b5_slow.mp3"
     },
     {
       "id": "ea1a99920e7131fe9449dd07",
       "text": "Не подлежит сомнению, что каждый тонкий нюанс имеет значение",
       "unitId": "ru_c2_u1",
-      "file": "ea1a99920e7131fe9449dd07.mp3"
+      "file": "ea1a99920e7131fe9449dd07.mp3",
+      "slowFile": "ea1a99920e7131fe9449dd07_slow.mp3"
     },
     {
       "id": "39f8da5cc92067d7b8910824",
       "text": "Развязка",
       "unitId": "ru_c2_u1",
-      "file": "39f8da5cc92067d7b8910824.mp3"
+      "file": "39f8da5cc92067d7b8910824.mp3",
+      "slowFile": "39f8da5cc92067d7b8910824_slow.mp3"
     },
     {
       "id": "21568da468402dbf73369475",
       "text": "Несомненно",
       "unitId": "ru_c2_u1",
-      "file": "21568da468402dbf73369475.mp3"
+      "file": "21568da468402dbf73369475.mp3",
+      "slowFile": "21568da468402dbf73369475_slow.mp3"
     },
     {
       "id": "aaf4a2d2b7a2236c70575051",
       "text": "Неотъемлемый",
       "unitId": "ru_c2_u1",
-      "file": "aaf4a2d2b7a2236c70575051.mp3"
+      "file": "aaf4a2d2b7a2236c70575051.mp3",
+      "slowFile": "aaf4a2d2b7a2236c70575051_slow.mp3"
     },
     {
       "id": "e88af81a42ca40b7bc7d4aac",
       "text": "Учитывая",
       "unitId": "ru_c2_u1",
-      "file": "e88af81a42ca40b7bc7d4aac.mp3"
+      "file": "e88af81a42ca40b7bc7d4aac.mp3",
+      "slowFile": "e88af81a42ca40b7bc7d4aac_slow.mp3"
     },
     {
       "id": "2dba551258b9e6dd8544cd8f",
       "text": "Не подлежит сомнению, что вдумчивое чтение обогащает речь.",
       "unitId": "ru_c2_u1",
-      "file": "2dba551258b9e6dd8544cd8f.mp3"
+      "file": "2dba551258b9e6dd8544cd8f.mp3",
+      "slowFile": "2dba551258b9e6dd8544cd8f_slow.mp3"
     },
     {
       "id": "3c5402b5a63165059253227c",
       "text": "Как бы сложна ни была задача, мы обязательно попадём в точку",
       "unitId": "ru_c2_u1",
-      "file": "3c5402b5a63165059253227c.mp3"
+      "file": "3c5402b5a63165059253227c.mp3",
+      "slowFile": "3c5402b5a63165059253227c_slow.mp3"
     },
     {
       "id": "8fe0fd3d2877e0a64753d207",
       "text": "Легитимность",
       "unitId": "ru_c2_u2",
-      "file": "8fe0fd3d2877e0a64753d207.mp3"
+      "file": "8fe0fd3d2877e0a64753d207.mp3",
+      "slowFile": "8fe0fd3d2877e0a64753d207_slow.mp3"
     },
     {
       "id": "0f2c1fa2a00c7c4a64494062",
       "text": "Критерий",
       "unitId": "ru_c2_u2",
-      "file": "0f2c1fa2a00c7c4a64494062.mp3"
+      "file": "0f2c1fa2a00c7c4a64494062.mp3",
+      "slowFile": "0f2c1fa2a00c7c4a64494062_slow.mp3"
     },
     {
       "id": "6b6aec554a14d49040cd1f1c",
       "text": "Предпосылка",
       "unitId": "ru_c2_u2",
-      "file": "6b6aec554a14d49040cd1f1c.mp3"
+      "file": "6b6aec554a14d49040cd1f1c.mp3",
+      "slowFile": "6b6aec554a14d49040cd1f1c_slow.mp3"
     },
     {
       "id": "437615bae63273179f057b25",
       "text": "В силу",
       "unitId": "ru_c2_u2",
-      "file": "437615bae63273179f057b25.mp3"
+      "file": "437615bae63273179f057b25.mp3",
+      "slowFile": "437615bae63273179f057b25_slow.mp3"
     },
     {
       "id": "b756cac05439ee34d29cb7bc",
       "text": "Ответственная журналистика требует перекрёстной проверки источников ради достоверности и отсутствия предвзятости.",
       "unitId": "ru_c2_u2",
-      "file": "b756cac05439ee34d29cb7bc.mp3"
+      "file": "b756cac05439ee34d29cb7bc.mp3",
+      "slowFile": "b756cac05439ee34d29cb7bc_slow.mp3"
     },
     {
       "id": "35f90ab1efb92f3f0521972a",
       "text": "В силу достигнутого консенсуса была принята правовая норма немедленного действия.",
       "unitId": "ru_c2_u2",
-      "file": "35f90ab1efb92f3f0521972a.mp3"
+      "file": "35f90ab1efb92f3f0521972a.mp3",
+      "slowFile": "35f90ab1efb92f3f0521972a_slow.mp3"
     },
     {
       "id": "dca0f7817fe86f2dab3a198f",
       "text": "В силу достигнутого консенсуса мы движемся вперёд с предельной ясностью",
       "unitId": "ru_c2_u2",
-      "file": "dca0f7817fe86f2dab3a198f.mp3"
+      "file": "dca0f7817fe86f2dab3a198f.mp3",
+      "slowFile": "dca0f7817fe86f2dab3a198f_slow.mp3"
     },
     {
       "id": "32c5c3371c6bd7eb6aedf11f",
       "text": "Достоверность",
       "unitId": "ru_c2_u2",
-      "file": "32c5c3371c6bd7eb6aedf11f.mp3"
+      "file": "32c5c3371c6bd7eb6aedf11f.mp3",
+      "slowFile": "32c5c3371c6bd7eb6aedf11f_slow.mp3"
     },
     {
       "id": "c11967898ae99f524fc524aa",
       "text": "Предвзятость",
       "unitId": "ru_c2_u2",
-      "file": "c11967898ae99f524fc524aa.mp3"
+      "file": "c11967898ae99f524fc524aa.mp3",
+      "slowFile": "c11967898ae99f524fc524aa_slow.mp3"
     },
     {
       "id": "e4597c179240d61ee6cb63d6",
       "text": "Суверенитет",
       "unitId": "ru_c2_u2",
-      "file": "e4597c179240d61ee6cb63d6.mp3"
+      "file": "e4597c179240d61ee6cb63d6.mp3",
+      "slowFile": "e4597c179240d61ee6cb63d6_slow.mp3"
     },
     {
       "id": "8b859464402224eef003f159",
       "text": "Любая философская предпосылка должна подвергаться критическому анализу разума.",
       "unitId": "ru_c2_u2",
-      "file": "8b859464402224eef003f159.mp3"
+      "file": "8b859464402224eef003f159.mp3",
+      "slowFile": "8b859464402224eef003f159_slow.mp3"
     },
     {
       "id": "47556bb8f1cc9c0c5282c3a0",
       "text": "Достоверность и критическое мышление — опора свободного общества",
       "unitId": "ru_c2_u2",
-      "file": "47556bb8f1cc9c0c5282c3a0.mp3"
+      "file": "47556bb8f1cc9c0c5282c3a0.mp3",
+      "slowFile": "47556bb8f1cc9c0c5282c3a0_slow.mp3"
+    },
+    {
+      "id": "d23dfeceb41b323d16ca7105",
+      "text": "попасть в точку",
+      "unitId": "ru_c2_u3",
+      "file": "d23dfeceb41b323d16ca7105.mp3",
+      "slowFile": "d23dfeceb41b323d16ca7105_slow.mp3"
+    },
+    {
+      "id": "a4c388bbee8dfd32a2f27760",
+      "text": "золотая середина",
+      "unitId": "ru_c2_u3",
+      "file": "a4c388bbee8dfd32a2f27760.mp3",
+      "slowFile": "a4c388bbee8dfd32a2f27760_slow.mp3"
+    },
+    {
+      "id": "50dd35156058a6bdace6b33f",
+      "text": "подводные камни",
+      "unitId": "ru_c2_u3",
+      "file": "50dd35156058a6bdace6b33f.mp3",
+      "slowFile": "50dd35156058a6bdace6b33f_slow.mp3"
+    },
+    {
+      "id": "0ecd9cd074deb97e68dc84ff",
+      "text": "начать с чистого листа",
+      "unitId": "ru_c2_u3",
+      "file": "0ecd9cd074deb97e68dc84ff.mp3",
+      "slowFile": "0ecd9cd074deb97e68dc84ff_slow.mp3"
+    },
+    {
+      "id": "1d05eb3e7f74dff8f0a411ba",
+      "text": "белая ворона",
+      "unitId": "ru_c2_u3",
+      "file": "1d05eb3e7f74dff8f0a411ba.mp3",
+      "slowFile": "1d05eb3e7f74dff8f0a411ba_slow.mp3"
+    },
+    {
+      "id": "ea11b5a38674d30ca7fec37a",
+      "text": "дело мастера боится",
+      "unitId": "ru_c2_u3",
+      "file": "ea11b5a38674d30ca7fec37a.mp3",
+      "slowFile": "ea11b5a38674d30ca7fec37a_slow.mp3"
+    },
+    {
+      "id": "b909b9960c309e6de6f09ab5",
+      "text": "Своим точным замечанием ты попал прямо в точку",
+      "unitId": "ru_c2_u3",
+      "file": "b909b9960c309e6de6f09ab5.mp3",
+      "slowFile": "b909b9960c309e6de6f09ab5_slow.mp3"
+    },
+    {
+      "id": "d54918d98b10b1fc828bb269",
+      "text": "Перед подписанием контракта важно проверить все подводные камни",
+      "unitId": "ru_c2_u3",
+      "file": "d54918d98b10b1fc828bb269.mp3",
+      "slowFile": "d54918d98b10b1fc828bb269_slow.mp3"
+    },
+    {
+      "id": "06cb56ad66c31da3a7367596",
+      "text": "В любом реформировании мудро искать золотую середину",
+      "unitId": "ru_c2_u3",
+      "file": "06cb56ad66c31da3a7367596.mp3",
+      "slowFile": "06cb56ad66c31da3a7367596_slow.mp3"
+    },
+    {
+      "id": "d1def5213ad7f72ab90e43cc",
+      "text": "Переезд в новый город дал ему шанс начать жизнь с чистого листа",
+      "unitId": "ru_c2_u3",
+      "file": "d1def5213ad7f72ab90e43cc.mp3",
+      "slowFile": "d1def5213ad7f72ab90e43cc_slow.mp3"
+    },
+    {
+      "id": "adf55c03fd10006df23c4b08",
+      "text": "Не бойся сложных задач: как гласит пословица, дело мастера боится",
+      "unitId": "ru_c2_u3",
+      "file": "adf55c03fd10006df23c4b08.mp3",
+      "slowFile": "adf55c03fd10006df23c4b08_slow.mp3"
+    },
+    {
+      "id": "e8265339687a7991ce17c5b2",
+      "text": "Иногда именно тот, кого считают белой вороной, совершает прорыв",
+      "unitId": "ru_c2_u3",
+      "file": "e8265339687a7991ce17c5b2.mp3",
+      "slowFile": "e8265339687a7991ce17c5b2_slow.mp3"
+    },
+    {
+      "id": "7fcdcd39ba2a9ad054c15ffc",
+      "text": "тонкая ирония",
+      "unitId": "ru_c2_u4",
+      "file": "7fcdcd39ba2a9ad054c15ffc.mp3",
+      "slowFile": "7fcdcd39ba2a9ad054c15ffc_slow.mp3"
+    },
+    {
+      "id": "476fe8f9b3ec7f5e53e50c9d",
+      "text": "двусмысленность",
+      "unitId": "ru_c2_u4",
+      "file": "476fe8f9b3ec7f5e53e50c9d.mp3",
+      "slowFile": "476fe8f9b3ec7f5e53e50c9d_slow.mp3"
+    },
+    {
+      "id": "1b78e684f1071f8c9e2d348b",
+      "text": "недосказанность",
+      "unitId": "ru_c2_u4",
+      "file": "1b78e684f1071f8c9e2d348b.mp3",
+      "slowFile": "1b78e684f1071f8c9e2d348b_slow.mp3"
+    },
+    {
+      "id": "8edefc5c0a2713dc36f6dba6",
+      "text": "называть вещи своими именами",
+      "unitId": "ru_c2_u4",
+      "file": "8edefc5c0a2713dc36f6dba6.mp3",
+      "slowFile": "8edefc5c0a2713dc36f6dba6_slow.mp3"
+    },
+    {
+      "id": "06ce5c9fe30bfe15451c97bb",
+      "text": "красноречивое молчание",
+      "unitId": "ru_c2_u4",
+      "file": "06ce5c9fe30bfe15451c97bb.mp3",
+      "slowFile": "06ce5c9fe30bfe15451c97bb_slow.mp3"
+    },
+    {
+      "id": "49f7ca7053dfe75b27979f52",
+      "text": "уместный регистр",
+      "unitId": "ru_c2_u4",
+      "file": "49f7ca7053dfe75b27979f52.mp3",
+      "slowFile": "49f7ca7053dfe75b27979f52_slow.mp3"
+    },
+    {
+      "id": "94044892eebdfbae2fcb9889",
+      "text": "Его выступление прозвучало ясно, без малейшей тени двусмысленности",
+      "unitId": "ru_c2_u4",
+      "file": "94044892eebdfbae2fcb9889.mp3",
+      "slowFile": "94044892eebdfbae2fcb9889_slow.mp3"
+    },
+    {
+      "id": "58dc2c416652facdacd129ef",
+      "text": "Давайте называть вещи своими именами и честно признаем ошибку",
+      "unitId": "ru_c2_u4",
+      "file": "58dc2c416652facdacd129ef.mp3",
+      "slowFile": "58dc2c416652facdacd129ef_slow.mp3"
+    },
+    {
+      "id": "a0b67ac6395c0713f289bf7d",
+      "text": "В ответе читалась тонкая ирония, понятная лишь внимательным слушателям",
+      "unitId": "ru_c2_u4",
+      "file": "a0b67ac6395c0713f289bf7d.mp3",
+      "slowFile": "a0b67ac6395c0713f289bf7d_slow.mp3"
+    },
+    {
+      "id": "d621f2da5290251a51c3e4ce",
+      "text": "Порой красноречивое молчание говорит гораздо больше длинных речей",
+      "unitId": "ru_c2_u4",
+      "file": "d621f2da5290251a51c3e4ce.mp3",
+      "slowFile": "d621f2da5290251a51c3e4ce_slow.mp3"
+    },
+    {
+      "id": "c55ef83bf1fd296bbd6d351d",
+      "text": "Лёгкая недосказанность в финале романа оставляет простор для воображения",
+      "unitId": "ru_c2_u4",
+      "file": "c55ef83bf1fd296bbd6d351d.mp3",
+      "slowFile": "c55ef83bf1fd296bbd6d351d_slow.mp3"
+    },
+    {
+      "id": "fed71e7fb8eb90b904777230",
+      "text": "Владение разными речевыми регистрами позволяет точно чувствовать аудиторию",
+      "unitId": "ru_c2_u4",
+      "file": "fed71e7fb8eb90b904777230.mp3",
+      "slowFile": "fed71e7fb8eb90b904777230_slow.mp3"
+    },
+    {
+      "id": "070f47d784eeadfc07dfaddc",
+      "text": "свобода воли",
+      "unitId": "ru_c2_u5",
+      "file": "070f47d784eeadfc07dfaddc.mp3",
+      "slowFile": "070f47d784eeadfc07dfaddc_slow.mp3"
+    },
+    {
+      "id": "7abcf920beda06f2c717c88a",
+      "text": "нравственный выбор",
+      "unitId": "ru_c2_u5",
+      "file": "7abcf920beda06f2c717c88a.mp3",
+      "slowFile": "7abcf920beda06f2c717c88a_slow.mp3"
+    },
+    {
+      "id": "52bb49144cc37479a1a62cd6",
+      "text": "дух времени",
+      "unitId": "ru_c2_u5",
+      "file": "52bb49144cc37479a1a62cd6.mp3",
+      "slowFile": "52bb49144cc37479a1a62cd6_slow.mp3"
+    },
+    {
+      "id": "272049ea47423c810ebaff40",
+      "text": "преемственность поколений",
+      "unitId": "ru_c2_u5",
+      "file": "272049ea47423c810ebaff40.mp3",
+      "slowFile": "272049ea47423c810ebaff40_slow.mp3"
+    },
+    {
+      "id": "c7185b8fb01094f12ba53856",
+      "text": "мировоззрение",
+      "unitId": "ru_c2_u5",
+      "file": "c7185b8fb01094f12ba53856.mp3",
+      "slowFile": "c7185b8fb01094f12ba53856_slow.mp3"
+    },
+    {
+      "id": "8d1dc5b17bf4e82c1c0662f1",
+      "text": "духовное наследие",
+      "unitId": "ru_c2_u5",
+      "file": "8d1dc5b17bf4e82c1c0662f1.mp3",
+      "slowFile": "8d1dc5b17bf4e82c1c0662f1_slow.mp3"
+    },
+    {
+      "id": "c1ee1238487f2993267f77a8",
+      "text": "Нравственный выбор личности нередко определяет ход исторических событий",
+      "unitId": "ru_c2_u5",
+      "file": "c1ee1238487f2993267f77a8.mp3",
+      "slowFile": "c1ee1238487f2993267f77a8_slow.mp3"
+    },
+    {
+      "id": "430a4ceb3c7bb41b189f117b",
+      "text": "Преемственность поколений сохраняет живую связь между прошлым и будущим",
+      "unitId": "ru_c2_u5",
+      "file": "430a4ceb3c7bb41b189f117b.mp3",
+      "slowFile": "430a4ceb3c7bb41b189f117b_slow.mp3"
+    },
+    {
+      "id": "a8ecbe0e0f826b0c12ffb97c",
+      "text": "Глубокое мировоззрение формируется через осмысленный диалог с разными культурами",
+      "unitId": "ru_c2_u5",
+      "file": "a8ecbe0e0f826b0c12ffb97c.mp3",
+      "slowFile": "a8ecbe0e0f826b0c12ffb97c_slow.mp3"
+    },
+    {
+      "id": "dc95154227d6d279b03b8010",
+      "text": "Проблема свободы воли и ответственности остаётся вечной темой философии",
+      "unitId": "ru_c2_u5",
+      "file": "dc95154227d6d279b03b8010.mp3",
+      "slowFile": "dc95154227d6d279b03b8010_slow.mp3"
+    },
+    {
+      "id": "bff3cccc9ca8c76262b66ac9",
+      "text": "Великие книги отражают дух своего времени и одновременно перерастают его",
+      "unitId": "ru_c2_u5",
+      "file": "bff3cccc9ca8c76262b66ac9.mp3",
+      "slowFile": "bff3cccc9ca8c76262b66ac9_slow.mp3"
+    },
+    {
+      "id": "e32921a4c5e7bbaee4848ed5",
+      "text": "Истинное познание всегда начинается с честного вопроса к самому себе",
+      "unitId": "ru_c2_u5",
+      "file": "e32921a4c5e7bbaee4848ed5.mp3",
+      "slowFile": "e32921a4c5e7bbaee4848ed5_slow.mp3"
+    },
+    {
+      "id": "0fa1cefbaf08c6763b24e98d",
+      "text": "судебный прецедент",
+      "unitId": "ru_c2_u6",
+      "file": "0fa1cefbaf08c6763b24e98d.mp3",
+      "slowFile": "0fa1cefbaf08c6763b24e98d_slow.mp3"
+    },
+    {
+      "id": "398236732aa1599c9b6937be",
+      "text": "рецензируемый журнал",
+      "unitId": "ru_c2_u6",
+      "file": "398236732aa1599c9b6937be.mp3",
+      "slowFile": "398236732aa1599c9b6937be_slow.mp3"
+    },
+    {
+      "id": "552cb11a35659e2c39685979",
+      "text": "юридическая сила",
+      "unitId": "ru_c2_u6",
+      "file": "552cb11a35659e2c39685979.mp3",
+      "slowFile": "552cb11a35659e2c39685979_slow.mp3"
+    },
+    {
+      "id": "a94ac7d57d4f71d63d104f3a",
+      "text": "целостный взгляд",
+      "unitId": "ru_c2_u6",
+      "file": "a94ac7d57d4f71d63d104f3a.mp3",
+      "slowFile": "a94ac7d57d4f71d63d104f3a_slow.mp3"
+    },
+    {
+      "id": "1e0d2c175d561468a3c7113a",
+      "text": "безупречное владение",
+      "unitId": "ru_c2_u6",
+      "file": "1e0d2c175d561468a3c7113a.mp3",
+      "slowFile": "1e0d2c175d561468a3c7113a_slow.mp3"
+    },
+    {
+      "id": "c55259c0cefd90eaa5b35244",
+      "text": "неисчерпаемые возможности",
+      "unitId": "ru_c2_u6",
+      "file": "c55259c0cefd90eaa5b35244.mp3",
+      "slowFile": "c55259c0cefd90eaa5b35244_slow.mp3"
+    },
+    {
+      "id": "bd6c839746024680b0c1f798",
+      "text": "Соглашение вступает в полную юридическую силу с момента ратификации",
+      "unitId": "ru_c2_u6",
+      "file": "bd6c839746024680b0c1f798.mp3",
+      "slowFile": "bd6c839746024680b0c1f798_slow.mp3"
+    },
+    {
+      "id": "62c134eceffc134257e60d21",
+      "text": "Монография получила высокую оценку в ведущем рецензируемом журнале",
+      "unitId": "ru_c2_u6",
+      "file": "62c134eceffc134257e60d21.mp3",
+      "slowFile": "62c134eceffc134257e60d21_slow.mp3"
+    },
+    {
+      "id": "e1f19c9f2b95f512746d2249",
+      "text": "Целостный взгляд позволяет увидеть скрытые взаимосвязи сложных явлений",
+      "unitId": "ru_c2_u6",
+      "file": "e1f19c9f2b95f512746d2249.mp3",
+      "slowFile": "e1f19c9f2b95f512746d2249_slow.mp3"
+    },
+    {
+      "id": "dcebd03f9d9556eb7fa89896",
+      "text": "Безупречное владение русским языком открывает доступ к великой научной традиции",
+      "unitId": "ru_c2_u6",
+      "file": "dcebd03f9d9556eb7fa89896.mp3",
+      "slowFile": "dcebd03f9d9556eb7fa89896_slow.mp3"
+    },
+    {
+      "id": "b73bc20ceb38a1945212ba88",
+      "text": "Перед тобой раскрываются неисчерпаемые возможности в культуре, науке и профессии",
+      "unitId": "ru_c2_u6",
+      "file": "b73bc20ceb38a1945212ba88.mp3",
+      "slowFile": "b73bc20ceb38a1945212ba88_slow.mp3"
+    },
+    {
+      "id": "546fcc4c645ce1cdc5483d7e",
+      "text": "Поздравляем: ты достиг полного мастерства в русском языке!",
+      "unitId": "ru_c2_u6",
+      "file": "546fcc4c645ce1cdc5483d7e.mp3",
+      "slowFile": "546fcc4c645ce1cdc5483d7e_slow.mp3"
     }
   ]
 }

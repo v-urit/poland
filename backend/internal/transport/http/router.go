@@ -80,8 +80,11 @@ func NewRouter(
 	app.Get("/privacy", legalH.PrivacyPolicy)
 	app.Get("/account-deletion", legalH.AccountDeletion)
 
-	// Pre-generated per-language studio MP3 packs (/audio/<lang>/<clipId>.mp3 & manifest.json)
-	app.Static("/audio", resolveStaticAudioDir(cfg.DataDir), fiber.Static{
+	// Pre-generated per-language static studio MP3 packs (/audio/<lang>/<clipId>.mp3 & packs/<level>.polpack)
+	staticAudioDir := resolveStaticAudioDir(cfg.DataDir)
+	polpackSrv := NewPolpackAudioServer(staticAudioDir)
+	app.Get("/audio/:lang/:file", polpackSrv.ServeClip)
+	app.Static("/audio", staticAudioDir, fiber.Static{
 		MaxAge: 31536000,
 	})
 
@@ -124,11 +127,10 @@ func NewRouter(
 	protected.Delete("/coach/conversations/:id", coachH.DeleteConversation)
 	protected.Post("/coach/conversations/:id/messages", aiLimiter, coachH.SendMessage)
 
-	// Legacy Smart Panda Coach & 7-Language Studio TTS
+	// Legacy Smart Panda Coach (audio is 100% pre-generated static packs — zero server-side TTS)
 	v1.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
 	v1.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
 	v1.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)
-	v1.Post("/tts", aiLimiter, aiH.SynthesizeSpeech)
 
 	return app
 }

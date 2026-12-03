@@ -56,7 +56,7 @@ func main() {
 
 	learningSvc := service.NewLearningService(pool, queries)
 	authSvc := service.NewAuthService(queries, cfg.JWTSecret, googleVerifier, learningSvc)
-	aiSvc := service.NewAIService(cfg.GeminiAPIKey, cfg.GeminiModel, cfg.GeminiTTSModel, cfg.DataDir, httpClient)
+	aiSvc := service.NewAIService(cfg.GeminiAPIKey, cfg.GeminiModel, httpClient)
 	coachSvc := service.NewCoachService(pool, cfg.JWTSecret, cfg.GeminiAPIKey, cfg.GeminiModel, httpClient)
 
 	app := httptransport.NewRouter(cfg, pool, authSvc, learningSvc, aiSvc, coachSvc)

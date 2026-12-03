@@ -422,28 +422,6 @@ class PolandApiClient {
     return list.whereType<Map<String, dynamic>>().toList();
   }
 
-  Future<RemoteTtsResponseDto> synthesizeSpeech(
-    String baseUrl, {
-    required String text,
-    required String languageTag,
-    required bool slow,
-    required String voiceName,
-  }) async {
-    final res = await _client
-        .post(
-          _uri(baseUrl, 'api/v1/tts'),
-          headers: _headers(),
-          body: jsonEncode({
-            'text': text,
-            'languageTag': languageTag,
-            'slow': slow,
-            'voiceName': voiceName,
-          }),
-        )
-        .timeout(_aiTimeout);
-    return RemoteTtsResponseDto.fromJson(_parseResponse(res));
-  }
-
   // --- Once-Per-Day Free Heart Recovery (DB-checked per account) ---
   Future<RemoteProfileDto> recoverFreeHeart(String baseUrl, String token) async {
     final res = await _client

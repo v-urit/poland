@@ -1,9 +1,13 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'data/curriculum/curriculum_repository.dart';
+import 'data/models/models.dart';
 import 'system/audio_feedback_manager.dart';
 import 'ui/components/animated_poland_panda.dart';
+import 'ui/components/poland_loading_views.dart';
 import 'ui/components/tactile_components.dart';
 import 'ui/screens/auth_screen.dart';
 import 'ui/screens/coach_screen.dart';
@@ -22,6 +26,10 @@ final GlobalKey<ScaffoldMessengerState> _polandMessengerKey =
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Poland async error guarded: $error');
+    return true;
+  };
   runApp(const PolandBootstrap());
 }
 
@@ -167,11 +175,24 @@ class _PolandRootShellState extends State<_PolandRootShell> {
 
     Widget content;
     if (!ctrl.isReady) {
-      content = const ColoredBox(color: PolandColors.duoGreen);
+      content = const Scaffold(
+        body: PolandSectionLoadingView(
+          titleFa: 'در حال آماده‌سازی مسیر یادگیری...',
+          subtitleFa: 'در حال بارگذاری دوره‌ها، پیشرفت و تنظیمات شما',
+        ),
+      );
     } else if (ctrl.activeSession != null) {
       content = const LessonScreen();
     } else if (ctrl.shouldShowAuthOnboarding) {
       content = const AuthScreen();
+    } else if (ctrl.downloadingLanguageCourseId != null) {
+      final dlCourse = CurriculumRepository.getCourse(ctrl.downloadingLanguageCourseId!);
+      content = LanguagePackDownloadScreen(
+        course: dlCourse,
+        level: ctrl.downloadingLevel ?? CourseLevel.basic,
+        onDismiss: ctrl.dismissLanguageDownloadOverlay,
+        onRetry: ctrl.retryLanguageDownload,
+      );
     } else {
       content = _MainTabbedScaffold(
         selectedIndex: ctrl.selectedTab,

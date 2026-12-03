@@ -234,27 +234,6 @@ class LeaderboardEntryDto {
       );
 }
 
-class RemoteTtsResponseDto {
-  final String audioBase64;
-  final int sampleRate;
-  final String mimeType;
-  final bool cached;
-
-  const RemoteTtsResponseDto({
-    required this.audioBase64,
-    this.sampleRate = 24000,
-    this.mimeType = 'audio/L16;rate=24000',
-    this.cached = false,
-  });
-
-  factory RemoteTtsResponseDto.fromJson(Map<String, dynamic> j) => RemoteTtsResponseDto(
-        audioBase64: (j['audioBase64'] as String?) ?? '',
-        sampleRate: (j['sampleRate'] as num?)?.toInt() ?? 24000,
-        mimeType: (j['mimeType'] as String?) ?? 'audio/L16;rate=24000',
-        cached: (j['cached'] as bool?) ?? false,
-      );
-}
-
 class AvatarRemoveResultDto {
   final bool deletedFromServer;
   final String avatarUrl;

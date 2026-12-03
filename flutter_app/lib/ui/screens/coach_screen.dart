@@ -8,6 +8,7 @@ import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/coach_controller.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
+import '../components/poland_loading_views.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 
@@ -165,7 +166,11 @@ class _CoachScreenState extends State<CoachScreen> {
         // Conversation List or Empty State
         Expanded(
           child: coachCtrl.isLoadingList && coachCtrl.conversations.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const PolandSectionLoadingView(
+                  compact: true,
+                  titleFa: 'در حال بارگذاری گفتگوها...',
+                  subtitleFa: 'در حال دریافت تاریخچه گفتگوهای مربی هوشمند',
+                )
               : coachCtrl.conversations.isEmpty
                   ? _buildEmptyConversationsState(context, coachCtrl, course)
                   : ListView.separated(
@@ -518,7 +523,11 @@ class _CoachScreenState extends State<CoachScreen> {
           // Chat Feed
           Expanded(
             child: coachCtrl.isLoadingMessages && coachCtrl.activeMessages.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const PolandSectionLoadingView(
+                    compact: true,
+                    titleFa: 'در حال بارگذاری پیام‌های گفتگو...',
+                    subtitleFa: 'چند لحظه صبر کن تا پیام‌ها آماده شوند',
+                  )
                 : coachCtrl.activeMessages.isEmpty
                     ? Center(
                         child: Padding(

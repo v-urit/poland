@@ -1,0 +1,231 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { normalizeRussianKey, russianToPersianPron } from './ru_pron.mjs';
+
+import { RU_B2_T01A } from './vocab_data/ru_b2_t01a.mjs';
+import { RU_B2_T01B } from './vocab_data/ru_b2_t01b.mjs';
+import { RU_B2_T02A } from './vocab_data/ru_b2_t02a.mjs';
+import { RU_B2_T02B } from './vocab_data/ru_b2_t02b.mjs';
+import { RU_B2_T03A } from './vocab_data/ru_b2_t03a.mjs';
+import { RU_B2_T03B } from './vocab_data/ru_b2_t03b.mjs';
+import { RU_B2_T04A } from './vocab_data/ru_b2_t04a.mjs';
+import { RU_B2_T04B } from './vocab_data/ru_b2_t04b.mjs';
+import { RU_B2_T05A } from './vocab_data/ru_b2_t05a.mjs';
+import { RU_B2_T05B } from './vocab_data/ru_b2_t05b.mjs';
+import { RU_B2_T06A } from './vocab_data/ru_b2_t06a.mjs';
+import { RU_B2_T06B } from './vocab_data/ru_b2_t06b.mjs';
+import { RU_B2_T07A } from './vocab_data/ru_b2_t07a.mjs';
+import { RU_B2_T07B } from './vocab_data/ru_b2_t07b.mjs';
+import { RU_B2_T08A } from './vocab_data/ru_b2_t08a.mjs';
+import { RU_B2_T08B } from './vocab_data/ru_b2_t08b.mjs';
+import { RU_B2_T09A } from './vocab_data/ru_b2_t09a.mjs';
+import { RU_B2_T09B } from './vocab_data/ru_b2_t09b.mjs';
+import { RU_B2_T10A } from './vocab_data/ru_b2_t10a.mjs';
+import { RU_B2_T10B } from './vocab_data/ru_b2_t10b.mjs';
+import { RU_B2_T11A } from './vocab_data/ru_b2_t11a.mjs';
+import { RU_B2_T11B } from './vocab_data/ru_b2_t11b.mjs';
+import { RU_B2_T12A } from './vocab_data/ru_b2_t12a.mjs';
+import { RU_B2_T12B } from './vocab_data/ru_b2_t12b.mjs';
+import { RU_B2_T13A } from './vocab_data/ru_b2_t13a.mjs';
+import { RU_B2_T13B } from './vocab_data/ru_b2_t13b.mjs';
+import { RU_B2_T14A } from './vocab_data/ru_b2_t14a.mjs';
+import { RU_B2_T14B } from './vocab_data/ru_b2_t14b.mjs';
+import { RU_B2_T15A } from './vocab_data/ru_b2_t15a.mjs';
+import { RU_B2_T15B } from './vocab_data/ru_b2_t15b.mjs';
+import { RU_B2_T16A } from './vocab_data/ru_b2_t16a.mjs';
+import { RU_B2_T16B } from './vocab_data/ru_b2_t16b.mjs';
+import { RU_B2_T17A } from './vocab_data/ru_b2_t17a.mjs';
+import { RU_B2_T17B } from './vocab_data/ru_b2_t17b.mjs';
+import { RU_B2_T18A } from './vocab_data/ru_b2_t18a.mjs';
+import { RU_B2_T18B } from './vocab_data/ru_b2_t18b.mjs';
+import { RU_B2_T19A } from './vocab_data/ru_b2_t19a.mjs';
+import { RU_B2_T19B } from './vocab_data/ru_b2_t19b.mjs';
+import { RU_B2_T20A } from './vocab_data/ru_b2_t20a.mjs';
+import { RU_B2_T20B } from './vocab_data/ru_b2_t20b.mjs';
+import { RU_B2_TOPUP_1 } from './vocab_data/ru_b2_topup_1.mjs';
+import { RU_B2_TOPUP_2 } from './vocab_data/ru_b2_topup_2.mjs';
+import { RU_B2_TOPUP_3 } from './vocab_data/ru_b2_topup_3.mjs';
+import { RU_B2_TOPUP_4 } from './vocab_data/ru_b2_topup_4.mjs';
+
+const TOPUPS = {
+  ...RU_B2_TOPUP_1,
+  ...RU_B2_TOPUP_2,
+  ...RU_B2_TOPUP_3,
+  ...RU_B2_TOPUP_4,
+};
+
+const ROOT = process.cwd();
+const OUT_DIR = path.join(ROOT, 'flutter_app/assets/vocab/ru');
+const PRIOR_FILES = ['a1.json', 'a2.json', 'b1.json'].map((f) => path.join(OUT_DIR, f));
+const OUT_FILE = path.join(OUT_DIR, 'b2.json');
+const WEB_DIST_OUT_DIR = path.join(ROOT, 'flutter_app/web_dist/assets/assets/vocab/ru');
+const WEB_DIST_OUT_FILE = path.join(WEB_DIST_OUT_DIR, 'b2.json');
+
+function mergeTopic(a, b) {
+  if (a.topic !== b.topic) {
+    throw new Error(`Topic mismatch: "${a.topic}" !== "${b.topic}"`);
+  }
+  const extra = TOPUPS[a.topic] || [];
+  return {
+    topic: a.topic,
+    entries: [...a.entries, ...b.entries, ...extra],
+  };
+}
+
+const TOPIC_BLOCKS = [
+  mergeTopic(RU_B2_T01A, RU_B2_T01B),
+  mergeTopic(RU_B2_T02A, RU_B2_T02B),
+  mergeTopic(RU_B2_T03A, RU_B2_T03B),
+  mergeTopic(RU_B2_T04A, RU_B2_T04B),
+  mergeTopic(RU_B2_T05A, RU_B2_T05B),
+  mergeTopic(RU_B2_T06A, RU_B2_T06B),
+  mergeTopic(RU_B2_T07A, RU_B2_T07B),
+  mergeTopic(RU_B2_T08A, RU_B2_T08B),
+  mergeTopic(RU_B2_T09A, RU_B2_T09B),
+  mergeTopic(RU_B2_T10A, RU_B2_T10B),
+  mergeTopic(RU_B2_T11A, RU_B2_T11B),
+  mergeTopic(RU_B2_T12A, RU_B2_T12B),
+  mergeTopic(RU_B2_T13A, RU_B2_T13B),
+  mergeTopic(RU_B2_T14A, RU_B2_T14B),
+  mergeTopic(RU_B2_T15A, RU_B2_T15B),
+  mergeTopic(RU_B2_T16A, RU_B2_T16B),
+  mergeTopic(RU_B2_T17A, RU_B2_T17B),
+  mergeTopic(RU_B2_T18A, RU_B2_T18B),
+  mergeTopic(RU_B2_T19A, RU_B2_T19B),
+  mergeTopic(RU_B2_T20A, RU_B2_T20B),
+];
+
+const PER_TOPIC = 185;
+const EXPECTED_TOPICS = 20;
+
+function build() {
+  const priorEntries = PRIOR_FILES.flatMap((f) => JSON.parse(fs.readFileSync(f, 'utf8')).entries);
+  const seenExact = new Set(priorEntries.map((e) => e.w));
+  const seenNorm = new Set(priorEntries.map((e) => normalizeRussianKey(e.w)));
+
+  const topicOrder = TOPIC_BLOCKS.map((b) => b.topic);
+  const byTopic = new Map(topicOrder.map((t) => [t, []]));
+
+  const validRussianRe = /^[\u0400-\u04FF\s\-.,!?;:«»"()—–]+$/;
+  const latinOrDigitRe = /[A-Za-z0-9À-ɏ]/;
+  const cyrillicRe = /[\u0400-\u04FF]/;
+  const arabicOnlyInPersianRe = /[كي]/;
+  const leadingDiacRe = /(^|\s)[\u064E\u064F\u0650]/;
+  const stackedDiacRe = /[\u064E\u064F\u0650]{2}/;
+
+  const issues = [];
+  const skippedDup = {};
+
+  for (const block of TOPIC_BLOCKS) {
+    const t = block.topic;
+    const bucket = byTopic.get(t);
+
+    for (const row of block.entries) {
+      const [rawW, p, m, ex, exFa] = row;
+      const w = String(rawW || '').trim();
+      const normKey = normalizeRussianKey(w);
+
+      if (!validRussianRe.test(w) || !cyrillicRe.test(w) || !validRussianRe.test(ex) || latinOrDigitRe.test(w) || latinOrDigitRe.test(ex)) {
+        issues.push(`Invalid Russian script: w="${w}" ex="${ex}" (${t})`);
+        continue;
+      }
+      if (seenExact.has(w) || seenNorm.has(normKey)) {
+        skippedDup[t] = (skippedDup[t] || 0) + 1;
+        continue;
+      }
+      if (bucket.length >= PER_TOPIC) continue;
+
+      seenExact.add(w);
+      seenNorm.add(normKey);
+
+      const pr = russianToPersianPron(w);
+      if (
+        !pr ||
+        latinOrDigitRe.test(pr) ||
+        cyrillicRe.test(pr) ||
+        arabicOnlyInPersianRe.test(pr) ||
+        leadingDiacRe.test(pr) ||
+        stackedDiacRe.test(pr)
+      ) {
+        issues.push(`Invalid Persian pron for "${w}" (${t}): "${pr}"`);
+      }
+      if (!p || !m || !ex || !exFa) {
+        issues.push(`Missing field for "${w}" (${t})`);
+      }
+      if (
+        latinOrDigitRe.test(m) ||
+        latinOrDigitRe.test(exFa) ||
+        latinOrDigitRe.test(p) ||
+        latinOrDigitRe.test(t) ||
+        cyrillicRe.test(m) ||
+        cyrillicRe.test(exFa) ||
+        arabicOnlyInPersianRe.test(m) ||
+        arabicOnlyInPersianRe.test(exFa)
+      ) {
+        issues.push(`Leak in Persian text for "${w}" (${t}): m="${m}" exFa="${exFa}"`);
+      }
+
+      bucket.push({ w, p, t, m, pr, ex, exFa });
+    }
+  }
+
+  if (issues.length > 0) {
+    console.error(`FOUND ${issues.length} VALIDATION ISSUES:`);
+    for (const err of issues.slice(0, 80)) console.error('  -', err);
+  }
+
+  const deficits = [];
+  let totalAccepted = 0;
+  for (let i = 0; i < topicOrder.length; i++) {
+    const t = topicOrder[i];
+    const count = byTopic.get(t).length;
+    totalAccepted += count;
+    if (count < PER_TOPIC) {
+      deficits.push(`T${String(i + 1).padStart(2, '0')} ${t}: ${count}/${PER_TOPIC} (need ${PER_TOPIC - count})`);
+    }
+  }
+
+  if (issues.length > 0 || topicOrder.length !== EXPECTED_TOPICS || deficits.length > 0) {
+    console.error(`TOTAL ACCEPTED=${totalAccepted}/${PER_TOPIC * EXPECTED_TOPICS} | TOPIC COUNT=${topicOrder.length} (expected ${EXPECTED_TOPICS})`);
+    console.error('TOPIC DEFICITS:\n' + deficits.map((d) => '  ' + d).join('\n'));
+    console.error('Skipped duplicates:', JSON.stringify(skippedDup));
+    process.exit(1);
+  }
+
+  const entries = [];
+  for (const t of topicOrder) {
+    for (const item of byTopic.get(t)) {
+      entries.push({
+        id: `ru_b2_${String(entries.length + 1).padStart(4, '0')}`,
+        ...item,
+      });
+    }
+  }
+
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const payload = {
+    courseId: 'ru',
+    level: 'b2',
+    standard: 'ТРКИ-II · CEFR B2',
+    totalWords: entries.length,
+    cumulativeWords: priorEntries.length + entries.length,
+    topics: topicOrder,
+    entries,
+  };
+  const serialized = JSON.stringify(payload);
+  fs.writeFileSync(OUT_FILE, serialized, 'utf8');
+
+  fs.mkdirSync(WEB_DIST_OUT_DIR, { recursive: true });
+  fs.writeFileSync(WEB_DIST_OUT_FILE, serialized, 'utf8');
+
+  console.log(
+    `Built ${OUT_FILE}: ${entries.length} unique RU B2 words across ${topicOrder.length} topics (cumulative ${payload.cumulativeWords})`,
+  );
+  console.log(`Synced ${WEB_DIST_OUT_FILE}`);
+  console.log('Sample pronunciations:', entries.slice(0, 10).map((e) => `${e.w} => ${e.pr}`).join(' | '));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  build();
+}

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "courseId": "ar",
+  "voiceName": "Charon",
+  "levels": {
+    "a1": {
+      "file": "a1.polpack",
+      "phraseCount": 52,
+      "clipCount": 104,
+      "missingCount": 0,
+      "totalBytes": 635053,
+      "sha256": "91f61e31dab6678d"
+    },
+    "a2": {
+      "file": "a2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 342029,
+      "sha256": "584b220d1f5e8309"
+    },
+    "b1": {
+      "file": "b1.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 375079,
+      "sha256": "a7c7ac0d23ddab06"
+    },
+    "b2": {
+      "file": "b2.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 203040,
+      "sha256": "37cd79a2c1b7b29b"
+    },
+    "c1": {
+      "file": "c1.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 213771,
+      "sha256": "48076139abbfe287"
+    },
+    "c2": {
+      "file": "c2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 427287,
+      "sha256": "7ced1e3bb20bd32a"
+    }
+  }
+}

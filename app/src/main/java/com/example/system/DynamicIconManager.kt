@@ -5,6 +5,7 @@ import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import com.example.data.local.currentEpochDay
 import com.example.data.model.PandaIconStage
@@ -90,11 +91,13 @@ object DynamicIconManager {
             if (existing != null) return
 
             val serviceComponent = ComponentName(context, PandaIconJobService::class.java)
-            val job = JobInfo.Builder(ICON_JOB_ID, serviceComponent)
+            val jobBuilder = JobInfo.Builder(ICON_JOB_ID, serviceComponent)
                 .setPeriodic(TWELVE_HOURS_MS)
                 .setPersisted(true)
-                .setRequiresBatteryNotLow(true)
-                .build()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                jobBuilder.setRequiresBatteryNotLow(true)
+            }
+            val job = jobBuilder.build()
             scheduler.schedule(job)
         } catch (e: Exception) {
             Log.w(TAG, "Could not schedule PandaIconJobService: ${e.message}")

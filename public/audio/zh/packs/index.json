@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "courseId": "zh",
+  "voiceName": "Zephyr",
+  "levels": {
+    "a1": {
+      "file": "a1.polpack",
+      "phraseCount": 52,
+      "clipCount": 104,
+      "missingCount": 0,
+      "totalBytes": 465690,
+      "sha256": "d2220d1c759e383c"
+    },
+    "a2": {
+      "file": "a2.polpack",
+      "phraseCount": 25,
+      "clipCount": 50,
+      "missingCount": 0,
+      "totalBytes": 248276,
+      "sha256": "b1c8a6b6b433d247"
+    },
+    "b1": {
+      "file": "b1.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 297166,
+      "sha256": "1f765d2aad77caf7"
+    },
+    "b2": {
+      "file": "b2.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 154938,
+      "sha256": "b8440053e5748ca0"
+    },
+    "c1": {
+      "file": "c1.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 176397,
+      "sha256": "8fa0603d31e4b5e5"
+    },
+    "c2": {
+      "file": "c2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 360248,
+      "sha256": "8ae84bce80585e55"
+    }
+  }
+}

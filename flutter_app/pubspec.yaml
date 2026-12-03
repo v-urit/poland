@@ -34,6 +34,13 @@ flutter:
   assets:
     - assets/curriculum/courses.json
     - assets/pronunciation/lexicons.json
+    - assets/vocab/en/
+    - assets/vocab/es/
+    - assets/vocab/de/
+    - assets/vocab/fr/
+    - assets/vocab/tr/
+    - assets/vocab/ar/
+    - assets/vocab/ru/
     - assets/images/
   fonts:
     - family: Vazirmatn

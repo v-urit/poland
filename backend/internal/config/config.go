@@ -20,7 +20,6 @@ type Config struct {
 	AllowedOrigins  map[string]bool
 	GeminiAPIKey    string
 	GeminiModel     string
-	GeminiTTSModel  string
 }
 
 func Load() (*Config, error) {
@@ -59,10 +58,6 @@ func Load() (*Config, error) {
 	if geminiModel == "" {
 		geminiModel = "gemini-2.5-flash"
 	}
-	geminiTTSModel := strings.TrimSpace(os.Getenv("GEMINI_TTS_MODEL"))
-	if geminiTTSModel == "" {
-		geminiTTSModel = "gemini-3.8-flash-lite-tts"
-	}
 
 	var googleClientIDs []string
 	if rawIDs := os.Getenv("GOOGLE_WEB_CLIENT_ID"); rawIDs != "" {
@@ -93,6 +88,5 @@ func Load() (*Config, error) {
 		AllowedOrigins:  allowedOrigins,
 		GeminiAPIKey:    strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 		GeminiModel:     geminiModel,
-		GeminiTTSModel:  geminiTTSModel,
 	}, nil
 }

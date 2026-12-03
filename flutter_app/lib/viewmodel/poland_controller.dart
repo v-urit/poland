@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import '../data/curriculum/cefr_vocab_bank_repository.dart';
 import '../data/curriculum/curriculum_progression.dart';
 import '../data/curriculum/curriculum_repository.dart';
+import '../data/curriculum/exponential_review_engine.dart';
 import '../data/curriculum/lesson_round_engine.dart';
 import '../data/curriculum/persian_pronunciation_engine.dart';
 import '../data/local/app_preferences.dart';
@@ -154,11 +156,14 @@ class PolandController extends ChangeNotifier {
   List<MistakeEntity> mistakes = const [];
   List<DailyQuestEntity> dailyQuests = const [];
   List<SocialMemberEntity> socialMembers = const [];
+  List<ReviewWordScheduleEntity> reviewSchedules = const [];
   AppSettingsSnapshot settings = const AppSettingsSnapshot();
 
   ActiveLessonSession? activeSession;
   String? goldenCelebrationTitle;
   String? snackbarMessage;
+  String? downloadingLanguageCourseId;
+  CourseLevel? downloadingLevel;
 
   bool authBusy = false;
   String? authError;
@@ -173,6 +178,24 @@ class PolandController extends ChangeNotifier {
 
   List<MistakeEntity> get activeCourseMistakes =>
       mistakes.where((m) => m.courseId == profile.activeCourseId).toList();
+
+  int get todayEpochDay => AppPreferences.currentEpochDay();
+
+  List<LanguageReviewSummary> get languageReviewSummaries =>
+      ExponentialReviewEngine.buildLanguageSummaries(
+        reviewSchedules,
+        todayEpochDay: todayEpochDay,
+      );
+
+  List<ReviewWordScheduleEntity> reviewSchedulesForCourse(String courseId) =>
+      reviewSchedules.where((w) => w.courseId == courseId).toList();
+
+  List<ReviewWordScheduleEntity> dueReviewWordsForCourse(String courseId) =>
+      ExponentialReviewEngine.getDueWords(
+        reviewSchedules,
+        courseId: courseId,
+        todayEpochDay: todayEpochDay,
+      );
 
   LeagueTier get currentLeagueTier => LeagueTier.fromWeeklyXp(profile.weeklyXp);
 
@@ -192,9 +215,59 @@ class PolandController extends ChangeNotifier {
     AudioFeedbackManager.instance.soundEffectsEnabled = settings.soundEffectsEnabled;
     AudioFeedbackManager.instance.autoSpeechEnabled = settings.autoSpeechEnabled;
     unawaited(DynamicIconManager.syncIconForInactivity());
-    unawaited(AudioFeedbackManager.instance.prefetchLanguagePack(activeCourse));
     isReady = true;
     notifyListeners();
+    if (!shouldShowAuthOnboarding) {
+      unawaited(ensureActiveLanguagePackReady());
+    }
+  }
+
+  Future<void> ensureActiveLanguagePackReady({CourseLevel? level}) async {
+    if (AudioFeedbackManager.disableNativeAudioForTest) return;
+    final course = activeCourse;
+    final targetLevel = level ?? _defaultActiveLevelFor(course);
+    final alreadyCached =
+        await AudioFeedbackManager.instance.isLevelPackCached(course, targetLevel);
+    if (alreadyCached) {
+      if (downloadingLanguageCourseId == course.id && downloadingLevel == targetLevel) {
+        downloadingLanguageCourseId = null;
+        downloadingLevel = null;
+        notifyListeners();
+      }
+      return;
+    }
+    downloadingLanguageCourseId = course.id;
+    downloadingLevel = targetLevel;
+    notifyListeners();
+    unawaited(AudioFeedbackManager.instance.downloadLevelPack(course, targetLevel));
+  }
+
+  Future<void> ensureLevelAudioPackReady(CourseLevel level) =>
+      ensureActiveLanguagePackReady(level: level);
+
+  CourseLevel _defaultActiveLevelFor(LanguageCourse course) {
+    final idx = CurriculumProgression.highestUnlockedSectionIndex(course, completionCounts);
+    if (idx >= 0 && idx < course.sections.length) {
+      return course.sections[idx].level;
+    }
+    return CourseLevel.basic;
+  }
+
+  void dismissLanguageDownloadOverlay() {
+    if (downloadingLanguageCourseId == null && downloadingLevel == null) return;
+    downloadingLanguageCourseId = null;
+    downloadingLevel = null;
+    notifyListeners();
+  }
+
+  void retryLanguageDownload() {
+    if (AudioFeedbackManager.disableNativeAudioForTest) return;
+    final course = activeCourse;
+    final targetLevel = downloadingLevel ?? _defaultActiveLevelFor(course);
+    downloadingLanguageCourseId = course.id;
+    downloadingLevel = targetLevel;
+    notifyListeners();
+    unawaited(AudioFeedbackManager.instance.downloadLevelPack(course, targetLevel));
   }
 
   Future<void> _reloadSnapshot() async {
@@ -205,6 +278,7 @@ class PolandController extends ChangeNotifier {
     mistakes = snap.mistakes;
     dailyQuests = snap.dailyQuests;
     socialMembers = snap.socialMembers;
+    reviewSchedules = snap.reviewSchedules;
     settings = snap.settings;
   }
 
@@ -226,8 +300,8 @@ class PolandController extends ChangeNotifier {
   Future<void> switchCourse(String courseId) async {
     await _repo.switchCourse(courseId);
     await _reloadSnapshot();
-    unawaited(AudioFeedbackManager.instance.prefetchLanguagePack(activeCourse));
     showBanner('دوره ${activeCourse.nameFa} انتخاب شد ${activeCourse.flagEmoji}');
+    await ensureActiveLanguagePackReady();
   }
 
   // =========================================================================
@@ -674,6 +748,49 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Enrolls a batch of words from the CEFR vocabulary bank into the user's
+  /// exponential review schedule (`Day 1 -> Day +2`).
+  Future<int> enrollVocabEntries({
+    required String courseId,
+    required String levelCode,
+    required List<CefrVocabEntry> entries,
+    required String batchTitleFa,
+  }) async {
+    final added = await _repo.enrollVocabBatch(
+      courseId: courseId,
+      levelCode: levelCode,
+      entries: entries,
+      batchTitleFa: batchTitleFa,
+    );
+    await _reloadSnapshot();
+    if (added > 0) {
+      AudioFeedbackManager.instance.playCorrect();
+      showBanner('$added واژه جدید به برنامه مرور ۲ روز دیگر اضافه شد ✨');
+    } else {
+      showBanner('این واژه‌ها قبلاً در برنامه مرور تو ثبت شده‌اند.');
+    }
+    return added;
+  }
+
+  /// Saves all updated schedules from Today's Unified Review Session and awards XP.
+  Future<LessonFinishOutcome> completeTodayReviewSession({
+    required String courseId,
+    required List<ReviewWordScheduleEntity> updatedSchedules,
+    required int uniqueCompletedCount,
+    required int newlyGoldenCount,
+  }) async {
+    final outcome = await _repo.saveReviewSessionResults(
+      courseId: courseId,
+      updatedSchedules: updatedSchedules,
+      uniqueCompletedCount: uniqueCompletedCount,
+      newlyGoldenCount: newlyGoldenCount,
+    );
+    await _reloadSnapshot();
+    AudioFeedbackManager.instance.playGoldenCelebration();
+    notifyListeners();
+    return outcome;
+  }
+
   Future<void> buyOffer(ShopOffer offer) async {
     final msg = await _repo.buyShopOffer(offer);
     await _reloadSnapshot();
@@ -791,6 +908,7 @@ class PolandController extends ChangeNotifier {
     await AppPreferences.instance.setOnboardingDone(true);
     await _reloadSnapshot();
     notifyListeners();
+    unawaited(ensureActiveLanguagePackReady());
   }
 
   Future<void> signInWithGoogle() async {
@@ -805,6 +923,7 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
       showBanner(msg);
+      unawaited(ensureActiveLanguagePackReady());
     } catch (e) {
       authError = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -831,6 +950,7 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
       showBanner(msg);
+      unawaited(ensureActiveLanguagePackReady());
     } catch (e) {
       authError = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -853,6 +973,7 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
       showBanner(msg);
+      unawaited(ensureActiveLanguagePackReady());
     } catch (e) {
       authError = e.toString().replaceFirst('Exception: ', '');
     } finally {
@@ -877,6 +998,7 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
       showBanner(msg);
+      unawaited(ensureActiveLanguagePackReady());
     } catch (e) {
       authError = e.toString().replaceFirst('Exception: ', '');
     } finally {

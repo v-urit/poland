@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'curriculum/cefr_vocab_bank_repository.dart';
 import 'curriculum/curriculum_repository.dart';
+import 'curriculum/exponential_review_engine.dart';
+import 'curriculum/persian_pronunciation_engine.dart';
 import 'local/app_preferences.dart';
 import 'local/poland_database.dart';
 import 'local/poland_entities.dart';
@@ -21,6 +24,7 @@ class PolandDataSnapshot {
   final List<MistakeEntity> mistakes;
   final List<DailyQuestEntity> dailyQuests;
   final List<SocialMemberEntity> socialMembers;
+  final List<ReviewWordScheduleEntity> reviewSchedules;
   final AppSettingsSnapshot settings;
 
   const PolandDataSnapshot({
@@ -30,6 +34,7 @@ class PolandDataSnapshot {
     required this.mistakes,
     required this.dailyQuests,
     required this.socialMembers,
+    this.reviewSchedules = const [],
     required this.settings,
   });
 
@@ -57,6 +62,12 @@ class PolandRepository {
     return digest.substring(0, 40);
   }
 
+  static String computeReviewWordKey(String courseId, String targetText) {
+    final raw = '${courseId.trim().toLowerCase()}|${targetText.trim().toLowerCase()}';
+    final digest = sha256.convert(utf8.encode(raw)).toString();
+    return '${courseId.trim().toLowerCase()}_${digest.substring(0, 24)}';
+  }
+
   static String _generateFriendCode() {
     final rng = Random.secure();
     final num = 1000 + rng.nextInt(9000);
@@ -72,6 +83,7 @@ class PolandRepository {
     final mistakes = await _db.getAllMistakes();
     final quests = await _db.getQuestsForDay(today);
     final social = await _db.getAllSocialMembers();
+    final reviewSchedules = await _db.getAllReviewSchedules();
     final settings = await _prefs.load();
 
     return PolandDataSnapshot(
@@ -81,6 +93,7 @@ class PolandRepository {
       mistakes: mistakes,
       dailyQuests: quests,
       socialMembers: social,
+      reviewSchedules: reviewSchedules,
       settings: settings,
     );
   }
@@ -394,6 +407,11 @@ class PolandRepository {
           lastCompletedMillis: nowMs,
         ),
       );
+      await _enrollLessonWordsIntoReview(
+        courseId: courseId,
+        lessonId: lessonId,
+        todayEpochDay: today,
+      );
     }
 
     if (unitIdForTimedBoss != null && unitIdForTimedBoss.isNotEmpty) {
@@ -505,6 +523,111 @@ class PolandRepository {
       );
     }
     _syncInBackground();
+  }
+
+  /// Automatically extracts words/phrases taught in a completed lesson and
+  /// enrolls any new ones into the exponential review ladder (`Day 1 -> Day +2`).
+  Future<int> _enrollLessonWordsIntoReview({
+    required String courseId,
+    required String lessonId,
+    required int todayEpochDay,
+  }) async {
+    final course = CurriculumRepository.getCourse(courseId);
+    LessonItem? matchedLesson;
+    String cefrLevel = 'a1';
+    for (final sec in course.sections) {
+      for (final unit in sec.units) {
+        for (final lesson in unit.lessons) {
+          if (lesson.id == lessonId) {
+            matchedLesson = lesson;
+            cefrLevel = sec.level.badge.toLowerCase();
+            break;
+          }
+        }
+        if (matchedLesson != null) break;
+      }
+      if (matchedLesson != null) break;
+    }
+    if (matchedLesson == null) return 0;
+
+    final extracted = ExponentialReviewEngine.extractWordsFromLesson(matchedLesson);
+    if (extracted.isEmpty) return 0;
+
+    final toInsert = <ReviewWordScheduleEntity>[];
+    for (final w in extracted) {
+      final key = computeReviewWordKey(courseId, w.targetText);
+      final pron = PersianPronunciationEngine.transcribe(w.targetText, courseId);
+      toInsert.add(
+        ExponentialReviewEngine.createInitialSchedule(
+          wordKey: key,
+          courseId: courseId,
+          cefrLevel: cefrLevel,
+          targetText: w.targetText,
+          meaningFa: w.meaningFa,
+          pronunciationFa: pron,
+          grammarTipFa: w.grammarTipFa,
+          sourceLessonId: matchedLesson.id,
+          sourceLessonTitleFa: matchedLesson.titleFa,
+          todayEpochDay: todayEpochDay,
+        ),
+      );
+    }
+    return _db.insertReviewSchedulesIfAbsent(toInsert);
+  }
+
+  /// Enrolls a batch of CEFR vocabulary bank words into the exponential review
+  /// ladder starting at Day 1 -> Day +2 (preserving any already-enrolled words).
+  Future<int> enrollVocabBatch({
+    required String courseId,
+    required String levelCode,
+    required List<CefrVocabEntry> entries,
+    required String batchTitleFa,
+    int? overrideTodayEpochDay,
+  }) async {
+    if (entries.isEmpty) return 0;
+    final today = overrideTodayEpochDay ?? AppPreferences.currentEpochDay();
+    final batchId = 'vocab_${courseId}_${levelCode}_d$today';
+    final schedules = <ReviewWordScheduleEntity>[];
+    for (final e in entries) {
+      final pron = e.pronunciationFa.trim().isNotEmpty
+          ? e.pronunciationFa.trim()
+          : PersianPronunciationEngine.transcribe(e.word, courseId);
+      final tip = e.exampleTarget.trim().isNotEmpty
+          ? '${e.exampleTarget.trim()} — ${e.exampleFa.trim()}'
+          : e.topicFa;
+      schedules.add(
+        ExponentialReviewEngine.createInitialSchedule(
+          wordKey: computeReviewWordKey(courseId, e.word),
+          courseId: courseId,
+          cefrLevel: levelCode.toLowerCase(),
+          targetText: e.word,
+          meaningFa: e.meaningFa,
+          pronunciationFa: pron,
+          grammarTipFa: tip,
+          sourceLessonId: batchId,
+          sourceLessonTitleFa: batchTitleFa,
+          todayEpochDay: today,
+        ),
+      );
+    }
+    return _db.insertReviewSchedulesIfAbsent(schedules);
+  }
+
+  /// Persists the updated exponential schedules after finishing Today's Review
+  /// Session and rewards XP, gems, streak, and daily quests.
+  Future<LessonFinishOutcome> saveReviewSessionResults({
+    required String courseId,
+    required List<ReviewWordScheduleEntity> updatedSchedules,
+    required int uniqueCompletedCount,
+    required int newlyGoldenCount,
+  }) async {
+    await _db.upsertReviewSchedules(updatedSchedules);
+    final baseXp = 15 + (uniqueCompletedCount * 3) + (newlyGoldenCount * 10);
+    return completeLesson(
+      courseId: courseId,
+      baseXp: baseXp,
+      correctCount: uniqueCompletedCount,
+    );
   }
 
   Future<void> _incrementDailyQuests(

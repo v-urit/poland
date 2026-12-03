@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/curriculum/cefr_vocab_bank_repository.dart';
 import '../../data/curriculum/curriculum_progression.dart';
 import '../../data/curriculum/curriculum_repository.dart';
 import '../../data/curriculum/lesson_round_engine.dart';
@@ -10,6 +11,9 @@ import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/cefr_roadmap_components.dart';
+import '../components/cefr_vocab_bank_screen.dart';
+import '../components/language_review_hub.dart';
+import '../components/poland_loading_views.dart';
 import '../components/review_cards_sheet.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -155,7 +159,10 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => setState(() => _selectedSectionIndex = idx),
+                          onTap: () {
+                            setState(() => _selectedSectionIndex = idx);
+                            unawaited(ctrl.ensureLevelAudioPackReady(sec.level));
+                          },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             child: Row(
@@ -214,6 +221,93 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                 ),
 
                 const SizedBox(height: 12),
+
+                // Per-Language Exponential Spaced-Repetition Review Cards (1->2->4->...->256->Golden)
+                LanguageReviewCardsStrip(
+                  summaries: ctrl.languageReviewSummaries,
+                  todayEpochDay: ctrl.todayEpochDay,
+                  onOpenLanguageHub: (courseId) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LanguageReviewHubScreen(courseId: courseId),
+                      ),
+                    );
+                  },
+                ),
+
+                // Compact CEFR Level Vocabulary Bank Entry Card for active course & level
+                Builder(builder: (_) {
+                  final target =
+                      CefrVocabBankRepository.targetFor(course.id, activeSection.level);
+                  final levelCode = CefrVocabBankRepository.levelCodeOf(activeSection.level);
+                  final learnedInLevel = ctrl
+                      .reviewSchedulesForCourse(course.id)
+                      .where((w) => w.cefrLevel == levelCode)
+                      .length;
+                  final targetWords = target?.newWords ?? 1000;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Material(
+                      color: context.cs.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: borderColor, width: 2),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CefrVocabBankScreen(
+                                course: course,
+                                level: activeSection.level,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.menu_book_rounded,
+                                color: PolandColors.duoSkyBlue,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'بانک واژگان ${course.nameFa} · سطح ${activeSection.level.badge}',
+                                      style: context.tt.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: context.cs.onSurface,
+                                      ),
+                                    ),
+                                    Text(
+                                      '$learnedInLevel از $targetWords واژه استاندارد در مرور · ${target?.standardNameFa.split('·').first.trim() ?? 'CEFR'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.tt.labelSmall?.copyWith(
+                                        color: context.cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_left_rounded,
+                                color: PolandColors.duoSkyBlue,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
 
                 // Compact Review Cards & Mistakes Hub Pill (strictly filtered to active language)
                 if (activeCourseMistakes.isNotEmpty) ...[
@@ -512,7 +606,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       unawaited(
         AudioFeedbackManager.instance.refreshLanguageStat(
           c.id,
-          totalClips: AudioFeedbackManager.extractCoursePhrases(c).length,
+          totalClips: AudioFeedbackManager.extractCoursePhrases(c).length * 2,
         ),
       );
     }
@@ -562,15 +656,20 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                       c.sections.isNotEmpty ? c.sections.last.level.badge : 'C2';
                   final unitTotal =
                       c.sections.fold<int>(0, (sum, s) => sum + s.units.length);
-                  final totalAudioClips =
-                      AudioFeedbackManager.extractCoursePhrases(c).length;
+                  final expectedAudioClips =
+                      AudioFeedbackManager.extractCoursePhrases(c).length * 2;
 
                   return ValueListenableBuilder<Map<String, LanguageAudioPackStatus>>(
                     valueListenable: AudioFeedbackManager.instance.languagePacksNotifier,
                     builder: (_, packMap, __) {
                       final pack = packMap[c.id];
-                      final cachedClips = pack?.cachedClips ?? 0;
+                      final totalAudioClips =
+                          (pack != null && pack.totalClips > 0) ? pack.totalClips : expectedAudioClips;
+                      final cachedClips = (pack?.cachedClips ?? 0).clamp(0, totalAudioClips);
                       final isDownloading = pack?.isDownloading ?? false;
+                      final dlProgress = totalAudioClips > 0
+                          ? (cachedClips / totalAudioClips).clamp(0.0, 1.0)
+                          : 0.0;
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 5),
                         child: Material(
@@ -648,26 +747,39 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                             color: PolandColors.duoGreen,
                                           ),
                                         ),
-                                        if (isDownloading)
+                                        if (isDownloading) ...[
                                           Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              'در حال دانلود بسته صوتی ${c.nameFa}: $cachedClips از $totalAudioClips فایل...',
-                                              style: context.tt.labelSmall?.copyWith(
-                                                color: PolandColors.duoSkyBlue,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                            padding: const EdgeInsets.only(top: 6),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'در حال دانلود صدا: ${toPersianDigits((dlProgress * 100).round())}٪ (${toPersianDigits(cachedClips)} از ${toPersianDigits(totalAudioClips)})',
+                                                  style: context.tt.labelSmall?.copyWith(
+                                                    color: PolandColors.duoSkyBlue,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                LtrLinearProgressBar(
+                                                  value: dlProgress,
+                                                  height: 8,
+                                                ),
+                                              ],
                                             ),
-                                          )
-                                        else if (cachedClips > 0)
+                                          ),
+                                        ] else if (cachedClips > 0)
                                           Padding(
                                             padding: const EdgeInsets.only(top: 4),
                                             child: Row(
                                               children: [
-                                                Text(
-                                                  'کش صوتی ${c.nameFa}: $cachedClips از $totalAudioClips (${pack?.sizeLabelFa ?? ''})',
-                                                  style: context.tt.labelSmall?.copyWith(
-                                                    color: context.cs.onSurfaceVariant,
+                                                Flexible(
+                                                  child: Text(
+                                                    'کش صوتی ${c.nameFa}: ${toPersianDigits(cachedClips)} از ${toPersianDigits(totalAudioClips)} (${pack?.sizeLabelFa ?? ''})',
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: context.tt.labelSmall?.copyWith(
+                                                      color: context.cs.onSurfaceVariant,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
@@ -686,6 +798,16 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                                   ),
                                                 ),
                                               ],
+                                            ),
+                                          )
+                                        else
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 4),
+                                            child: Text(
+                                              'بسته صوتی دانلود نشده (${toPersianDigits(totalAudioClips)} فایل عادی و آهسته)',
+                                              style: context.tt.labelSmall?.copyWith(
+                                                color: context.cs.onSurfaceVariant,
+                                              ),
                                             ),
                                           ),
                                       ],

@@ -68,20 +68,3 @@ func (h *AIHandler) GeneratePractice(c *fiber.Ctx) error {
 	}
 	return c.Status(fiber.StatusOK).JSON(parsed)
 }
-
-func (h *AIHandler) SynthesizeSpeech(c *fiber.Ctx) error {
-	var req struct {
-		Text        string `json:"text"`
-		LanguageTag string `json:"languageTag"`
-		Slow        bool   `json:"slow"`
-		VoiceName   string `json:"voiceName"`
-	}
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "درخواست نامعتبر"})
-	}
-	res, err := h.aiSvc.SynthesizeSpeech(c.UserContext(), req.Text, req.LanguageTag, req.VoiceName, req.Slow)
-	if err != nil {
-		return writeServiceError(c, err)
-	}
-	return c.Status(fiber.StatusOK).JSON(res)
-}

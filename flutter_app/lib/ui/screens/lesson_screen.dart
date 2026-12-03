@@ -395,6 +395,13 @@ class _LessonScreenState extends State<LessonScreen> {
                             ),
                             icon: const Icon(Icons.volume_up_rounded),
                           ),
+                          const SizedBox(width: 6),
+                          IconButton.outlined(
+                            onPressed: () =>
+                                _speak(ex.targetText, session.ttsLanguageTag, slow: true),
+                            icon: const Icon(Icons.slow_motion_video_rounded, size: 20),
+                            tooltip: 'تلفظ آهسته',
+                          ),
                           const SizedBox(width: 10),
                         ],
                         Expanded(
@@ -849,13 +856,25 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
-                  IconButton.filled(
-                    onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
-                    style: IconButton.styleFrom(
-                      backgroundColor: PolandColors.duoSkyBlue,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.volume_up_rounded),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton.filled(
+                        onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
+                        style: IconButton.styleFrom(
+                          backgroundColor: PolandColors.duoSkyBlue,
+                          foregroundColor: Colors.white,
+                        ),
+                        icon: const Icon(Icons.volume_up_rounded),
+                      ),
+                      const SizedBox(width: 12),
+                      IconButton.outlined(
+                        onPressed: () =>
+                            _speak(ex.targetText, session.ttsLanguageTag, slow: true),
+                        icon: const Icon(Icons.slow_motion_video_rounded),
+                        tooltip: 'تلفظ آهسته',
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   PronunciationText(

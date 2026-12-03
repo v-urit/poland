@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "courseId": "ru",
+  "voiceName": "Kore",
+  "levels": {
+    "a1": {
+      "file": "a1.polpack",
+      "phraseCount": 51,
+      "clipCount": 102,
+      "missingCount": 0,
+      "totalBytes": 591277,
+      "sha256": "cdada077cd52b883"
+    },
+    "a2": {
+      "file": "a2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 316887,
+      "sha256": "78b16d3184e3cc3a"
+    },
+    "b1": {
+      "file": "b1.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 342384,
+      "sha256": "1a6f33bd5d0cae1e"
+    },
+    "b2": {
+      "file": "b2.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 188490,
+      "sha256": "10898f176b6c89a4"
+    },
+    "c1": {
+      "file": "c1.polpack",
+      "phraseCount": 13,
+      "clipCount": 26,
+      "missingCount": 0,
+      "totalBytes": 207792,
+      "sha256": "7d8747375ce9c1fa"
+    },
+    "c2": {
+      "file": "c2.polpack",
+      "phraseCount": 26,
+      "clipCount": 52,
+      "missingCount": 0,
+      "totalBytes": 425699,
+      "sha256": "8c346180d79dbc67"
+    }
+  }
+}

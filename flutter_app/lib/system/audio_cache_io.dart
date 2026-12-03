@@ -1,27 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'audio_cache_models.dart';
 
-class LanguageCacheStat {
-  final String languageCode;
-  final int bytes;
-  final int clips;
+export 'audio_cache_models.dart';
 
-  const LanguageCacheStat({
-    required this.languageCode,
-    required this.bytes,
-    required this.clips,
-  });
-}
-
-/// Per-language isolated bounded LRU file cache for native platforms (Android/iOS/Desktop).
-/// Each language lives in its own folder (`<tempDir>/poland_studio_audio_v6/<lang>/`)
-/// so switching languages never evicts another language, and each language can be
-/// downloaded or cleared independently.
-class AudioFileCache {
+/// Per-language isolated bounded LRU file cache + disk-persisted resumable `.polpack`
+/// download checkpoints for native platforms (Android/iOS/Desktop).
+class AudioFileCache implements AudioCacheStorage {
   static const String _cacheRootName = 'poland_studio_audio_v6';
-  static const int defaultMaxBytesPerLanguage = 25 * 1024 * 1024; // 25 MB per language
+  static const int defaultMaxBytesPerLanguage = 80 * 1024 * 1024; // 80 MB per language
 
   final int maxBytesPerLanguage;
   final Directory? _overrideRootDir;
@@ -35,6 +25,9 @@ class AudioFileCache {
     final code = raw.trim().toLowerCase().split('-').first.replaceAll(RegExp(r'[^a-z]'), '');
     return code.isEmpty ? 'en' : code;
   }
+
+  static String _sanitizePackId(String raw) =>
+      raw.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9_\-]'), '_');
 
   Future<Directory?> _rootDir() async {
     try {
@@ -55,6 +48,12 @@ class AudioFileCache {
     final root = await _rootDir();
     if (root == null) return null;
     return Directory(p.join(root.path, _sanitizeLang(languageCode)));
+  }
+
+  Future<Directory?> _partialsDir() async {
+    final root = await _rootDir();
+    if (root == null) return null;
+    return Directory(p.join(root.path, '_partials'));
   }
 
   Future<File?> _findExistingFile(String languageCode, String key) async {
@@ -97,6 +96,21 @@ class AudioFileCache {
     return (await _findExistingFile(languageCode, key)) != null;
   }
 
+  Future<Set<String>> listCachedKeys(String languageCode) async {
+    final dir = await _langDir(languageCode);
+    final keys = <String>{};
+    if (dir == null || !await dir.exists()) return keys;
+    try {
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is File) {
+          final base = p.basenameWithoutExtension(entity.path);
+          if (base.isNotEmpty) keys.add(base);
+        }
+      }
+    } catch (_) {}
+    return keys;
+  }
+
   Future<String?> writeBytes(
     String languageCode,
     String key,
@@ -114,6 +128,100 @@ class AudioFileCache {
       return file.path;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<void> writeBatch(String languageCode, Map<String, Uint8List> clips) async {
+    if (clips.isEmpty) return;
+    final dir = await _langDir(languageCode);
+    if (dir == null) return;
+    try {
+      await dir.create(recursive: true);
+      for (final entry in clips.entries) {
+        final file = File(p.join(dir.path, '${entry.key}.mp3'));
+        await file.writeAsBytes(entry.value, flush: false);
+      }
+      await _evictLanguageIfNeeded(dir);
+    } catch (_) {}
+  }
+
+  Future<PartialPackMeta?> getPartialPackMeta(String packId) async {
+    final dir = await _partialsDir();
+    if (dir == null || !await dir.exists()) return null;
+    final safe = _sanitizePackId(packId);
+    final metaFile = File(p.join(dir.path, '$safe.meta.json'));
+    final dataFile = File(p.join(dir.path, '$safe.part'));
+    if (!await metaFile.exists() || !await dataFile.exists()) return null;
+    try {
+      final parsed = PartialPackMeta.fromJson(
+        jsonDecode(await metaFile.readAsString()) as Map<String, dynamic>,
+      );
+      final actualBytes = await dataFile.length();
+      return PartialPackMeta(
+        packId: packId,
+        totalBytes: parsed.totalBytes,
+        downloadedBytes: actualBytes,
+        chunkCount: parsed.chunkCount,
+        etag: parsed.etag,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> appendPartialPackChunk(
+    String packId, {
+    required int chunkIndex,
+    required Uint8List bytes,
+    required int totalBytes,
+    String etag = '',
+  }) async {
+    final dir = await _partialsDir();
+    if (dir == null) return;
+    final safe = _sanitizePackId(packId);
+    try {
+      await dir.create(recursive: true);
+      final dataFile = File(p.join(dir.path, '$safe.part'));
+      final metaFile = File(p.join(dir.path, '$safe.meta.json'));
+      if (chunkIndex == 0 && await dataFile.exists()) {
+        await dataFile.writeAsBytes(bytes, flush: true);
+      } else {
+        await dataFile.writeAsBytes(bytes, mode: FileMode.append, flush: true);
+      }
+      final newSize = await dataFile.length();
+      final meta = PartialPackMeta(
+        packId: packId,
+        totalBytes: totalBytes,
+        downloadedBytes: newSize,
+        chunkCount: chunkIndex + 1,
+        etag: etag,
+      );
+      await metaFile.writeAsString(jsonEncode(meta.toJson()), flush: true);
+    } catch (_) {}
+  }
+
+  Future<Uint8List?> readPartialPackBytes(String packId) async {
+    final dir = await _partialsDir();
+    if (dir == null) return null;
+    final safe = _sanitizePackId(packId);
+    final dataFile = File(p.join(dir.path, '$safe.part'));
+    if (!await dataFile.exists()) return null;
+    try {
+      return await dataFile.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearPartialPack(String packId) async {
+    final dir = await _partialsDir();
+    if (dir == null || !await dir.exists()) return;
+    final safe = _sanitizePackId(packId);
+    for (final suffix in const ['.part', '.meta.json']) {
+      final f = File(p.join(dir.path, '$safe$suffix'));
+      try {
+        if (await f.exists()) await f.delete();
+      } catch (_) {}
     }
   }
 
@@ -155,6 +263,7 @@ class AudioFileCache {
       await for (final entity in root.list(followLinks: false)) {
         if (entity is Directory) {
           final lang = p.basename(entity.path);
+          if (lang.startsWith('_')) continue;
           out[lang] = await languageStat(lang);
         }
       }

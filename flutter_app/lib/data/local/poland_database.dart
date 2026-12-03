@@ -12,8 +12,8 @@ class PolandDatabase {
   static final PolandDatabase instance = PolandDatabase._();
   static bool forceMemoryStore = false;
   static const String _dbName = 'poland_learning_db.sqlite';
-  static const int _dbVersion = 2;
-  static const String _webStorageKey = 'poland_web_db_v2';
+  static const int _dbVersion = 3;
+  static const String _webStorageKey = 'poland_web_db_v3';
 
   bool get _useMemoryStore => kIsWeb || forceMemoryStore;
 
@@ -27,6 +27,7 @@ class PolandDatabase {
   final Map<String, MistakeEntity> _webMistakes = {};
   final Map<String, DailyQuestEntity> _webDailyQuests = {};
   final Map<String, SocialMemberEntity> _webSocialMembers = {};
+  final Map<String, ReviewWordScheduleEntity> _webReviewSchedules = {};
   final Map<String, String> _webCoachSettingsByAccount = {};
   final Map<String, CoachConversation> _webCoachConversations = {};
   final Map<String, CoachChatMessage> _webCoachMessages = {};
@@ -36,7 +37,9 @@ class PolandDatabase {
     _webLoaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_webStorageKey) ?? prefs.getString('poland_web_db_v1');
+      final raw = prefs.getString(_webStorageKey) ??
+          prefs.getString('poland_web_db_v2') ??
+          prefs.getString('poland_web_db_v1');
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
 
@@ -65,6 +68,10 @@ class PolandDatabase {
         final e = SocialMemberEntity.fromMap(Map<String, dynamic>.from(item as Map));
         _webSocialMembers[e.id] = e;
       }
+      for (final item in (decoded['reviewSchedules'] as List<dynamic>? ?? const [])) {
+        final e = ReviewWordScheduleEntity.fromMap(Map<String, dynamic>.from(item as Map));
+        if (e.wordKey.isNotEmpty) _webReviewSchedules[e.wordKey] = e;
+      }
       final settingsMap = decoded['coachSettingsByAccount'] as Map<String, dynamic>?;
       if (settingsMap != null) {
         for (final entry in settingsMap.entries) {
@@ -92,6 +99,7 @@ class PolandDatabase {
         'mistakes': _webMistakes.values.map((e) => e.toMap()).toList(),
         'dailyQuests': _webDailyQuests.values.map((e) => e.toMap()).toList(),
         'socialMembers': _webSocialMembers.values.map((e) => e.toMap()).toList(),
+        'reviewSchedules': _webReviewSchedules.values.map((e) => e.toMap()).toList(),
         'coachSettingsByAccount': _webCoachSettingsByAccount,
         'coachConversations': _webCoachConversations.values.map((e) => e.toMap()).toList(),
         'coachMessages': _webCoachMessages.values.map((e) => e.toMap()).toList(),
@@ -188,6 +196,7 @@ class PolandDatabase {
         ''');
 
         await _createCoachTables(db);
+        await _createReviewTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -198,9 +207,39 @@ class PolandDatabase {
           } catch (_) {}
           await _createCoachTables(db);
         }
+        if (oldVersion < 3) {
+          await _createReviewTables(db);
+        }
       },
     );
     return _db!;
+  }
+
+  Future<void> _createReviewTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS review_word_schedules (
+        wordKey TEXT PRIMARY KEY,
+        courseId TEXT NOT NULL,
+        cefrLevel TEXT NOT NULL,
+        targetText TEXT NOT NULL,
+        meaningFa TEXT NOT NULL,
+        pronunciationFa TEXT NOT NULL,
+        grammarTipFa TEXT NOT NULL,
+        sourceLessonId TEXT NOT NULL,
+        sourceLessonTitleFa TEXT NOT NULL,
+        intervalDays INTEGER NOT NULL,
+        learnedEpochDay INTEGER NOT NULL,
+        lastReviewedEpochDay INTEGER NOT NULL,
+        dueDateEpochDay INTEGER NOT NULL,
+        isGolden INTEGER NOT NULL,
+        reviewCount INTEGER NOT NULL,
+        mistakeCount INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_review_course_due
+      ON review_word_schedules(courseId, dueDateEpochDay)
+    ''');
   }
 
   Future<void> _createCoachTables(Database db) async {
@@ -496,6 +535,79 @@ class PolandDatabase {
     });
   }
 
+  // --- Exponential Spaced-Repetition Word Schedules ---
+  Future<List<ReviewWordScheduleEntity>> getAllReviewSchedules() async {
+    if (_useMemoryStore) {
+      await _ensureWebLoaded();
+      final list = _webReviewSchedules.values.toList()
+        ..sort((a, b) {
+          final cmp = a.dueDateEpochDay.compareTo(b.dueDateEpochDay);
+          if (cmp != 0) return cmp;
+          return a.wordKey.compareTo(b.wordKey);
+        });
+      return list;
+    }
+    final db = await database;
+    final rows = await db.query(
+      'review_word_schedules',
+      orderBy: 'dueDateEpochDay ASC, wordKey ASC',
+    );
+    return rows.map(ReviewWordScheduleEntity.fromMap).toList();
+  }
+
+  Future<void> upsertReviewSchedules(List<ReviewWordScheduleEntity> items) async {
+    if (items.isEmpty) return;
+    if (_useMemoryStore) {
+      await _ensureWebLoaded();
+      for (final item in items) {
+        _webReviewSchedules[item.wordKey] = item;
+      }
+      await _persistWeb();
+      return;
+    }
+    final db = await database;
+    final batch = db.batch();
+    for (final item in items) {
+      batch.insert(
+        'review_word_schedules',
+        item.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
+  /// Inserts newly learned words WITHOUT overwriting words that are already
+  /// progressing through the exponential ladder (e.g., interval 4/8/16/Golden).
+  Future<int> insertReviewSchedulesIfAbsent(List<ReviewWordScheduleEntity> items) async {
+    if (items.isEmpty) return 0;
+    if (_useMemoryStore) {
+      await _ensureWebLoaded();
+      var inserted = 0;
+      for (final item in items) {
+        if (!_webReviewSchedules.containsKey(item.wordKey)) {
+          _webReviewSchedules[item.wordKey] = item;
+          inserted++;
+        }
+      }
+      if (inserted > 0) await _persistWeb();
+      return inserted;
+    }
+    final db = await database;
+    var inserted = 0;
+    await db.transaction((txn) async {
+      for (final item in items) {
+        final rowId = await txn.insert(
+          'review_word_schedules',
+          item.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (rowId != 0) inserted++;
+      }
+    });
+    return inserted;
+  }
+
   // =========================================================================
   // PER-ACCOUNT ISOLATED SMART COACH STORAGE (Settings + Conversations + Messages)
   // =========================================================================
@@ -699,6 +811,7 @@ class PolandDatabase {
       _webMistakes.clear();
       _webDailyQuests.clear();
       _webSocialMembers.clear();
+      _webReviewSchedules.clear();
       await _persistWeb();
       return;
     }
@@ -710,6 +823,7 @@ class PolandDatabase {
       await txn.delete('mistakes');
       await txn.delete('daily_quests');
       await txn.delete('social_members');
+      await txn.delete('review_word_schedules');
     });
   }
 
@@ -739,6 +853,7 @@ class PolandDatabase {
       _webMistakes.clear();
       _webDailyQuests.clear();
       _webSocialMembers.clear();
+      _webReviewSchedules.clear();
       _webCoachSettingsByAccount.clear();
       _webCoachConversations.clear();
       _webCoachMessages.clear();
@@ -753,6 +868,7 @@ class PolandDatabase {
       await txn.delete('mistakes');
       await txn.delete('daily_quests');
       await txn.delete('social_members');
+      await txn.delete('review_word_schedules');
       await txn.delete('coach_settings');
       await txn.delete('coach_conversations');
       await txn.delete('coach_messages');

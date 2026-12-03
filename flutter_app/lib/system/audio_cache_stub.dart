@@ -1,27 +1,19 @@
 import 'dart:collection';
 import 'dart:typed_data';
+import 'audio_cache_models.dart';
 
-class LanguageCacheStat {
-  final String languageCode;
-  final int bytes;
-  final int clips;
+export 'audio_cache_models.dart';
 
-  const LanguageCacheStat({
-    required this.languageCode,
-    required this.bytes,
-    required this.clips,
-  });
-}
-
-/// Per-language isolated in-memory LRU audio cache for Web (no dart:io dependency).
-/// Each language has its own LRU bucket so switching languages does not evict
-/// previously cached languages while still keeping browser RAM strictly bounded.
-class AudioFileCache {
-  static const int defaultMaxBytesPerLanguage = 15 * 1024 * 1024; // 15 MB per language
+/// Pure in-memory LRU audio cache & partial-pack checkpoint store (used for unit tests
+/// and non-IO / non-Web targets).
+class AudioFileCache implements AudioCacheStorage {
+  static const int defaultMaxBytesPerLanguage = 60 * 1024 * 1024;
 
   final int maxBytesPerLanguage;
   final Map<String, LinkedHashMap<String, Uint8List>> _byLang = {};
   final Map<String, int> _bytesByLang = {};
+  final Map<String, PartialPackMeta> _partialMeta = {};
+  final Map<String, List<Uint8List>> _partialChunks = {};
 
   AudioFileCache({
     this.maxBytesPerLanguage = defaultMaxBytesPerLanguage,
@@ -45,6 +37,11 @@ class AudioFileCache {
   Future<bool> hasClip(String languageCode, String key) async {
     final lang = _sanitizeLang(languageCode);
     return _byLang[lang]?.containsKey(key) ?? false;
+  }
+
+  Future<Set<String>> listCachedKeys(String languageCode) async {
+    final lang = _sanitizeLang(languageCode);
+    return {...(_byLang[lang]?.keys ?? const <String>[])};
   }
 
   Future<String?> writeBytes(
@@ -75,6 +72,55 @@ class AudioFileCache {
     total += bytes.length;
     _bytesByLang[lang] = total;
     return null;
+  }
+
+  Future<void> writeBatch(String languageCode, Map<String, Uint8List> clips) async {
+    for (final e in clips.entries) {
+      await writeBytes(languageCode, e.key, e.value);
+    }
+  }
+
+  Future<PartialPackMeta?> getPartialPackMeta(String packId) async => _partialMeta[packId];
+
+  Future<void> appendPartialPackChunk(
+    String packId, {
+    required int chunkIndex,
+    required Uint8List bytes,
+    required int totalBytes,
+    String etag = '',
+  }) async {
+    final list = _partialChunks.putIfAbsent(packId, () => <Uint8List>[]);
+    if (chunkIndex < list.length) {
+      list[chunkIndex] = bytes;
+    } else {
+      list.add(bytes);
+    }
+    final downloaded = list.fold<int>(0, (s, c) => s + c.length);
+    _partialMeta[packId] = PartialPackMeta(
+      packId: packId,
+      totalBytes: totalBytes,
+      downloadedBytes: downloaded,
+      chunkCount: list.length,
+      etag: etag,
+    );
+  }
+
+  Future<Uint8List?> readPartialPackBytes(String packId) async {
+    final list = _partialChunks[packId];
+    if (list == null || list.isEmpty) return null;
+    final total = list.fold<int>(0, (s, c) => s + c.length);
+    final merged = Uint8List(total);
+    var offset = 0;
+    for (final chunk in list) {
+      merged.setRange(offset, offset + chunk.length, chunk);
+      offset += chunk.length;
+    }
+    return merged;
+  }
+
+  Future<void> clearPartialPack(String packId) async {
+    _partialMeta.remove(packId);
+    _partialChunks.remove(packId);
   }
 
   Future<String?> cachedFilePath(String languageCode, String key) async => null;
@@ -111,5 +157,7 @@ class AudioFileCache {
   Future<void> clearAll() async {
     _byLang.clear();
     _bytesByLang.clear();
+    _partialMeta.clear();
+    _partialChunks.clear();
   }
 }

@@ -1,0 +1,1380 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../data/curriculum/curriculum_repository.dart';
+import '../../data/curriculum/exponential_review_engine.dart';
+import '../../data/local/poland_entities.dart';
+import '../../data/models/models.dart';
+import '../../system/audio_feedback_manager.dart';
+import '../../viewmodel/poland_controller.dart';
+import '../theme/poland_colors.dart';
+import '../theme/poland_theme.dart';
+import 'animated_poland_panda.dart';
+import 'tactile_components.dart';
+
+/// Compact per-language spaced-repetition review cards shown at the top of the Learn Path.
+///
+/// Whenever the user finishes at least one lesson (or enrolls words) in a language,
+/// a card appears for that language (e.g., "انگلیسی"). Tapping it opens the 2-tab
+/// Language Review Hub (`صفحه کلی — مرور امروز` & `واژگان خوانده‌شده`).
+class LanguageReviewCardsStrip extends StatelessWidget {
+  final List<LanguageReviewSummary> summaries;
+  final int todayEpochDay;
+  final ValueChanged<String> onOpenLanguageHub;
+
+  const LanguageReviewCardsStrip({
+    super.key,
+    required this.summaries,
+    required this.todayEpochDay,
+    required this.onOpenLanguageHub,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (summaries.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 18,
+                color: PolandColors.duoGreen,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'کارت‌های مرور هوشمند (۱ تا ۲۵۶ روزه)',
+                style: context.tt.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: context.cs.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < summaries.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            _LanguageReviewCard(
+              summary: summaries[i],
+              todayEpochDay: todayEpochDay,
+              onTap: () => onOpenLanguageHub(summaries[i].courseId),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageReviewCard extends StatelessWidget {
+  final LanguageReviewSummary summary;
+  final int todayEpochDay;
+  final VoidCallback onTap;
+
+  const _LanguageReviewCard({
+    required this.summary,
+    required this.todayEpochDay,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final course = CurriculumRepository.getCourse(summary.courseId);
+    final hasDueToday = summary.dueWordsToday > 0;
+    final accent = hasDueToday ? PolandColors.duoGreen : PolandColors.duoSkyBlue;
+
+    String statusLine;
+    if (hasDueToday) {
+      statusLine = '${summary.dueWordsToday} واژه آماده مرور امروز';
+    } else if (summary.nextDueEpochDay != null) {
+      final diff = summary.nextDueEpochDay! - todayEpochDay;
+      statusLine = diff <= 1
+          ? 'مرور امروز کامل شد · مرور بعدی فردا'
+          : 'مرور امروز کامل شد · مرور بعدی $diff روز دیگر';
+    } else {
+      statusLine = 'همه واژه‌ها طلایی شده‌اند';
+    }
+
+    return Semantics(
+      button: true,
+      label: 'مرور زبان ${course.nameFa}، $statusLine',
+      child: Material(
+        color: context.cs.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: hasDueToday ? accent : context.polandColors.border,
+            width: 2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Text(course.flagEmoji, style: const TextStyle(fontSize: 30)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        course.nameFa,
+                        style: context.tt.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: context.cs.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        statusLine,
+                        style: context.tt.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: hasDueToday ? PolandColors.duoGreen : context.cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${summary.totalLearnedWords} واژه خوانده‌شده · ${summary.goldenWords} طلایی',
+                        style: context.tt.labelSmall?.copyWith(
+                          color: context.cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  constraints: const BoxConstraints(minHeight: 36, minWidth: 68),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: hasDueToday
+                        ? PolandColors.duoGreen
+                        : context.cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    hasDueToday ? 'مرور امروز' : 'مشاهده',
+                    style: context.tt.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: hasDueToday ? Colors.white : context.cs.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated 2-Tab Language Review Hub:
+/// - Tab 1 ("صفحه کلی"): Today's due lessons & single CTA ("شروع تمرین امروز")
+/// - Tab 2 ("واژگان"): Full searchable dictionary of every word studied so far
+class LanguageReviewHubScreen extends StatefulWidget {
+  final String courseId;
+  final int initialTab;
+
+  const LanguageReviewHubScreen({
+    super.key,
+    required this.courseId,
+    this.initialTab = 0,
+  });
+
+  @override
+  State<LanguageReviewHubScreen> createState() => _LanguageReviewHubScreenState();
+}
+
+enum _LearnedWordFilter { all, active, golden }
+
+class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+  _LearnedWordFilter _filter = _LearnedWordFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTab.clamp(0, 1),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = context.watch<PolandController>();
+    final course = CurriculumRepository.getCourse(widget.courseId);
+    final today = ctrl.todayEpochDay;
+    final allWords = ctrl.reviewSchedulesForCourse(widget.courseId);
+    final dueWords = ExponentialReviewEngine.getDueWords(
+      allWords,
+      courseId: widget.courseId,
+      todayEpochDay: today,
+    );
+    final dueBatches = ExponentialReviewEngine.groupDueWordsByLesson(dueWords);
+    final goldenCount = allWords.where((w) => w.isGolden).length;
+    final activeCount = allWords.length - goldenCount;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(course.flagEmoji, style: const TextStyle(fontSize: 22)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'مرور هوشمند ${course.nameFa}',
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          bottom: TabBar(
+            controller: _tabController,
+            indicatorColor: PolandColors.duoGreen,
+            indicatorWeight: 3,
+            labelColor: PolandColors.duoGreen,
+            unselectedLabelColor: context.cs.onSurfaceVariant,
+            labelStyle: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            tabs: [
+              Tab(text: 'صفحه کلی (${dueWords.length} امروز)'),
+              Tab(text: 'واژگان (${allWords.length})'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildOverviewTab(
+              context: context,
+              ctrl: ctrl,
+              course: course,
+              today: today,
+              allWords: allWords,
+              dueWords: dueWords,
+              dueBatches: dueBatches,
+              activeCount: activeCount,
+              goldenCount: goldenCount,
+            ),
+            _buildLearnedVocabTab(
+              context: context,
+              course: course,
+              today: today,
+              allWords: allWords,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOverviewTab({
+    required BuildContext context,
+    required PolandController ctrl,
+    required LanguageCourse course,
+    required int today,
+    required List<ReviewWordScheduleEntity> allWords,
+    required List<ReviewWordScheduleEntity> dueWords,
+    required List<DueLessonBatch> dueBatches,
+    required int activeCount,
+    required int goldenCount,
+  }) {
+    final upcomingDays = allWords
+        .where((w) => !w.isGolden && w.dueDateEpochDay > today)
+        .map((w) => w.dueDateEpochDay)
+        .toList()
+      ..sort();
+    final nextDueDay = upcomingDays.isEmpty ? null : upcomingDays.first;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
+      children: [
+        // 1. Primary Today Action Card (Single clear CTA — never click words one by one!)
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: context.cs.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: dueWords.isNotEmpty
+                  ? PolandColors.duoGreen
+                  : context.polandColors.border,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  AnimatedPolandPanda(
+                    mood: dueWords.isNotEmpty
+                        ? PandaMood.happyJump
+                        : PandaMood.eatingBamboo,
+                    size: 64,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          dueWords.isNotEmpty
+                              ? 'تمرین امروز آماده است!'
+                              : 'مرور امروز کامل شد!',
+                          style: context.tt.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: dueWords.isNotEmpty
+                                ? PolandColors.duoGreen
+                                : context.cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          dueWords.isNotEmpty
+                              ? '${dueWords.length} واژه از ${dueBatches.length} درس برای تثبیت حافظه امروز صف شده‌اند.'
+                              : (nextDueDay != null
+                                  ? 'تمرین بعدی ${(nextDueDay - today) == 1 ? 'فردا' : '${nextDueDay - today} روز دیگر'} به‌صورت خودکار اینجا ظاهر می‌شود.'
+                                  : (allWords.isEmpty
+                                      ? 'با تکمیل اولین درس، واژه‌ها به‌طور خودکار وارد برنامه ۲ روز بعد می‌شوند.'
+                                      : 'همه واژه‌های خوانده‌شده طلایی شده‌اند و دیگر تکرار نمی‌شوند')),
+                          style: context.tt.bodySmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'کل واژگان: ${allWords.length} · در حال تثبیت: $activeCount · طلایی‌شده: $goldenCount',
+                style: context.tt.labelMedium?.copyWith(
+                  color: context.cs.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (dueWords.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                TactileButton(
+                  text: 'شروع تمرین امروز (${dueWords.length} واژه)',
+                  height: 52,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TodayReviewSessionScreen(
+                          course: course,
+                          dueWords: dueWords,
+                          distractorPool: allWords,
+                          todayEpochDay: today,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        // 2. Today's Due Lessons List (Read-only overview of what's inside today's unified session)
+        if (dueBatches.isNotEmpty) ...[
+          Text(
+            'درس‌های آماده تمرین امروز',
+            style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'با زدن دکمه «شروع تمرین امروز» همه این درس‌ها پشت سر هم و خودکار تمرین می‌شوند.',
+            style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          for (final batch in dueBatches) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.polandColors.border, width: 1.5),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${batch.minIntervalDays}ر',
+                      style: context.tt.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w900,
+                        color: PolandColors.duoGreen,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          batch.titleFa,
+                          style: context.tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${batch.words.length} واژه · پله ${batch.minIntervalDays} روزه · بعدی: ${batch.minIntervalDays >= 256 ? 'طلایی' : '${ExponentialReviewEngine.nextInterval(batch.minIntervalDays)} روزه'}',
+                          style: context.tt.bodySmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+        ],
+
+        // 3. Visual Exponential Ladder (1 -> 2 -> 4 -> 8 -> 16 -> 32 -> 64 -> 128 -> 256 -> ★ طلایی)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.cs.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.polandColors.border, width: 1.5),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'نردبان حافظه بلندمدت (۱ تا ۲۵۶ روز تا طلایی)',
+                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'پاسخ درست پله واژه را دو برابر می‌کند تا در ۲۵۶ روز طلایی و دائمی شود. در صورت اشتباه، واژه در پایان همین تمرین دوباره پرسیده می‌شود و پله‌اش نصف (÷۲) می‌گردد.',
+                style: context.tt.bodySmall?.copyWith(
+                  color: context.cs.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildLadderGrid(context, allWords),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLadderGrid(BuildContext context, List<ReviewWordScheduleEntity> allWords) {
+    final countsByInterval = <int, int>{};
+    var goldenCount = 0;
+    for (final w in allWords) {
+      if (w.isGolden) {
+        goldenCount++;
+      } else {
+        countsByInterval[w.intervalDays] = (countsByInterval[w.intervalDays] ?? 0) + 1;
+      }
+    }
+
+    final rungs = <(String label, int count, bool isGolden)>[
+      for (final d in ExponentialReviewEngine.intervalLadder)
+        ('$d روز', countsByInterval[d] ?? 0, false),
+      ('طلایی', goldenCount, true),
+    ];
+
+    return GridView.count(
+      crossAxisCount: 5,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 0.82,
+      children: [
+        for (final rung in rungs)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            decoration: BoxDecoration(
+              color: rung.$3
+                  ? PolandColors.duoGold.withValues(alpha: rung.$2 > 0 ? 0.22 : 0.08)
+                  : (rung.$2 > 0
+                      ? PolandColors.duoSkyBlue.withValues(alpha: 0.14)
+                      : context.cs.surfaceContainerHighest.withValues(alpha: 0.6)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: rung.$3
+                    ? PolandColors.duoGold.withValues(alpha: 0.7)
+                    : (rung.$2 > 0
+                        ? PolandColors.duoSkyBlue.withValues(alpha: 0.6)
+                        : context.polandColors.border),
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (rung.$3)
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 13,
+                    color: PolandColors.duoGoldShadow,
+                  ),
+                Text(
+                  rung.$1,
+                  maxLines: 1,
+                  style: context.tt.labelSmall?.copyWith(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: rung.$3
+                        ? PolandColors.duoGoldShadow
+                        : context.cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  '${rung.$2}',
+                  style: context.tt.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: rung.$2 > 0
+                        ? (rung.$3 ? PolandColors.duoGoldShadow : PolandColors.duoSkyBlue)
+                        : context.cs.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLearnedVocabTab({
+    required BuildContext context,
+    required LanguageCourse course,
+    required int today,
+    required List<ReviewWordScheduleEntity> allWords,
+  }) {
+    final q = _query.trim().toLowerCase();
+    final filtered = allWords.where((w) {
+      if (_filter == _LearnedWordFilter.active && w.isGolden) return false;
+      if (_filter == _LearnedWordFilter.golden && !w.isGolden) return false;
+      if (q.isEmpty) return true;
+      return w.targetText.toLowerCase().contains(q) ||
+          w.meaningFa.toLowerCase().contains(q) ||
+          w.pronunciationFa.toLowerCase().contains(q);
+    }).toList();
+
+    final isRtlTarget = course.id == 'ar';
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            children: [
+              TextField(
+                controller: _searchCtrl,
+                onChanged: (val) => setState(() => _query = val),
+                decoration: InputDecoration(
+                  hintText: 'جستجو در واژگان خوانده‌شده (${course.nameFa} یا فارسی)...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'پاک کردن جستجو',
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: const Icon(Icons.close_rounded),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  _FilterSegment(
+                    label: 'همه (${allWords.length})',
+                    selected: _filter == _LearnedWordFilter.all,
+                    onTap: () => setState(() => _filter = _LearnedWordFilter.all),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterSegment(
+                    label: 'در حال تثبیت',
+                    selected: _filter == _LearnedWordFilter.active,
+                    onTap: () => setState(() => _filter = _LearnedWordFilter.active),
+                  ),
+                  const SizedBox(width: 8),
+                  _FilterSegment(
+                    label: 'طلایی',
+                    selected: _filter == _LearnedWordFilter.golden,
+                    onTap: () => setState(() => _filter = _LearnedWordFilter.golden),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: filtered.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      allWords.isEmpty
+                          ? 'هنوز واژه‌ای در این زبان مطالعه نکرده‌ای.'
+                          : 'واژه‌ای با این فیلتر پیدا نشد.',
+                      style: context.tt.bodyMedium?.copyWith(
+                        color: context.cs.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final item = filtered[index];
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: context.cs.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: item.isGolden
+                              ? PolandColors.duoGold.withValues(alpha: 0.75)
+                              : context.polandColors.border,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Directionality(
+                                  textDirection:
+                                      isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
+                                  child: Text(
+                                    item.targetText,
+                                    style: TextStyle(
+                                      fontFamily: isRtlTarget
+                                          ? PolandTheme.persianFontFamily
+                                          : PolandTheme.latinFontFamily,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: context.cs.onSurface,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.meaningFa,
+                                  style: context.tt.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: context.cs.onSurface,
+                                  ),
+                                ),
+                                if (item.pronunciationFa.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'تلفظ: ${item.pronunciationFa}',
+                                    style: context.tt.labelSmall?.copyWith(
+                                      color: PolandColors.duoSkyBlue,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${ExponentialReviewEngine.stageLabelFa(item)} · ${ExponentialReviewEngine.dueCountdownFa(item, today)}',
+                                  style: context.tt.labelSmall?.copyWith(
+                                    color: item.isGolden
+                                        ? PolandColors.duoGoldShadow
+                                        : context.cs.onSurfaceVariant,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _AudioIconButton(
+                                tooltip: 'پخش عادی ${item.targetText}',
+                                icon: Icons.volume_up_rounded,
+                                color: PolandColors.duoSkyBlue,
+                                onTap: () => AudioFeedbackManager.instance.speak(
+                                  item.targetText,
+                                  languageTag: course.ttsLanguageTag,
+                                  slow: false,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              _AudioIconButton(
+                                tooltip: 'پخش آهسته ${item.targetText}',
+                                icon: Icons.slow_motion_video_rounded,
+                                color: PolandColors.duoGreen,
+                                onTap: () => AudioFeedbackManager.instance.speak(
+                                  item.targetText,
+                                  languageTag: course.ttsLanguageTag,
+                                  slow: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilterSegment extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterSegment({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Material(
+        color: selected ? PolandColors.duoSkyBlue.withValues(alpha: 0.14) : context.cs.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? PolandColors.duoSkyBlue : context.polandColors.border,
+            width: 1.5,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 40),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: selected ? PolandColors.duoSkyBlue : context.cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AudioIconButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _AudioIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: color, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Interactive Today's Unified Review Session powered by [TodayReviewSessionMachine].
+///
+/// - Quizzes all due words automatically in one flow.
+/// - On a mistake: keeps the word in today's queue (re-queued at the end so the user
+///   practices it again before finishing) AND halves its interval (`interval ~/ 2`, min 1).
+/// - On correct first try: doubles interval (`2->4->8->...->256`) or promotes to permanent Golden!
+class TodayReviewSessionScreen extends StatefulWidget {
+  final LanguageCourse course;
+  final List<ReviewWordScheduleEntity> dueWords;
+  final List<ReviewWordScheduleEntity> distractorPool;
+  final int todayEpochDay;
+
+  const TodayReviewSessionScreen({
+    super.key,
+    required this.course,
+    required this.dueWords,
+    required this.distractorPool,
+    required this.todayEpochDay,
+  });
+
+  @override
+  State<TodayReviewSessionScreen> createState() => _TodayReviewSessionScreenState();
+}
+
+class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
+  late final TodayReviewSessionMachine _machine;
+  ReviewStepResult? _lastFeedback;
+  String? _selectedOption;
+  late List<String> _currentOptions;
+  bool _savingResult = false;
+  LessonFinishOutcome? _finishOutcome;
+
+  static const _fallbackDistractorsFa = <String>[
+    'سلام و احوال‌پرسی',
+    'آب و غذا',
+    'زمان و تقویم',
+    'سفر و مسیر',
+    'خانه و خانواده',
+    'کار و تحصیل',
+    'کمک و همکاری',
+    'کتاب و مطالعه',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _machine = TodayReviewSessionMachine(widget.dueWords);
+    _prepareOptionsForCurrent();
+    _speakCurrent();
+  }
+
+  void _prepareOptionsForCurrent() {
+    final word = _machine.currentWord;
+    if (word == null) {
+      _currentOptions = const [];
+      return;
+    }
+    final opts = <String>[word.meaningFa];
+    final pool = widget.distractorPool
+        .map((w) => w.meaningFa.trim())
+        .where((m) => m.isNotEmpty && m != word.meaningFa)
+        .toSet()
+        .toList();
+    final rng = Random(word.wordKey.hashCode ^ _machine.completedUniqueCount);
+    pool.shuffle(rng);
+    for (final alt in pool) {
+      if (opts.length >= 4) break;
+      opts.add(alt);
+    }
+    for (final fb in _fallbackDistractorsFa) {
+      if (opts.length >= 4) break;
+      if (!opts.contains(fb)) opts.add(fb);
+    }
+    opts.shuffle(rng);
+    _currentOptions = opts;
+  }
+
+  void _speakCurrent({bool slow = false}) {
+    final word = _machine.currentWord;
+    if (word == null) return;
+    AudioFeedbackManager.instance.speak(
+      word.targetText,
+      languageTag: widget.course.ttsLanguageTag,
+      slow: slow,
+      isAuto: !slow,
+    );
+  }
+
+  void _handleOptionTap(String chosen) {
+    if (_lastFeedback != null) return;
+    final current = _machine.currentWord;
+    if (current == null) return;
+
+    final isCorrect = chosen == current.meaningFa;
+    if (isCorrect) {
+      AudioFeedbackManager.instance.playCorrect();
+    } else {
+      AudioFeedbackManager.instance.playWrong();
+    }
+
+    final result = _machine.submitAnswer(
+      isCorrect: isCorrect,
+      todayEpochDay: widget.todayEpochDay,
+    );
+    setState(() {
+      _selectedOption = chosen;
+      _lastFeedback = result;
+    });
+  }
+
+  Future<void> _handleContinue() async {
+    if (_machine.isFinished) {
+      if (_savingResult) return;
+      setState(() => _savingResult = true);
+      final updated = _machine.finalUpdatedSchedules;
+      final newlyGolden = updated.where((w) => w.isGolden).length;
+      final ctrl = context.read<PolandController>();
+      final outcome = await ctrl.completeTodayReviewSession(
+        courseId: widget.course.id,
+        updatedSchedules: updated,
+        uniqueCompletedCount: _machine.completedUniqueCount,
+        newlyGoldenCount: newlyGolden,
+      );
+      if (!mounted) return;
+      setState(() {
+        _savingResult = false;
+        _finishOutcome = outcome;
+      });
+      return;
+    }
+
+    setState(() {
+      _lastFeedback = null;
+      _selectedOption = null;
+      _prepareOptionsForCurrent();
+    });
+    _speakCurrent();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_finishOutcome != null) {
+      return _buildFinishScreen(context, _finishOutcome!);
+    }
+
+    final activeWord = _lastFeedback?.word ?? _machine.currentWord;
+    if (activeWord == null) {
+      return const SizedBox.shrink();
+    }
+
+    final isRtlTarget = widget.course.id == 'ar';
+    final isRequeuedTurn = _machine.missedWordKeys.contains(activeWord.wordKey) &&
+        _lastFeedback == null;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'خروج از تمرین امروز',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: DuolingoProgressBar(
+            progress: _machine.progress,
+            height: 14,
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 14),
+              child: Center(
+                child: Text(
+                  '${_machine.completedUniqueCount}/${_machine.initialTotal}',
+                  style: context.tt.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: PolandColors.duoGreen,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                  children: [
+                    Text(
+                      isRequeuedTurn
+                          ? 'مرور دوباره اشتباه همین جلسه · پله جدید: ${ExponentialReviewEngine.halveInterval(activeWord.intervalDays)} روزه'
+                          : 'معنی درست این واژه چیست؟ · ${ExponentialReviewEngine.stageLabelFa(activeWord)}',
+                      style: context.tt.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: isRequeuedTurn
+                            ? PolandColors.streakFlame
+                            : context.cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Word prompt card with normal + slow audio
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: context.cs.surface,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: isRequeuedTurn
+                              ? PolandColors.streakFlame.withValues(alpha: 0.7)
+                              : context.polandColors.border,
+                          width: 2,
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          Directionality(
+                            textDirection:
+                                isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
+                            child: Text(
+                              activeWord.targetText,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: isRtlTarget
+                                    ? PolandTheme.persianFontFamily
+                                    : PolandTheme.latinFontFamily,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w800,
+                                color: context.cs.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (activeWord.pronunciationFa.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              'تلفظ: ${activeWord.pronunciationFa}',
+                              style: context.tt.bodyMedium?.copyWith(
+                                color: PolandColors.duoSkyBlue,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 14),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              _AudioIconButton(
+                                tooltip: 'پخش عادی',
+                                icon: Icons.volume_up_rounded,
+                                color: PolandColors.duoSkyBlue,
+                                onTap: () => AudioFeedbackManager.instance.speak(
+                                  activeWord.targetText,
+                                  languageTag: widget.course.ttsLanguageTag,
+                                  slow: false,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              _AudioIconButton(
+                                tooltip: 'پخش آهسته',
+                                icon: Icons.slow_motion_video_rounded,
+                                color: PolandColors.duoGreen,
+                                onTap: () => AudioFeedbackManager.instance.speak(
+                                  activeWord.targetText,
+                                  languageTag: widget.course.ttsLanguageTag,
+                                  slow: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    // 4 Persian meaning options
+                    for (final opt in _currentOptions) ...[
+                      _buildOptionTile(context, activeWord, opt),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                ),
+              ),
+
+              if (_lastFeedback != null) _buildFeedbackSheet(context, _lastFeedback!),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOptionTile(
+    BuildContext context,
+    ReviewWordScheduleEntity activeWord,
+    String option,
+  ) {
+    final fb = _lastFeedback;
+    final isSelected = _selectedOption == option;
+    final isAnswer = option == activeWord.meaningFa;
+
+    Color borderColor = context.polandColors.border;
+    Color bg = context.cs.surface;
+    if (fb != null) {
+      if (isAnswer) {
+        borderColor = PolandColors.duoGreen;
+        bg = PolandColors.duoGreen.withValues(alpha: 0.12);
+      } else if (isSelected && !fb.wasCorrect) {
+        borderColor = PolandColors.heartRuby;
+        bg = PolandColors.heartRuby.withValues(alpha: 0.12);
+      }
+    }
+
+    return Material(
+      color: bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor, width: 2),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: fb == null ? () => _handleOptionTap(option) : null,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 54),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          alignment: Alignment.centerRight,
+          child: Text(
+            option,
+            style: context.tt.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.cs.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedbackSheet(BuildContext context, ReviewStepResult fb) {
+    final color = fb.wasCorrect ? PolandColors.duoGreen : PolandColors.heartRuby;
+    final shadow = fb.wasCorrect ? PolandColors.duoGreenShadow : PolandColors.heartRubyShadow;
+
+    String title;
+    String detail;
+    if (fb.wasCorrect && fb.updatedSchedule.isGolden) {
+      title = 'طلایی شد!';
+      detail = 'این واژه پس از پله ۲۵۶ روزه برای همیشه تثبیت شد و دیگر در تمرین‌ها نمایش داده نمی‌شود.';
+    } else if (fb.wasCorrect && !fb.wasPreviouslyMissed) {
+      title = 'عالی! پله دو برابر شد';
+      detail =
+          'از پله ${fb.word.intervalDays} روزه به ${fb.updatedSchedule.intervalDays} روز بعد ارتقا یافت.';
+    } else if (fb.wasCorrect && fb.wasPreviouslyMissed) {
+      title = 'تثبیت شد!';
+      detail =
+          'چون در این جلسه یک بار اشتباه شده بود، در پله ${fb.updatedSchedule.intervalDays} روز دیگر کنار هم‌گروه‌هایش مرور می‌شود.';
+    } else {
+      title = 'پاسخ درست: ${fb.word.meaningFa}';
+      detail =
+          'در پایان همین تمرین دوباره پرسیده می‌شود · پله نصف شد: از ${fb.word.intervalDays} به ${fb.updatedSchedule.intervalDays} روز بعد.';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        border: Border(top: BorderSide(color: color.withValues(alpha: 0.4), width: 2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            style: context.tt.titleMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            detail,
+            style: context.tt.bodySmall?.copyWith(
+              color: context.cs.onSurface,
+              fontWeight: FontWeight.w600,
+              height: 1.4,
+            ),
+          ),
+          if (fb.word.grammarTipFa.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              fb.word.grammarTipFa,
+              style: context.tt.labelSmall?.copyWith(
+                color: context.cs.onSurfaceVariant,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          TactileButton(
+            text: _savingResult
+                ? 'در حال ذخیره...'
+                : (_machine.isFinished ? 'پایان و ثبت مرور امروز' : 'ادامه'),
+            backgroundColor: color,
+            shadowColor: shadow,
+            onPressed: _savingResult ? null : _handleContinue,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFinishScreen(BuildContext context, LessonFinishOutcome outcome) {
+    final updated = _machine.finalUpdatedSchedules;
+    final goldenNow = updated.where((w) => w.isGolden).length;
+    final halvedCount = _machine.missedWordKeys.length;
+    final promotedCount = (updated.length - halvedCount - goldenNow).clamp(0, updated.length);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Center(
+                  child: AnimatedPolandPanda(
+                    mood: PandaMood.happyJump,
+                    size: 136,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'مرور امروز ${widget.course.nameFa} کامل شد!',
+                  textAlign: TextAlign.center,
+                  style: context.tt.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: PolandColors.duoGreen,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'همه ${_machine.completedUniqueCount} واژه امروز با موفقیت مرور و زمان‌بندی شدند.',
+                  textAlign: TextAlign.center,
+                  style: context.tt.bodyMedium?.copyWith(
+                    color: context.cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: context.cs.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: context.polandColors.border, width: 2),
+                  ),
+                  child: Column(
+                    children: [
+                      _SummaryRow(label: 'امتیاز کسب‌شده', value: '+${outcome.xpEarned} XP'),
+                      const Divider(height: 18),
+                      _SummaryRow(label: 'واژگان ارتقایافته (۲×)', value: '$promotedCount واژه'),
+                      if (halvedCount > 0) ...[
+                        const Divider(height: 18),
+                        _SummaryRow(
+                          label: 'واژگان تقویتی (پله نصف‌شده)',
+                          value: '$halvedCount واژه',
+                        ),
+                      ],
+                      if (goldenNow > 0) ...[
+                        const Divider(height: 18),
+                        _SummaryRow(
+                          label: 'طلایی و دائمی‌شده',
+                          value: '$goldenNow واژه',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                TactileButton(
+                  text: 'بازگشت به صفحه مرور',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SummaryRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: context.tt.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
+          ),
+        ),
+        Text(
+          value,
+          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+      ],
+    );
+  }
+}

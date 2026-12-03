@@ -316,3 +316,110 @@ class SocialMemberEntity {
         lastNudgedEpochDay: (m['lastNudgedEpochDay'] as num?)?.toInt() ?? 0,
       );
 }
+
+class ReviewWordScheduleEntity {
+  final String wordKey;
+  final String courseId;
+  final String cefrLevel;
+  final String targetText;
+  final String meaningFa;
+  final String pronunciationFa;
+  final String grammarTipFa;
+  final String sourceLessonId;
+  final String sourceLessonTitleFa;
+  final int intervalDays;
+  final int learnedEpochDay;
+  final int lastReviewedEpochDay;
+  final int dueDateEpochDay;
+  final bool isGolden;
+  final int reviewCount;
+  final int mistakeCount;
+
+  const ReviewWordScheduleEntity({
+    required this.wordKey,
+    required this.courseId,
+    this.cefrLevel = 'a1',
+    required this.targetText,
+    required this.meaningFa,
+    this.pronunciationFa = '',
+    this.grammarTipFa = '',
+    this.sourceLessonId = '',
+    this.sourceLessonTitleFa = '',
+    this.intervalDays = 2,
+    required this.learnedEpochDay,
+    required this.lastReviewedEpochDay,
+    required this.dueDateEpochDay,
+    this.isGolden = false,
+    this.reviewCount = 0,
+    this.mistakeCount = 0,
+  });
+
+  ReviewWordScheduleEntity copyWith({
+    int? intervalDays,
+    int? lastReviewedEpochDay,
+    int? dueDateEpochDay,
+    bool? isGolden,
+    int? reviewCount,
+    int? mistakeCount,
+    String? pronunciationFa,
+    String? grammarTipFa,
+  }) {
+    return ReviewWordScheduleEntity(
+      wordKey: wordKey,
+      courseId: courseId,
+      cefrLevel: cefrLevel,
+      targetText: targetText,
+      meaningFa: meaningFa,
+      pronunciationFa: pronunciationFa ?? this.pronunciationFa,
+      grammarTipFa: grammarTipFa ?? this.grammarTipFa,
+      sourceLessonId: sourceLessonId,
+      sourceLessonTitleFa: sourceLessonTitleFa,
+      intervalDays: intervalDays ?? this.intervalDays,
+      learnedEpochDay: learnedEpochDay,
+      lastReviewedEpochDay: lastReviewedEpochDay ?? this.lastReviewedEpochDay,
+      dueDateEpochDay: dueDateEpochDay ?? this.dueDateEpochDay,
+      isGolden: isGolden ?? this.isGolden,
+      reviewCount: reviewCount ?? this.reviewCount,
+      mistakeCount: mistakeCount ?? this.mistakeCount,
+    );
+  }
+
+  Map<String, Object?> toMap() => {
+        'wordKey': wordKey,
+        'courseId': courseId,
+        'cefrLevel': cefrLevel,
+        'targetText': targetText,
+        'meaningFa': meaningFa,
+        'pronunciationFa': pronunciationFa,
+        'grammarTipFa': grammarTipFa,
+        'sourceLessonId': sourceLessonId,
+        'sourceLessonTitleFa': sourceLessonTitleFa,
+        'intervalDays': intervalDays,
+        'learnedEpochDay': learnedEpochDay,
+        'lastReviewedEpochDay': lastReviewedEpochDay,
+        'dueDateEpochDay': dueDateEpochDay,
+        'isGolden': isGolden ? 1 : 0,
+        'reviewCount': reviewCount,
+        'mistakeCount': mistakeCount,
+      };
+
+  factory ReviewWordScheduleEntity.fromMap(Map<String, Object?> m) => ReviewWordScheduleEntity(
+        wordKey: (m['wordKey'] as String?) ?? '',
+        courseId: (m['courseId'] as String?) ?? 'en',
+        cefrLevel: (m['cefrLevel'] as String?) ?? 'a1',
+        targetText: (m['targetText'] as String?) ?? '',
+        meaningFa: (m['meaningFa'] as String?) ?? '',
+        pronunciationFa: (m['pronunciationFa'] as String?) ?? '',
+        grammarTipFa: (m['grammarTipFa'] as String?) ?? '',
+        sourceLessonId: (m['sourceLessonId'] as String?) ?? '',
+        sourceLessonTitleFa: (m['sourceLessonTitleFa'] as String?) ?? '',
+        intervalDays: (m['intervalDays'] as num?)?.toInt() ?? 2,
+        learnedEpochDay: (m['learnedEpochDay'] as num?)?.toInt() ?? 0,
+        lastReviewedEpochDay: (m['lastReviewedEpochDay'] as num?)?.toInt() ?? 0,
+        dueDateEpochDay: (m['dueDateEpochDay'] as num?)?.toInt() ?? 0,
+        isGolden: ((m['isGolden'] as num?)?.toInt() ?? 0) == 1,
+        reviewCount: (m['reviewCount'] as num?)?.toInt() ?? 0,
+        mistakeCount: (m['mistakeCount'] as num?)?.toInt() ?? 0,
+      );
+}
+
