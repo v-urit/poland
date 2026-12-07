@@ -513,7 +513,7 @@ class UnitSectionBanner extends StatelessWidget {
 
 /// Authentic Duolingo 3D circular/oval stepping-stone lesson node:
 /// - 4-segment outer progress ring (0/4..4/4)
-/// - Floating bouncing "معرفی / تمرین / تثبیت / چالش استادی!" speech bubble tooltip with downward arrow
+/// - Floating bouncing "معرفی / تمرین / تثبیت / چالش طلایی!" speech bubble tooltip with downward arrow
 /// - Squishy 7dp bottom 3D cylinder lip + physical press offset + glossy top specular crescent
 /// - Transforms to Shimmering Legendary Gold with orbiting star glint at 4/4!
 /// Exact 1-to-1 Flutter port of TactileComponents.kt -> LessonPathNode.
@@ -625,7 +625,7 @@ class _LessonPathNodeState extends State<LessonPathNode>
       case 2:
         return 'تثبیت';
       case 3:
-        return 'چالش استادی! 🔥';
+        return 'چالش طلایی! 🔥';
       default:
         return 'مرور';
     }
@@ -828,7 +828,7 @@ class _LessonPathNodeState extends State<LessonPathNode>
           ),
         ),
         Text(
-          _isGolden ? 'تسلط کامل ✨ ۴/۴' : '${widget.completions} از ۴',
+          _isGolden ? 'طلایی شد ✨ ۴/۴' : '${widget.completions} از ۴',
           style: context.tt.labelSmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: _isGolden ? PolandColors.duoGoldShadow : context.cs.onSurfaceVariant,
@@ -1214,10 +1214,10 @@ class _TimedBossNodeState extends State<TimedBossNode>
                         const SizedBox(height: 3),
                         Text(
                           !widget.unlocked
-                              ? 'درس‌های این یونیت را کامل کن تا چالش تایمی باز شود'
+                              ? 'درس‌های این یونیت رو کامل کن تا چالش زمان‌دار باز شه'
                               : (widget.completed
-                                  ? 'برنده شدی! بهترین رکورد: ${widget.bestSecondsLeft} ثانیه باقی‌مانده 🏆'
-                                  : 'درس تایمی پایان یونیت! قبل از اتمام وقت تمامش کن ⏱️'),
+                                  ? 'عالی بود! بهترین رکوردت: ${widget.bestSecondsLeft} ثانیه وقت اضافه 🏆'
+                                  : 'چالش زمان‌دار پایان یونیت! قبل از تموم شدن وقت پاسخ بده ⏱️'),
                           style: context.tt.bodySmall?.copyWith(
                             color: context.cs.onSurfaceVariant,
                           ),
@@ -1322,7 +1322,7 @@ class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'تبریک! به این درس کاملاً مسلط شدی 🌟',
+                          'آفرین! این درس طلایی شد 🌟',
                           textAlign: TextAlign.center,
                           style: context.tt.headlineSmall?.copyWith(
                             color: PolandColors.duoGoldShadow,
@@ -1331,7 +1331,7 @@ class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'فوق‌العاده بود! هر ۴ مرحله معرفی، تمرین، تثبیت و چالش «${widget.lessonTitleFa}» را با استادی پشت سر گذاشتی و ۴۵ الماس جایزه گرفتی! یک قدم واقعی به استادی زبان نزدیک‌تر شدی 🚀',
+                          'عالی بود! هر ۴ مرحله درس «${widget.lessonTitleFa}» رو با موفقیت کامل کردی و ۴۵ بامبو جایزه گرفتی! یک قدم بزرگ به تسلط واقعی نزدیک‌تر شدی 🚀',
                           textAlign: TextAlign.center,
                           style: context.tt.bodyMedium?.copyWith(
                             color: context.cs.onSurfaceVariant,

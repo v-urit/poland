@@ -126,7 +126,7 @@ class _LessonScreenState extends State<LessonScreen> {
     if (session.outOfHearts && session.feedback == null) {
       return _TerminalNoticeView(
         mood: PandaMood.noHappy,
-        title: 'جان‌های تو تمام شد! 💔',
+        title: 'جانت تموم شد! 💔',
         subtitle: 'با تمرین رایگان بازیابی جان یا خرید از فروشگاه بامبو دوباره برگرد.',
         primaryLabel: 'تمرین رایگان برای ۱ جان ❤️',
         onPrimary: () {
@@ -575,7 +575,7 @@ class _LessonScreenState extends State<LessonScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      'املای بلوکی',
+                      'چیدن حروف',
                       style: context.tt.labelSmall?.copyWith(
                         color: PolandColors.coachVioletShadow,
                         fontWeight: FontWeight.w800,
@@ -631,8 +631,8 @@ class _LessonScreenState extends State<LessonScreen> {
                   ? Center(
                       child: Text(
                         isSpelling
-                            ? 'حروف پایین را به ترتیب درست لمس کن تا املای کلمه ساخته شود...'
-                            : 'کلمات پایین را به ترتیب درست لمس کن...',
+                            ? 'حروف پایین رو به ترتیب درست بچین...'
+                            : 'کلمه‌های پایین رو به ترتیب درست انتخاب کن...',
                         style: context.tt.bodySmall,
                         textAlign: TextAlign.center,
                       ),
@@ -829,7 +829,7 @@ class _LessonScreenState extends State<LessonScreen> {
               textDirection: session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'پاسخ را اینجا تایپ کن...',
+                hintText: 'پاسخ رو اینجا بنویس...',
                 filled: true,
                 fillColor: context.cs.surface,
                 border: OutlineInputBorder(
@@ -927,7 +927,7 @@ class _LessonScreenState extends State<LessonScreen> {
             Center(
               child: TextButton(
                 onPressed: locked ? null : () => ctrl.submitAnswer(ex.targetText, forceCorrect: true),
-                child: const Text('الان نمی‌توانم صحبت کنم (عبور با تایید)'),
+                child: const Text('الان نمی‌تونم صحبت کنم (رد کردن)'),
               ),
             ),
           ],
@@ -956,7 +956,7 @@ class _LessonScreenState extends State<LessonScreen> {
       setState(() {
         _pickedLeft = null;
         _pickedRight = null;
-        _wrongPairHint = 'این دو مورد هم‌معنی نیستند — دوباره امتحان کن!';
+        _wrongPairHint = 'این دو تا به هم نمی‌خورن — یه بار دیگه امتحان کن!';
       });
     }
   }
@@ -1277,7 +1277,7 @@ class _VictoryView extends StatelessWidget {
                   AnimatedPolandPanda(mood: mood, size: 196),
                   const SizedBox(height: 16),
                   Text(
-                    outcome.justBecameGolden ? 'تسلط طلایی کامل شد! 🏆' : 'درس کامل شد! 🎉',
+                    outcome.justBecameGolden ? 'این درس طلایی شد! 🏆' : 'درس کامل شد! 🎉',
                     style: context.tt.displaySmall?.copyWith(color: PolandColors.duoGoldShadow),
                     textAlign: TextAlign.center,
                   ),

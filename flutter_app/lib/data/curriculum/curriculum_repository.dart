@@ -2,29 +2,78 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/models.dart';
 
+/// On-Demand Per-Language Curriculum Repository (Duolingo-style sharded loader).
+///
+/// Startup loads ONLY the tiny `assets/curriculum/manifest.json` (~7 KB) plus the single
+/// active language shard (`assets/curriculum/courses/<lang>.json`, ~0.8–1.3 MB raw).
+/// Other languages are fetched lazily when the user switches courses.
 class CurriculumRepository {
   CurriculumRepository._();
 
-  static List<LanguageCourse> _courses = const [];
+  static final Map<String, LanguageCourse> _loadedCourses = {};
+  static List<CourseSummary> _courseSummaries = const [];
   static List<CoachScenario> _coachScenarios = const [];
   static List<ShopOffer> _shopOffers = const [];
-  static bool _loaded = false;
+  static bool _manifestLoaded = false;
 
-  static bool get isLoaded => _loaded;
-  static List<LanguageCourse> get allCourses => _courses;
+  static bool get isLoaded => _manifestLoaded && _loadedCourses.isNotEmpty;
+  static bool get isManifestLoaded => _manifestLoaded;
+
+  /// Lightweight summaries for all 9 languages (available immediately after manifest load).
+  static List<CourseSummary> get courseSummaries => _courseSummaries;
+
+  /// Full loaded [LanguageCourse] instances in manifest order.
+  static List<LanguageCourse> get allCourses {
+    if (_courseSummaries.isNotEmpty) {
+      return _courseSummaries
+          .map((s) => _loadedCourses[s.id])
+          .whereType<LanguageCourse>()
+          .toList(growable: false);
+    }
+    return _loadedCourses.values.toList(growable: false);
+  }
+
   static List<CoachScenario> get coachScenarios => _coachScenarios;
   static List<ShopOffer> get shopOffers => _shopOffers;
 
-  static Future<void> ensureLoaded() async {
-    if (_loaded) return;
-    final raw = await rootBundle.loadString('assets/curriculum/courses.json');
-    loadFromJsonString(raw);
+  static bool isCourseLoaded(String courseId) => _loadedCourses.containsKey(courseId);
+
+  static CourseSummary? getSummary(String courseId) {
+    for (final s in _courseSummaries) {
+      if (s.id == courseId) return s;
+    }
+    return null;
   }
 
-  static void loadFromJsonString(String rawJson) {
+  /// Loads the tiny manifest (~7 KB). If [activeCourseId] is provided, loads ONLY that
+  /// single language shard (fast Duolingo startup). If omitted (e.g., full test suite),
+  /// loads all language shards so synchronous multi-course access remains compatible.
+  static Future<void> ensureLoaded({String? activeCourseId}) async {
+    await ensureManifestLoaded();
+    if (activeCourseId != null && activeCourseId.trim().isNotEmpty) {
+      await ensureCourseLoaded(activeCourseId.trim());
+    } else {
+      await Future.wait(_courseSummaries.map((s) => ensureCourseLoaded(s.id)));
+    }
+  }
+
+  static Future<void> ensureManifestLoaded() async {
+    if (_manifestLoaded) return;
+    try {
+      final raw = await rootBundle.loadString('assets/curriculum/manifest.json');
+      loadManifestFromJsonString(raw);
+      return;
+    } catch (_) {
+      // Fallback to legacy monolithic courses.json if manifest isn't bundled in a test harness
+      final raw = await rootBundle.loadString('assets/curriculum/courses.json');
+      loadFromJsonString(raw);
+    }
+  }
+
+  static void loadManifestFromJsonString(String rawJson) {
     final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
-    _courses = (decoded['courses'] as List<dynamic>)
-        .map((c) => LanguageCourse.fromJson(c as Map<String, dynamic>))
+    _courseSummaries = ((decoded['courseSummaries'] as List<dynamic>?) ?? const [])
+        .map((c) => CourseSummary.fromJson(c as Map<String, dynamic>))
         .toList(growable: false);
     _coachScenarios = ((decoded['coachScenarios'] as List<dynamic>?) ?? const [])
         .map((s) => CoachScenario.fromJson(s as Map<String, dynamic>))
@@ -32,17 +81,61 @@ class CurriculumRepository {
     _shopOffers = ((decoded['shopOffers'] as List<dynamic>?) ?? const [])
         .map((o) => ShopOffer.fromJson(o as Map<String, dynamic>))
         .toList(growable: false);
-    _loaded = true;
+    _manifestLoaded = true;
+  }
+
+  static Future<LanguageCourse> ensureCourseLoaded(String courseId) async {
+    final cleanId = courseId.trim().toLowerCase();
+    final existing = _loadedCourses[cleanId];
+    if (existing != null) return existing;
+
+    await ensureManifestLoaded();
+    final targetId = _courseSummaries.any((s) => s.id == cleanId)
+        ? cleanId
+        : (_courseSummaries.isNotEmpty ? _courseSummaries.first.id : 'en');
+    final cached = _loadedCourses[targetId];
+    if (cached != null) return cached;
+
+    final raw = await rootBundle.loadString('assets/curriculum/courses/$targetId.json');
+    final course = LanguageCourse.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    _loadedCourses[course.id] = course;
+    return course;
+  }
+
+  /// Legacy / unit-test loader accepting a full monolithic `courses.json` string.
+  static void loadFromJsonString(String rawJson) {
+    final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
+    final list = (decoded['courses'] as List<dynamic>)
+        .map((c) => LanguageCourse.fromJson(c as Map<String, dynamic>))
+        .toList(growable: false);
+    _loadedCourses
+      ..clear()
+      ..addEntries(list.map((c) => MapEntry(c.id, c)));
+    _courseSummaries = list.map(CourseSummary.fromCourse).toList(growable: false);
+    _coachScenarios = ((decoded['coachScenarios'] as List<dynamic>?) ?? const [])
+        .map((s) => CoachScenario.fromJson(s as Map<String, dynamic>))
+        .toList(growable: false);
+    _shopOffers = ((decoded['shopOffers'] as List<dynamic>?) ?? const [])
+        .map((o) => ShopOffer.fromJson(o as Map<String, dynamic>))
+        .toList(growable: false);
+    _manifestLoaded = true;
+  }
+
+  static void resetForTest() {
+    _loadedCourses.clear();
+    _courseSummaries = const [];
+    _coachScenarios = const [];
+    _shopOffers = const [];
+    _manifestLoaded = false;
   }
 
   static LanguageCourse getCourse(String courseId) {
-    if (_courses.isEmpty) {
-      throw StateError('CurriculumRepository has not been loaded yet.');
+    final direct = _loadedCourses[courseId];
+    if (direct != null) return direct;
+    if (_loadedCourses.isNotEmpty) {
+      return _loadedCourses.values.first;
     }
-    return _courses.firstWhere(
-      (c) => c.id == courseId,
-      orElse: () => _courses.first,
-    );
+    throw StateError('CurriculumRepository has not been loaded yet.');
   }
 
   static LessonItem? findLesson(String courseId, String lessonId) {

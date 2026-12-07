@@ -463,7 +463,7 @@ class CoachController extends ChangeNotifier {
         } catch (_) {}
 
         final count = userSettings.configFor(provider).availableModels.length;
-        statusMessage = 'آنالیز انجام شد: $count مدل در دسترس برای ${provider.labelFa} شناسایی شد.';
+        statusMessage = 'بررسی شد: $count مدل فعال برای ${provider.labelFa} پیدا شد.';
         return true;
       }
 
@@ -488,7 +488,7 @@ class CoachController extends ChangeNotifier {
           .copyWith(activeProvider: provider)
           .withProviderConfig(updatedCfg);
       await _db.saveCoachSettings(accountKey, userSettings);
-      statusMessage = 'آنالیز انجام شد: ${models.length} مدل در دسترس برای ${provider.labelFa} شناسایی شد.';
+      statusMessage = 'بررسی شد: ${models.length} مدل فعال برای ${provider.labelFa} پیدا شد.';
       return true;
     } catch (e) {
       errorMessage = e.toString().replaceFirst('Exception: ', '');
@@ -820,7 +820,7 @@ class CoachController extends ChangeNotifier {
       thinkingContent: thinking,
       content:
           'آفرین! 🐼 پیامت («$userText») برای تمرین زبان ${course.nameFa} ثبت شد.\n'
-          'برای مکالمه زنده با هوش مصنوعی، از بخش «تنظیمات API» در بالای صفحه کلید اختصاصی خودت را اضافه و آنالیز کن یا به حساب کاربری سرور متصل شو.',
+          'برای مکالمه زنده با هوش مصنوعی، از بخش «تنظیمات API» در بالای صفحه کلید اختصاصی خودت رو اضافه کن یا به حساب کاربریت وصل شو.',
     );
   }
 

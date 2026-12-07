@@ -239,7 +239,8 @@ async function synthesizeEdgeStreamOnce(
         setTimeout(() => reject(new Error('setMetadata timeout 8000ms')), 8000);
       }),
     ]);
-    const { audioStream, metadataStream } = tts.toStream(text);
+    const spokenText = String(text || '').trim() === 'և' ? 'եվ' : text;
+    const { audioStream, metadataStream } = tts.toStream(spokenText);
     const chunks = [];
     const boundaries = [];
     const sentenceBoundaries = [];
@@ -336,7 +337,8 @@ async function synthesizeSingleWithRetry(edgeMod, text, edgeVoice) {
 async function synthesizeBatchWords(edgeMod, jobs, edgeVoice) {
   const expectedNorm = jobs.map((j) => normWord(j.text));
   if (expectedNorm.some((n) => !n)) return null;
-  const text = jobs.map((j) => `${j.text}.`).join(' ');
+  const isArmenian = jobs.some((j) => /[\u0530-\u058f]/.test(j.text));
+  const text = jobs.map((j) => `${j.text}.`).join(isArmenian ? '\n' : ' ');
   const timeoutMs = Math.max(45000, jobs.length * 3000);
   for (let attempt = 0; attempt < 6; attempt++) {
     try {

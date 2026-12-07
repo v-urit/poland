@@ -228,7 +228,7 @@ class CefrRoadmapSheet extends StatelessWidget {
                               child: TactileButton(
                                 text: unlocked
                                     ? (isSelected ? 'در حال مشاهده' : 'برو به این سطح')
-                                    : 'آزمون پرش به ${sec.level.badge} 🚀',
+                                    : 'آزمون تعیین سطح ${sec.level.badge} 🚀',
                                 height: 44,
                                 backgroundColor:
                                     unlocked ? PolandColors.duoGreen : PolandColors.duoSkyBlue,

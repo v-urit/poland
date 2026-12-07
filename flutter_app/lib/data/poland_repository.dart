@@ -687,17 +687,17 @@ class PolandRepository {
     String msg;
     if (offer.id.contains('heart') || offer.id.contains('refill')) {
       if (p.hearts >= p.maxHearts) {
-        return 'همه جان‌های تو همین الان کامل هستند ❤️';
+        return 'همه جان‌هات همین الان پرن ❤️';
       }
       updated = updated.copyWith(hearts: p.maxHearts);
-      msg = 'همه ۵ جان تو پر شد! ❤️';
+      msg = 'هر ۵ جانت پر شد! ❤️';
     } else if (offer.id.contains('freeze')) {
       updated = updated.copyWith(streakFreezes: p.streakFreezes + 1);
-      msg = 'یک یخ‌زدایی استریک اضافه شد! ❄️';
+      msg = 'یک محافظ استریک اضافه شد! ❄️';
     } else {
       final until = DateTime.now().millisecondsSinceEpoch + const Duration(minutes: 15).inMilliseconds;
       updated = updated.copyWith(doubleXpUntilMillis: until);
-      msg = 'بوستر ۲ برابر XP به مدت ۱۵ دقیقه فعال شد! ⚡';
+      msg = 'امتیاز ۲ برابر برای ۱۵ دقیقه فعال شد! ⚡';
     }
     await _db.upsertProfile(updated);
     _syncInBackground();
@@ -1158,8 +1158,15 @@ class PolandRepository {
 
   String _inferCourseIdFromLessonId(String lessonId, String fallback) {
     final lower = lessonId.toLowerCase();
+    for (final s in CurriculumRepository.courseSummaries) {
+      if (lower.startsWith('${s.id}_') || lower.startsWith('dv_${s.id}_')) {
+        return s.id;
+      }
+    }
     for (final c in CurriculumRepository.allCourses) {
-      if (lower.startsWith('${c.id}_')) return c.id;
+      if (lower.startsWith('${c.id}_') || lower.startsWith('dv_${c.id}_')) {
+        return c.id;
+      }
     }
     return fallback;
   }

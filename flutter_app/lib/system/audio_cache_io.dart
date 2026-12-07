@@ -7,17 +7,20 @@ import 'audio_cache_models.dart';
 
 export 'audio_cache_models.dart';
 
-/// Per-language isolated bounded LRU file cache + disk-persisted resumable `.polpack`
+/// Global 50 MB bounded LRU file cache + disk-persisted resumable `.polpack`
 /// download checkpoints for native platforms (Android/iOS/Desktop).
 class AudioFileCache implements AudioCacheStorage {
   static const String _cacheRootName = 'poland_studio_audio_v6';
-  static const int defaultMaxBytesPerLanguage = 80 * 1024 * 1024; // 80 MB per language
+  static const int defaultMaxBytesPerLanguage = TotalAudioCacheStat.defaultMaxTotalBytes;
+  static const int defaultMaxTotalBytes = TotalAudioCacheStat.defaultMaxTotalBytes;
 
   final int maxBytesPerLanguage;
+  final int maxTotalBytes;
   final Directory? _overrideRootDir;
 
   AudioFileCache({
-    this.maxBytesPerLanguage = defaultMaxBytesPerLanguage,
+    this.maxBytesPerLanguage = defaultMaxTotalBytes,
+    this.maxTotalBytes = defaultMaxTotalBytes,
     Directory? overrideRootDir,
   }) : _overrideRootDir = overrideRootDir;
 
@@ -120,11 +123,15 @@ class AudioFileCache implements AudioCacheStorage {
     final dir = await _langDir(languageCode);
     if (dir == null) return null;
     final cleanExt = ext == 'wav' ? 'wav' : 'mp3';
+    final lang = _sanitizeLang(languageCode);
     final file = File(p.join(dir.path, '$key.$cleanExt'));
     try {
       await dir.create(recursive: true);
       await file.writeAsBytes(bytes, flush: true);
-      await _evictLanguageIfNeeded(dir, protectedPath: file.path);
+      await evictGlobalLru(
+        maxBytes: maxTotalBytes,
+        protectedFullKeys: {'$lang:$key'},
+      );
       return file.path;
     } catch (_) {
       return null;
@@ -135,13 +142,17 @@ class AudioFileCache implements AudioCacheStorage {
     if (clips.isEmpty) return;
     final dir = await _langDir(languageCode);
     if (dir == null) return;
+    final lang = _sanitizeLang(languageCode);
     try {
       await dir.create(recursive: true);
       for (final entry in clips.entries) {
         final file = File(p.join(dir.path, '${entry.key}.mp3'));
         await file.writeAsBytes(entry.value, flush: false);
       }
-      await _evictLanguageIfNeeded(dir);
+      await evictGlobalLru(
+        maxBytes: maxTotalBytes,
+        protectedFullKeys: {for (final k in clips.keys) '$lang:$k'},
+      );
     } catch (_) {}
   }
 
@@ -271,6 +282,66 @@ class AudioFileCache implements AudioCacheStorage {
     return out;
   }
 
+  @override
+  Future<TotalAudioCacheStat> globalStat() async {
+    final byLang = await allLanguageStats();
+    var totalBytes = 0;
+    var totalClips = 0;
+    for (final s in byLang.values) {
+      totalBytes += s.bytes;
+      totalClips += s.clips;
+    }
+    return TotalAudioCacheStat(
+      totalBytes: totalBytes,
+      totalClips: totalClips,
+      maxBytes: maxTotalBytes,
+      byLang: byLang,
+    );
+  }
+
+  @override
+  Future<int> evictGlobalLru({
+    int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
+    Set<String> protectedFullKeys = const {},
+  }) async {
+    final root = await _rootDir();
+    if (root == null || !await root.exists()) return 0;
+    try {
+      final entries = <(File file, String fullKey, int size, DateTime modified)>[];
+      var total = 0;
+      await for (final langEntity in root.list(followLinks: false)) {
+        if (langEntity is! Directory) continue;
+        final lang = p.basename(langEntity.path);
+        if (lang.startsWith('_')) continue;
+        await for (final entity in langEntity.list(followLinks: false)) {
+          if (entity is File) {
+            final stat = await entity.stat();
+            final stem = p.basenameWithoutExtension(entity.path);
+            total += stat.size;
+            entries.add((entity, '$lang:$stem', stat.size, stat.modified));
+          }
+        }
+      }
+      if (total <= maxBytes) return 0;
+
+      entries.sort((a, b) => a.$4.compareTo(b.$4));
+      final target = (maxBytes * 0.85).floor();
+      var evicted = 0;
+      for (final item in entries) {
+        if (total <= target) break;
+        if (protectedFullKeys.contains(item.$2)) continue;
+        try {
+          await item.$1.delete();
+          total -= item.$3;
+          evicted++;
+        } catch (_) {}
+      }
+      return evicted;
+    } catch (_) {
+      return 0;
+    }
+  }
+
   Future<void> clearLanguage(String languageCode) async {
     final dir = await _langDir(languageCode);
     if (dir == null || !await dir.exists()) return;
@@ -279,37 +350,12 @@ class AudioFileCache implements AudioCacheStorage {
     } catch (_) {}
   }
 
+  @override
   Future<void> clearAll() async {
     final root = await _rootDir();
     if (root == null || !await root.exists()) return;
     try {
       await root.delete(recursive: true);
-    } catch (_) {}
-  }
-
-  Future<void> _evictLanguageIfNeeded(Directory dir, {String? protectedPath}) async {
-    try {
-      final entries = <(File file, int size, DateTime modified)>[];
-      var total = 0;
-      await for (final entity in dir.list(followLinks: false)) {
-        if (entity is File) {
-          final stat = await entity.stat();
-          total += stat.size;
-          entries.add((entity, stat.size, stat.modified));
-        }
-      }
-      if (total <= maxBytesPerLanguage) return;
-
-      entries.sort((a, b) => a.$3.compareTo(b.$3));
-      final target = (maxBytesPerLanguage * 0.85).floor();
-      for (final item in entries) {
-        if (total <= target) break;
-        if (protectedPath != null && item.$1.path == protectedPath) continue;
-        try {
-          await item.$1.delete();
-          total -= item.$2;
-        } catch (_) {}
-      }
     } catch (_) {}
   }
 }

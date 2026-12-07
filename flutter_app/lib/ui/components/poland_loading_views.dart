@@ -373,7 +373,7 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
             final Color phaseAccent;
             switch (phase) {
               case PackDownloadPhase.scanning:
-                phaseLabelFa = 'در حال اسکن فایل‌های ذخیره شده...';
+                phaseLabelFa = 'در حال بررسی فایل‌های ذخیره‌شده...';
                 phaseIcon = Icons.manage_search_rounded;
                 phaseAccent = PolandColors.duoSkyBlue;
               case PackDownloadPhase.resuming:
@@ -382,7 +382,7 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                 phaseIcon = Icons.play_circle_filled_rounded;
                 phaseAccent = PolandColors.duoGreen;
               case PackDownloadPhase.downloading:
-                phaseLabelFa = 'در حال دانلود یکپارچه بسته صوتی (تک‌فایل)';
+                phaseLabelFa = 'در حال دانلود بسته صوتی...';
                 phaseIcon = Icons.downloading_rounded;
                 phaseAccent = PolandColors.duoSkyBlue;
               case PackDownloadPhase.unpacking:

@@ -46,7 +46,7 @@ class LessonRoundEngine {
       case 1:
         return 'مرحله ۱ از ۴ • آموزش کلمات و تست فوری';
       case 2:
-        return 'مرحله ۲ از ۴ • املای بلوکی و شنیداری';
+        return 'مرحله ۲ از ۴ • چیدن حروف و شنیداری';
       case 3:
         return 'مرحله ۳ از ۴ • ساخت جمله و نوشتار با راهنما';
       default:
@@ -60,7 +60,7 @@ class LessonRoundEngine {
       case 1:
         return 'آموزش و تست';
       case 2:
-        return 'املای بلوکی';
+        return 'چیدن حروف';
       case 3:
         return 'ساخت جمله';
       default:
@@ -189,9 +189,9 @@ class LessonRoundEngine {
       result.add(
         MatchingPairsExercise(
           id: '${lesson.id}_r1_match',
-          promptFa: 'جمع‌بندی مرحله ۱: هر عبارت را به معنی فارسی آن وصل کن',
+          promptFa: 'مرور مرحله ۱: هر عبارت رو به معنیش وصل کن',
           pairs: matchPairs,
-          grammarTipFa: 'مرور سریع همه عبارات تازه یادگرفته‌شده برای تثبیت حافظه.',
+          grammarTipFa: 'مرور سریع همه عبارات تازه یادگرفته‌شده برای تثبیت در حافظه.',
         ),
       );
     }
@@ -344,7 +344,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r3_type_1',
-        promptFa: 'املا با راهنما: ترجمه این عبارت را تایپ کن',
+        promptFa: 'نوشتن با راهنما: ترجمه این عبارت رو بنویس',
         targetText: p0.fa,
         acceptedAnswers: [p0.target],
         hintFa: _buildSpellingHint(p0.target, courseId),
@@ -378,7 +378,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r3_type_4',
-        promptFa: 'این عبارت را با املای صحیح بنویس',
+        promptFa: 'ترجمه این عبارت رو درست بنویس',
         targetText: p1.fa,
         acceptedAnswers: [p1.target],
         hintFa: _buildSpellingHint(p1.target, courseId),
@@ -422,7 +422,7 @@ class LessonRoundEngine {
     result.add(
       ListeningExercise(
         id: '${lesson.id}_r4_listen_0',
-        promptFa: 'چالش طلایی شنیداری: دقیق گوش بده و انتخاب کن',
+        promptFa: 'چالش طلایی: دقیق گوش بده و گزینه درست رو بزن',
         targetText: p1.target,
         options: _makeOptions(p1.target, targetPool, seed: 41),
         correctAnswer: p1.target,
@@ -434,7 +434,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r4_type_1',
-        promptFa: 'چالش طلایی نوشتار ۱: بدون راهنما ترجمه را تایپ کن',
+        promptFa: 'چالش طلایی: بدون راهنما ترجمه‌اش رو بنویس',
         targetText: p2.fa,
         acceptedAnswers: [p2.target],
         hintFa: '',
@@ -446,7 +446,7 @@ class LessonRoundEngine {
     result.add(
       MultipleChoiceExercise(
         id: '${lesson.id}_r4_rev_2',
-        promptFa: 'چالش معکوس طلایی: معادل دقیق را انتخاب کن',
+        promptFa: 'چالش طلایی: معادل درست رو انتخاب کن',
         targetText: p3.fa,
         options: _makeOptions(p3.target, targetPool, seed: 43),
         correctAnswer: p3.target,
@@ -476,7 +476,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r4_type_4',
-        promptFa: 'چالش طلایی نوشتار ۲: عبارت کلیدی درس را بدون راهنما بنویس',
+        promptFa: 'چالش طلایی: این عبارت رو بدون راهنما بنویس',
         targetText: p0.fa,
         acceptedAnswers: [p0.target],
         hintFa: '',
@@ -488,7 +488,7 @@ class LessonRoundEngine {
     final speaking = raw.whereType<SpeakingExercise>().firstOrNull ??
         SpeakingExercise(
           id: '${lesson.id}_r4_speak_5',
-          promptFa: 'چالش نهایی طلایی: با تلفظ دقیق بگو 🏆',
+          promptFa: 'چالش طلایی: حالا با صدای بلند بگو 🏆',
           targetText: p1.target,
           meaningFa: p1.fa,
           grammarTipFa: p1.grammarTipFa,
@@ -799,7 +799,7 @@ class LessonRoundEngine {
       }
       return WordBankExercise(
         id: id,
-        promptFa: 'املای عبارت را با انتخاب بلوک‌های زیر بساز',
+        promptFa: 'این عبارت رو با چیدن کارت‌های زیر بساز',
         targetText: pair.fa,
         orderedTokens: words,
         distractors: distractors,
@@ -832,7 +832,7 @@ class LessonRoundEngine {
 
     return WordBankExercise(
       id: id,
-      promptFa: 'املای درست این کلمه را با حروف زیر بچین',
+      promptFa: 'این کلمه رو با حروف زیر بساز',
       targetText: pair.fa,
       orderedTokens: orderedTiles,
       distractors: distractors,
@@ -991,7 +991,7 @@ class LessonRoundEngine {
     if (courseId == 'zh') {
       final units = _splitGraphemeUnits(clean);
       if (units.isEmpty) return '';
-      return 'شروع با: ${units.first}... (${units.length} نویسه)';
+      return 'شروع با «${units.first}» (${units.length} حرف)';
     }
     final words = clean.split(RegExp(r'\s+'));
     return words.map((w) {

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/models/models.dart';
+import '../../system/audio_cache_models.dart';
+import '../../system/audio_feedback_manager.dart';
 import '../../system/avatar_picker.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/league_trophy_badge.dart';
+import '../components/poland_loading_views.dart';
 import '../components/profile_avatar.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -182,7 +185,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('افکت‌های صوتی تمرین'),
+                  title: const Text('صدای دکمه‌ها و افکت‌ها'),
                   value: settings.soundEffectsEnabled,
                   onChanged: ctrl.setSoundEffects,
                 ),
@@ -195,6 +198,91 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
+        ),
+
+        // Smart Rolling Audio Cache (50 MB LRU Auto-Eviction)
+        const SizedBox(height: 20),
+        Text('حافظه صوتی هوشمند', style: context.tt.titleLarge),
+        const SizedBox(height: 10),
+        ValueListenableBuilder<TotalAudioCacheStat>(
+          valueListenable: AudioFeedbackManager.instance.globalCacheStatNotifier,
+          builder: (_, cacheStat, __) {
+            return Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: context.polandColors.border, width: 1.5),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: PolandColors.duoSkyBlue.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: const Icon(
+                          Icons.graphic_eq_rounded,
+                          color: PolandColors.duoSkyBlue,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'فضای مصرف‌شده: ${toPersianDigits(cacheStat.formattedSizeFa)} از ${toPersianDigits(cacheStat.formattedCapFa)}',
+                              style: context.tt.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${toPersianDigits(cacheStat.totalClips)} فایل صوتی در حافظه · پیش‌بارگذاری خودکار درس فعلی و ۲ درس بعدی',
+                              style: context.tt.bodySmall?.copyWith(
+                                color: context.cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  LtrLinearProgressBar(
+                    value: cacheStat.usedRatio,
+                    height: 9,
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: cacheStat.totalClips > 0 ? ctrl.clearAudioCache : null,
+                    icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                    label: const Text('خالی کردن حافظه صداها'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: PolandColors.heartRuby,
+                      side: BorderSide(
+                        color: cacheStat.totalClips > 0
+                            ? PolandColors.heartRuby
+                            : context.polandColors.border,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
 
         // Connected Account & Logout ONLY (clean, minimal, exact method + email/phone)
@@ -313,7 +401,7 @@ class ProfileScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('ویرایش نام نمایشی'),
+        title: const Text('تغییر نام'),
         content: TextField(
           controller: nameCtrl,
           decoration: const InputDecoration(border: OutlineInputBorder(), labelText: 'نام شما'),

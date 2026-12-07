@@ -1,0 +1,134 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
+import 'package:poland/data/curriculum/curriculum_repository.dart';
+import 'package:poland/data/curriculum/dynamic_vocab_path_builder.dart';
+import 'package:poland/data/models/models.dart';
+import 'package:poland/system/audio_feedback_manager.dart';
+import 'package:poland/ui/screens/learn_path_screen.dart';
+import 'package:poland/ui/screens/profile_screen.dart';
+import 'package:poland/ui/theme/poland_theme.dart';
+import 'package:poland/viewmodel/poland_controller.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    AudioFeedbackManager.disableNativeAudioForTest = true;
+    SharedPreferences.setMockInitialValues({
+      'poland_onboarding_done': true,
+    });
+
+    // Seed CurriculumRepository from disk shards (same assets loaded at runtime)
+    final manifestRaw = File('assets/curriculum/manifest.json').readAsStringSync();
+    final enRaw = File('assets/curriculum/courses/en.json').readAsStringSync();
+    final enMap = jsonDecode(enRaw) as Map<String, dynamic>;
+    final manifestJson = jsonDecode(manifestRaw) as Map<String, dynamic>;
+    final summaries = ((manifestJson['courseSummaries'] as List<dynamic>))
+        .map((e) => CourseSummary.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+
+    CurriculumRepository.loadFromJsonString(
+      jsonEncode({
+        'courses': [enMap],
+        'coachScenarios': manifestJson['coachScenarios'],
+        'shopOffers': manifestJson['shopOffers'],
+      }),
+    );
+    expect(summaries.length, 9);
+
+    // Seed real English A1 1,000-word CEFR shard into cache
+    final a1Raw = File('assets/vocab/en/a1.json').readAsStringSync();
+    final a1Entries = CefrVocabBankRepository.parseShardJson(
+      a1Raw,
+      courseId: 'en',
+      levelCode: 'a1',
+    );
+    CefrVocabBankRepository.seedCacheForTest('en', CourseLevel.basic, a1Entries);
+  });
+
+  testWidgets('LearnPathScreen renders virtualized unified path, Topic Quick-Jump sheet, and launches dynamic vocab lesson', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final ctrl = PolandController();
+    ctrl.isReady = true;
+    await ctrl.ensureUnifiedLevelPath(CourseLevel.basic, courseId: 'en');
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: LearnPathScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    // Verify Topic Quick-Jump & Vocab Bank action bar rendered cleanly with zero exceptions
+    expect(tester.takeException(), isNull);
+    expect(find.text('پرش موضوعی'), findsOneWidget);
+    expect(find.text('واژه‌نامه A1'), findsOneWidget);
+
+    // Tap Topic Quick-Jump button -> verify bottom sheet opens with Core Grammar + CEFR topics
+    await tester.tap(find.text('پرش موضوعی'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(tester.takeException(), isNull);
+    expect(find.text('یونیت‌های گرامر و مکالمه پایه'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+
+    // Close sheet and start a real Dynamic CEFR Vocab Lesson directly via controller
+    Navigator.of(tester.element(find.text('یونیت‌های گرامر و مکالمه پایه'))).pop();
+    await tester.pump(const Duration(milliseconds: 250));
+
+    final unified = ctrl.unifiedPathFor('en', CourseLevel.basic)!;
+    expect(unified.vocabUnits.length, greaterThanOrEqualTo(20));
+    final firstDynamicLesson = unified.vocabUnits.first.lessons.first;
+    ctrl.startLesson(firstDynamicLesson, level: CourseLevel.basic);
+    await tester.pump();
+
+    expect(ctrl.activeSession, isNotNull);
+    expect(ctrl.activeSession!.exercises.length, inInclusiveRange(12, 16));
+    expect(ctrl.activeSession!.dynamicVocabEntries.length, 8);
+  });
+
+  testWidgets('ProfileScreen renders Smart 50 MB Audio Cache card cleanly', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final ctrl = PolandController();
+    ctrl.isReady = true;
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: ProfileScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+
+    // Scroll down to Smart Audio Cache section
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('حافظه صوتی هوشمند'), findsOneWidget);
+    expect(find.text('خالی کردن حافظه صداها'), findsOneWidget);
+  });
+}

@@ -591,7 +591,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                     const SizedBox(width: 8),
                                     Text(
                                       coachCtrl.thinkingForNextMessage
-                                          ? 'پاندا در حال فکر کردن و نوشتن پاسخ است...'
+                                          ? 'پاندا در حال تحلیل و نوشتن پاسخ است...'
                                           : 'پاندا در حال نوشتن است...',
                                     ),
                                   ],
@@ -653,8 +653,8 @@ class _CoachScreenState extends State<CoachScreen> {
                             const SizedBox(width: 6),
                             Text(
                               coachCtrl.thinkingForNextMessage
-                                  ? 'فکر کردن (Thinking): روشن'
-                                  : 'فکر کردن (Thinking): خاموش',
+                                  ? 'تحلیل عمیق‌تر: روشن'
+                                  : 'تحلیل عمیق‌تر: خاموش',
                               style: context.tt.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: coachCtrl.thinkingForNextMessage
@@ -875,7 +875,7 @@ class _ChatMessageBubble extends StatelessWidget {
                       color: PolandColors.coachViolet,
                     ),
                     title: Text(
-                      'فرآیند فکر کردن مدل (Thinking)',
+                      'مراحل تحلیل مربی',
                       style: context.tt.labelMedium?.copyWith(
                         color: PolandColors.coachViolet,
                         fontWeight: FontWeight.w800,
@@ -909,7 +909,7 @@ class _ChatMessageBubble extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'با حالت فکر کردن',
+                    'با تحلیل عمیق‌تر',
                     style: context.tt.labelSmall?.copyWith(
                       color: Colors.white.withValues(alpha: 0.88),
                     ),
@@ -1224,7 +1224,7 @@ class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
               clipBehavior: Clip.antiAlias,
               child: SwitchListTile(
                 title: Text(
-                  'آگاهی مربی از درس انتخابی',
+                  'تمرکز مربی روی درس‌های انتخابی',
                   style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 subtitle: Text(
@@ -1642,7 +1642,7 @@ class _CoachApiSettingsSheetState extends State<_CoachApiSettingsSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-            'هر حساب کاربری می‌تواند API مستقل خود را متصل کند. پس از ثبت کلید، یک‌بار مدل‌های در دسترس آنالیز و ذخیره می‌شوند (در پیام‌های بعدی دوباره بررسی نمی‌شود مگر اینکه API خطای عدم دسترسی مدل برگرداند).',
+            'هر حساب کاربری می‌تواند API اختصاصی خودش را وصل کند. بعد از ثبت کلید، مدل‌های فعال یک‌بار بررسی و ذخیره می‌شوند (و فقط در صورت خطای مدل دوباره بررسی می‌شوند).',
             style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
           ),
           const SizedBox(height: 14),
@@ -1791,7 +1791,7 @@ class _CoachApiSettingsSheetState extends State<_CoachApiSettingsSheet> {
                       obscureText: _obscureKey,
                       decoration: InputDecoration(
                         hintText: cfg.hasApiKey
-                            ? 'کلید جدید (یا خالی بگذار برای آنالیز مجدد کلید فعلی)'
+                            ? 'کلید جدید (یا خالی بگذار برای بررسی مجدد کلید فعلی)'
                             : _editingProvider.keyPlaceholder,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         suffixIcon: IconButton(
@@ -1809,8 +1809,8 @@ class _CoachApiSettingsSheetState extends State<_CoachApiSettingsSheet> {
                       Expanded(
                         child: TactileButton(
                           text: coachCtrl.isAnalyzingModels
-                              ? 'در حال آنالیز مدل‌ها...'
-                              : 'ذخیره و آنالیز مدل‌های در دسترس',
+                              ? 'در حال بررسی مدل‌ها...'
+                              : 'ذخیره و بررسی مدل‌های فعال',
                           height: 46,
                           backgroundColor: PolandColors.coachViolet,
                           shadowColor: PolandColors.coachVioletShadow,
@@ -1868,7 +1868,7 @@ class _CoachApiSettingsSheetState extends State<_CoachApiSettingsSheet> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
-                  'هنوز آنالیزی برای ${_editingProvider.labelFa} انجام نشده است. کلید API را وارد کن و دکمه «ذخیره و آنالیز مدل‌های در دسترس» را بزن تا فقط مدل‌های مجاز برای کلید خودت لیست شوند.',
+                  'هنوز بررسی مدل‌ها برای ${_editingProvider.labelFa} انجام نشده. کلید API رو وارد کن و دکمه «ذخیره و بررسی مدل‌های فعال» رو بزن تا مدل‌های قابل دسترس برات لیست بشن.',
                   style: context.tt.bodySmall,
                 ),
               )

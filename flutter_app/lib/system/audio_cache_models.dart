@@ -12,6 +12,37 @@ class LanguageCacheStat {
   });
 }
 
+/// Global cross-language audio cache usage summary (bounded by 50 MB smart LRU).
+class TotalAudioCacheStat {
+  static const int defaultMaxTotalBytes = 50 * 1024 * 1024; // 50 MB global LRU cap
+
+  final int totalBytes;
+  final int totalClips;
+  final int maxBytes;
+  final Map<String, LanguageCacheStat> byLang;
+
+  const TotalAudioCacheStat({
+    this.totalBytes = 0,
+    this.totalClips = 0,
+    this.maxBytes = defaultMaxTotalBytes,
+    this.byLang = const {},
+  });
+
+  double get usedRatio =>
+      maxBytes > 0 ? (totalBytes / maxBytes).clamp(0.0, 1.0) : 0.0;
+
+  String get formattedSizeFa {
+    if (totalBytes <= 0) return '۰ مگابایت';
+    if (totalBytes < 1024 * 1024) {
+      return '${(totalBytes / 1024).round()} کیلوبایت';
+    }
+    return '${(totalBytes / (1024 * 1024)).toStringAsFixed(1)} مگابایت';
+  }
+
+  String get formattedCapFa =>
+      '${(maxBytes / (1024 * 1024)).round()} مگابایت';
+}
+
 /// Persistent metadata tracking an in-progress / interrupted `.polpack` download
 /// so the app can scan where the learner left off and resume via HTTP Range (`206`).
 class PartialPackMeta {
@@ -59,6 +90,12 @@ abstract class AudioCacheStorage {
   Future<Set<String>> listCachedKeys(String languageCode);
   Future<String?> writeBytes(String languageCode, String key, Uint8List bytes, {String ext = 'mp3'});
   Future<void> writeBatch(String languageCode, Map<String, Uint8List> clips);
+  Future<TotalAudioCacheStat> globalStat();
+  Future<int> evictGlobalLru({
+    int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
+    Set<String> protectedFullKeys = const {},
+  });
+  Future<void> clearAll();
   Future<PartialPackMeta?> getPartialPackMeta(String packId);
   Future<void> appendPartialPackChunk(
     String packId, {

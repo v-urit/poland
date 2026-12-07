@@ -1,6 +1,7 @@
 import '../models/models.dart';
 
-/// Strict anti-leak progression rules for Poland's CEFR A1-C2 learning path.
+/// Progression & unlock rules for Poland's unified CEFR A1-C2 learning path
+/// (supporting both curated Core Grammar units and dynamic CEFR Vocabulary units).
 class CurriculumProgression {
   CurriculumProgression._();
 
@@ -14,6 +15,66 @@ class CurriculumProgression {
     return sectionIndex >= 0 && sectionIndex < course.sections.length;
   }
 
+  /// Unlock rule for any unit list (either core-only or unified `[core + vocab]` units).
+  /// - Unit 0 (first Core Grammar unit) is always unlocked.
+  /// - The FIRST Dynamic Vocab Unit is also unlocked immediately so learners can start
+  ///   their CEFR vocabulary path at any time without being blocked behind grammar units.
+  /// - Any unit with existing progress or whose preceding unit is completed is unlocked.
+  static bool isUnitUnlockedInList(
+    List<UnitItem> units,
+    int unitIndexInSection,
+    Map<String, int> lessonCompletions,
+  ) {
+    if (unitIndexInSection < 0 || unitIndexInSection >= units.length) return false;
+    if (unitIndexInSection == 0) return true;
+
+    final targetUnit = units[unitIndexInSection];
+    if (targetUnit.lessons.any((l) => (lessonCompletions[l.id] ?? 0) >= 1)) {
+      return true;
+    }
+
+    // First dynamic vocabulary unit in a unified level is always open as a parallel entry point
+    if (targetUnit.isDynamicVocab && !units[unitIndexInSection - 1].isDynamicVocab) {
+      return true;
+    }
+
+    final prevUnit = units[unitIndexInSection - 1];
+    return prevUnit.lessons.every((l) => (lessonCompletions[l.id] ?? 0) >= 1);
+  }
+
+  static bool isLessonUnlockedInList(
+    List<UnitItem> units,
+    int unitIndexInSection,
+    int lessonIndexInUnit,
+    Map<String, int> lessonCompletions,
+  ) {
+    if (!isUnitUnlockedInList(units, unitIndexInSection, lessonCompletions)) {
+      return false;
+    }
+    if (lessonIndexInUnit <= 0) return true;
+
+    final unit = units[unitIndexInSection];
+    if (lessonIndexInUnit >= unit.lessons.length) return false;
+
+    final targetLesson = unit.lessons[lessonIndexInUnit];
+    if ((lessonCompletions[targetLesson.id] ?? 0) >= 1) return true;
+
+    final prevLesson = unit.lessons[lessonIndexInUnit - 1];
+    return (lessonCompletions[prevLesson.id] ?? 0) >= 1;
+  }
+
+  static bool isTimedBossUnlockedInList(
+    List<UnitItem> units,
+    int unitIndexInSection,
+    Map<String, int> lessonCompletions,
+  ) {
+    if (!isUnitUnlockedInList(units, unitIndexInSection, lessonCompletions)) {
+      return false;
+    }
+    final unit = units[unitIndexInSection];
+    return unit.lessons.every((l) => (lessonCompletions[l.id] ?? 0) >= 1);
+  }
+
   static bool isUnitUnlocked(
     LanguageCourse course,
     int sectionIndex,
@@ -21,19 +82,11 @@ class CurriculumProgression {
     Map<String, int> lessonCompletions,
   ) {
     if (!isSectionUnlocked(course, sectionIndex, lessonCompletions)) return false;
-    if (unitIndexInSection <= 0) return true;
-
-    final section = course.sections[sectionIndex];
-    final targetUnit =
-        (unitIndexInSection < section.units.length) ? section.units[unitIndexInSection] : null;
-    if (targetUnit == null) return false;
-
-    if (targetUnit.lessons.any((l) => (lessonCompletions[l.id] ?? 0) >= 1)) {
-      return true;
-    }
-
-    final prevUnit = section.units[unitIndexInSection - 1];
-    return prevUnit.lessons.every((l) => (lessonCompletions[l.id] ?? 0) >= 1);
+    return isUnitUnlockedInList(
+      course.sections[sectionIndex].units,
+      unitIndexInSection,
+      lessonCompletions,
+    );
   }
 
   static bool isLessonUnlocked(
@@ -43,19 +96,13 @@ class CurriculumProgression {
     int lessonIndexInUnit,
     Map<String, int> lessonCompletions,
   ) {
-    if (!isUnitUnlocked(course, sectionIndex, unitIndexInSection, lessonCompletions)) {
-      return false;
-    }
-    if (lessonIndexInUnit <= 0) return true;
-
-    final unit = course.sections[sectionIndex].units[unitIndexInSection];
-    final targetLesson =
-        (lessonIndexInUnit < unit.lessons.length) ? unit.lessons[lessonIndexInUnit] : null;
-    if (targetLesson == null) return false;
-
-    if ((lessonCompletions[targetLesson.id] ?? 0) >= 1) return true;
-    final prevLesson = unit.lessons[lessonIndexInUnit - 1];
-    return (lessonCompletions[prevLesson.id] ?? 0) >= 1;
+    if (!isSectionUnlocked(course, sectionIndex, lessonCompletions)) return false;
+    return isLessonUnlockedInList(
+      course.sections[sectionIndex].units,
+      unitIndexInSection,
+      lessonIndexInUnit,
+      lessonCompletions,
+    );
   }
 
   static bool isTimedBossUnlocked(
@@ -64,11 +111,12 @@ class CurriculumProgression {
     int unitIndexInSection,
     Map<String, int> lessonCompletions,
   ) {
-    if (!isUnitUnlocked(course, sectionIndex, unitIndexInSection, lessonCompletions)) {
-      return false;
-    }
-    final unit = course.sections[sectionIndex].units[unitIndexInSection];
-    return unit.lessons.every((l) => (lessonCompletions[l.id] ?? 0) >= 1);
+    if (!isSectionUnlocked(course, sectionIndex, lessonCompletions)) return false;
+    return isTimedBossUnlockedInList(
+      course.sections[sectionIndex].units,
+      unitIndexInSection,
+      lessonCompletions,
+    );
   }
 
   static List<LessonItem> unlockedLessonsFor(
@@ -110,17 +158,23 @@ class CurriculumProgression {
   }
 
   /// Returns the highest CEFR section index where the user has recorded progress
-  /// (or 0 / A1 when starting fresh), so returning users resume right where they left off.
+  /// (checking both core lesson IDs and dynamic vocab IDs `dv_<course>_<lvl>_...`).
   static int highestUnlockedSectionIndex(
     LanguageCourse course,
     Map<String, int> lessonCompletions,
   ) {
     var highest = 0;
     for (var i = 0; i < course.sections.length; i++) {
-      final hasProgress = course.sections[i].units.any(
+      final sec = course.sections[i];
+      final lvlCode = sec.level.badge.toLowerCase();
+      final dynamicPrefix = 'dv_${course.id}_${lvlCode}_';
+      final hasCoreProgress = sec.units.any(
         (u) => u.lessons.any((l) => (lessonCompletions[l.id] ?? 0) >= 1),
       );
-      if (hasProgress) {
+      final hasDynamicProgress = lessonCompletions.entries.any(
+        (e) => e.value >= 1 && e.key.startsWith(dynamicPrefix),
+      );
+      if (hasCoreProgress || hasDynamicProgress) {
         highest = i;
       }
     }

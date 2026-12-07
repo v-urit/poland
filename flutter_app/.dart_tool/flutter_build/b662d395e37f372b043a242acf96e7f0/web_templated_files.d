@@ -1,1 +1,0 @@
- /app/applet/flutter_app/build/web/flutter_bootstrap.js /app/applet/flutter_app/build/web/index.html:  /app/applet/flutter_app/web/index.html

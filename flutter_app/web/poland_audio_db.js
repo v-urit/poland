@@ -62,10 +62,16 @@
       const db = await openDb();
       if (!db) return null;
       try {
-        const tx = db.transaction(CLIPS_STORE, 'readonly');
-        const rec = await reqToPromise(tx.objectStore(CLIPS_STORE).get(`${lang}:${key}`));
+        const id = `${lang}:${key}`;
+        const tx = db.transaction(CLIPS_STORE, 'readwrite');
+        const store = tx.objectStore(CLIPS_STORE);
+        const rec = await reqToPromise(store.get(id));
         if (!rec || !rec.bytes) return null;
-        return rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+        const bytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+        rec.lastAccessedAt = Date.now();
+        store.put(rec);
+        await txDone(tx);
+        return bytes;
       } catch (_) {
         return null;
       }
@@ -114,11 +120,113 @@
       }
     },
 
+    async getGlobalStat() {
+      const db = await openDb();
+      if (!db) return JSON.stringify({ totalBytes: 0, totalClips: 0, byLang: {} });
+      try {
+        const tx = db.transaction(CLIPS_STORE, 'readonly');
+        const store = tx.objectStore(CLIPS_STORE);
+        let totalBytes = 0;
+        let totalClips = 0;
+        const byLang = {};
+        await new Promise((resolve, reject) => {
+          const cursorReq = store.openCursor();
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) {
+              resolve();
+              return;
+            }
+            const val = cursor.value;
+            if (val) {
+              const sz = Number(val.size || 0);
+              const lang = String(val.lang || 'en');
+              totalBytes += sz;
+              totalClips += 1;
+              if (!byLang[lang]) byLang[lang] = { bytes: 0, clips: 0 };
+              byLang[lang].bytes += sz;
+              byLang[lang].clips += 1;
+            }
+            cursor.continue();
+          };
+          cursorReq.onerror = () => reject(cursorReq.error);
+        });
+        return JSON.stringify({ totalBytes, totalClips, byLang });
+      } catch (_) {
+        return JSON.stringify({ totalBytes: 0, totalClips: 0, byLang: {} });
+      }
+    },
+
+    async evictGlobalLru(maxBytes, protectedIdsJson) {
+      const db = await openDb();
+      if (!db) return 0;
+      const cap = Number(maxBytes || 0);
+      if (cap <= 0) return 0;
+      let protectedSet = new Set();
+      try {
+        const parsed = JSON.parse(protectedIdsJson || '[]');
+        if (Array.isArray(parsed)) protectedSet = new Set(parsed.map(String));
+      } catch (_) {}
+
+      try {
+        const txRead = db.transaction(CLIPS_STORE, 'readonly');
+        const storeRead = txRead.objectStore(CLIPS_STORE);
+        const items = [];
+        let totalBytes = 0;
+        await new Promise((resolve, reject) => {
+          const cursorReq = storeRead.openCursor();
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) {
+              resolve();
+              return;
+            }
+            const val = cursor.value;
+            if (val && val.id) {
+              const sz = Number(val.size || 0);
+              totalBytes += sz;
+              items.push({
+                id: String(val.id),
+                size: sz,
+                lastAccessedAt: Number(val.lastAccessedAt || val.updatedAt || 0),
+              });
+            }
+            cursor.continue();
+          };
+          cursorReq.onerror = () => reject(cursorReq.error);
+        });
+
+        if (totalBytes <= cap) return 0;
+
+        items.sort((a, b) => a.lastAccessedAt - b.lastAccessedAt);
+        const target = Math.floor(cap * 0.85);
+        const toDelete = [];
+        for (const it of items) {
+          if (totalBytes <= target) break;
+          if (protectedSet.has(it.id)) continue;
+          toDelete.push(it.id);
+          totalBytes -= it.size;
+        }
+        if (toDelete.length === 0) return 0;
+
+        const txDel = db.transaction(CLIPS_STORE, 'readwrite');
+        const storeDel = txDel.objectStore(CLIPS_STORE);
+        for (const id of toDelete) {
+          storeDel.delete(id);
+        }
+        await txDone(txDel);
+        return toDelete.length;
+      } catch (_) {
+        return 0;
+      }
+    },
+
     async writeClip(lang, key, bytes) {
       const db = await openDb();
       if (!db) return false;
       try {
         const u8 = bytes instanceof Uint8Array ? new Uint8Array(bytes) : new Uint8Array(bytes);
+        const now = Date.now();
         const tx = db.transaction(CLIPS_STORE, 'readwrite');
         tx.objectStore(CLIPS_STORE).put({
           id: `${lang}:${key}`,
@@ -126,7 +234,8 @@
           key,
           bytes: u8,
           size: u8.byteLength,
-          updatedAt: Date.now(),
+          updatedAt: now,
+          lastAccessedAt: now,
         });
         await txDone(tx);
         return true;
@@ -153,6 +262,7 @@
             bytes: u8,
             size: u8.byteLength,
             updatedAt: now,
+            lastAccessedAt: now,
           });
         }
         await txDone(tx);

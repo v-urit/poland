@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import '../data/curriculum/dynamic_vocab_path_builder.dart';
 import '../data/local/app_preferences.dart';
 import '../data/local/poland_database.dart';
 import '../data/models/coach_models.dart';
@@ -215,9 +216,14 @@ class AudioFeedbackManager {
   final ValueNotifier<Map<String, LevelPackProgress>> levelPacksNotifier =
       ValueNotifier<Map<String, LevelPackProgress>>({});
 
+  /// Live cross-language global cache footprint (bounded at 50 MB LRU).
+  final ValueNotifier<TotalAudioCacheStat> globalCacheStatNotifier =
+      ValueNotifier<TotalAudioCacheStat>(const TotalAudioCacheStat());
+
   final Set<String> _activePrefetches = {};
   final Set<String> _activeLevelDownloads = {};
   int _speakToken = 0;
+  int _rollingPrefetchGeneration = 0;
 
   /// Optional UI hook invoked ONLY when manual playback cannot reach any studio voice source.
   void Function(String messageFa)? onStudioAudioUnavailable;
@@ -694,6 +700,155 @@ class AudioFeedbackManager {
       failedClips: 0,
       staticPackMissingOnServer: false,
     );
+    await refreshGlobalCacheStat();
+  }
+
+  /// Refreshes global cross-language 50 MB LRU cache usage for Profile / Settings UI.
+  Future<TotalAudioCacheStat> refreshGlobalCacheStat() async {
+    final stat = await _cache.globalStat();
+    globalCacheStatNotifier.value = stat;
+    return stat;
+  }
+
+  /// Clears every cached audio clip across all languages and resets live cache stats.
+  Future<void> clearAllAudioCache() async {
+    _rollingPrefetchGeneration++;
+    await _cache.clearAll();
+    languagePacksNotifier.value = {};
+    levelPacksNotifier.value = {};
+    await refreshGlobalCacheStat();
+  }
+
+  /// Extracts unique speakable phrases for a small rolling window of lessons
+  /// (current lesson + next 2 lessons), supporting both curated core lessons
+  /// and auto-generated CEFR dynamic vocabulary lessons.
+  static List<String> extractPhrasesForLessons({
+    required List<LessonItem> lessons,
+    UnifiedLevelPath? unifiedPath,
+  }) {
+    final seen = <String>{};
+    final out = <String>[];
+
+    void addPhrase(String raw) {
+      final clean = raw.trim();
+      if (clean.isNotEmpty && seen.add(clean)) {
+        out.add(clean);
+      }
+    }
+
+    for (final lesson in lessons) {
+      if (lesson.isDynamicVocab && unifiedPath != null) {
+        final entries = unifiedPath.entriesForLesson(lesson.id);
+        for (final entry in entries) {
+          addPhrase(entry.word);
+          if (entry.exampleTarget.trim().isNotEmpty) {
+            addPhrase(entry.exampleTarget);
+          }
+        }
+        continue;
+      }
+
+      for (final ex in lesson.exercises) {
+        if (ex is VocabIntroExercise ||
+            ex is ListeningExercise ||
+            ex is SpeakingExercise) {
+          addPhrase(ex.targetText);
+        } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
+          addPhrase(ex.targetText);
+        } else if (ex is MatchingPairsExercise) {
+          for (final pair in ex.pairs) {
+            addPhrase(pair.$1);
+          }
+        } else if (ex is WordBankExercise) {
+          addPhrase(ex.targetText);
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Duolingo-style silent rolling background prefetcher:
+  /// Fetches ONLY the missing audio clips for `[currentLesson, next1, next2]`,
+  /// cancels any older language/level prefetch immediately via generation token,
+  /// and enforces the global 50 MB LRU cap while protecting the active window.
+  Future<void> prefetchRollingLessons({
+    required LanguageCourse course,
+    required List<LessonItem> windowLessons,
+    UnifiedLevelPath? unifiedPath,
+    int maxConcurrency = 4,
+  }) async {
+    if (disableNativeAudioForTest || windowLessons.isEmpty) return;
+
+    final gen = ++_rollingPrefetchGeneration;
+    final narrator = narratorForLanguage(course.ttsLanguageTag);
+    final langCode = narrator.languageCode;
+    final voiceName = narrator.voiceName;
+
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
+    if (baseUrl.isEmpty || gen != _rollingPrefetchGeneration) return;
+
+    final phrases = extractPhrasesForLessons(
+      lessons: windowLessons.take(3).toList(),
+      unifiedPath: unifiedPath,
+    );
+    if (phrases.isEmpty || gen != _rollingPrefetchGeneration) return;
+
+    final clipIds = <String>[];
+    final seenIds = <String>{};
+    for (final phrase in phrases) {
+      final id = buildClipId(phrase, course.ttsLanguageTag, voiceName);
+      if (seenIds.add(id)) clipIds.add(id);
+    }
+
+    final protectedKeys = <String>{
+      for (final id in clipIds) '$langCode:$id',
+      for (final id in clipIds) '$langCode:${id}_slow',
+    };
+
+    final cachedKeys = await _cache.listCachedKeys(langCode);
+    if (gen != _rollingPrefetchGeneration) return;
+
+    final missing = clipIds.where((id) => !cachedKeys.contains(id)).toList();
+    if (missing.isEmpty) {
+      await _cache.evictGlobalLru(
+        maxBytes: TotalAudioCacheStat.defaultMaxTotalBytes,
+        protectedFullKeys: protectedKeys,
+      );
+      await refreshGlobalCacheStat();
+      return;
+    }
+
+    var cursor = 0;
+    final downloaded = <String, Uint8List>{};
+    final workerCount = missing.length < maxConcurrency ? missing.length : maxConcurrency;
+
+    Future<void> worker() async {
+      while (true) {
+        if (gen != _rollingPrefetchGeneration) return;
+        final idx = cursor++;
+        if (idx >= missing.length) return;
+        final id = missing[idx];
+        final bytes = await _fetchStaticMp3(baseUrl, langCode, id);
+        if (gen != _rollingPrefetchGeneration) return;
+        if (bytes != null && bytes.isNotEmpty) {
+          downloaded[id] = bytes;
+        }
+      }
+    }
+
+    await Future.wait(List.generate(workerCount, (_) => worker()));
+    if (gen != _rollingPrefetchGeneration) return;
+
+    if (downloaded.isNotEmpty) {
+      await _cache.writeBatch(langCode, downloaded);
+    }
+    await _cache.evictGlobalLru(
+      maxBytes: TotalAudioCacheStat.defaultMaxTotalBytes,
+      protectedFullKeys: protectedKeys,
+    );
+    await refreshLanguageStat(langCode);
+    await refreshGlobalCacheStat();
   }
 
   /// Downloads ALL CEFR level `.polpack` bundles sequentially for the selected language
@@ -873,6 +1028,7 @@ class AudioFeedbackManager {
               fallbackUrl: staticUrl,
             );
             await refreshLanguageStat(langCode);
+            await refreshGlobalCacheStat();
             return StudioSpeakResult(
               status: StudioSpeakStatus.playedFromStaticPack,
               voiceName: voiceName,

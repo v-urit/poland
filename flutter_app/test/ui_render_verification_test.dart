@@ -296,11 +296,11 @@ void main() {
     await tester.tap(find.textContaining('شروع گفتگوی جدید'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('فکر کردن (Thinking): خاموش'), findsOneWidget);
-    await tester.tap(find.text('فکر کردن (Thinking): خاموش'));
+    expect(find.text('تحلیل عمیق‌تر: خاموش'), findsOneWidget);
+    await tester.tap(find.text('تحلیل عمیق‌تر: خاموش'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('فکر کردن (Thinking): روشن'), findsOneWidget);
+    expect(find.text('تحلیل عمیق‌تر: روشن'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/12_coach_chat.png');
 
     // Open Curriculum Context Sidebar -> verify Select All units + inline Unit 1 lessons tree
@@ -370,7 +370,7 @@ void main() {
     await ctrl.init();
     ctrl.startLesson(enLesson1);
     await tester.pump(const Duration(milliseconds: 350));
-    expect(find.text('املای بلوکی'), findsOneWidget);
+    expect(find.text('چیدن حروف'), findsOneWidget);
     expect(find.text('یاد گرفتم! ادامه بده ✨'), findsNothing);
     await _captureBoundary(tester, rootKey, '../.visual_checks/19_round2_tile_spelling.png');
 

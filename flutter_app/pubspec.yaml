@@ -32,7 +32,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/curriculum/courses.json
+    - assets/curriculum/manifest.json
+    - assets/curriculum/courses/
     - assets/pronunciation/lexicons.json
     - assets/vocab/en/
     - assets/vocab/es/
@@ -41,6 +42,8 @@ flutter:
     - assets/vocab/tr/
     - assets/vocab/ar/
     - assets/vocab/ru/
+    - assets/vocab/zh/
+    - assets/vocab/hy/
     - assets/images/
   fonts:
     - family: Vazirmatn

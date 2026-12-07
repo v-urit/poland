@@ -65,6 +65,7 @@ function normWord(s) {
   return String(s || '')
     .trim()
     .toLowerCase()
+    .replace(/ё/g, 'е')
     .replace(/[^a-z0-9\u00c0-\u024f\u0400-\u04ff\u0530-\u058f\u0600-\u06ff\u4e00-\u9fff]/g, '');
 }
 
@@ -296,7 +297,8 @@ async function synthesizeStreamOnce(
         setTimeout(() => reject(new Error('setMetadata timeout 8000ms')), 8000);
       }),
     ]);
-    const { audioStream, metadataStream } = tts.toStream(text, slow ? { rate: '-25%' } : undefined);
+    const spokenText = String(text || '').trim() === 'և' ? 'եվ' : text;
+    const { audioStream, metadataStream } = tts.toStream(spokenText, slow ? { rate: '-25%' } : undefined);
     const chunks = [];
     const sentenceBoundaries = [];
     if (metadataStream) {
@@ -363,7 +365,8 @@ async function synthesizeStreamOnce(
 async function synthesizeBatchWords(edgeMod, jobs, edgeVoice, { slow = false } = {}) {
   const expectedNorm = jobs.map((j) => normWord(j.text));
   if (expectedNorm.some((n) => !n)) return null;
-  const text = jobs.map((j) => `${j.text}.`).join(' ');
+  const isArmenian = jobs.some((j) => /[\u0530-\u058f]/.test(j.text));
+  const text = jobs.map((j) => `${j.text}.`).join(isArmenian ? '\n' : ' ');
   const timeoutMs = Math.max(45000, jobs.length * (slow ? 4000 : 3000));
   for (let attempt = 0; attempt < 6; attempt++) {
     try {

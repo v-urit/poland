@@ -49,7 +49,7 @@ enum PandaIconStage {
     aliasSuffix: '.LauncherDay3Suspicious',
     dayLabelFa: 'روز سوم غیبت',
     titleFa: 'نگاه شکاک پاندا',
-    descriptionFa: 'با شک و تردید نگاهت می‌کنه... نکنه زبان یادگیری رو ول کردی؟',
+    descriptionFa: 'با شک و تردید نگاهت می‌کنه... نکنه یادگیری زبان رو ول کردی؟',
     previewAsset: 'assets/images/img_panda_day3_suspicious.png',
   ),
   day4Surprised(
@@ -165,12 +165,12 @@ enum LeagueTier {
 }
 
 enum CourseLevel {
-  basic('مبتدی مطلق', 'A1'),
+  basic('مبتدی', 'A1'),
   elementary('مقدماتی', 'A2'),
   intermediate('متوسط', 'B1'),
-  upperIntermediate('فرامتوسط', 'B2'),
+  upperIntermediate('متوسط رو به بالا', 'B2'),
   advanced('پیشرفته', 'C1'),
-  mastery('تسلط کامل', 'C2');
+  mastery('حرفه‌ای', 'C2');
 
   final String titleFa;
   final String badge;
@@ -197,6 +197,68 @@ enum LessonIconType {
     return LessonIconType.values.firstWhere(
       (e) => e.name.toUpperCase() == raw.toUpperCase(),
       orElse: () => LessonIconType.star,
+    );
+  }
+}
+
+enum UnitSourceKind {
+  core,
+  vocab,
+}
+
+class CourseSummary {
+  final String id;
+  final String nameFa;
+  final String nativeName;
+  final String flagEmoji;
+  final String ttsLanguageTag;
+  final int sectionCount;
+  final int unitCount;
+  final int lessonCount;
+  final List<CourseLevel> levels;
+
+  const CourseSummary({
+    required this.id,
+    required this.nameFa,
+    required this.nativeName,
+    required this.flagEmoji,
+    required this.ttsLanguageTag,
+    this.sectionCount = 6,
+    this.unitCount = 56,
+    this.lessonCount = 336,
+    this.levels = CourseLevel.values,
+  });
+
+  factory CourseSummary.fromJson(Map<String, dynamic> json) {
+    final rawLevels = (json['levels'] as List<dynamic>?) ?? const [];
+    return CourseSummary(
+      id: json['id'] as String,
+      nameFa: json['nameFa'] as String,
+      nativeName: json['nativeName'] as String,
+      flagEmoji: json['flagEmoji'] as String,
+      ttsLanguageTag: json['ttsLanguageTag'] as String,
+      sectionCount: (json['sectionCount'] as num?)?.toInt() ?? 6,
+      unitCount: (json['unitCount'] as num?)?.toInt() ?? 56,
+      lessonCount: (json['lessonCount'] as num?)?.toInt() ?? 336,
+      levels: rawLevels.isEmpty
+          ? CourseLevel.values
+          : rawLevels.map((l) => CourseLevel.fromName(l.toString())).toList(growable: false),
+    );
+  }
+
+  factory CourseSummary.fromCourse(LanguageCourse c) {
+    final units = c.units;
+    final lessons = units.fold<int>(0, (s, u) => s + u.lessons.length);
+    return CourseSummary(
+      id: c.id,
+      nameFa: c.nameFa,
+      nativeName: c.nativeName,
+      flagEmoji: c.flagEmoji,
+      ttsLanguageTag: c.ttsLanguageTag,
+      sectionCount: c.sections.length,
+      unitCount: units.length,
+      lessonCount: lessons,
+      levels: c.sections.map((s) => s.level).toList(growable: false),
     );
   }
 }
@@ -292,6 +354,10 @@ class UnitItem {
   final String timedChallengeTitleFa;
   final int timedChallengeSeconds;
   final List<Exercise> timedExercises;
+  final UnitSourceKind sourceKind;
+  final String topicFa;
+  final String cefrLevelCode;
+  final int vocabWordCount;
 
   const UnitItem({
     required this.id,
@@ -303,7 +369,13 @@ class UnitItem {
     required this.timedChallengeTitleFa,
     this.timedChallengeSeconds = 90,
     required this.timedExercises,
+    this.sourceKind = UnitSourceKind.core,
+    this.topicFa = '',
+    this.cefrLevelCode = '',
+    this.vocabWordCount = 0,
   });
+
+  bool get isDynamicVocab => sourceKind == UnitSourceKind.vocab;
 
   factory UnitItem.fromJson(Map<String, dynamic> json) {
     return UnitItem(
@@ -332,6 +404,11 @@ class LessonItem {
   final String topicFa;
   final LessonIconType iconType;
   final List<Exercise> exercises;
+  final bool isDynamicVocab;
+  final String cefrLevelCode;
+  final int vocabStartIndex;
+  final int vocabEndIndex;
+  final bool isUnitMasteryReview;
 
   const LessonItem({
     required this.id,
@@ -341,6 +418,11 @@ class LessonItem {
     required this.topicFa,
     required this.iconType,
     required this.exercises,
+    this.isDynamicVocab = false,
+    this.cefrLevelCode = '',
+    this.vocabStartIndex = 0,
+    this.vocabEndIndex = 0,
+    this.isUnitMasteryReview = false,
   });
 
   factory LessonItem.fromJson(Map<String, dynamic> json) {

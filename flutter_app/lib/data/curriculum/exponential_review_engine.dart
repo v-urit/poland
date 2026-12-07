@@ -255,8 +255,8 @@ class ExponentialReviewEngine {
   /// Human-readable Persian label for an interval stage.
   static String stageLabelFa(ReviewWordScheduleEntity item) {
     if (item.isGolden) return 'طلایی (تسلط همیشگی)';
-    if (item.intervalDays == 1) return 'پله ۱ روزه (مرور تقویتی)';
-    return 'پله ${item.intervalDays} روزه';
+    if (item.intervalDays == 1) return 'دوره ۱ روزه (مرور تقویتی)';
+    return 'دوره ${item.intervalDays} روزه';
   }
 
   /// Human-readable Persian countdown from [todayEpochDay] to `dueDateEpochDay`.

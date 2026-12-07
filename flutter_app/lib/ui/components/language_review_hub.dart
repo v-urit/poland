@@ -458,7 +458,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${batch.words.length} واژه · پله ${batch.minIntervalDays} روزه · بعدی: ${batch.minIntervalDays >= 256 ? 'طلایی' : '${ExponentialReviewEngine.nextInterval(batch.minIntervalDays)} روزه'}',
+                          '${batch.words.length} واژه · دوره ${batch.minIntervalDays} روزه · بعدی: ${batch.minIntervalDays >= 256 ? 'طلایی' : '${ExponentialReviewEngine.nextInterval(batch.minIntervalDays)} روزه'}',
                           style: context.tt.bodySmall?.copyWith(
                             color: context.cs.onSurfaceVariant,
                           ),
@@ -490,7 +490,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
               ),
               const SizedBox(height: 4),
               Text(
-                'پاسخ درست پله واژه را دو برابر می‌کند تا در ۲۵۶ روز طلایی و دائمی شود. در صورت اشتباه، واژه در پایان همین تمرین دوباره پرسیده می‌شود و پله‌اش نصف (÷۲) می‌گردد.',
+                'هر پاسخ درست، فاصله مرور کلمه رو دو برابر می‌کنه تا بعد از ۲۵۶ روز طلایی و دائمی بشه. اگه اشتباه جواب بدی، آخر همین تمرین دوباره پرسیده می‌شه و فاصله مرورش نصف می‌شه.',
                 style: context.tt.bodySmall?.copyWith(
                   color: context.cs.onSurfaceVariant,
                   height: 1.45,
@@ -659,8 +659,8 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       allWords.isEmpty
-                          ? 'هنوز واژه‌ای در این زبان مطالعه نکرده‌ای.'
-                          : 'واژه‌ای با این فیلتر پیدا نشد.',
+                          ? 'هنوز کلمه‌ای تو این زبان یاد نگرفتی.'
+                          : 'کلمه‌ای با این فیلتر پیدا نشد.',
                       style: context.tt.bodyMedium?.copyWith(
                         color: context.cs.onSurfaceVariant,
                       ),
@@ -1049,8 +1049,8 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                   children: [
                     Text(
                       isRequeuedTurn
-                          ? 'مرور دوباره اشتباه همین جلسه · پله جدید: ${ExponentialReviewEngine.halveInterval(activeWord.intervalDays)} روزه'
-                          : 'معنی درست این واژه چیست؟ · ${ExponentialReviewEngine.stageLabelFa(activeWord)}',
+                          ? 'مرور دوباره اشتباه همین جلسه · دوره جدید: ${ExponentialReviewEngine.halveInterval(activeWord.intervalDays)} روزه'
+                          : 'معنی درست این کلمه چیه؟ · ${ExponentialReviewEngine.stageLabelFa(activeWord)}',
                       style: context.tt.labelLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: isRequeuedTurn
@@ -1205,19 +1205,19 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
     String detail;
     if (fb.wasCorrect && fb.updatedSchedule.isGolden) {
       title = 'طلایی شد!';
-      detail = 'این واژه پس از پله ۲۵۶ روزه برای همیشه تثبیت شد و دیگر در تمرین‌ها نمایش داده نمی‌شود.';
+      detail = 'این کلمه بعد از دوره ۲۵۶ روزه برای همیشه تو حافظه‌ات تثبیت شد و دیگه تکرار نمی‌شه.';
     } else if (fb.wasCorrect && !fb.wasPreviouslyMissed) {
-      title = 'عالی! پله دو برابر شد';
+      title = 'عالی! فاصله مرور دو برابر شد';
       detail =
-          'از پله ${fb.word.intervalDays} روزه به ${fb.updatedSchedule.intervalDays} روز بعد ارتقا یافت.';
+          'از دوره ${fb.word.intervalDays} روزه به ${fb.updatedSchedule.intervalDays} روز بعد رفت.';
     } else if (fb.wasCorrect && fb.wasPreviouslyMissed) {
       title = 'تثبیت شد!';
       detail =
-          'چون در این جلسه یک بار اشتباه شده بود، در پله ${fb.updatedSchedule.intervalDays} روز دیگر کنار هم‌گروه‌هایش مرور می‌شود.';
+          'چون تو این جلسه یه بار اشتباه شده بود، ${fb.updatedSchedule.intervalDays} روز دیگه دوباره مرورش می‌کنی.';
     } else {
       title = 'پاسخ درست: ${fb.word.meaningFa}';
       detail =
-          'در پایان همین تمرین دوباره پرسیده می‌شود · پله نصف شد: از ${fb.word.intervalDays} به ${fb.updatedSchedule.intervalDays} روز بعد.';
+          'آخر همین تمرین دوباره پرسیده می‌شه · فاصله مرورش نصف شد (از ${fb.word.intervalDays} به ${fb.updatedSchedule.intervalDays} روز بعد).';
     }
 
     return Container(
@@ -1322,12 +1322,12 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                     children: [
                       _SummaryRow(label: 'امتیاز کسب‌شده', value: '+${outcome.xpEarned} XP'),
                       const Divider(height: 18),
-                      _SummaryRow(label: 'واژگان ارتقایافته (۲×)', value: '$promotedCount واژه'),
+                      _SummaryRow(label: 'کلمات تقویت‌شده', value: '$promotedCount کلمه'),
                       if (halvedCount > 0) ...[
                         const Divider(height: 18),
                         _SummaryRow(
-                          label: 'واژگان تقویتی (پله نصف‌شده)',
-                          value: '$halvedCount واژه',
+                          label: 'کلمات نیازمند مرور بیشتر',
+                          value: '$halvedCount کلمه',
                         ),
                       ],
                       if (goldenNow > 0) ...[

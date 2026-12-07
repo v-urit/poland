@@ -90,7 +90,7 @@ class ByokAiClient {
           throw Exception('کلید Google AI Studio نامعتبر است یا دسترسی لازم را ندارد.');
         }
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          throw Exception('خطا در آنالیز مدل‌های Google AI Studio (کد ${res.statusCode}).');
+          throw Exception('خطا در بررسی مدل‌های Google AI Studio (کد ${res.statusCode}).');
         }
         final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
         final rawModels = (json['models'] as List<dynamic>?) ?? const [];

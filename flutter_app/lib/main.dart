@@ -185,14 +185,6 @@ class _PolandRootShellState extends State<_PolandRootShell> {
       content = const LessonScreen();
     } else if (ctrl.shouldShowAuthOnboarding) {
       content = const AuthScreen();
-    } else if (ctrl.downloadingLanguageCourseId != null) {
-      final dlCourse = CurriculumRepository.getCourse(ctrl.downloadingLanguageCourseId!);
-      content = LanguagePackDownloadScreen(
-        course: dlCourse,
-        level: ctrl.downloadingLevel ?? CourseLevel.basic,
-        onDismiss: ctrl.dismissLanguageDownloadOverlay,
-        onRetry: ctrl.retryLanguageDownload,
-      );
     } else {
       content = _MainTabbedScaffold(
         selectedIndex: ctrl.selectedTab,
