@@ -88,6 +88,14 @@ APP_BASE_NAME=${0##*/}
 # Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
 APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
 
+# Ensure the Flutter Web preview server is running on port 3000 whenever this container boots.
+if [ -f "$APP_HOME/flutter_app/serve_web.mjs" ] && command -v node >/dev/null 2>&1; then
+    _poland_port="${DEFAULT_APP_PORT:-3000}"
+    if ! curl -fsS --max-time 1 "http://127.0.0.1:${_poland_port}/health" >/dev/null 2>&1; then
+        nohup node "$APP_HOME/flutter_app/serve_web.mjs" >/tmp/poland_web.log 2>&1 </dev/null &
+    fi
+fi
+
 # Use the maximum available, or set MAX_FD != -1 to use that value.
 MAX_FD=maximum
 

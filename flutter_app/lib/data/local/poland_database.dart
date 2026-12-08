@@ -359,6 +359,65 @@ class PolandDatabase {
     );
   }
 
+  /// Marks every untouched lesson in [lessonIds] as completed at Stage 1 (`completions = 1`,
+  /// `isGolden = false`). Lessons that already have `completions >= 1` (including Golden 4/4)
+  /// are never modified or downgraded.
+  Future<int> markLessonsCompletedStageOneIfUntouched({
+    required String courseId,
+    required List<String> lessonIds,
+    required int nowMillis,
+  }) async {
+    if (lessonIds.isEmpty) return 0;
+    if (_useMemoryStore) {
+      await _ensureWebLoaded();
+      var inserted = 0;
+      for (final id in lessonIds) {
+        final existing = _webLessonProgress[id];
+        if (existing == null || existing.completions <= 0) {
+          _webLessonProgress[id] = LessonProgressEntity(
+            lessonId: id,
+            courseId: courseId,
+            completions: 1,
+            isGolden: false,
+            lastCompletedMillis: nowMillis,
+          );
+          inserted++;
+        }
+      }
+      if (inserted > 0) await _persistWeb();
+      return inserted;
+    }
+    final db = await database;
+    var inserted = 0;
+    await db.transaction((txn) async {
+      for (final id in lessonIds) {
+        final rows = await txn.query(
+          'lesson_progress',
+          columns: ['completions'],
+          where: 'lessonId = ?',
+          whereArgs: [id],
+          limit: 1,
+        );
+        final prev = rows.isEmpty ? 0 : (rows.first['completions'] as int? ?? 0);
+        if (prev <= 0) {
+          await txn.insert(
+            'lesson_progress',
+            LessonProgressEntity(
+              lessonId: id,
+              courseId: courseId,
+              completions: 1,
+              isGolden: false,
+              lastCompletedMillis: nowMillis,
+            ).toMap(),
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+          inserted++;
+        }
+      }
+    });
+    return inserted;
+  }
+
   // --- Timed Challenges ---
   Future<List<UnitTimedChallengeEntity>> getAllTimedChallenges() async {
     if (_useMemoryStore) {

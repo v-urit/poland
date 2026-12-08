@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/models.dart';
+import 'distractor_quality_filter.dart';
 
 /// On-Demand Per-Language Curriculum Repository (Duolingo-style sharded loader).
 ///
@@ -97,7 +98,9 @@ class CurriculumRepository {
     if (cached != null) return cached;
 
     final raw = await rootBundle.loadString('assets/curriculum/courses/$targetId.json');
-    final course = LanguageCourse.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    final course = DistractorQualityFilter.sanitizeCourse(
+      LanguageCourse.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+    );
     _loadedCourses[course.id] = course;
     return course;
   }
@@ -106,7 +109,9 @@ class CurriculumRepository {
   static void loadFromJsonString(String rawJson) {
     final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
     final list = (decoded['courses'] as List<dynamic>)
-        .map((c) => LanguageCourse.fromJson(c as Map<String, dynamic>))
+        .map((c) => DistractorQualityFilter.sanitizeCourse(
+              LanguageCourse.fromJson(c as Map<String, dynamic>),
+            ))
         .toList(growable: false);
     _loadedCourses
       ..clear()

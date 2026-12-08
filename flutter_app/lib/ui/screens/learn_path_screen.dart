@@ -14,9 +14,7 @@ import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/cefr_roadmap_components.dart';
 import '../components/cefr_vocab_bank_screen.dart';
-import '../components/language_review_hub.dart';
 import '../components/poland_loading_views.dart';
-import '../components/review_cards_sheet.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 import '../theme/poland_theme.dart';
@@ -36,10 +34,14 @@ class LearnPathScreen extends StatefulWidget {
 class _LearnPathScreenState extends State<LearnPathScreen> {
   final ScrollController _scrollController = ScrollController();
   final Map<int, GlobalKey> _unitKeys = {};
+  final Map<String, GlobalKey> _lessonNodeKeys = {};
 
   int _selectedSectionIndex = 0;
   String _lastCourseId = '';
   String _lastRequestedUnifiedKey = '';
+  String _lastAutoRestoredAnchorKey = '';
+  int? _activeDisplayUnitIndex;
+  bool _isJumping = false;
 
   static const _sCurveOffsets = <double>[0, -60, -28, 42, 58, 0];
 
@@ -58,9 +60,38 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onPathScrolled);
+  }
+
+  @override
   void dispose() {
+    _scrollController.removeListener(_onPathScrolled);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onPathScrolled() {
+    if (_isJumping || !mounted || !_scrollController.hasClients) return;
+    // Detect which mounted unit banner is currently closest to the top of the viewport
+    int? bestIdx;
+    double bestDist = double.infinity;
+    for (final entry in _unitKeys.entries) {
+      final ctx = entry.value.currentContext;
+      if (ctx == null) continue;
+      final ro = ctx.findRenderObject();
+      if (ro is! RenderBox || !ro.hasSize) continue;
+      final topY = ro.localToGlobal(Offset.zero).dy;
+      final dist = (topY - 140.0).abs();
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = entry.key;
+      }
+    }
+    if (bestIdx != null && bestIdx != _activeDisplayUnitIndex) {
+      setState(() => _activeDisplayUnitIndex = bestIdx);
+    }
   }
 
   GlobalKey _keyForUnit(int unitIdx) =>
@@ -81,16 +112,61 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     }
   }
 
+  static double _estimateUnitHeight(UnitItem u) {
+    final hasChest = u.lessons.length >= 3 ? 88.0 : 0.0;
+    return 116.0 + (u.lessons.length * 124.0) + hasChest + 176.0;
+  }
+
+  static String _normalizeSearchDigits(String input) {
+    const persian = '۰۱۲۳۴۵۶۷۸۹';
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    final buf = StringBuffer();
+    for (var i = 0; i < input.length; i++) {
+      final ch = input[i];
+      final pi = persian.indexOf(ch);
+      if (pi >= 0) {
+        buf.write(pi);
+        continue;
+      }
+      final ai = arabic.indexOf(ch);
+      if (ai >= 0) {
+        buf.write(ai);
+        continue;
+      }
+      buf.write(ch);
+    }
+    return buf.toString();
+  }
+
   Future<void> _jumpToUnitIndex({
     required int targetUnitIndex,
     required List<UnitItem> units,
     required CourseLevel level,
     required PolandController ctrl,
+    bool saveAnchor = true,
+    bool animate = true,
   }) async {
     if (targetUnitIndex < 0 || targetUnitIndex >= units.length) return;
 
-    // Trigger silent rolling 3-lesson audio prefetch for the destination unit
     final destUnit = units[targetUnitIndex];
+    final anchorKey = '${ctrl.activeCourse.id}_${level.badge.toLowerCase()}_${destUnit.id}';
+    _lastAutoRestoredAnchorKey = anchorKey;
+
+    if (mounted) {
+      setState(() => _activeDisplayUnitIndex = targetUnitIndex);
+    }
+
+    if (saveAnchor) {
+      unawaited(
+        ctrl.setPathAnchor(
+          courseId: ctrl.activeCourse.id,
+          level: level,
+          unitId: destUnit.id,
+        ),
+      );
+    }
+
+    // Trigger silent rolling 3-lesson audio prefetch for the destination unit
     if (destUnit.lessons.isNotEmpty) {
       ctrl.prefetchWindowAroundLesson(
         level: level,
@@ -100,48 +176,143 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
     if (!_scrollController.hasClients) return;
 
-    // If the target unit is already mounted in the viewport cache, ensureVisible directly
-    final existingCtx = _unitKeys[targetUnitIndex]?.currentContext;
-    if (existingCtx != null) {
-      await Scrollable.ensureVisible(
-        existingCtx,
-        duration: const Duration(milliseconds: 420),
-        curve: Curves.easeOutCubic,
-        alignment: 0.04,
+    _isJumping = true;
+    try {
+      // Fast path: target unit is already materialized in viewport cache
+      final existingCtx = _unitKeys[targetUnitIndex]?.currentContext;
+      if (existingCtx != null) {
+        await Scrollable.ensureVisible(
+          existingCtx,
+          duration: animate ? const Duration(milliseconds: 380) : Duration.zero,
+          curve: Curves.easeOutCubic,
+          alignment: 0.02,
+        );
+        return;
+      }
+
+      // Initial cumulative height estimate
+      double estimatedY = 120.0;
+      for (var i = 0; i < targetUnitIndex; i++) {
+        estimatedY += _estimateUnitHeight(units[i]);
+      }
+
+      // Converging virtualized jump (up to 4 quick refinement passes so even Unit 28..100 lands dead-on)
+      double targetOffset = estimatedY;
+      for (var pass = 0; pass < 4; pass++) {
+        if (!mounted || !_scrollController.hasClients) return;
+        final maxScroll = _scrollController.position.maxScrollExtent;
+        final clamped = targetOffset.clamp(0.0, maxScroll > 0 ? maxScroll : targetOffset);
+
+        if (pass == 0 && animate) {
+          await _scrollController.animateTo(
+            clamped,
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+          );
+        } else {
+          _scrollController.jumpTo(clamped);
+        }
+
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || !_scrollController.hasClients) return;
+
+        final ctx = _unitKeys[targetUnitIndex]?.currentContext;
+        if (ctx != null) {
+          await Scrollable.ensureVisible(
+            ctx,
+            duration: animate ? const Duration(milliseconds: 200) : Duration.zero,
+            curve: Curves.easeOut,
+            alignment: 0.02,
+          );
+          return;
+        }
+
+        // Refine using nearest currently mounted unit key
+        int? nearestIdx;
+        int nearestGap = 1 << 30;
+        for (final entry in _unitKeys.entries) {
+          if (entry.value.currentContext == null) continue;
+          final gap = (entry.key - targetUnitIndex).abs();
+          if (gap < nearestGap) {
+            nearestGap = gap;
+            nearestIdx = entry.key;
+          }
+        }
+        if (nearestIdx == null) break;
+
+        double delta = 0;
+        if (nearestIdx < targetUnitIndex) {
+          for (var i = nearestIdx; i < targetUnitIndex; i++) {
+            delta += _estimateUnitHeight(units[i]);
+          }
+        } else {
+          for (var i = targetUnitIndex; i < nearestIdx; i++) {
+            delta -= _estimateUnitHeight(units[i]);
+          }
+        }
+        targetOffset = _scrollController.offset + delta;
+      }
+    } finally {
+      _isJumping = false;
+    }
+  }
+
+  /// Smoothly scrolls the learning path so a newly unlocked lesson node lands
+  /// comfortably near the center of the viewport right after finishing a lesson.
+  Future<void> _scrollToLessonNode({
+    required int targetUnitIndex,
+    required String lessonId,
+    required List<UnitItem> units,
+    required CourseLevel level,
+    required PolandController ctrl,
+  }) async {
+    if (!mounted || !_scrollController.hasClients) return;
+    _isJumping = true;
+    try {
+      // Wait one frame for Offstage -> visible layout to settle
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      if (!mounted || !_scrollController.hasClients) return;
+
+      final existingCtx = _lessonNodeKeys[lessonId]?.currentContext;
+      if (existingCtx != null && existingCtx.mounted) {
+        if (_activeDisplayUnitIndex != targetUnitIndex) {
+          setState(() => _activeDisplayUnitIndex = targetUnitIndex);
+        }
+        await Scrollable.ensureVisible(
+          existingCtx,
+          alignment: 0.42,
+          duration: const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
+        );
+        return;
+      }
+
+      // Target lesson is in a unit not yet built in the sliver cache (e.g. next unit):
+      // scroll the unit into view first, then center the newly unlocked lesson node.
+      _isJumping = false;
+      await _jumpToUnitIndex(
+        targetUnitIndex: targetUnitIndex,
+        units: units,
+        level: level,
+        ctrl: ctrl,
+        saveAnchor: false,
+        animate: true,
       );
-      return;
-    }
-
-    // Estimate cumulative height of preceding units for fast virtualized jump
-    double estimatedY = 230; // Top header sliver approximate height
-    for (var i = 0; i < targetUnitIndex; i++) {
-      final u = units[i];
-      // Banner (~112) + lessons (~108 each) + optional chest (~92) + timed boss (~124) + spacing (~48)
-      final hasChest = u.lessons.length >= 3 ? 92.0 : 0.0;
-      estimatedY += 112.0 + (u.lessons.length * 108.0) + hasChest + 172.0;
-    }
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final clamped = estimatedY.clamp(0.0, maxScroll > 0 ? maxScroll : estimatedY);
-
-    await _scrollController.animateTo(
-      clamped,
-      duration: const Duration(milliseconds: 460),
-      curve: Curves.easeOutCubic,
-    );
-
-    // Fine-tune alignment once the target sliver child is materialized
-    if (!mounted) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _unitKeys[targetUnitIndex]?.currentContext;
-      if (ctx != null && mounted) {
-        Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          alignment: 0.04,
+      if (!mounted || !_scrollController.hasClients) return;
+      _isJumping = true;
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      final loadedCtx = _lessonNodeKeys[lessonId]?.currentContext;
+      if (loadedCtx != null && loadedCtx.mounted) {
+        await Scrollable.ensureVisible(
+          loadedCtx,
+          alignment: 0.42,
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
         );
       }
-    });
+    } finally {
+      _isJumping = false;
+    }
   }
 
   @override
@@ -154,8 +325,16 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     if (_lastCourseId != course.id) {
       _lastCourseId = course.id;
       _unitKeys.clear();
-      _selectedSectionIndex =
-          CurriculumProgression.highestUnlockedSectionIndex(course, completionCounts);
+      _lessonNodeKeys.clear();
+      _lastAutoRestoredAnchorKey = '';
+      _activeDisplayUnitIndex = null;
+      final savedLevel = ctrl.focusedLevelFor(course.id);
+      final savedIdx = savedLevel != null
+          ? course.sections.indexWhere((s) => s.level == savedLevel)
+          : -1;
+      _selectedSectionIndex = savedIdx >= 0
+          ? savedIdx
+          : CurriculumProgression.highestUnlockedSectionIndex(course, completionCounts);
     }
     if (_selectedSectionIndex >= course.sections.length) {
       _selectedSectionIndex = 0;
@@ -168,12 +347,63 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     final isPathLoading = ctrl.isUnifiedPathLoading(course.id, activeSection.level);
     final allUnits = unifiedPath?.allUnits ?? activeSection.units;
     final coreUnitCount = unifiedPath?.coreUnits.length ?? activeSection.units.length;
-    final activeCourseMistakes = ctrl.activeCourseMistakes;
     final sectionUnlocked = CurriculumProgression.isSectionUnlocked(
       course,
       _selectedSectionIndex,
       completionCounts,
     );
+    final anchoredUnitId = ctrl.focusedUnitIdFor(course.id, activeSection.level);
+    final anchoredUnitIndex = (anchoredUnitId != null)
+        ? allUnits.indexWhere((u) => u.id == anchoredUnitId)
+        : -1;
+
+    // Smoothly auto-scroll to the newly unlocked next lesson right after exiting
+    // a first-time lesson completion (once activeSession == null and path is visible).
+    final pendingTarget = ctrl.pendingPathScrollTarget;
+    if (ctrl.activeSession == null &&
+        pendingTarget != null &&
+        pendingTarget.courseId == course.id &&
+        pendingTarget.level == activeSection.level) {
+      final targetUnitIdx = allUnits.indexWhere((u) => u.id == pendingTarget.unitId);
+      if (targetUnitIdx >= 0) {
+        ctrl.clearPendingPathScrollTarget();
+        _lastAutoRestoredAnchorKey =
+            '${course.id}_${activeSection.level.badge.toLowerCase()}_${pendingTarget.unitId}';
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          unawaited(
+            _scrollToLessonNode(
+              targetUnitIndex: targetUnitIdx,
+              lessonId: pendingTarget.lessonId,
+              units: allUnits,
+              level: activeSection.level,
+              ctrl: ctrl,
+            ),
+          );
+        });
+      }
+    }
+
+    // Auto-restore scroll position to saved anchored unit (e.g. Unit 28) on cold start or course switch
+    if (anchoredUnitIndex > 0) {
+      final anchorKey = '${course.id}_${activeSection.level.badge.toLowerCase()}_$anchoredUnitId';
+      if (_lastAutoRestoredAnchorKey != anchorKey) {
+        _lastAutoRestoredAnchorKey = anchorKey;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          unawaited(
+            _jumpToUnitIndex(
+              targetUnitIndex: anchoredUnitIndex,
+              units: allUnits,
+              level: activeSection.level,
+              ctrl: ctrl,
+              saveAnchor: false,
+              animate: false,
+            ),
+          );
+        });
+      }
+    }
 
     final borderColor = context.polandColors.border;
 
@@ -196,6 +426,19 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               minHeight: 3,
               color: PolandColors.duoSkyBlue,
             ),
+
+          // 1b. Persistent Sticky Action Bar: stays pinned while scrolling so Topic & Unit Jump never scrolls away!
+          _buildPinnedQuickJumpBar(
+            context: context,
+            ctrl: ctrl,
+            course: course,
+            activeSection: activeSection,
+            unifiedPath: unifiedPath,
+            allUnits: allUnits,
+            completionCounts: completionCounts,
+            anchoredUnitIndex: anchoredUnitIndex,
+            borderColor: borderColor,
+          ),
 
           // 2. Virtualized Unified Winding Learning Path (60fps even with 100+ CEFR units)
           Expanded(
@@ -284,7 +527,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                     setState(() {
                                       _selectedSectionIndex = idx;
                                       _unitKeys.clear();
+                                      _lastAutoRestoredAnchorKey = '';
+                                      _activeDisplayUnitIndex = null;
                                     });
+                                    unawaited(
+                                      ctrl.setPathAnchor(
+                                        courseId: course.id,
+                                        level: sec.level,
+                                      ),
+                                    );
                                     if (_scrollController.hasClients) {
                                       _scrollController.jumpTo(0);
                                     }
@@ -353,246 +604,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                           ),
                         ),
 
-                        const SizedBox(height: 12),
-
-                        // Unified Action Bar: Topic Quick-Jump (`پرش موضوعی`) + CEFR Vocab Bank
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 6,
-                                child: Material(
-                                  color: context.cs.surface,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                    side: const BorderSide(
-                                      color: PolandColors.duoGreen,
-                                      width: 2,
-                                    ),
-                                  ),
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(16),
-                                    onTap: unifiedPath == null
-                                        ? null
-                                        : () => _showTopicQuickJumpSheet(
-                                              context: context,
-                                              ctrl: ctrl,
-                                              course: course,
-                                              activeSection: activeSection,
-                                              unifiedPath: unifiedPath,
-                                              completionCounts: completionCounts,
-                                            ),
-                                    child: ConstrainedBox(
-                                      constraints: const BoxConstraints(minHeight: 54),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 9,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            const Icon(
-                                              Icons.explore_rounded,
-                                              color: PolandColors.duoGreen,
-                                              size: 22,
-                                            ),
-                                            const SizedBox(width: 9),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                children: [
-                                                  Text(
-                                                    'پرش موضوعی',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: context.tt.titleSmall?.copyWith(
-                                                      fontWeight: FontWeight.w800,
-                                                      color: context.cs.onSurface,
-                                                    ),
-                                                  ),
-                                                  Text(
-                                                    unifiedPath != null
-                                                        ? '${toPersianDigits(unifiedPath.topicGroups.length)} موضوع · ${toPersianDigits(allUnits.length)} یونیت'
-                                                        : 'در حال آماده‌سازی موضوعات...',
-                                                    maxLines: 1,
-                                                    overflow: TextOverflow.ellipsis,
-                                                    style: context.tt.labelSmall?.copyWith(
-                                                      color: context.cs.onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const Icon(
-                                              Icons.keyboard_arrow_down_rounded,
-                                              color: PolandColors.duoGreen,
-                                              size: 20,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                flex: 5,
-                                child: Builder(builder: (_) {
-                                  final target = CefrVocabBankRepository.targetFor(
-                                    course.id,
-                                    activeSection.level,
-                                  );
-                                  final targetWords =
-                                      unifiedPath?.levelEntries.length ?? target?.newWords ?? 1000;
-                                  return Material(
-                                    color: context.cs.surface,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      side: BorderSide(color: borderColor, width: 2),
-                                    ),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(16),
-                                      onTap: () {
-                                        Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => CefrVocabBankScreen(
-                                              course: course,
-                                              level: activeSection.level,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                      child: ConstrainedBox(
-                                        constraints: const BoxConstraints(minHeight: 54),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 11,
-                                            vertical: 9,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              const Icon(
-                                                Icons.menu_book_rounded,
-                                                color: PolandColors.duoSkyBlue,
-                                                size: 20,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  children: [
-                                                    Text(
-                                                      'واژه‌نامه ${activeSection.level.badge}',
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: context.tt.titleSmall?.copyWith(
-                                                        fontWeight: FontWeight.w800,
-                                                        color: context.cs.onSurface,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '${toPersianDigits(targetWords)} واژه',
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: context.tt.labelSmall?.copyWith(
-                                                        color: context.cs.onSurfaceVariant,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Per-Language Exponential Spaced-Repetition Review Cards
-                        LanguageReviewCardsStrip(
-                          summaries: ctrl.languageReviewSummaries,
-                          todayEpochDay: ctrl.todayEpochDay,
-                          onOpenLanguageHub: (courseId) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => LanguageReviewHubScreen(courseId: courseId),
-                              ),
-                            );
-                          },
-                        ),
-
-                        // Compact Review Cards & Mistakes Hub (strictly filtered to active language)
-                        if (activeCourseMistakes.isNotEmpty) ...[
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Material(
-                              color: context.cs.surface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: const BorderSide(
-                                  color: PolandColors.coachViolet,
-                                  width: 2,
-                                ),
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => _showMistakesHubSheet(context, ctrl),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.auto_fix_high_rounded,
-                                        color: PolandColors.coachViolet,
-                                        size: 22,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          'کارت‌های مرور: ${toPersianDigits(activeCourseMistakes.length)} اشتباه اخیر (${course.nameFa})',
-                                          style: context.tt.titleSmall?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: context.cs.onSurface,
-                                          ),
-                                        ),
-                                      ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: PolandColors.coachViolet,
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          'مرور',
-                                          style: context.tt.labelMedium?.copyWith(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
+                        const SizedBox(height: 10),
 
                         // Locked section notice banner
                         if (!sectionUnlocked) ...[
@@ -677,6 +689,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                             unifiedPath: unifiedPath,
                             completionCounts: completionCounts,
                             claimedPathChests: claimedPathChests,
+                            anchoredUnitId: anchoredUnitId,
                           ),
                         ],
                       ),
@@ -715,6 +728,207 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 108)),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPinnedQuickJumpBar({
+    required BuildContext context,
+    required PolandController ctrl,
+    required LanguageCourse course,
+    required CourseSection activeSection,
+    required UnifiedLevelPath? unifiedPath,
+    required List<UnitItem> allUnits,
+    required Map<String, int> completionCounts,
+    required int anchoredUnitIndex,
+    required Color borderColor,
+  }) {
+    final displayIdx = _activeDisplayUnitIndex ?? (anchoredUnitIndex >= 0 ? anchoredUnitIndex : null);
+    final activeUnit = (displayIdx != null && displayIdx >= 0 && displayIdx < allUnits.length)
+        ? allUnits[displayIdx]
+        : null;
+
+    final jumpSubtitle = activeUnit != null
+        ? 'یونیت ${toPersianDigits(activeUnit.number)} · ${activeUnit.titleFa}'
+        : (unifiedPath != null
+            ? '${toPersianDigits(unifiedPath.topicGroups.length)} موضوع · ${toPersianDigits(allUnits.length)} یونیت'
+            : 'در حال آماده‌سازی موضوعات...');
+
+    final target = CefrVocabBankRepository.targetFor(
+      course.id,
+      activeSection.level,
+    );
+    final targetWords = unifiedPath?.levelEntries.length ?? target?.newWords ?? 1000;
+
+    return Container(
+      key: const ValueKey('sticky_topic_jump_bar'),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor, width: 1.5),
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 6,
+            child: Material(
+              color: context.cs.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(
+                  color: PolandColors.duoGreen,
+                  width: 2,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: unifiedPath == null
+                    ? null
+                    : () => _showTopicQuickJumpSheet(
+                          context: context,
+                          ctrl: ctrl,
+                          course: course,
+                          activeSection: activeSection,
+                          unifiedPath: unifiedPath,
+                          completionCounts: completionCounts,
+                        ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.explore_rounded,
+                            color: PolandColors.duoGreen,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'پرش موضوعی',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: context.cs.onSurface,
+                                  height: 1.15,
+                                ),
+                              ),
+                              Text(
+                                jumpSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.labelSmall?.copyWith(
+                                  color: activeUnit != null
+                                      ? PolandColors.duoGreenShadow
+                                      : context.cs.onSurfaceVariant,
+                                  fontWeight: activeUnit != null ? FontWeight.w700 : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: PolandColors.duoGreen,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: Material(
+              color: context.cs.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: borderColor, width: 2),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CefrVocabBankScreen(
+                        course: course,
+                        level: activeSection.level,
+                      ),
+                    ),
+                  );
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.menu_book_rounded,
+                          color: PolandColors.duoSkyBlue,
+                          size: 19,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'واژه‌نامه ${activeSection.level.badge}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: context.cs.onSurface,
+                                  height: 1.15,
+                                ),
+                              ),
+                              Text(
+                                '${toPersianDigits(targetWords)} واژه',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.labelSmall?.copyWith(
+                                  color: context.cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -806,13 +1020,22 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required UnifiedLevelPath? unifiedPath,
     required Map<String, int> completionCounts,
     required Set<String> claimedPathChests,
+    required String? anchoredUnitId,
   }) {
     final (unitColor, unitShadow) = _unitPalettes[unitIdx % _unitPalettes.length];
     final sideMood = _sidekickMoods[unitIdx % _sidekickMoods.length];
-    final unitUnlocked = sectionUnlocked &&
-        CurriculumProgression.isUnitUnlockedInList(allUnits, unitIdx, completionCounts);
-    final nextActiveIndex = unit.lessons.indexWhere(
-      (l) => (completionCounts[l.id] ?? 0) < 4,
+    final effectiveSectionUnlocked =
+        sectionUnlocked || (anchoredUnitId != null && anchoredUnitId.isNotEmpty);
+    final unitUnlocked = effectiveSectionUnlocked &&
+        CurriculumProgression.isUnitUnlockedInList(
+          allUnits,
+          unitIdx,
+          completionCounts,
+          anchoredUnitId: anchoredUnitId,
+        );
+    final nextActiveIndex = CurriculumProgression.nextActiveLessonIndexInUnit(
+      unit,
+      completionCounts,
     );
 
     final unitLabel = unit.isDynamicVocab
@@ -863,11 +1086,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                     children: [
                       Icon(Icons.fast_forward_rounded, color: unitColor, size: 18),
                       const SizedBox(width: 6),
-                      Text(
-                        jumpLabel,
-                        style: context.tt.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: unitColor,
+                      Flexible(
+                        child: Text(
+                          jumpLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: unitColor,
+                          ),
                         ),
                       ),
                     ],
@@ -884,18 +1111,22 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     for (var idx = 0; idx < unit.lessons.length; idx++) {
       final lesson = unit.lessons[idx];
       final completions = completionCounts[lesson.id] ?? 0;
-      final unlocked = sectionUnlocked &&
+      final unlocked = effectiveSectionUnlocked &&
           CurriculumProgression.isLessonUnlockedInList(
             allUnits,
             unitIdx,
             idx,
             completionCounts,
+            anchoredUnitId: anchoredUnitId,
           );
       final isCurrentNext = unlocked && idx == nextActiveIndex;
       final xShift = _sCurveOffsets[idx % _sCurveOffsets.length];
 
+      final lessonNodeKey = _lessonNodeKeys.putIfAbsent(lesson.id, () => GlobalKey());
+
       widgets.add(
         Padding(
+          key: lessonNodeKey,
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: SizedBox(
             width: double.infinity,
@@ -955,11 +1186,12 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     }
 
     // End-of-Unit Timed Boss Challenge
-    final bossUnlocked = sectionUnlocked &&
+    final bossUnlocked = effectiveSectionUnlocked &&
         CurriculumProgression.isTimedBossUnlockedInList(
           allUnits,
           unitIdx,
           completionCounts,
+          anchoredUnitId: anchoredUnitId,
         );
     final bossState = ctrl.timedChallenges[unit.id];
     widgets.addAll([
@@ -984,7 +1216,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     return widgets;
   }
 
-  // --- Searchable Topic Quick-Jump Bottom Sheet (`پرش موضوعی`) ---
+  // --- Searchable Topic & Unit Quick-Jump Bottom Sheet (`پرش موضوعی`) ---
   void _showTopicQuickJumpSheet({
     required BuildContext context,
     required PolandController ctrl,
@@ -993,291 +1225,36 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required UnifiedLevelPath unifiedPath,
     required Map<String, int> completionCounts,
   }) {
-    final searchCtrl = TextEditingController();
+    final currentAnchoredUnitId = ctrl.focusedUnitIdFor(course.id, activeSection.level);
+    final allUnits = unifiedPath.allUnits;
 
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final query = searchCtrl.text.trim().toLowerCase();
-            final vocabGroups =
-                unifiedPath.topicGroups.where((g) => !g.isCoreGrammar).toList();
-            final groups = query.isEmpty
-                ? vocabGroups
-                : vocabGroups
-                    .where((g) => g.titleFa.toLowerCase().contains(query))
-                    .toList();
-
-            final coreTotalLessons = unifiedPath.coreUnits
-                .fold<int>(0, (s, u) => s + u.lessons.length);
-            final coreDoneLessons = unifiedPath.coreUnits
-                .expand((u) => u.lessons)
-                .where((l) => (completionCounts[l.id] ?? 0) >= 1)
-                .length;
-
-            return DraggableScrollableSheet(
-              initialChildSize: 0.78,
-              minChildSize: 0.5,
-              maxChildSize: 0.92,
-              expand: false,
-              builder: (_, scrollCtrl) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'پرش موضوعی · سطح ${activeSection.level.badge} (${course.nameFa})',
-                          style: context.tt.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${toPersianDigits(unifiedPath.allUnits.length)} یونیت · ${toPersianDigits(unifiedPath.levelEntries.length)} واژه CEFR در ${toPersianDigits(vocabGroups.length)} موضوع',
-                          style: context.tt.bodySmall?.copyWith(
-                            color: context.cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: searchCtrl,
-                          onChanged: (_) => setSheetState(() {}),
-                          decoration: InputDecoration(
-                            hintText: 'جستجوی موضوع (مثلاً سفر، غذا، کار...)',
-                            prefixIcon: const Icon(Icons.search_rounded),
-                            suffixIcon: query.isEmpty
-                                ? null
-                                : IconButton(
-                                    onPressed: () {
-                                      searchCtrl.clear();
-                                      setSheetState(() {});
-                                    },
-                                    icon: const Icon(Icons.close_rounded, size: 18),
-                                  ),
-                            filled: true,
-                            fillColor: context.cs.surfaceContainerHighest
-                                .withValues(alpha: 0.55),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: context.polandColors.border,
-                                width: 1.5,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: context.polandColors.border,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      controller: scrollCtrl,
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                      itemCount: (query.isEmpty ? 1 : 0) + groups.length,
-                      itemBuilder: (_, idx) {
-                        if (query.isEmpty && idx == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Material(
-                              color: context.cs.secondaryContainer,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: const BorderSide(
-                                  color: PolandColors.duoSkyBlue,
-                                  width: 2,
-                                ),
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () {
-                                  Navigator.of(ctx).pop();
-                                  unawaited(
-                                    _jumpToUnitIndex(
-                                      targetUnitIndex: 0,
-                                      units: unifiedPath.allUnits,
-                                      level: activeSection.level,
-                                      ctrl: ctrl,
-                                    ),
-                                  );
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.school_rounded,
-                                        color: PolandColors.duoSkyBlue,
-                                        size: 24,
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'یونیت‌های گرامر و مکالمه پایه',
-                                              style: context.tt.titleSmall?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${toPersianDigits(unifiedPath.coreUnits.length)} یونیت · ${toPersianDigits(coreDoneLessons)} از ${toPersianDigits(coreTotalLessons)} درس تکمیل‌شده',
-                                              style: context.tt.bodySmall,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const Icon(
-                                        Icons.chevron_left_rounded,
-                                        color: PolandColors.duoSkyBlue,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        final group = groups[query.isEmpty ? idx - 1 : idx];
-                        final groupUnits = unifiedPath.allUnits.sublist(
-                          group.firstUnitIndex,
-                          (group.firstUnitIndex + group.unitCount)
-                              .clamp(0, unifiedPath.allUnits.length),
-                        );
-                        final totalLessons =
-                            groupUnits.fold<int>(0, (s, u) => s + u.lessons.length);
-                        final doneLessons = groupUnits
-                            .expand((u) => u.lessons)
-                            .where((l) => (completionCounts[l.id] ?? 0) >= 1)
-                            .length;
-                        final firstUnitNum = groupUnits.isNotEmpty
-                            ? groupUnits.first.number
-                            : group.firstUnitIndex + 1;
-                        final lastUnitNum = groupUnits.isNotEmpty
-                            ? groupUnits.last.number
-                            : firstUnitNum;
-                        final unitRangeText = firstUnitNum == lastUnitNum
-                            ? 'یونیت ${toPersianDigits(firstUnitNum)}'
-                            : 'یونیت ${toPersianDigits(firstUnitNum)} تا ${toPersianDigits(lastUnitNum)}';
-
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Material(
-                            color: context.cs.surface,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              side: BorderSide(
-                                color: doneLessons >= totalLessons && totalLessons > 0
-                                    ? PolandColors.duoGreen
-                                    : context.polandColors.border,
-                                width: 1.8,
-                              ),
-                            ),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () {
-                                Navigator.of(ctx).pop();
-                                unawaited(
-                                  _jumpToUnitIndex(
-                                    targetUnitIndex: group.firstUnitIndex,
-                                    units: unifiedPath.allUnits,
-                                    level: activeSection.level,
-                                    ctrl: ctrl,
-                                  ),
-                                );
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 38,
-                                      height: 38,
-                                      decoration: BoxDecoration(
-                                        color: PolandColors.duoGreen
-                                            .withValues(alpha: 0.13),
-                                        borderRadius: BorderRadius.circular(11),
-                                      ),
-                                      alignment: Alignment.center,
-                                      child: Text(
-                                        toPersianDigits(firstUnitNum),
-                                        style: context.tt.labelLarge?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                          color: PolandColors.duoGreenShadow,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            group.titleFa,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: context.tt.titleSmall?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            '$unitRangeText · ${toPersianDigits(group.totalWords)} واژه · ${toPersianDigits(doneLessons)} از ${toPersianDigits(totalLessons)} درس',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: context.tt.labelSmall?.copyWith(
-                                              color: context.cs.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    Icon(
-                                      doneLessons >= totalLessons && totalLessons > 0
-                                          ? Icons.check_circle_rounded
-                                          : Icons.chevron_left_rounded,
-                                      color: doneLessons >= totalLessons && totalLessons > 0
-                                          ? PolandColors.duoGreen
-                                          : context.cs.onSurfaceVariant,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+        return _TopicQuickJumpSheet(
+          course: course,
+          activeSection: activeSection,
+          unifiedPath: unifiedPath,
+          completionCounts: completionCounts,
+          currentAnchoredUnitId: currentAnchoredUnitId,
+          normalizeSearchDigits: _normalizeSearchDigits,
+          onSelectUnitIndex: (targetIndex) {
+            Navigator.of(ctx).pop();
+            unawaited(
+              _jumpToUnitIndex(
+                targetUnitIndex: targetIndex,
+                units: allUnits,
+                level: activeSection.level,
+                ctrl: ctrl,
+                saveAnchor: true,
               ),
             );
           },
         );
       },
-    ).whenComplete(searchCtrl.dispose);
+    );
   }
 
   // --- Course Switcher Bottom Sheet (Manifest-Driven Lazy Loading across all 9 languages) ---
@@ -1786,46 +1763,628 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       ),
     );
   }
+}
 
-  // --- Mistakes Review Cards Sheet ---
-  void _showMistakesHubSheet(BuildContext context, PolandController ctrl) {
-    final cards = ctrl.activeCourseMistakes
-        .map(
-          (m) => ReviewCardEntry(
-            target: m.targetText,
-            meaningFa: m.correctAnswer,
-            tipFa: m.grammarTipFa,
-          ),
-        )
-        .toList();
+class _TopicQuickJumpSheet extends StatefulWidget {
+  const _TopicQuickJumpSheet({
+    required this.course,
+    required this.activeSection,
+    required this.unifiedPath,
+    required this.completionCounts,
+    required this.currentAnchoredUnitId,
+    required this.normalizeSearchDigits,
+    required this.onSelectUnitIndex,
+  });
 
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ReviewCardsSheet(
-            titleFa: 'کارت‌های مرور اشتباهات (${ctrl.activeCourse.nameFa})',
-            course: ctrl.activeCourse,
-            cards: cards,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: SizedBox(
-              width: double.infinity,
-              child: TactileButton(
-                text: 'شروع آزمون مرور اشتباهات 🧠',
-                backgroundColor: PolandColors.coachViolet,
-                shadowColor: PolandColors.coachVioletShadow,
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  ctrl.startMistakesReview();
-                },
+  final LanguageCourse course;
+  final CourseSection activeSection;
+  final UnifiedLevelPath unifiedPath;
+  final Map<String, int> completionCounts;
+  final String? currentAnchoredUnitId;
+  final String Function(String) normalizeSearchDigits;
+  final ValueChanged<int> onSelectUnitIndex;
+
+  @override
+  State<_TopicQuickJumpSheet> createState() => _TopicQuickJumpSheetState();
+}
+
+class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  bool _showAllUnitsMode = false;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rawQuery = _searchCtrl.text.trim();
+    final normQuery = widget.normalizeSearchDigits(rawQuery).toLowerCase();
+    final isNumericQuery = normQuery.isNotEmpty && RegExp(r'^\d+$').hasMatch(normQuery);
+
+    final allUnits = widget.unifiedPath.allUnits;
+    final vocabGroups =
+        widget.unifiedPath.topicGroups.where((g) => !g.isCoreGrammar).toList();
+    final groups = normQuery.isEmpty
+        ? vocabGroups
+        : vocabGroups.where((g) {
+            if (g.titleFa.toLowerCase().contains(normQuery)) return true;
+            final gUnits = allUnits.sublist(
+              g.firstUnitIndex,
+              (g.firstUnitIndex + g.unitCount).clamp(0, allUnits.length),
+            );
+            return gUnits.any((u) => u.number.toString().contains(normQuery));
+          }).toList();
+
+    final filteredUnitIndices = <int>[];
+    for (var i = 0; i < allUnits.length; i++) {
+      final u = allUnits[i];
+      if (normQuery.isEmpty ||
+          u.number.toString().contains(normQuery) ||
+          u.titleFa.toLowerCase().contains(normQuery) ||
+          u.topicFa.toLowerCase().contains(normQuery)) {
+        filteredUnitIndices.add(i);
+      }
+    }
+
+    final effectiveShowUnits = _showAllUnitsMode || isNumericQuery;
+
+    final coreTotalLessons = widget.unifiedPath.coreUnits
+        .fold<int>(0, (s, u) => s + u.lessons.length);
+    final coreDoneLessons = widget.unifiedPath.coreUnits
+        .expand((u) => u.lessons)
+        .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
+        .length;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DraggableScrollableSheet(
+        initialChildSize: 0.80,
+        minChildSize: 0.52,
+        maxChildSize: 0.94,
+        expand: false,
+        builder: (_, scrollCtrl) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'پرش موضوعی · سطح ${widget.activeSection.level.badge} (${widget.course.nameFa})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'به هر یونیت که بپری از همون‌جا شروع می‌شه؛ با تکمیل اولین درسش، یونیت‌های قبلی خودکار انجام‌شده (غیرطلایی) می‌شن.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.bodySmall?.copyWith(
+                      color: context.cs.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _searchCtrl,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'شماره یونیت (مثلاً ۲۸) یا موضوع (سفر، غذا...)',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: rawQuery.isEmpty
+                          ? null
+                          : IconButton(
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                            ),
+                      filled: true,
+                      fillColor: context.cs.surfaceContainerHighest
+                          .withValues(alpha: 0.55),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 11,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: context.polandColors.border,
+                          width: 1.5,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide(
+                          color: context.polandColors.border,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          color: !effectiveShowUnits
+                              ? PolandColors.duoGreen
+                              : context.cs.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: !effectiveShowUnits
+                                  ? PolandColors.duoGreen
+                                  : context.polandColors.border,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setState(() {
+                              if (isNumericQuery) _searchCtrl.clear();
+                              _showAllUnitsMode = false;
+                            }),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                              child: Center(
+                                child: Text(
+                                  'موضوعات (${toPersianDigits(vocabGroups.length)})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.tt.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: !effectiveShowUnits
+                                        ? Colors.white
+                                        : context.cs.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Material(
+                          color: effectiveShowUnits
+                              ? PolandColors.duoSkyBlue
+                              : context.cs.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: effectiveShowUnits
+                                  ? PolandColors.duoSkyBlue
+                                  : context.polandColors.border,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => setState(() => _showAllUnitsMode = true),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                              child: Center(
+                                child: Text(
+                                  'همه یونیت‌ها (۱ تا ${toPersianDigits(allUnits.length)})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.tt.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: effectiveShowUnits
+                                        ? Colors.white
+                                        : context.cs.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: effectiveShowUnits
+                  ? ListView.builder(
+                      controller: scrollCtrl,
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      itemCount: filteredUnitIndices.length,
+                      itemBuilder: (_, idx) {
+                        final unitIdx = filteredUnitIndices[idx];
+                        final unit = allUnits[unitIdx];
+                        final isAnchored = unit.id == widget.currentAnchoredUnitId;
+                        final totalLessons = unit.lessons.length;
+                        final doneLessons = unit.lessons
+                            .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
+                            .length;
+                        final isGoldenUnit = totalLessons > 0 &&
+                            unit.lessons.every(
+                              (l) => (widget.completionCounts[l.id] ?? 0) >= 4,
+                            );
+                        final isDoneUnit = totalLessons > 0 && doneLessons >= totalLessons;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: isAnchored
+                                ? context.cs.secondaryContainer
+                                : context.cs.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              side: BorderSide(
+                                color: isAnchored
+                                    ? PolandColors.duoSkyBlue
+                                    : (isGoldenUnit
+                                        ? PolandColors.duoGold
+                                        : (isDoneUnit
+                                            ? PolandColors.duoGreen
+                                            : context.polandColors.border)),
+                                width: isAnchored ? 2.2 : 1.6,
+                              ),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(15),
+                              onTap: () => widget.onSelectUnitIndex(unitIdx),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 11,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: isAnchored
+                                            ? PolandColors.duoSkyBlue
+                                            : (unit.isDynamicVocab
+                                                ? PolandColors.duoGreen
+                                                    .withValues(alpha: 0.14)
+                                                : PolandColors.coachViolet
+                                                    .withValues(alpha: 0.14)),
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        toPersianDigits(unit.number),
+                                        style: context.tt.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                          color: isAnchored
+                                              ? Colors.white
+                                              : (unit.isDynamicVocab
+                                                  ? PolandColors.duoGreenShadow
+                                                  : PolandColors.coachViolet),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'یونیت ${toPersianDigits(unit.number)} · ${unit.titleFa}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.tt.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${unit.isDynamicVocab ? 'واژگان' : 'گرامر و مکالمه'} · ${toPersianDigits(doneLessons)} از ${toPersianDigits(totalLessons)} درس${isAnchored ? ' · نقطه شروع فعلی' : ''}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.tt.labelSmall?.copyWith(
+                                              color: isAnchored
+                                                  ? PolandColors.duoSkyBlue
+                                                  : context.cs.onSurfaceVariant,
+                                              fontWeight: isAnchored
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      isGoldenUnit
+                                          ? Icons.workspace_premium_rounded
+                                          : (isDoneUnit
+                                              ? Icons.check_circle_rounded
+                                              : Icons.chevron_left_rounded),
+                                      color: isGoldenUnit
+                                          ? PolandColors.duoGold
+                                          : (isDoneUnit
+                                              ? PolandColors.duoGreen
+                                              : (isAnchored
+                                                  ? PolandColors.duoSkyBlue
+                                                  : context.cs.onSurfaceVariant)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : ListView.builder(
+                      controller: scrollCtrl,
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      itemCount: (normQuery.isEmpty ? 1 : 0) + groups.length,
+                      itemBuilder: (_, idx) {
+                        if (normQuery.isEmpty && idx == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Material(
+                              color: context.cs.secondaryContainer,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: const BorderSide(
+                                  color: PolandColors.duoSkyBlue,
+                                  width: 2,
+                                ),
+                              ),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => widget.onSelectUnitIndex(0),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(14),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.school_rounded,
+                                            color: PolandColors.duoSkyBlue,
+                                            size: 24,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'یونیت‌های گرامر و مکالمه پایه',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: context.tt.titleSmall?.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  '${toPersianDigits(widget.unifiedPath.coreUnits.length)} یونیت · ${toPersianDigits(coreDoneLessons)} از ${toPersianDigits(coreTotalLessons)} درس تکمیل‌شده',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: context.tt.bodySmall,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.chevron_left_rounded,
+                                            color: PolandColors.duoSkyBlue,
+                                          ),
+                                        ],
+                                      ),
+                                      if (widget.unifiedPath.coreUnits.length > 1) ...[
+                                        const SizedBox(height: 10),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 6,
+                                          children: [
+                                            for (var ui = 0;
+                                                ui < widget.unifiedPath.coreUnits.length;
+                                                ui++)
+                                              InkWell(
+                                                borderRadius: BorderRadius.circular(9),
+                                                onTap: () => widget.onSelectUnitIndex(ui),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 9,
+                                                    vertical: 5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: widget.unifiedPath.coreUnits[ui].id ==
+                                                            widget.currentAnchoredUnitId
+                                                        ? PolandColors.duoSkyBlue
+                                                        : context.cs.surface,
+                                                    borderRadius: BorderRadius.circular(9),
+                                                    border: Border.all(
+                                                      color: PolandColors.duoSkyBlue
+                                                          .withValues(alpha: 0.5),
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    'یونیت ${toPersianDigits(widget.unifiedPath.coreUnits[ui].number)}',
+                                                    style: context.tt.labelSmall?.copyWith(
+                                                      fontWeight: FontWeight.w800,
+                                                      color: widget.unifiedPath.coreUnits[ui].id ==
+                                                              widget.currentAnchoredUnitId
+                                                          ? Colors.white
+                                                          : PolandColors.duoSkyBlue,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final group = groups[normQuery.isEmpty ? idx - 1 : idx];
+                        final groupUnits = allUnits.sublist(
+                          group.firstUnitIndex,
+                          (group.firstUnitIndex + group.unitCount)
+                              .clamp(0, allUnits.length),
+                        );
+                        final totalLessons =
+                            groupUnits.fold<int>(0, (s, u) => s + u.lessons.length);
+                        final doneLessons = groupUnits
+                            .expand((u) => u.lessons)
+                            .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
+                            .length;
+                        final firstUnitNum = groupUnits.isNotEmpty
+                            ? groupUnits.first.number
+                            : group.firstUnitIndex + 1;
+                        final lastUnitNum = groupUnits.isNotEmpty
+                            ? groupUnits.last.number
+                            : firstUnitNum;
+                        final unitRangeText = firstUnitNum == lastUnitNum
+                            ? 'یونیت ${toPersianDigits(firstUnitNum)}'
+                            : 'یونیت ${toPersianDigits(firstUnitNum)} تا ${toPersianDigits(lastUnitNum)}';
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Material(
+                            color: context.cs.surface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: BorderSide(
+                                color: doneLessons >= totalLessons && totalLessons > 0
+                                    ? PolandColors.duoGreen
+                                    : context.polandColors.border,
+                                width: 1.8,
+                              ),
+                            ),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => widget.onSelectUnitIndex(group.firstUnitIndex),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: PolandColors.duoGreen
+                                                .withValues(alpha: 0.13),
+                                            borderRadius: BorderRadius.circular(11),
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            toPersianDigits(firstUnitNum),
+                                            style: context.tt.labelLarge?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              color: PolandColors.duoGreenShadow,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                group.titleFa,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: context.tt.titleSmall?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '$unitRangeText · ${toPersianDigits(group.totalWords)} واژه · ${toPersianDigits(doneLessons)} از ${toPersianDigits(totalLessons)} درس',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: context.tt.labelSmall?.copyWith(
+                                                  color: context.cs.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Icon(
+                                          doneLessons >= totalLessons && totalLessons > 0
+                                              ? Icons.check_circle_rounded
+                                              : Icons.chevron_left_rounded,
+                                          color: doneLessons >= totalLessons &&
+                                                  totalLessons > 0
+                                              ? PolandColors.duoGreen
+                                              : context.cs.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                    if (groupUnits.length > 1) ...[
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          for (var j = 0; j < groupUnits.length; j++)
+                                            InkWell(
+                                              borderRadius: BorderRadius.circular(9),
+                                              onTap: () => widget.onSelectUnitIndex(
+                                                group.firstUnitIndex + j,
+                                              ),
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 9,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: groupUnits[j].id ==
+                                                          widget.currentAnchoredUnitId
+                                                      ? PolandColors.duoGreen
+                                                      : PolandColors.duoGreen
+                                                          .withValues(alpha: 0.1),
+                                                  borderRadius: BorderRadius.circular(9),
+                                                ),
+                                                child: Text(
+                                                  'یونیت ${toPersianDigits(groupUnits[j].number)}',
+                                                  style: context.tt.labelSmall?.copyWith(
+                                                    fontWeight: FontWeight.w800,
+                                                    color: groupUnits[j].id ==
+                                                            widget.currentAnchoredUnitId
+                                                        ? Colors.white
+                                                        : PolandColors.duoGreenShadow,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -19,16 +19,25 @@ class CurriculumProgression {
   /// - Unit 0 (first Core Grammar unit) is always unlocked.
   /// - The FIRST Dynamic Vocab Unit is also unlocked immediately so learners can start
   ///   their CEFR vocabulary path at any time without being blocked behind grammar units.
+  /// - The user's currently anchored/jumped-to unit (`anchoredUnitId`) is unlocked immediately
+  ///   so learners can jump straight to any unit (e.g. Unit 28) and start right there.
   /// - Any unit with existing progress or whose preceding unit is completed is unlocked.
   static bool isUnitUnlockedInList(
     List<UnitItem> units,
     int unitIndexInSection,
-    Map<String, int> lessonCompletions,
-  ) {
+    Map<String, int> lessonCompletions, {
+    String? anchoredUnitId,
+  }) {
     if (unitIndexInSection < 0 || unitIndexInSection >= units.length) return false;
     if (unitIndexInSection == 0) return true;
 
     final targetUnit = units[unitIndexInSection];
+    if (anchoredUnitId != null &&
+        anchoredUnitId.isNotEmpty &&
+        targetUnit.id == anchoredUnitId) {
+      return true;
+    }
+
     if (targetUnit.lessons.any((l) => (lessonCompletions[l.id] ?? 0) >= 1)) {
       return true;
     }
@@ -46,9 +55,15 @@ class CurriculumProgression {
     List<UnitItem> units,
     int unitIndexInSection,
     int lessonIndexInUnit,
-    Map<String, int> lessonCompletions,
-  ) {
-    if (!isUnitUnlockedInList(units, unitIndexInSection, lessonCompletions)) {
+    Map<String, int> lessonCompletions, {
+    String? anchoredUnitId,
+  }) {
+    if (!isUnitUnlockedInList(
+      units,
+      unitIndexInSection,
+      lessonCompletions,
+      anchoredUnitId: anchoredUnitId,
+    )) {
       return false;
     }
     if (lessonIndexInUnit <= 0) return true;
@@ -66,13 +81,110 @@ class CurriculumProgression {
   static bool isTimedBossUnlockedInList(
     List<UnitItem> units,
     int unitIndexInSection,
-    Map<String, int> lessonCompletions,
-  ) {
-    if (!isUnitUnlockedInList(units, unitIndexInSection, lessonCompletions)) {
+    Map<String, int> lessonCompletions, {
+    String? anchoredUnitId,
+  }) {
+    if (!isUnitUnlockedInList(
+      units,
+      unitIndexInSection,
+      lessonCompletions,
+      anchoredUnitId: anchoredUnitId,
+    )) {
       return false;
     }
     final unit = units[unitIndexInSection];
     return unit.lessons.every((l) => (lessonCompletions[l.id] ?? 0) >= 1);
+  }
+
+  /// Pure helper: when the learner completes a lesson in unit `U` (e.g. Lesson 1 of Unit 28),
+  /// returns all untouched (`completions == 0`) lesson IDs belonging to preceding units `0 .. U-1`
+  /// so they are auto-marked at Stage 1 (`completions = 1, isGolden = false`) without ever
+  /// overwriting or downgrading lessons that already have `completions >= 1` (including Golden 4/4).
+  static List<String> precedingLessonIdsToMarkStageOne({
+    required List<UnitItem> allUnits,
+    required String completedLessonId,
+    required Map<String, int> existingCompletions,
+  }) {
+    if (allUnits.isEmpty || completedLessonId.trim().isEmpty) return const [];
+    final targetUnitIdx = allUnits.indexWhere(
+      (u) => u.lessons.any((l) => l.id == completedLessonId),
+    );
+    if (targetUnitIdx <= 0) return const [];
+
+    final toMark = <String>[];
+    for (var i = 0; i < targetUnitIdx; i++) {
+      for (final lesson in allUnits[i].lessons) {
+        if ((existingCompletions[lesson.id] ?? 0) <= 0) {
+          toMark.add(lesson.id);
+        }
+      }
+    }
+    return toMark;
+  }
+
+  /// Finds the unit ID containing [lessonId] inside [allUnits], or null if not found.
+  static String? unitIdContainingLesson(List<UnitItem> allUnits, String lessonId) {
+    for (final unit in allUnits) {
+      if (unit.lessons.any((l) => l.id == lessonId)) return unit.id;
+    }
+    return null;
+  }
+
+  /// Pure helper: returns the newly unlocked next `(unitId, lessonId)` after a lesson
+  /// or timed boss is completed for the FIRST time (`prevCompletions == 0`).
+  ///
+  /// - Lesson `i` (not last in unit) -> `(unit.id, unit.lessons[i + 1].id)`
+  /// - Last lesson of Unit `U` -> `(allUnits[U + 1].id, allUnits[U + 1].lessons.first.id)`
+  /// - Timed boss of Unit `U` -> `(allUnits[U + 1].id, allUnits[U + 1].lessons.first.id)`
+  static ({String unitId, String lessonId})? nextUnlockedLessonAfterFirstCompletion({
+    required List<UnitItem> allUnits,
+    String? completedLessonId,
+    String? completedBossUnitId,
+  }) {
+    if (allUnits.isEmpty) return null;
+
+    if (completedLessonId != null && completedLessonId.trim().isNotEmpty) {
+      for (var uIdx = 0; uIdx < allUnits.length; uIdx++) {
+        final unit = allUnits[uIdx];
+        final lIdx = unit.lessons.indexWhere((l) => l.id == completedLessonId);
+        if (lIdx == -1) continue;
+        if (lIdx + 1 < unit.lessons.length) {
+          return (unitId: unit.id, lessonId: unit.lessons[lIdx + 1].id);
+        }
+        // Last lesson of the unit -> next unit's Lesson 1 just unlocked!
+        if (uIdx + 1 < allUnits.length && allUnits[uIdx + 1].lessons.isNotEmpty) {
+          final nextUnit = allUnits[uIdx + 1];
+          return (unitId: nextUnit.id, lessonId: nextUnit.lessons.first.id);
+        }
+        return null;
+      }
+    }
+
+    if (completedBossUnitId != null && completedBossUnitId.trim().isNotEmpty) {
+      final uIdx = allUnits.indexWhere((u) => u.id == completedBossUnitId);
+      if (uIdx >= 0 && uIdx + 1 < allUnits.length && allUnits[uIdx + 1].lessons.isNotEmpty) {
+        final nextUnit = allUnits[uIdx + 1];
+        return (unitId: nextUnit.id, lessonId: nextUnit.lessons.first.id);
+      }
+    }
+
+    return null;
+  }
+
+  /// Returns the lesson index that should show the active "شروع" cue in [unit]:
+  /// prioritizes the first uncompleted (`completions == 0`) lesson so newly unlocked
+  /// lessons immediately take focus, then falls back to the first non-golden (`< 4`).
+  static int nextActiveLessonIndexInUnit(
+    UnitItem unit,
+    Map<String, int> lessonCompletions,
+  ) {
+    final firstUncompleted = unit.lessons.indexWhere(
+      (l) => (lessonCompletions[l.id] ?? 0) == 0,
+    );
+    if (firstUncompleted != -1) return firstUncompleted;
+    return unit.lessons.indexWhere(
+      (l) => (lessonCompletions[l.id] ?? 0) < 4,
+    );
   }
 
   static bool isUnitUnlocked(

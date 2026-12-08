@@ -181,15 +181,26 @@ class _PolandRootShellState extends State<_PolandRootShell> {
           subtitleFa: 'در حال بارگذاری دوره‌ها، پیشرفت و تنظیمات شما',
         ),
       );
-    } else if (ctrl.activeSession != null) {
-      content = const LessonScreen();
-    } else if (ctrl.shouldShowAuthOnboarding) {
+    } else if (ctrl.shouldShowAuthOnboarding && ctrl.activeSession == null) {
       content = const AuthScreen();
     } else {
-      content = _MainTabbedScaffold(
-        selectedIndex: ctrl.selectedTab,
-        onSelect: ctrl.selectTab,
-        destinations: _destinations,
+      final hasActiveLesson = ctrl.activeSession != null;
+      content = Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(
+            offstage: hasActiveLesson,
+            child: TickerMode(
+              enabled: !hasActiveLesson,
+              child: _MainTabbedScaffold(
+                selectedIndex: ctrl.selectedTab,
+                onSelect: ctrl.selectTab,
+                destinations: _destinations,
+              ),
+            ),
+          ),
+          if (hasActiveLesson) const LessonScreen(),
+        ],
       );
     }
 
@@ -232,20 +243,13 @@ class _MainTabbedScaffold extends StatelessWidget {
     required this.destinations,
   });
 
-  Widget _buildTab(int index) {
-    switch (index) {
-      case 0:
-        return const LearnPathScreen();
-      case 1:
-        return const LeaguesSocialScreen();
-      case 2:
-        return const CoachScreen();
-      case 3:
-        return const QuestsShopScreen();
-      default:
-        return const ProfileScreen();
-    }
-  }
+  static const _tabs = <Widget>[
+    LearnPathScreen(),
+    LeaguesSocialScreen(),
+    CoachScreen(),
+    QuestsShopScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -253,11 +257,21 @@ class _MainTabbedScaffold extends StatelessWidget {
     final useRail = width >= 600;
     final bg = Theme.of(context).scaffoldBackgroundColor;
 
+    final clampedTab = selectedIndex.clamp(0, _tabs.length - 1);
     final body = Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: _buildTab(selectedIndex),
+        child: IndexedStack(
+          index: clampedTab,
+          children: [
+            for (var i = 0; i < _tabs.length; i++)
+              TickerMode(
+                enabled: clampedTab == i,
+                child: _tabs[i],
+              ),
+          ],
+        ),
       ),
     );
 

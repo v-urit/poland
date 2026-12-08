@@ -1,4 +1,5 @@
 import '../local/app_preferences.dart';
+import '../curriculum/distractor_quality_filter.dart';
 import '../models/models.dart';
 import 'poland_api_service.dart';
 
@@ -109,13 +110,25 @@ class AiRepository {
               .map((e) => e.toString().trim())
               .where((e) => e.isNotEmpty)
               .toList();
-          if (target.isNotEmpty && correct.isNotEmpty && opts.length >= 2) {
+          if (target.isNotEmpty &&
+              correct.isNotEmpty &&
+              DistractorQualityFilter.isCleanOptionText(target) &&
+              DistractorQualityFilter.isCleanOptionText(correct) &&
+              opts.length >= 2) {
+            final cleanOpts = DistractorQualityFilter.pickCleanOptions(
+              correct: correct,
+              candidates: opts,
+              seed: target.hashCode ^ i,
+              isPersianOptions:
+                  DistractorQualityFilter.looksLikePersianOption(correct, courseId),
+              courseId: courseId,
+            );
             parsed.add(
               MultipleChoiceExercise(
                 id: 'ai_custom_${DateTime.now().millisecondsSinceEpoch}_$i',
                 promptFa: (r['promptFa'] as String?) ?? 'معنی دقیق این عبارت در موضوع «$topic» چیست؟',
                 targetText: target,
-                options: opts.contains(correct) ? opts : [correct, ...opts.take(3)],
+                options: cleanOpts,
                 correctAnswer: correct,
                 grammarTipFa: (r['grammarTipFa'] as String?) ?? 'تمرین اختصاصی ساخته‌شده توسط مربی پاندا.',
                 speakTarget: true,

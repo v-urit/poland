@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import '../../data/curriculum/answer_grader.dart';
 import '../../data/curriculum/persian_pronunciation_engine.dart';
 import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
@@ -37,6 +38,7 @@ class _LessonScreenState extends State<LessonScreen> {
   final Set<String> _matchedLeft = {};
   final Set<String> _matchedRight = {};
   String? _wrongPairHint;
+  String? _positivePairHint;
 
   // Speaking state
   final SpeechToText _stt = SpeechToText();
@@ -60,6 +62,7 @@ class _LessonScreenState extends State<LessonScreen> {
     _matchedLeft.clear();
     _matchedRight.clear();
     _wrongPairHint = null;
+    _positivePairHint = null;
     _sttHeard = '';
     _sttListening = false;
 
@@ -218,8 +221,8 @@ class _LessonScreenState extends State<LessonScreen> {
                         ),
                         const Spacer(),
                         Text(
-                          '${session.currentIndex + 1} / ${session.exercises.length}',
-                          style: context.tt.labelSmall,
+                          'تمرین ${session.currentIndex + 1} از ${session.exercises.length}',
+                          style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -249,6 +252,15 @@ class _LessonScreenState extends State<LessonScreen> {
                         ? _FeedbackBanner(
                             key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
                             feedback: feedback,
+                            showUserComparison:
+                                ex is TypeTranslationExercise || ex is WordBankExercise,
+                            canSpeakCorrect: !feedback.isCorrect &&
+                                PersianPronunciationEngine.looksLikeForeignText(
+                                  feedback.correctAnswer,
+                                  session.courseId,
+                                ),
+                            onSpeakCorrect: () =>
+                                _speak(feedback.correctAnswer, session.ttsLanguageTag),
                             onAskPanda: ctrl.askAiWhy,
                             onContinue: () {
                               if (session.outOfHearts) {
@@ -427,6 +439,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 courseId: session.courseId,
                 showForeignPron: ex.isReverseFaToEn,
                 selected: _selectedOption == opt,
+                revealState: _optionRevealState(session, ex, opt),
                 onTap: locked
                     ? null
                     : () {
@@ -493,8 +506,10 @@ class _LessonScreenState extends State<LessonScreen> {
               _OptionTile(
                 text: opt,
                 courseId: session.courseId,
-                showForeignPron: true,
+                showForeignPron:
+                    PersianPronunciationEngine.looksLikeForeignText(opt, session.courseId),
                 selected: _selectedOption == opt,
+                revealState: _optionRevealState(session, ex, opt),
                 onTap: locked
                     ? null
                     : () {
@@ -540,8 +555,10 @@ class _LessonScreenState extends State<LessonScreen> {
               _OptionTile(
                 text: opt,
                 courseId: session.courseId,
-                showForeignPron: true,
+                showForeignPron:
+                    PersianPronunciationEngine.looksLikeForeignText(opt, session.courseId),
                 selected: _selectedOption == opt,
+                revealState: _optionRevealState(session, ex, opt),
                 onTap: locked
                     ? null
                     : () {
@@ -730,6 +747,18 @@ class _LessonScreenState extends State<LessonScreen> {
                   style: context.tt.bodySmall?.copyWith(color: PolandColors.heartRuby),
                   textAlign: TextAlign.center,
                 ),
+              )
+            else if (_positivePairHint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  _positivePairHint!,
+                  style: context.tt.bodySmall?.copyWith(
+                    color: PolandColors.duoGreenShadow,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -752,6 +781,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                   setState(() {
                                     _pickedLeft = left;
                                     _wrongPairHint = null;
+                                    _positivePairHint = null;
                                   });
                                   _tryMatchPair(ex, ctrl);
                                 },
@@ -778,6 +808,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                   setState(() {
                                     _pickedRight = right;
                                     _wrongPairHint = null;
+                                    _positivePairHint = null;
                                   });
                                   _tryMatchPair(ex, ctrl);
                                 },
@@ -792,6 +823,9 @@ class _LessonScreenState extends State<LessonScreen> {
         );
 
       case TypeTranslationExercise():
+        final cleanHintBody = ex.hintFa
+            .replaceFirst(RegExp(r'^راهنما\s*:\s*'), '')
+            .trim();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -806,11 +840,30 @@ class _LessonScreenState extends State<LessonScreen> {
               child: Column(
                 children: [
                   Text(ex.targetText, style: context.tt.headlineSmall, textAlign: TextAlign.center),
-                  if (ex.hintFa.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      'راهنما: ${ex.hintFa}',
-                      style: context.tt.bodySmall?.copyWith(color: PolandColors.duoSkyBlue),
+                  if (cleanHintBody.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          'راهنما:',
+                          style: context.tt.bodySmall?.copyWith(color: PolandColors.duoSkyBlue),
+                        ),
+                        Directionality(
+                          textDirection:
+                              session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                          child: Text(
+                            cleanHintBody,
+                            style: context.tt.bodyMedium?.copyWith(
+                              color: PolandColors.duoSkyBlue,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ] else if (session.roundNumber >= 4) ...[
                     const SizedBox(height: 8),
@@ -826,8 +879,14 @@ class _LessonScreenState extends State<LessonScreen> {
             TextField(
               controller: _typeCtrl,
               enabled: !locked,
+              textInputAction: TextInputAction.done,
               textDirection: session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
               onChanged: (_) => setState(() {}),
+              onSubmitted: (val) {
+                if (!locked && val.trim().isNotEmpty) {
+                  ctrl.submitAnswer(val.trim());
+                }
+              },
               decoration: InputDecoration(
                 hintText: 'پاسخ رو اینجا بنویس...',
                 filled: true,
@@ -935,18 +994,42 @@ class _LessonScreenState extends State<LessonScreen> {
     }
   }
 
+  _OptionRevealState _optionRevealState(
+    ActiveLessonSession session,
+    Exercise ex,
+    String option,
+  ) {
+    final fb = session.feedback;
+    if (fb == null) return _OptionRevealState.none;
+    if (AnswerGrader.isOptionValidForExercise(ex, option, session.courseId)) {
+      return _OptionRevealState.correct;
+    }
+    if (_selectedOption == option && !fb.isCorrect) {
+      return _OptionRevealState.wrong;
+    }
+    return _OptionRevealState.none;
+  }
+
   void _tryMatchPair(MatchingPairsExercise ex, PolandController ctrl) {
     if (_pickedLeft == null || _pickedRight == null) return;
     final left = _pickedLeft!;
     final right = _pickedRight!;
-    final isMatch = ex.pairs.any((p) => p.$1 == left && p.$2 == right);
-    if (isMatch) {
+    final outcome = AnswerGrader.canMatchPair(
+      pairs: ex.pairs,
+      matchedLeft: _matchedLeft,
+      matchedRight: _matchedRight,
+      pickedLeft: left,
+      pickedRight: right,
+    );
+    if (outcome.isMatch) {
       AudioFeedbackManager.instance.playPairMatch();
       setState(() {
         _matchedLeft.add(left);
         _matchedRight.add(right);
         _pickedLeft = null;
         _pickedRight = null;
+        _wrongPairHint = null;
+        _positivePairHint = outcome.noteFa;
       });
       if (_matchedLeft.length == ex.pairs.length) {
         ctrl.submitAnswer(ex.correctAnswer, forceCorrect: true);
@@ -956,6 +1039,7 @@ class _LessonScreenState extends State<LessonScreen> {
       setState(() {
         _pickedLeft = null;
         _pickedRight = null;
+        _positivePairHint = null;
         _wrongPairHint = 'این دو تا به هم نمی‌خورن — یه بار دیگه امتحان کن!';
       });
     }
@@ -1055,11 +1139,14 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 }
 
+enum _OptionRevealState { none, correct, wrong }
+
 class _OptionTile extends StatelessWidget {
   final String text;
   final String courseId;
   final bool showForeignPron;
   final bool selected;
+  final _OptionRevealState revealState;
   final VoidCallback? onTap;
 
   const _OptionTile({
@@ -1067,38 +1154,73 @@ class _OptionTile extends StatelessWidget {
     required this.courseId,
     required this.showForeignPron,
     required this.selected,
+    this.revealState = _OptionRevealState.none,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final Color bg;
+    final Color border;
+    final Color shadow;
+    switch (revealState) {
+      case _OptionRevealState.correct:
+        bg = context.polandColors.successContainer;
+        border = PolandColors.duoGreen;
+        shadow = PolandColors.duoGreenShadow;
+      case _OptionRevealState.wrong:
+        bg = context.polandColors.errorContainer;
+        border = PolandColors.heartRuby;
+        shadow = PolandColors.heartRubyShadow;
+      case _OptionRevealState.none:
+        bg = selected ? context.polandColors.infoContainer : context.cs.surface;
+        border = selected ? PolandColors.duoSkyBlue : context.polandColors.border;
+        shadow = selected ? PolandColors.duoSkyBlueShadow : context.polandColors.borderShadow;
+    }
+
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
+        duration: const Duration(milliseconds: 140),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? context.polandColors.infoContainer : context.cs.surface,
+          color: bg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? PolandColors.duoSkyBlue : context.polandColors.border,
-            width: selected ? 2.4 : 1.8,
+            color: border,
+            width: (selected || revealState != _OptionRevealState.none) ? 2.4 : 1.8,
           ),
           boxShadow: [
             BoxShadow(
-              color: selected ? PolandColors.duoSkyBlueShadow : context.polandColors.borderShadow,
+              color: shadow,
               offset: const Offset(0, 3),
             ),
           ],
         ),
-        child: showForeignPron
-            ? PronunciationText(
-                text: text,
-                courseId: courseId,
-                textStyle: context.tt.titleMedium,
-                textAlign: TextAlign.start,
+        child: Row(
+          children: [
+            Expanded(
+              child: showForeignPron
+                  ? PronunciationText(
+                      text: text,
+                      courseId: courseId,
+                      textStyle: context.tt.titleMedium,
+                      textAlign: TextAlign.start,
+                    )
+                  : Text(text, style: context.tt.titleMedium),
+            ),
+            if (revealState == _OptionRevealState.correct)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: Icon(Icons.check_circle_rounded, color: PolandColors.duoGreen, size: 22),
               )
-            : Text(text, style: context.tt.titleMedium),
+            else if (revealState == _OptionRevealState.wrong)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: Icon(Icons.cancel_rounded, color: PolandColors.heartRuby, size: 22),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1152,12 +1274,18 @@ class _PairCard extends StatelessWidget {
 
 class _FeedbackBanner extends StatelessWidget {
   final AnswerFeedback feedback;
+  final bool showUserComparison;
+  final bool canSpeakCorrect;
+  final VoidCallback? onSpeakCorrect;
   final VoidCallback onAskPanda;
   final VoidCallback onContinue;
 
   const _FeedbackBanner({
     super.key,
     required this.feedback,
+    this.showUserComparison = false,
+    this.canSpeakCorrect = false,
+    this.onSpeakCorrect,
     required this.onAskPanda,
     required this.onContinue,
   });
@@ -1188,18 +1316,54 @@ class _FeedbackBanner extends StatelessWidget {
                 size: 28,
               ),
               const SizedBox(width: 8),
-              Text(
-                feedback.isCorrect ? 'آفرین! کاملاً درسته 🎉' : 'ایراد نداره! پاسخ درست:',
-                style: context.tt.titleLarge?.copyWith(color: accent),
+              Expanded(
+                child: Text(
+                  feedback.isCorrect ? 'آفرین! کاملاً درسته 🎉' : 'ایراد نداره! پاسخ درست:',
+                  style: context.tt.titleLarge?.copyWith(color: accent),
+                ),
               ),
             ],
           ),
-          if (!feedback.isCorrect) ...[
+          if (feedback.isCorrect &&
+              feedback.positiveNoteFa != null &&
+              feedback.positiveNoteFa!.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              feedback.correctAnswer,
-              style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              '✨ ${feedback.positiveNoteFa!}',
+              style: context.tt.bodyMedium?.copyWith(
+                color: PolandColors.duoGreenShadow,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+          ],
+          if (!feedback.isCorrect) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    feedback.correctAnswer,
+                    style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                if (canSpeakCorrect && onSpeakCorrect != null)
+                  IconButton.filledTonal(
+                    onPressed: onSpeakCorrect,
+                    tooltip: 'شنیدن تلفظ پاسخ درست',
+                    icon: const Icon(Icons.volume_up_rounded, size: 20),
+                  ),
+              ],
+            ),
+            if (showUserComparison && feedback.userAnswer.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                'پاسخ شما: ${feedback.userAnswer}',
+                style: context.tt.bodySmall?.copyWith(
+                  color: PolandColors.heartRuby,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ],
           if (feedback.grammarTipFa.isNotEmpty && feedback.aiExplanation == null) ...[
             const SizedBox(height: 6),

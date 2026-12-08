@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/curriculum/answer_grader.dart';
 import '../../data/curriculum/curriculum_repository.dart';
+import '../../data/curriculum/distractor_quality_filter.dart';
 import '../../data/curriculum/exponential_review_engine.dart';
 import '../../data/local/poland_entities.dart';
 import '../../data/models/models.dart';
@@ -10,6 +12,8 @@ import '../../viewmodel/poland_controller.dart';
 import '../theme/poland_colors.dart';
 import '../theme/poland_theme.dart';
 import 'animated_poland_panda.dart';
+import 'poland_loading_views.dart';
+import 'review_cards_sheet.dart';
 import 'tactile_components.dart';
 
 /// Compact per-language spaced-repetition review cards shown at the top of the Learn Path.
@@ -73,11 +77,13 @@ class LanguageReviewCardsStrip extends StatelessWidget {
 class _LanguageReviewCard extends StatelessWidget {
   final LanguageReviewSummary summary;
   final int todayEpochDay;
+  final int mistakesCount;
   final VoidCallback onTap;
 
   const _LanguageReviewCard({
     required this.summary,
     required this.todayEpochDay,
+    this.mistakesCount = 0,
     required this.onTap,
   });
 
@@ -141,7 +147,7 @@ class _LanguageReviewCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${summary.totalLearnedWords} واژه خوانده‌شده · ${summary.goldenWords} طلایی',
+                        '${summary.totalLearnedWords} واژه خوانده‌شده · ${summary.goldenWords} طلایی${mistakesCount > 0 ? ' · $mistakesCount اشتباه اخیر' : ''}',
                         style: context.tt.labelSmall?.copyWith(
                           color: context.cs.onSurfaceVariant,
                         ),
@@ -171,6 +177,220 @@ class _LanguageReviewCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated screen opened from the Profile tab (`مرور زبان‌ها`) listing each
+/// language's review status. Tapping any language opens its full [LanguageReviewHubScreen].
+class ReviewLanguagesScreen extends StatelessWidget {
+  const ReviewLanguagesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = context.watch<PolandController>();
+    final today = ctrl.todayEpochDay;
+    final summaries = ctrl.languageReviewSummaries;
+    final summaryByCourseId = <String, LanguageReviewSummary>{
+      for (final s in summaries) s.courseId: s,
+    };
+
+    // Collect every language that has review words, recent mistakes, or is the active course.
+    final orderedCourseIds = <String>[
+      for (final s in summaries) s.courseId,
+    ];
+    for (final m in ctrl.mistakes) {
+      if (!orderedCourseIds.contains(m.courseId)) {
+        orderedCourseIds.add(m.courseId);
+      }
+    }
+    final activeId = ctrl.profile.activeCourseId;
+    if (!orderedCourseIds.contains(activeId)) {
+      orderedCourseIds.add(activeId);
+    }
+
+    final totalDueToday = summaries.fold<int>(0, (sum, s) => sum + s.dueWordsToday);
+    final totalWords = summaries.fold<int>(0, (sum, s) => sum + s.totalLearnedWords);
+    final totalGolden = summaries.fold<int>(0, (sum, s) => sum + s.goldenWords);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        appBar: AppBar(
+          title: Text(
+            'مرور زبان‌ها',
+            style: context.tt.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          children: [
+            // Summary header
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: totalDueToday > 0
+                      ? PolandColors.duoGreen
+                      : context.polandColors.border,
+                  width: 1.8,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.schedule_rounded,
+                      color: PolandColors.duoGreen,
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          totalDueToday > 0
+                              ? '${toPersianDigits(totalDueToday)} واژه آماده مرور امروز'
+                              : (totalWords > 0
+                                  ? 'همه مرورهای امروز کامل شده‌اند'
+                                  : 'مرور هوشمند هر زبان'),
+                          style: context.tt.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: totalDueToday > 0
+                                ? PolandColors.duoGreenShadow
+                                : context.cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          totalWords > 0
+                              ? '${toPersianDigits(totalWords)} واژه در مرور · ${toPersianDigits(totalGolden)} طلایی · برای دیدن جزئیات، زبان مورد نظر را انتخاب کن'
+                              : 'هر زبانی را که انتخاب کنی، واژگان مرور، برنامه روزانه و اشتباهاتش را می‌بینی.',
+                          style: context.tt.bodySmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 18),
+            Text(
+              'انتخاب زبان برای مرور',
+              style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 10),
+
+            for (var i = 0; i < orderedCourseIds.length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              Builder(
+                builder: (context) {
+                  final courseId = orderedCourseIds[i];
+                  final summary = summaryByCourseId[courseId];
+                  final mistakesCount = ctrl.mistakesForCourse(courseId).length;
+                  if (summary != null) {
+                    return _LanguageReviewCard(
+                      summary: summary,
+                      todayEpochDay: today,
+                      mistakesCount: mistakesCount,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LanguageReviewHubScreen(courseId: courseId),
+                          ),
+                        );
+                      },
+                    );
+                  }
+                  final course = CurriculumRepository.getCourse(courseId);
+                  return Material(
+                    color: context.cs.surface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: context.polandColors.border, width: 2),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => LanguageReviewHubScreen(courseId: courseId),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        child: Row(
+                          children: [
+                            Text(course.flagEmoji, style: const TextStyle(fontSize: 30)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    course.nameFa,
+                                    style: context.tt.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    mistakesCount > 0
+                                        ? '${toPersianDigits(mistakesCount)} اشتباه اخیر آماده مرور'
+                                        : 'هنوز واژه‌ای به مرور این زبان اضافه نشده',
+                                    style: context.tt.bodySmall?.copyWith(
+                                      color: mistakesCount > 0
+                                          ? PolandColors.coachViolet
+                                          : context.cs.onSurfaceVariant,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              constraints: const BoxConstraints(minHeight: 36, minWidth: 68),
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: context.cs.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                'مشاهده',
+                                style: context.tt.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: context.cs.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -501,7 +721,124 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
             ],
           ),
         ),
+        if (ctrl.mistakesForCourse(course.id).isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Material(
+            color: context.cs.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: PolandColors.coachViolet, width: 1.8),
+            ),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => _showCourseMistakesSheet(context, ctrl, course),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: PolandColors.coachViolet.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.auto_fix_high_rounded,
+                        color: PolandColors.coachViolet,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'مرور اشتباهات اخیر (${course.nameFa})',
+                            style: context.tt.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${toPersianDigits(ctrl.mistakesForCourse(course.id).length)} اشتباه ثبت‌شده برای تمرین مجدد',
+                            style: context.tt.bodySmall?.copyWith(
+                              color: context.cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: PolandColors.coachViolet,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'مرور',
+                        style: context.tt.labelMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
+    );
+  }
+
+  void _showCourseMistakesSheet(
+    BuildContext context,
+    PolandController ctrl,
+    LanguageCourse course,
+  ) {
+    final cards = ctrl
+        .mistakesForCourse(course.id)
+        .map(
+          (m) => ReviewCardEntry(
+            target: m.targetText,
+            meaningFa: m.correctAnswer,
+            tipFa: m.grammarTipFa,
+          ),
+        )
+        .toList();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ReviewCardsSheet(
+            titleFa: 'مرور اشتباهات (${course.nameFa})',
+            course: course,
+            cards: cards,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: SizedBox(
+              width: double.infinity,
+              child: TactileButton(
+                text: 'شروع تمرین اشتباهات 🧠',
+                backgroundColor: PolandColors.coachViolet,
+                shadowColor: PolandColors.coachVioletShadow,
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  ctrl.startMistakesReview(courseId: course.id);
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -884,6 +1221,7 @@ class TodayReviewSessionScreen extends StatefulWidget {
 class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
   late final TodayReviewSessionMachine _machine;
   ReviewStepResult? _lastFeedback;
+  String? _lastPositiveNoteFa;
   String? _selectedOption;
   late List<String> _currentOptions;
   bool _savingResult = false;
@@ -914,24 +1252,22 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
       _currentOptions = const [];
       return;
     }
-    final opts = <String>[word.meaningFa];
+    final seed = word.wordKey.hashCode ^ (_machine.completedUniqueCount * 31 + 13);
+    final rng = Random(seed);
     final pool = widget.distractorPool
         .map((w) => w.meaningFa.trim())
-        .where((m) => m.isNotEmpty && m != word.meaningFa)
+        .where(DistractorQualityFilter.isCleanOptionText)
         .toSet()
-        .toList();
-    final rng = Random(word.wordKey.hashCode ^ _machine.completedUniqueCount);
-    pool.shuffle(rng);
-    for (final alt in pool) {
-      if (opts.length >= 4) break;
-      opts.add(alt);
-    }
-    for (final fb in _fallbackDistractorsFa) {
-      if (opts.length >= 4) break;
-      if (!opts.contains(fb)) opts.add(fb);
-    }
-    opts.shuffle(rng);
-    _currentOptions = opts;
+        .toList()
+      ..shuffle(rng);
+    _currentOptions = DistractorQualityFilter.pickCleanOptions(
+      correct: word.meaningFa,
+      candidates: pool,
+      fallbackPool: _fallbackDistractorsFa,
+      seed: seed,
+      isPersianOptions: true,
+      courseId: widget.course.id,
+    );
   }
 
   void _speakCurrent({bool slow = false}) {
@@ -950,7 +1286,12 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
     final current = _machine.currentWord;
     if (current == null) return;
 
-    final isCorrect = chosen == current.meaningFa;
+    final verdict = AnswerGrader.gradeReviewOption(
+      chosen: chosen,
+      canonicalMeaningFa: current.meaningFa,
+      courseId: widget.course.id,
+    );
+    final isCorrect = verdict.isCorrect;
     if (isCorrect) {
       AudioFeedbackManager.instance.playCorrect();
     } else {
@@ -964,6 +1305,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
     setState(() {
       _selectedOption = chosen;
       _lastFeedback = result;
+      _lastPositiveNoteFa = verdict.positiveNoteFa;
     });
   }
 
@@ -990,6 +1332,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
 
     setState(() {
       _lastFeedback = null;
+      _lastPositiveNoteFa = null;
       _selectedOption = null;
       _prepareOptionsForCurrent();
     });
@@ -1030,7 +1373,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
               padding: const EdgeInsetsDirectional.only(end: 14),
               child: Center(
                 child: Text(
-                  '${_machine.completedUniqueCount}/${_machine.initialTotal}',
+                  '${_machine.completedUniqueCount} از ${_machine.initialTotal}',
                   style: context.tt.labelLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                     color: PolandColors.duoGreen,
@@ -1158,7 +1501,11 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
   ) {
     final fb = _lastFeedback;
     final isSelected = _selectedOption == option;
-    final isAnswer = option == activeWord.meaningFa;
+    final isAnswer = AnswerGrader.gradeReviewOption(
+      chosen: option,
+      canonicalMeaningFa: activeWord.meaningFa,
+      courseId: widget.course.id,
+    ).isCorrect;
 
     Color borderColor = context.polandColors.border;
     Color bg = context.cs.surface;
@@ -1247,6 +1594,18 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
               height: 1.4,
             ),
           ),
+          if (fb.wasCorrect &&
+              _lastPositiveNoteFa != null &&
+              _lastPositiveNoteFa!.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '✨ ${_lastPositiveNoteFa!}',
+              style: context.tt.bodySmall?.copyWith(
+                color: PolandColors.duoGreenShadow,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
           if (fb.word.grammarTipFa.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(

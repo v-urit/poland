@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import '../data/curriculum/answer_grader.dart';
 import '../data/curriculum/cefr_vocab_bank_repository.dart';
 import '../data/curriculum/curriculum_progression.dart';
 import '../data/curriculum/curriculum_repository.dart';
+import '../data/curriculum/distractor_quality_filter.dart';
 import '../data/curriculum/dynamic_session_engine.dart';
 import '../data/curriculum/dynamic_vocab_path_builder.dart';
 import '../data/curriculum/exponential_review_engine.dart';
@@ -17,13 +19,13 @@ import '../data/remote/ai_repository.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
 import '../system/google_sign_in_manager.dart';
-import '../utils/answer_normalizer.dart';
 
 class AnswerFeedback {
   final bool isCorrect;
   final String correctAnswer;
   final String userAnswer;
   final String grammarTipFa;
+  final String? positiveNoteFa;
   final String? aiExplanation;
   final bool isLoadingAi;
 
@@ -32,6 +34,7 @@ class AnswerFeedback {
     required this.correctAnswer,
     required this.userAnswer,
     required this.grammarTipFa,
+    this.positiveNoteFa,
     this.aiExplanation,
     this.isLoadingAi = false,
   });
@@ -45,6 +48,7 @@ class AnswerFeedback {
         correctAnswer: correctAnswer,
         userAnswer: userAnswer,
         grammarTipFa: grammarTipFa,
+        positiveNoteFa: positiveNoteFa,
         aiExplanation: aiExplanation ?? this.aiExplanation,
         isLoadingAi: isLoadingAi ?? this.isLoadingAi,
       );
@@ -74,6 +78,8 @@ class ActiveLessonSession {
   final int victoryPoseSeed;
   final String? dynamicLevelCode;
   final List<CefrVocabEntry> dynamicVocabEntries;
+  final String? sessionLevelCode;
+  final String? sessionUnitId;
 
   const ActiveLessonSession({
     required this.titleFa,
@@ -99,6 +105,8 @@ class ActiveLessonSession {
     this.victoryPoseSeed = 0,
     this.dynamicLevelCode,
     this.dynamicVocabEntries = const [],
+    this.sessionLevelCode,
+    this.sessionUnitId,
   });
 
   Exercise? get currentExercise =>
@@ -141,8 +149,24 @@ class ActiveLessonSession {
       victoryPoseSeed: victoryPoseSeed,
       dynamicLevelCode: dynamicLevelCode,
       dynamicVocabEntries: dynamicVocabEntries,
+      sessionLevelCode: sessionLevelCode,
+      sessionUnitId: sessionUnitId,
     );
   }
+}
+
+class PendingPathScrollTarget {
+  final String courseId;
+  final CourseLevel level;
+  final String unitId;
+  final String lessonId;
+
+  const PendingPathScrollTarget({
+    required this.courseId,
+    required this.level,
+    required this.unitId,
+    required this.lessonId,
+  });
 }
 
 class PolandController extends ChangeNotifier {
@@ -168,6 +192,7 @@ class PolandController extends ChangeNotifier {
   AppSettingsSnapshot settings = const AppSettingsSnapshot();
 
   ActiveLessonSession? activeSession;
+  PendingPathScrollTarget? pendingPathScrollTarget;
   String? goldenCelebrationTitle;
   String? snackbarMessage;
   String? downloadingLanguageCourseId;
@@ -180,7 +205,7 @@ class PolandController extends ChangeNotifier {
 
   Timer? _countdownTimer;
   final Map<String, UnifiedLevelPath> _unifiedPaths = {};
-  final Set<String> _loadingUnifiedKeys = {};
+  final Map<String, Future<UnifiedLevelPath>> _inFlightUnifiedLoads = {};
 
   LanguageCourse get activeCourse => CurriculumRepository.getCourse(profile.activeCourseId);
 
@@ -199,13 +224,60 @@ class PolandController extends ChangeNotifier {
       _unifiedPaths[_unifiedKey(courseId, level)];
 
   bool isUnifiedPathLoading(String courseId, CourseLevel level) =>
-      _loadingUnifiedKeys.contains(_unifiedKey(courseId, level));
+      _inFlightUnifiedLoads.containsKey(_unifiedKey(courseId, level));
+
+  /// Saved active CEFR level for [courseId] (e.g. when the user jumped into a level/unit).
+  CourseLevel? focusedLevelFor(String courseId) {
+    final code = settings.pathLevelByCourse[courseId.trim().toLowerCase()];
+    if (code == null || code.trim().isEmpty) return null;
+    return _courseLevelFromCode(code);
+  }
+
+  /// Saved active unit ID for `(courseId, level)` so jumping to Unit 28 keeps Unit 28
+  /// unlocked and anchored as the starting point across lessons, tab switches, and reloads.
+  String? focusedUnitIdFor(String courseId, CourseLevel level) {
+    final key = _unifiedKey(courseId, level);
+    final id = settings.pathUnitAnchors[key];
+    return (id != null && id.trim().isNotEmpty) ? id.trim() : null;
+  }
+
+  /// Updates and persists the user's active path anchor (`courseId`, `level`, optional `unitId`).
+  Future<void> setPathAnchor({
+    required String courseId,
+    required CourseLevel level,
+    String? unitId,
+  }) async {
+    final cid = courseId.trim().toLowerCase();
+    final lvl = level.badge.toLowerCase();
+    final nextLevels = Map<String, String>.from(settings.pathLevelByCourse);
+    nextLevels[cid] = lvl;
+
+    final nextUnits = Map<String, String>.from(settings.pathUnitAnchors);
+    if (unitId != null && unitId.trim().isNotEmpty) {
+      nextUnits['${cid}_$lvl'] = unitId.trim();
+    }
+
+    settings = settings.copyWith(
+      pathLevelByCourse: nextLevels,
+      pathUnitAnchors: nextUnits,
+    );
+    notifyListeners();
+
+    await _repo.savePathAnchor(
+      courseId: cid,
+      levelCode: lvl,
+      unitId: unitId,
+    );
+  }
 
   Map<String, int> get completionCounts =>
       lessonProgress.map((k, v) => MapEntry(k, v.completions));
 
   List<MistakeEntity> get activeCourseMistakes =>
-      mistakes.where((m) => m.courseId == profile.activeCourseId).toList();
+      mistakesForCourse(profile.activeCourseId);
+
+  List<MistakeEntity> mistakesForCourse(String courseId) =>
+      mistakes.where((m) => m.courseId == courseId).toList();
 
   int get todayEpochDay => AppPreferences.currentEpochDay();
 
@@ -277,25 +349,37 @@ class PolandController extends ChangeNotifier {
       return cached;
     }
 
-    if (_loadingUnifiedKeys.contains(key)) {
-      return DynamicVocabPathBuilder.build(
-        courseId: cid,
-        section: section,
-        levelEntries: const [],
-      );
+    final inFlight = _inFlightUnifiedLoads[key];
+    if (inFlight != null) {
+      return inFlight;
     }
 
-    _loadingUnifiedKeys.add(key);
+    final future = _loadUnifiedLevelPathInternal(
+      courseId: cid,
+      course: course,
+      section: section,
+      key: key,
+    );
+    _inFlightUnifiedLoads[key] = future;
     notifyListeners();
+    return future;
+  }
+
+  Future<UnifiedLevelPath> _loadUnifiedLevelPathInternal({
+    required String courseId,
+    required LanguageCourse course,
+    required CourseSection section,
+    required String key,
+  }) async {
     try {
       List<CefrVocabEntry> entries = const [];
       try {
-        entries = await CefrVocabBankRepository.loadLevelVocab(cid, section.level);
+        entries = await CefrVocabBankRepository.loadLevelVocab(courseId, section.level);
       } catch (_) {
         entries = const [];
       }
       final built = DynamicVocabPathBuilder.build(
-        courseId: cid,
+        courseId: courseId,
         section: section,
         levelEntries: entries,
       );
@@ -303,7 +387,7 @@ class PolandController extends ChangeNotifier {
       _prefetchDefaultWindowForPath(course, built);
       return built;
     } finally {
-      _loadingUnifiedKeys.remove(key);
+      _inFlightUnifiedLoads.remove(key);
       notifyListeners();
     }
   }
@@ -311,21 +395,38 @@ class PolandController extends ChangeNotifier {
   void _prefetchDefaultWindowForPath(LanguageCourse course, UnifiedLevelPath path) {
     if (AudioFeedbackManager.disableNativeAudioForTest) return;
     final counts = completionCounts;
-    // Pick first unlocked incomplete lesson, or the very first lesson in the path
+    final anchoredId = focusedUnitIdFor(course.id, path.level);
+    // Prefer the anchored/jumped-to unit first so rolling audio prefetch matches where the user is
     LessonItem? focusLesson;
-    for (var ui = 0; ui < path.allUnits.length; ui++) {
-      final unit = path.allUnits[ui];
-      if (!CurriculumProgression.isUnitUnlockedInList(path.allUnits, ui, counts)) {
-        continue;
+    if (anchoredId != null) {
+      final anchoredUnit = path.findUnit(anchoredId);
+      if (anchoredUnit != null && anchoredUnit.lessons.isNotEmpty) {
+        focusLesson = anchoredUnit.lessons.firstWhere(
+          (l) => (counts[l.id] ?? 0) == 0,
+          orElse: () => anchoredUnit.lessons.first,
+        );
       }
-      for (var li = 0; li < unit.lessons.length; li++) {
-        final lesson = unit.lessons[li];
-        if ((counts[lesson.id] ?? 0) == 0) {
-          focusLesson = lesson;
-          break;
+    }
+    if (focusLesson == null) {
+      for (var ui = 0; ui < path.allUnits.length; ui++) {
+        final unit = path.allUnits[ui];
+        if (!CurriculumProgression.isUnitUnlockedInList(
+          path.allUnits,
+          ui,
+          counts,
+          anchoredUnitId: anchoredId,
+        )) {
+          continue;
         }
+        for (var li = 0; li < unit.lessons.length; li++) {
+          final lesson = unit.lessons[li];
+          if ((counts[lesson.id] ?? 0) == 0) {
+            focusLesson = lesson;
+            break;
+          }
+        }
+        if (focusLesson != null) break;
       }
-      if (focusLesson != null) break;
     }
     if (focusLesson == null) {
       for (final u in path.allUnits) {
@@ -379,6 +480,10 @@ class PolandController extends ChangeNotifier {
       ensureActiveLanguagePackReady(level: level);
 
   CourseLevel _defaultActiveLevelFor(LanguageCourse course) {
+    final saved = focusedLevelFor(course.id);
+    if (saved != null && course.sections.any((s) => s.level == saved)) {
+      return saved;
+    }
     final idx = CurriculumProgression.highestUnlockedSectionIndex(course, completionCounts);
     if (idx >= 0 && idx < course.sections.length) {
       return course.sections[idx].level;
@@ -448,15 +553,30 @@ class PolandController extends ChangeNotifier {
   // =========================================================================
   // LESSON & CHALLENGE SESSIONS
   // =========================================================================
+  CourseLevel _inferLevelForLesson(LessonItem lesson, CourseLevel? explicit) {
+    if (explicit != null) return explicit;
+    if (lesson.cefrLevelCode.trim().isNotEmpty) {
+      return _courseLevelFromCode(lesson.cefrLevelCode);
+    }
+    for (final sec in activeCourse.sections) {
+      for (final u in sec.units) {
+        if (u.id == lesson.unitId || u.lessons.any((l) => l.id == lesson.id)) {
+          return sec.level;
+        }
+      }
+    }
+    return _defaultActiveLevelFor(activeCourse);
+  }
+
   void startLesson(LessonItem lesson, {CourseLevel? level}) {
     if (profile.hearts <= 0) {
       showBanner('جانت تموم شده! از تمرین رایگان یا فروشگاه بامبو جان بگیر ❤️');
       return;
     }
     final completions = lessonProgress[lesson.id]?.completions ?? 0;
+    final targetLevel = _inferLevelForLesson(lesson, level);
 
     if (lesson.isDynamicVocab) {
-      final targetLevel = level ?? _courseLevelFromCode(lesson.cefrLevelCode);
       final path = unifiedPathFor(activeCourse.id, targetLevel);
       if (path == null) {
         unawaited(ensureUnifiedLevelPath(targetLevel));
@@ -483,6 +603,13 @@ class PolandController extends ChangeNotifier {
         courseId: activeCourse.id,
         weakCandidates: weakWords,
       );
+      unawaited(
+        setPathAnchor(
+          courseId: activeCourse.id,
+          level: targetLevel,
+          unitId: lesson.unitId,
+        ),
+      );
       prefetchWindowAroundLesson(level: targetLevel, lessonId: lesson.id);
 
       _startSession(
@@ -499,6 +626,8 @@ class PolandController extends ChangeNotifier {
           victoryPoseSeed: Random().nextInt(1000),
           dynamicLevelCode: targetLevel.badge.toLowerCase(),
           dynamicVocabEntries: entries,
+          sessionLevelCode: targetLevel.badge.toLowerCase(),
+          sessionUnitId: lesson.unitId,
         ),
       );
       return;
@@ -526,9 +655,14 @@ class PolandController extends ChangeNotifier {
       courseId: activeCourse.id,
       lessonId: lesson.id,
     );
-    if (level != null) {
-      prefetchWindowAroundLesson(level: level, lessonId: lesson.id);
-    }
+    unawaited(
+      setPathAnchor(
+        courseId: activeCourse.id,
+        level: targetLevel,
+        unitId: lesson.unitId,
+      ),
+    );
+    prefetchWindowAroundLesson(level: targetLevel, lessonId: lesson.id);
 
     _startSession(
       ActiveLessonSession(
@@ -540,6 +674,8 @@ class PolandController extends ChangeNotifier {
         roundNumber: (completions + 1).clamp(1, 4),
         exercises: exercises,
         victoryPoseSeed: Random().nextInt(1000),
+        sessionLevelCode: targetLevel.badge.toLowerCase(),
+        sessionUnitId: lesson.unitId,
       ),
     );
   }
@@ -549,9 +685,12 @@ class PolandController extends ChangeNotifier {
       showBanner('برای ورود به چالش زمان‌دار حداقل ۱ جان نیاز داری ❤️');
       return;
     }
+    final targetLevel = level ??
+        (unit.cefrLevelCode.trim().isNotEmpty
+            ? _courseLevelFromCode(unit.cefrLevelCode)
+            : _defaultActiveLevelFor(activeCourse));
     List<Exercise> exercises;
     if (unit.isDynamicVocab) {
-      final targetLevel = level ?? _courseLevelFromCode(unit.cefrLevelCode);
       final path = unifiedPathFor(activeCourse.id, targetLevel);
       if (path == null) {
         unawaited(ensureUnifiedLevelPath(targetLevel));
@@ -570,6 +709,14 @@ class PolandController extends ChangeNotifier {
     }
     if (exercises.isEmpty) return;
 
+    unawaited(
+      setPathAnchor(
+        courseId: activeCourse.id,
+        level: targetLevel,
+        unitId: unit.id,
+      ),
+    );
+
     _startSession(
       ActiveLessonSession(
         titleFa: unit.timedChallengeTitleFa.isNotEmpty
@@ -583,6 +730,8 @@ class PolandController extends ChangeNotifier {
         timedSecondsLeft: unit.timedChallengeSeconds,
         timedTotalSeconds: unit.timedChallengeSeconds,
         victoryPoseSeed: Random().nextInt(1000),
+        sessionLevelCode: targetLevel.badge.toLowerCase(),
+        sessionUnitId: unit.id,
       ),
     );
     _startCountdownTimer();
@@ -624,32 +773,43 @@ class PolandController extends ChangeNotifier {
     );
   }
 
-  void startMistakesReview() {
-    final list = activeCourseMistakes;
+  void startMistakesReview({String? courseId}) {
+    final targetCourseId = (courseId ?? profile.activeCourseId).trim().toLowerCase();
+    final list = mistakesForCourse(targetCourseId);
     if (list.isEmpty) {
       showBanner('آفرین! هیچ اشتباه ثبت‌شده‌ای برای مرور نداری ✨');
       return;
     }
+    final cleanList = list
+        .where((m) =>
+            DistractorQualityFilter.isCleanOptionText(m.targetText) &&
+            DistractorQualityFilter.isCleanOptionText(m.correctAnswer))
+        .toList();
+    if (cleanList.isEmpty) {
+      showBanner('آفرین! هیچ اشتباه ثبت‌شده‌ای برای مرور نداری ✨');
+      return;
+    }
     final exercises = <Exercise>[];
-    final pool = list.map((m) => m.correctAnswer).toSet().toList();
-    for (var i = 0; i < list.length && i < 8; i++) {
-      final m = list[i];
-      final opts = <String>[m.correctAnswer];
-      for (final alt in pool) {
-        if (alt != m.correctAnswer && opts.length < 4) opts.add(alt);
-      }
-      if (m.userWrongAnswer.trim().isNotEmpty &&
-          m.userWrongAnswer != m.correctAnswer &&
-          !opts.contains(m.userWrongAnswer) &&
-          opts.length < 4) {
-        opts.add(m.userWrongAnswer);
-      }
-      while (opts.length < 4) {
-        const defaults = ['سلام و خوش‌آمدگویی', 'ممنون از کمک شما', 'بله، حتماً', 'فعلاً خداحافظ'];
-        final cand = defaults[(i + opts.length) % defaults.length];
-        if (!opts.contains(cand)) opts.add(cand);
-      }
-      opts.shuffle(Random(i + 7));
+    final pool = cleanList.map((m) => m.correctAnswer).toSet().toList();
+    for (var i = 0; i < cleanList.length && i < 8; i++) {
+      final m = cleanList[i];
+      final isPersianOptions =
+          DistractorQualityFilter.looksLikePersianOption(m.correctAnswer, targetCourseId);
+      final candidates = <String>[
+        ...pool,
+        if (DistractorQualityFilter.isCleanOptionText(
+          m.userWrongAnswer,
+          referenceCorrect: m.correctAnswer,
+        ))
+          m.userWrongAnswer,
+      ];
+      final opts = DistractorQualityFilter.pickCleanOptions(
+        correct: m.correctAnswer,
+        candidates: candidates,
+        seed: m.mistakeKey.hashCode ^ (i + 7),
+        isPersianOptions: isPersianOptions,
+        courseId: targetCourseId,
+      );
       exercises.add(
         MultipleChoiceExercise(
           id: 'mistake_${m.mistakeKey}',
@@ -658,7 +818,8 @@ class PolandController extends ChangeNotifier {
           options: opts,
           correctAnswer: m.correctAnswer,
           grammarTipFa: m.grammarTipFa,
-          speakTarget: PersianPronunciationEngine.looksLikeForeignText(m.targetText, activeCourse.id),
+          speakTarget: PersianPronunciationEngine.looksLikeForeignText(m.targetText, targetCourseId),
+          isReverseFaToEn: !isPersianOptions,
         ),
       );
     }
@@ -678,9 +839,12 @@ class PolandController extends ChangeNotifier {
 
   void startJumpHereCheckpoint(UnitItem targetUnit, {CourseLevel? level}) {
     if (targetUnit.lessons.isEmpty) return;
+    final targetLevel = level ??
+        (targetUnit.cefrLevelCode.trim().isNotEmpty
+            ? _courseLevelFromCode(targetUnit.cefrLevelCode)
+            : _defaultActiveLevelFor(activeCourse));
     List<Exercise> exercises;
     if (targetUnit.isDynamicVocab) {
-      final targetLevel = level ?? _courseLevelFromCode(targetUnit.cefrLevelCode);
       final path = unifiedPathFor(activeCourse.id, targetLevel);
       if (path == null) {
         unawaited(ensureUnifiedLevelPath(targetLevel));
@@ -700,6 +864,14 @@ class PolandController extends ChangeNotifier {
     }
     if (exercises.isEmpty) return;
 
+    unawaited(
+      setPathAnchor(
+        courseId: activeCourse.id,
+        level: targetLevel,
+        unitId: targetUnit.id,
+      ),
+    );
+
     _startSession(
       ActiveLessonSession(
         titleFa: 'آزمون تعیین سطح یونیت ${targetUnit.number} 🚀',
@@ -709,6 +881,8 @@ class PolandController extends ChangeNotifier {
         jumpTargetLessonId: targetUnit.lessons.first.id,
         exercises: exercises,
         victoryPoseSeed: Random().nextInt(1000),
+        sessionLevelCode: targetLevel.badge.toLowerCase(),
+        sessionUnitId: targetUnit.id,
       ),
     );
   }
@@ -794,21 +968,13 @@ class PolandController extends ChangeNotifier {
     final ex = s?.currentExercise;
     if (s == null || ex == null || s.feedback != null) return;
 
-    bool isCorrect;
-    if (forceCorrect || ex is VocabIntroExercise || ex is MatchingPairsExercise) {
-      isCorrect = true;
-    } else if (ex is TypeTranslationExercise) {
-      final normUser = normalizeAnswer(userAnswer);
-      isCorrect = ex.acceptedAnswers.any((a) => normalizeAnswer(a) == normUser);
-    } else if (ex is SpeakingExercise) {
-      final normUser = normalizeAnswer(userAnswer);
-      final normTarget = normalizeAnswer(ex.targetText);
-      isCorrect = normUser == normTarget ||
-          (normUser.length >= 3 && normTarget.contains(normUser)) ||
-          _wordOverlapRatio(normUser, normTarget) >= 0.6;
-    } else {
-      isCorrect = normalizeAnswer(userAnswer) == normalizeAnswer(ex.correctAnswer);
-    }
+    final verdict = AnswerGrader.grade(
+      exercise: ex,
+      userAnswer: userAnswer,
+      courseId: s.courseId,
+      forceCorrect: forceCorrect,
+    );
+    final isCorrect = verdict.isCorrect;
 
     if (ex is VocabIntroExercise) {
       // Flashcard intro immediately advances without banner
@@ -831,6 +997,7 @@ class PolandController extends ChangeNotifier {
           correctAnswer: ex.correctAnswer,
           userAnswer: userAnswer,
           grammarTipFa: ex.grammarTipFa,
+          positiveNoteFa: verdict.positiveNoteFa,
         ),
       );
       notifyListeners();
@@ -860,14 +1027,6 @@ class PolandController extends ChangeNotifier {
       );
       notifyListeners();
     }
-  }
-
-  double _wordOverlapRatio(String a, String b) {
-    final wa = a.split(' ').where((w) => w.isNotEmpty).toSet();
-    final wb = b.split(' ').where((w) => w.isNotEmpty).toSet();
-    if (wb.isEmpty) return 0;
-    final hits = wa.intersection(wb).length;
-    return hits / wb.length;
   }
 
   Future<void> askAiWhy() async {
@@ -909,10 +1068,47 @@ class PolandController extends ChangeNotifier {
       _countdownTimer?.cancel();
       await AudioFeedbackManager.instance.stopSpeaking();
 
+      // Compute untouched lessons in preceding units so finishing any lesson in a
+      // jumped-to unit (e.g. Unit 28 Lesson 1) auto-completes Units 1..27 at Stage 1
+      // (non-golden) without touching or downgrading already-completed/golden lessons.
+      final sessionLevel = _courseLevelFromCode(
+        s.sessionLevelCode ?? s.dynamicLevelCode,
+      );
+      final courseForSession = CurriculumRepository.getCourse(s.courseId);
+      final unified = unifiedPathFor(s.courseId, sessionLevel);
+      final allUnitsForLevel = unified?.allUnits ??
+          courseForSession.sections
+              .firstWhere(
+                (sec) => sec.level == sessionLevel,
+                orElse: () => courseForSession.sections.first,
+              )
+              .units;
+
+      final targetLessonForPreceding = s.lessonId ?? s.jumpTargetLessonId;
+      final precedingToAutoComplete = (targetLessonForPreceding != null &&
+              targetLessonForPreceding.isNotEmpty)
+          ? CurriculumProgression.precedingLessonIdsToMarkStageOne(
+              allUnits: allUnitsForLevel,
+              completedLessonId: targetLessonForPreceding,
+              existingCompletions: completionCounts,
+            )
+          : const <String>[];
+
+      final prevLessonCompletions =
+          s.lessonId != null ? (completionCounts[s.lessonId!] ?? 0) : 0;
+      final prevBossCompletions = s.unitIdForTimedBoss != null
+          ? (timedChallenges[s.unitIdForTimedBoss!]?.completions ?? 0)
+          : 0;
+      final isFirstLessonCompletion =
+          s.lessonId != null && prevLessonCompletions == 0;
+      final isFirstBossCompletion =
+          s.unitIdForTimedBoss != null && prevBossCompletions == 0;
+
       if (s.jumpTargetLessonId != null) {
         await _repo.unlockJumpHere(
           courseId: s.courseId,
           targetLessonId: s.jumpTargetLessonId!,
+          precedingLessonIdsToAutoComplete: precedingToAutoComplete,
         );
       }
 
@@ -927,7 +1123,51 @@ class PolandController extends ChangeNotifier {
         correctCount: newCorrect,
         timedSecondsLeft: s.timedSecondsLeft ?? 0,
         isHeartRecovery: s.isHeartRecovery,
+        precedingLessonIdsToAutoComplete:
+            s.jumpTargetLessonId == null ? precedingToAutoComplete : const [],
       );
+
+      // Determine the newly unlocked next lesson to smoothly scroll to when returning
+      // to LearnPathScreen after a first-time completion (or jump checkpoint).
+      final completedUnitId = s.sessionUnitId ??
+          (targetLessonForPreceding != null
+              ? CurriculumProgression.unitIdContainingLesson(
+                  allUnitsForLevel,
+                  targetLessonForPreceding,
+                )
+              : null);
+
+      ({String unitId, String lessonId})? nextUnlocked;
+      if (s.jumpTargetLessonId != null && completedUnitId != null) {
+        nextUnlocked = (unitId: completedUnitId, lessonId: s.jumpTargetLessonId!);
+      } else if (isFirstLessonCompletion || isFirstBossCompletion) {
+        nextUnlocked = CurriculumProgression.nextUnlockedLessonAfterFirstCompletion(
+          allUnits: allUnitsForLevel,
+          completedLessonId: isFirstLessonCompletion ? s.lessonId : null,
+          completedBossUnitId: isFirstBossCompletion ? s.unitIdForTimedBoss : null,
+        );
+      }
+
+      if (nextUnlocked != null) {
+        pendingPathScrollTarget = PendingPathScrollTarget(
+          courseId: s.courseId,
+          level: sessionLevel,
+          unitId: nextUnlocked.unitId,
+          lessonId: nextUnlocked.lessonId,
+        );
+      }
+
+      // Keep the path anchor pinned to the newly unlocked unit (or completed unit)
+      // so exiting the lesson never jumps back to Unit 1.
+      final anchorUnitId = nextUnlocked?.unitId ?? completedUnitId;
+      if (anchorUnitId != null && anchorUnitId.isNotEmpty) {
+        await _repo.savePathAnchor(
+          courseId: s.courseId,
+          levelCode: sessionLevel.badge.toLowerCase(),
+          unitId: anchorUnitId,
+        );
+      }
+
       // Auto-enroll dynamic CEFR lesson words into the exponential spaced-repetition ladder
       if (s.dynamicVocabEntries.isNotEmpty && s.dynamicLevelCode != null) {
         await _repo.enrollVocabBatch(
@@ -939,9 +1179,9 @@ class PolandController extends ChangeNotifier {
       }
       await _reloadSnapshot();
       // Slide the rolling 3-lesson audio prefetch window forward
-      if (s.lessonId != null && s.dynamicLevelCode != null) {
+      if (s.lessonId != null) {
         prefetchWindowAroundLesson(
-          level: _courseLevelFromCode(s.dynamicLevelCode),
+          level: sessionLevel,
           lessonId: s.lessonId!,
         );
       }
@@ -977,6 +1217,10 @@ class PolandController extends ChangeNotifier {
     AudioFeedbackManager.instance.stopSpeaking();
     activeSession = null;
     notifyListeners();
+  }
+
+  void clearPendingPathScrollTarget() {
+    pendingPathScrollTarget = null;
   }
 
   void dismissGoldenCelebration() {
@@ -1025,9 +1269,17 @@ class PolandController extends ChangeNotifier {
     await _reloadSnapshot();
     if (added > 0) {
       AudioFeedbackManager.instance.playCorrect();
-      showBanner('$added واژه جدید به برنامه مرور ۲ روز دیگر اضافه شد ✨');
+      if (entries.length == 1 && added == 1) {
+        showBanner('واژه «${entries.first.word}» به مرور اضافه شد ✨');
+      } else {
+        showBanner('$added واژه جدید به برنامه مرور ۲ روز دیگر اضافه شد ✨');
+      }
     } else {
-      showBanner('این واژه‌ها قبلاً در برنامه مرور تو ثبت شده‌اند.');
+      showBanner(
+        entries.length == 1
+            ? 'این واژه قبلاً در مرور تو ثبت شده است.'
+            : 'این واژه‌ها قبلاً در برنامه مرور تو ثبت شده‌اند.',
+      );
     }
     return added;
   }

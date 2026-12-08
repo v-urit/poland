@@ -724,15 +724,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('1000 واژه استاندارد سطح A1'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من'), findsOneWidget);
+    expect(find.textContaining('واژه جدید به مرور من'), findsNothing);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, bankKey, '../.visual_checks/27_en_a1_vocab_bank.png');
 
-    // Tap Enroll 10 New Words (A1) and verify review count increases immediately!
+    // Tap individual Add to Review on a single A1 word and verify review count increases by 1!
     final beforeCount = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, greaterThan(beforeCount));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeCount + 1));
 
     // 4. Seed & render CEFR Vocabulary Bank (Phase 2: English A2 — 1,000 Authentic Words)
     final a2Entries = CefrVocabBankRepository.parseShardJson(
@@ -763,15 +764,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('بانک واژگان انگلیسی · A2'), findsOneWidget);
     expect(find.textContaining('1000 واژه استاندارد سطح A2'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'), findsOneWidget);
+    expect(find.textContaining('واژه جدید به مرور من'), findsNothing);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, a2BankKey, '../.visual_checks/28_en_a2_vocab_bank.png');
 
-    // Enroll 10 A2 words directly into exponential spaced-repetition review!
+    // Enroll a single A2 word directly into exponential spaced-repetition review!
     final beforeA2Count = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeA2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeA2Count + 1));
 
     // 5. Seed & render CEFR Vocabulary Bank (Phase 3: English B1 — 2,000 Authentic Words)
     final b1Entries = CefrVocabBankRepository.parseShardJson(
@@ -802,15 +804,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('بانک واژگان انگلیسی · B1'), findsOneWidget);
     expect(find.textContaining('2000 واژه استاندارد سطح B1'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, b1BankKey, '../.visual_checks/29_en_b1_vocab_bank.png');
 
-    // Enroll 10 B1 words directly into exponential spaced-repetition review!
     final beforeB1Count = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeB1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeB1Count + 1));
 
     // 6. Seed & render CEFR Vocabulary Bank (Phase 4: English B2 — 2,000 Authentic Words)
     final b2Entries = CefrVocabBankRepository.parseShardJson(
@@ -841,15 +842,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('بانک واژگان انگلیسی · B2'), findsOneWidget);
     expect(find.textContaining('2000 واژه استاندارد سطح B2'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, b2BankKey, '../.visual_checks/30_en_b2_vocab_bank.png');
 
-    // Enroll 10 B2 words directly into exponential spaced-repetition review!
     final beforeB2Count = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeB2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeB2Count + 1));
 
     // 7. Seed & render CEFR Vocabulary Bank (Phase 5: English C1 — 4,000 Authentic Words)
     final c1Entries = CefrVocabBankRepository.parseShardJson(
@@ -880,15 +880,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.textContaining('بانک واژگان انگلیسی · C1'), findsOneWidget);
     expect(find.textContaining('4000 واژه استاندارد سطح C1'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, c1BankKey, '../.visual_checks/31_en_c1_vocab_bank.png');
 
-    // Enroll 10 C1 words directly into exponential spaced-repetition review!
     final beforeC1Count = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeC1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeC1Count + 1));
 
     // 8. Seed & render CEFR Vocabulary Bank (Phase 6: English C2 — 6,000 Authentic Words · Cambridge CPE)
     final c2Entries = CefrVocabBankRepository.parseShardJson(
@@ -920,15 +919,14 @@ void main() {
     expect(find.textContaining('بانک واژگان انگلیسی · C2'), findsOneWidget);
     expect(find.textContaining('6000 واژه استاندارد سطح C2'), findsOneWidget);
     expect(find.textContaining('Cambridge CPE'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (C2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, c2BankKey, '../.visual_checks/32_en_c2_vocab_bank.png');
 
-    // Enroll 10 C2 words directly into exponential spaced-repetition review!
     final beforeC2Count = ctrl.reviewSchedulesForCourse('en').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (C2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeC2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('en').length, equals(beforeC2Count + 1));
 
     // 9. Seed & render CEFR Vocabulary Bank (Spanish DELE A2 — 800 Authentic Words · Instituto Cervantes)
     final esA2Entries = CefrVocabBankRepository.parseShardJson(
@@ -960,14 +958,14 @@ void main() {
     expect(find.textContaining('بانک واژگان اسپانیایی · A2'), findsOneWidget);
     expect(find.textContaining('800 واژه استاندارد سطح A2'), findsOneWidget);
     expect(find.textContaining('Instituto Cervantes'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, esA2BankKey, '../.visual_checks/33_es_a2_vocab_bank.png');
 
     final beforeEsCount = ctrl.reviewSchedulesForCourse('es').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsCount + 10));
+    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsCount + 1));
 
     // 10. Seed & render CEFR Vocabulary Bank (Spanish DELE B1 — 1,500 Authentic Words · Instituto Cervantes)
     final esB1Entries = CefrVocabBankRepository.parseShardJson(
@@ -999,14 +997,14 @@ void main() {
     expect(find.textContaining('بانک واژگان اسپانیایی · B1'), findsOneWidget);
     expect(find.textContaining('1500 واژه استاندارد سطح B1'), findsOneWidget);
     expect(find.textContaining('Instituto Cervantes'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, esB1BankKey, '../.visual_checks/34_es_b1_vocab_bank.png');
 
     final beforeEsB1Count = ctrl.reviewSchedulesForCourse('es').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsB1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsB1Count + 1));
 
     // 11. Seed & render CEFR Vocabulary Bank (Spanish DELE B2 — 2,000 Authentic Words · Instituto Cervantes)
     final esB2Entries = CefrVocabBankRepository.parseShardJson(
@@ -1038,14 +1036,14 @@ void main() {
     expect(find.textContaining('بانک واژگان اسپانیایی · B2'), findsOneWidget);
     expect(find.textContaining('2000 واژه استاندارد سطح B2'), findsOneWidget);
     expect(find.textContaining('Instituto Cervantes'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, esB2BankKey, '../.visual_checks/35_es_b2_vocab_bank.png');
 
     final beforeEsB2Count = ctrl.reviewSchedulesForCourse('es').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsB2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsB2Count + 1));
 
     // 12. Seed & render CEFR Vocabulary Bank (Spanish DELE C1 — 4,000 Authentic Words · Instituto Cervantes)
     final esC1Entries = CefrVocabBankRepository.parseShardJson(
@@ -1077,14 +1075,14 @@ void main() {
     expect(find.textContaining('بانک واژگان اسپانیایی · C1'), findsOneWidget);
     expect(find.textContaining('4000 واژه استاندارد سطح C1'), findsOneWidget);
     expect(find.textContaining('Instituto Cervantes'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, esC1BankKey, '../.visual_checks/36_es_c1_vocab_bank.png');
 
     final beforeEsC1Count = ctrl.reviewSchedulesForCourse('es').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsC1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsC1Count + 1));
 
     // 13. Seed & render CEFR Vocabulary Bank (Spanish DELE C2 — 6,000 Authentic Words · Instituto Cervantes)
     final esC2Entries = CefrVocabBankRepository.parseShardJson(
@@ -1116,14 +1114,14 @@ void main() {
     expect(find.textContaining('بانک واژگان اسپانیایی · C2'), findsOneWidget);
     expect(find.textContaining('6000 واژه استاندارد سطح C2'), findsOneWidget);
     expect(find.textContaining('Instituto Cervantes'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (C2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, esC2BankKey, '../.visual_checks/37_es_c2_vocab_bank.png');
 
     final beforeEsC2Count = ctrl.reviewSchedulesForCourse('es').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (C2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsC2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('es').length, equals(beforeEsC2Count + 1));
 
     // 14. Seed & render CEFR Vocabulary Bank (German Goethe A1 — 650 Authentic Words · Goethe-Institut)
     final deA1Entries = CefrVocabBankRepository.parseShardJson(
@@ -1155,14 +1153,14 @@ void main() {
     expect(find.textContaining('بانک واژگان آلمانی · A1'), findsOneWidget);
     expect(find.textContaining('650 واژه استاندارد سطح A1'), findsOneWidget);
     expect(find.textContaining('Goethe-Institut'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (A1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, deA1BankKey, '../.visual_checks/38_de_a1_vocab_bank.png');
 
     final beforeDeA1Count = ctrl.reviewSchedulesForCourse('de').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (A1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeA1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeA1Count + 1));
 
     // 15. Seed & render CEFR Vocabulary Bank (German Goethe A2 — 650 Authentic Words · Goethe-Institut)
     final deA2Entries = CefrVocabBankRepository.parseShardJson(
@@ -1194,14 +1192,14 @@ void main() {
     expect(find.textContaining('بانک واژگان آلمانی · A2'), findsOneWidget);
     expect(find.textContaining('650 واژه استاندارد سطح A2'), findsOneWidget);
     expect(find.textContaining('Goethe-Institut'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, deA2BankKey, '../.visual_checks/39_de_a2_vocab_bank.png');
 
     final beforeDeA2Count = ctrl.reviewSchedulesForCourse('de').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (A2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeA2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeA2Count + 1));
 
     // 16. Seed & render CEFR Vocabulary Bank (German Goethe B1 — 1,100 Authentic Words · Goethe-Institut)
     final deB1Entries = CefrVocabBankRepository.parseShardJson(
@@ -1233,14 +1231,14 @@ void main() {
     expect(find.textContaining('بانک واژگان آلمانی · B1'), findsOneWidget);
     expect(find.textContaining('1100 واژه استاندارد سطح B1'), findsOneWidget);
     expect(find.textContaining('Goethe-Institut'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, deB1BankKey, '../.visual_checks/40_de_b1_vocab_bank.png');
 
     final beforeDeB1Count = ctrl.reviewSchedulesForCourse('de').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeB1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeB1Count + 1));
 
     // 17. Seed & render CEFR Vocabulary Bank (German Goethe B2 — 2,600 Authentic Words · Goethe-Institut)
     final deB2Entries = CefrVocabBankRepository.parseShardJson(
@@ -1272,14 +1270,14 @@ void main() {
     expect(find.textContaining('بانک واژگان آلمانی · B2'), findsOneWidget);
     expect(find.textContaining('2600 واژه استاندارد سطح B2'), findsOneWidget);
     expect(find.textContaining('Goethe-Institut'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, deB2BankKey, '../.visual_checks/41_de_b2_vocab_bank.png');
 
     final beforeDeB2Count = ctrl.reviewSchedulesForCourse('de').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (B2)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeB2Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeB2Count + 1));
 
     // 18. Seed & render CEFR Vocabulary Bank (German Goethe C1 — 3,500 Authentic Words · Goethe-Institut)
     final deC1Entries = CefrVocabBankRepository.parseShardJson(
@@ -1311,14 +1309,14 @@ void main() {
     expect(find.textContaining('بانک واژگان آلمانی · C1'), findsOneWidget);
     expect(find.textContaining('3500 واژه استاندارد سطح C1'), findsOneWidget);
     expect(find.textContaining('Goethe-Institut'), findsOneWidget);
-    expect(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'), findsOneWidget);
+    expect(find.text('افزودن به مرور'), findsWidgets);
     await _captureBoundary(tester, deC1BankKey, '../.visual_checks/42_de_c1_vocab_bank.png');
 
     final beforeDeC1Count = ctrl.reviewSchedulesForCourse('de').length;
-    await tester.tap(find.textContaining('افزودن 10 واژه جدید به مرور من (C1)'));
+    await tester.tap(find.text('افزودن به مرور').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
-    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeC1Count + 10));
+    expect(ctrl.reviewSchedulesForCourse('de').length, equals(beforeDeC1Count + 1));
   });
 }
 

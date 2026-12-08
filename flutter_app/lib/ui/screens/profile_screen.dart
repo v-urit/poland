@@ -5,6 +5,7 @@ import '../../system/audio_cache_models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../system/avatar_picker.dart';
 import '../../viewmodel/poland_controller.dart';
+import '../components/language_review_hub.dart';
 import '../components/league_trophy_badge.dart';
 import '../components/poland_loading_views.dart';
 import '../components/profile_avatar.dart';
@@ -154,6 +155,116 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+
+        // Per-Language Review Center Entry Card
+        const SizedBox(height: 20),
+        Text('مرور', style: context.tt.titleLarge),
+        const SizedBox(height: 10),
+        Builder(
+          builder: (context) {
+            final reviewSummaries = ctrl.languageReviewSummaries;
+            final totalDue = reviewSummaries.fold<int>(0, (s, r) => s + r.dueWordsToday);
+            final totalReviewWords =
+                reviewSummaries.fold<int>(0, (s, r) => s + r.totalLearnedWords);
+            final languagesCount = reviewSummaries.length;
+            final subtitle = totalDue > 0
+                ? '${toPersianDigits(totalDue)} واژه آماده مرور امروز در ${toPersianDigits(languagesCount)} زبان'
+                : (totalReviewWords > 0
+                    ? '${toPersianDigits(totalReviewWords)} واژه در مرور · ${toPersianDigits(languagesCount)} زبان'
+                    : 'مشاهده مرور و واژگان هر زبان به‌صورت جداگانه');
+
+            return Material(
+              key: const ValueKey('profile_review_entry_card'),
+              color: context.cs.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: totalDue > 0
+                      ? PolandColors.duoGreen
+                      : context.polandColors.border,
+                  width: totalDue > 0 ? 2 : 1.5,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ReviewLanguagesScreen(),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(
+                          Icons.schedule_rounded,
+                          color: PolandColors.duoGreen,
+                          size: 25,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'مرور زبان‌ها',
+                              style: context.tt.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.bodySmall?.copyWith(
+                                color: totalDue > 0
+                                    ? PolandColors.duoGreenShadow
+                                    : context.cs.onSurfaceVariant,
+                                fontWeight: totalDue > 0 ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (totalDue > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: PolandColors.duoGreen,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${toPersianDigits(totalDue)} امروز',
+                            style: context.tt.labelSmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        color: context.cs.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
 
         // Appearance & Sound Settings

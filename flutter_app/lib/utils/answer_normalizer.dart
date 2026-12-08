@@ -9,16 +9,19 @@ String normalizeAnswer(String input) {
       .replaceAll('ё', 'е')
       .replaceAll('և', 'եւ');
 
-  // Strip Arabic harakat & tatweel + unify Alef/Yeh/Kaf/Teh Marbuta variants
+  // Strip Arabic harakat, tatweel & Persian ZWNJ + unify Alef/Yeh/Kaf/Waw/Teh Marbuta variants
   var s = lower
-      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640]'), '')
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u0640\u200C]'), '')
       .replaceAll('أ', 'ا')
       .replaceAll('إ', 'ا')
       .replaceAll('آ', 'ا')
       .replaceAll('ى', 'ي')
       .replaceAll('ی', 'ي')
+      .replaceAll('ئ', 'ي')
+      .replaceAll('ؤ', 'و')
       .replaceAll('ک', 'ك')
-      .replaceAll('ة', 'ه');
+      .replaceAll('ة', 'ه')
+      .replaceAll('مي ', 'مي');
 
   // Strip Latin & Turkish diacritics (equivalent to NFD + remove combining marks \u0300-\u036F)
   s = _stripLatinDiacritics(s);

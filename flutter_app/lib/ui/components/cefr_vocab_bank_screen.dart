@@ -16,7 +16,7 @@ enum _VocabBankStatusFilter { all, unlearned, learning, golden }
 /// Dedicated CEFR Level Vocabulary Bank Screen (e.g., English A1 — 1,000 Standard Words).
 ///
 /// Lazily loads per-level JSON shards via [CefrVocabBankRepository] and lets learners
-/// browse, search, listen (normal + slow), and enroll 10 new words at a time straight
+/// browse, search, listen (normal + slow), and add any individual word straight
 /// into the Exponential Spaced-Repetition Review Hub (`Day 1 -> Day +2`).
 class CefrVocabBankScreen extends StatefulWidget {
   final LanguageCourse course;
@@ -107,12 +107,6 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
           e.pronunciationFa.toLowerCase().contains(q) ||
           e.topicFa.toLowerCase().contains(q);
     }).toList();
-
-    final nextEnrollable = filtered
-        .where((e) => !schedulesByKey
-            .containsKey(PolandRepository.computeReviewWordKey(widget.course.id, e.word)))
-        .take(10)
-        .toList();
 
     final isRtlTarget = widget.course.id == 'ar';
     final denominator = _entries.isNotEmpty ? _entries.length : (target?.newWords ?? 1);
@@ -315,39 +309,19 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
                                     today: ctrl.todayEpochDay,
                                     isRtlTarget: isRtlTarget,
                                     ttsLanguageTag: widget.course.ttsLanguageTag,
+                                    onAddToReview: () {
+                                      ctrl.enrollVocabEntries(
+                                        courseId: widget.course.id,
+                                        levelCode: levelCode,
+                                        entries: [entry],
+                                        batchTitleFa:
+                                            'واژه‌نامه ${widget.level.badge} (${entry.topicFa})',
+                                      );
+                                    },
                                   );
                                 },
                               ),
                       ),
-
-                      // Sticky Primary Enroll CTA
-                      if (nextEnrollable.isNotEmpty)
-                        SafeArea(
-                          top: false,
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                            decoration: BoxDecoration(
-                              color: context.cs.surface,
-                              border: Border(
-                                top: BorderSide(color: context.polandColors.border),
-                              ),
-                            ),
-                            child: TactileButton(
-                              text:
-                                  'افزودن ${nextEnrollable.length} واژه جدید به مرور من (${widget.level.badge})',
-                              height: 50,
-                              onPressed: () {
-                                ctrl.enrollVocabEntries(
-                                  courseId: widget.course.id,
-                                  levelCode: levelCode,
-                                  entries: nextEnrollable,
-                                  batchTitleFa:
-                                      'بانک واژگان ${widget.level.badge} (${_selectedTopic == 'همه' ? 'عمومی' : _selectedTopic})',
-                                );
-                              },
-                            ),
-                          ),
-                        ),
                     ],
                   ),
       ),
@@ -400,6 +374,7 @@ class _VocabEntryTile extends StatelessWidget {
   final int today;
   final bool isRtlTarget;
   final String ttsLanguageTag;
+  final VoidCallback onAddToReview;
 
   const _VocabEntryTile({
     required this.entry,
@@ -407,6 +382,7 @@ class _VocabEntryTile extends StatelessWidget {
     required this.today,
     required this.isRtlTarget,
     required this.ttsLanguageTag,
+    required this.onAddToReview,
   });
 
   @override
@@ -507,18 +483,82 @@ class _VocabEntryTile extends StatelessWidget {
                       ),
                     ),
                 ],
-                const SizedBox(height: 5),
-                Text(
-                  statusText,
-                  style: context.tt.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: isGolden
-                        ? PolandColors.duoGoldShadow
-                        : (schedule != null
-                            ? PolandColors.duoGreen
-                            : context.cs.onSurfaceVariant),
+                const SizedBox(height: 8),
+                if (schedule == null)
+                  Tooltip(
+                    message: 'افزودن ${entry.word} به مرور',
+                    child: Material(
+                      color: PolandColors.duoGreen.withValues(alpha: 0.12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                        side: BorderSide(
+                          color: PolandColors.duoGreen.withValues(alpha: 0.65),
+                          width: 1.4,
+                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: onAddToReview,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 7,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.add_circle_outline_rounded,
+                                size: 17,
+                                color: PolandColors.duoGreenShadow,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'افزودن به مرور',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.tt.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: PolandColors.duoGreenShadow,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isGolden
+                            ? Icons.workspace_premium_rounded
+                            : Icons.check_circle_rounded,
+                        size: 16,
+                        color: isGolden
+                            ? PolandColors.duoGoldShadow
+                            : PolandColors.duoGreen,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          statusText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: isGolden
+                                ? PolandColors.duoGoldShadow
+                                : PolandColors.duoGreen,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
               ],
             ),
           ),

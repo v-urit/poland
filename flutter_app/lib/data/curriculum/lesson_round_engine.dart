@@ -1,5 +1,6 @@
 import '../models/models.dart';
 import 'curriculum_repository.dart';
+import 'distractor_quality_filter.dart';
 
 extension _IterableFirstOrNull<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
@@ -175,7 +176,13 @@ class LessonRoundEngine {
           id: '${lesson.id}_r1_check_$idx',
           promptFa: 'تست فوری: معنی این عبارت چیست؟',
           targetText: p.target,
-          options: _makeOptions(p.fa, faPool, seed: idx + 11),
+          options: _makeOptions(
+            p.fa,
+            faPool,
+            seed: idx + 11,
+            isPersianOptions: true,
+            courseId: courseId,
+          ),
           correctAnswer: p.fa,
           grammarTipFa: p.grammarTipFa,
           speakTarget: true,
@@ -208,7 +215,14 @@ class LessonRoundEngine {
     String courseId,
   ) {
     final result = <Exercise>[];
-    final targetPool = _buildTargetDistractorPool(lesson, courseId, pairs, raw);
+    final targetToFaMap = <String, String>{};
+    final targetPool = _buildTargetDistractorPool(
+      lesson,
+      courseId,
+      pairs,
+      raw,
+      targetToFaMap: targetToFaMap,
+    );
 
     // Prioritize crisp single-word items for letter/syllable tile spelling, falling back cleanly.
     final spellingOrdered = [...pairs]..sort((a, b) {
@@ -242,7 +256,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r2_rev_1',
         promptFa: 'کدام گزینه معادل دقیق این عبارت فارسی است؟',
         targetText: p1.fa,
-        options: _makeOptions(p1.target, targetPool, seed: 22),
+        options: _makeOptions(
+          p1.target,
+          targetPool,
+          seed: 22,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p1.target,
         grammarTipFa: p1.grammarTipFa,
         speakTarget: false,
@@ -256,7 +277,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r2_listen_2',
         promptFa: 'گوش بده و عبارت دقیق را انتخاب کن',
         targetText: p2.target,
-        options: _makeOptions(p2.target, targetPool, seed: 23),
+        options: _makeOptions(
+          p2.target,
+          targetPool,
+          seed: 23,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p2.target,
         grammarTipFa: p2.grammarTipFa,
       ),
@@ -279,7 +307,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r2_rev_4',
         promptFa: 'معادل دقیق این عبارت را انتخاب کن',
         targetText: p3.fa,
-        options: _makeOptions(p3.target, targetPool, seed: 25),
+        options: _makeOptions(
+          p3.target,
+          targetPool,
+          seed: 25,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p3.target,
         grammarTipFa: p3.grammarTipFa,
         speakTarget: false,
@@ -321,7 +356,14 @@ class LessonRoundEngine {
     String courseId,
   ) {
     final result = <Exercise>[];
-    final targetPool = _buildTargetDistractorPool(lesson, courseId, pairs, raw);
+    final targetToFaMap = <String, String>{};
+    final targetPool = _buildTargetDistractorPool(
+      lesson,
+      courseId,
+      pairs,
+      raw,
+      targetToFaMap: targetToFaMap,
+    );
     final p0 = pairs[0];
     final p1 = pairs[1 % pairs.length];
     final p2 = pairs[2 % pairs.length];
@@ -358,7 +400,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r3_rev_2',
         promptFa: 'کدام گزینه ترجمه درست این عبارت است؟',
         targetText: p3.fa,
-        options: _makeOptions(p3.target, targetPool, seed: 32),
+        options: _makeOptions(
+          p3.target,
+          targetPool,
+          seed: 32,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p3.target,
         grammarTipFa: p3.grammarTipFa,
         speakTarget: false,
@@ -392,7 +441,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r3_listen_5',
         promptFa: 'گوش بده و عبارت دقیق را انتخاب کن',
         targetText: p2.target,
-        options: _makeOptions(p2.target, targetPool, seed: 35),
+        options: _makeOptions(
+          p2.target,
+          targetPool,
+          seed: 35,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p2.target,
         grammarTipFa: p2.grammarTipFa,
       ),
@@ -411,7 +467,14 @@ class LessonRoundEngine {
     String courseId,
   ) {
     final result = <Exercise>[];
-    final targetPool = _buildTargetDistractorPool(lesson, courseId, pairs, raw);
+    final targetToFaMap = <String, String>{};
+    final targetPool = _buildTargetDistractorPool(
+      lesson,
+      courseId,
+      pairs,
+      raw,
+      targetToFaMap: targetToFaMap,
+    );
 
     final p0 = pairs[0];
     final p1 = pairs[1 % pairs.length];
@@ -424,7 +487,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r4_listen_0',
         promptFa: 'چالش طلایی: دقیق گوش بده و گزینه درست رو بزن',
         targetText: p1.target,
-        options: _makeOptions(p1.target, targetPool, seed: 41),
+        options: _makeOptions(
+          p1.target,
+          targetPool,
+          seed: 41,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p1.target,
         grammarTipFa: p1.grammarTipFa,
       ),
@@ -448,7 +518,14 @@ class LessonRoundEngine {
         id: '${lesson.id}_r4_rev_2',
         promptFa: 'چالش طلایی: معادل درست رو انتخاب کن',
         targetText: p3.fa,
-        options: _makeOptions(p3.target, targetPool, seed: 43),
+        options: _makeOptions(
+          p3.target,
+          targetPool,
+          seed: 43,
+          isPersianOptions: false,
+          courseId: courseId,
+          targetToFaMap: targetToFaMap,
+        ),
         correctAnswer: p3.target,
         grammarTipFa: p3.grammarTipFa,
         speakTarget: false,
@@ -581,7 +658,9 @@ class LessonRoundEngine {
     final pool = <String>{};
     void addFa(String s) {
       final c = s.trim();
-      if (isPersianText(c, courseId)) pool.add(c);
+      if (DistractorQualityFilter.isCleanOptionText(c) && isPersianText(c, courseId)) {
+        pool.add(c);
+      }
     }
 
     for (final p in pairs) {
@@ -599,19 +678,14 @@ class LessonRoundEngine {
       }
     }
 
-    if (pool.length < 4 && CurriculumRepository.isLoaded) {
+    // Supplement generously (>= 12 candidates) from sibling lessons so removing synonyms
+    // still yields diverse, same-level distractors before touching neutral fallbacks.
+    if (pool.length < 12 && CurriculumRepository.isLoaded) {
       _supplementPoolsFromCourse(lesson, courseId, faPool: pool);
     }
 
-    if (pool.length < 4) {
-      for (final fb in const [
-        'سلام و احترام',
-        'ممنون از کمک شما',
-        'بله، حتماً',
-        'خداحافظ تا بعد',
-      ]) {
-        pool.add(fb);
-      }
+    if (pool.length < 8) {
+      pool.addAll(DistractorQualityFilter.neutralPersianFallbacks);
     }
     return pool.toList(growable: false);
   }
@@ -620,45 +694,60 @@ class LessonRoundEngine {
     LessonItem lesson,
     String courseId,
     List<_TeachPair> pairs,
-    List<Exercise> raw,
-  ) {
+    List<Exercise> raw, {
+    Map<String, String>? targetToFaMap,
+  }) {
     final pool = <String>{};
-    void addTarget(String s) {
+    void addTarget(String s, {String? fa}) {
       final c = s.trim();
-      if (isTargetLanguageText(c, courseId)) pool.add(c);
+      if (DistractorQualityFilter.isCleanOptionText(c) && isTargetLanguageText(c, courseId)) {
+        pool.add(c);
+        if (targetToFaMap != null && fa != null && DistractorQualityFilter.isCleanOptionText(fa)) {
+          targetToFaMap.putIfAbsent(DistractorQualityFilter.normalizeTargetCore(c), () => fa.trim());
+          targetToFaMap.putIfAbsent(c.toLowerCase(), () => fa.trim());
+        }
+      }
     }
 
     for (final p in pairs) {
-      addTarget(p.target);
+      addTarget(p.target, fa: p.fa);
     }
     for (final ex in raw) {
       if (ex is MultipleChoiceExercise && ex.isReverseFaToEn) {
+        addTarget(ex.correctAnswer, fa: ex.targetText);
         for (final opt in ex.options) {
           addTarget(opt);
         }
       } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
-        addTarget(ex.targetText);
+        addTarget(ex.targetText, fa: ex.correctAnswer);
       } else if (ex is ListeningExercise) {
-        // NEVER add ListeningExercise.options unless strictly validated as target language!
-        addTarget(ex.targetText);
+        addTarget(
+          ex.targetText,
+          fa: isPersianText(ex.correctAnswer, courseId) ? ex.correctAnswer : null,
+        );
         for (final opt in ex.options) {
           addTarget(opt);
         }
       } else if (ex is MatchingPairsExercise) {
         for (final p in ex.pairs) {
-          addTarget(p.$1);
+          addTarget(p.$1, fa: p.$2);
         }
       }
     }
 
-    // If lesson has fewer than 4 unique target phrases, supplement from sibling lessons in the same unit/course!
-    if (pool.length < 4 && CurriculumRepository.isLoaded) {
-      _supplementPoolsFromCourse(lesson, courseId, targetPool: pool);
+    // Supplement generously (>= 12 candidates) from sibling lessons in the same unit/course
+    if (pool.length < 12 && CurriculumRepository.isLoaded) {
+      _supplementPoolsFromCourse(
+        lesson,
+        courseId,
+        targetPool: pool,
+        targetToFaMap: targetToFaMap,
+      );
     }
 
-    // Final guaranteed per-language fallback (only used in isolated unit tests when CurriculumRepository isn't loaded)
-    if (pool.length < 4) {
-      for (final fb in _fallbackTargetsByCourse(courseId)) {
+    // Final guaranteed neutral per-language fallback (never clashes with greetings/apologies)
+    if (pool.length < 8) {
+      for (final fb in DistractorQualityFilter.neutralTargetFallbacks(courseId)) {
         addTarget(fb);
       }
     }
@@ -671,6 +760,7 @@ class LessonRoundEngine {
     String courseId, {
     Set<String>? targetPool,
     Set<String>? faPool,
+    Map<String, String>? targetToFaMap,
   }) {
     final course = CurriculumRepository.getCourse(courseId);
     final unit = CurriculumRepository.findUnit(courseId, lesson.unitId);
@@ -678,11 +768,22 @@ class LessonRoundEngine {
     void harvestLesson(LessonItem other) {
       if (other.id == lesson.id) return;
       for (final p in _extractTeachPairs(other.exercises, courseId)) {
-        if (targetPool != null && isTargetLanguageText(p.target, courseId)) {
+        final cleanT = DistractorQualityFilter.isCleanOptionText(p.target) &&
+            isTargetLanguageText(p.target, courseId);
+        final cleanF = DistractorQualityFilter.isCleanOptionText(p.fa) &&
+            isPersianText(p.fa, courseId);
+        if (targetPool != null && cleanT) {
           targetPool.add(p.target);
         }
-        if (faPool != null && isPersianText(p.fa, courseId)) {
+        if (faPool != null && cleanF) {
           faPool.add(p.fa);
+        }
+        if (targetToFaMap != null && cleanT && cleanF) {
+          targetToFaMap.putIfAbsent(
+            DistractorQualityFilter.normalizeTargetCore(p.target),
+            () => p.fa,
+          );
+          targetToFaMap.putIfAbsent(p.target.toLowerCase(), () => p.fa);
         }
       }
     }
@@ -691,8 +792,8 @@ class LessonRoundEngine {
     if (unit != null) {
       for (final other in unit.lessons) {
         harvestLesson(other);
-        if ((targetPool == null || targetPool.length >= 6) &&
-            (faPool == null || faPool.length >= 6)) {
+        if ((targetPool == null || targetPool.length >= 14) &&
+            (faPool == null || faPool.length >= 14)) {
           return;
         }
       }
@@ -703,62 +804,30 @@ class LessonRoundEngine {
       if (u.id == lesson.unitId) continue;
       for (final other in u.lessons) {
         harvestLesson(other);
-        if ((targetPool == null || targetPool.length >= 6) &&
-            (faPool == null || faPool.length >= 6)) {
+        if ((targetPool == null || targetPool.length >= 14) &&
+            (faPool == null || faPool.length >= 14)) {
           return;
         }
       }
     }
   }
 
-  static List<String> _fallbackTargetsByCourse(String courseId) {
-    switch (courseId) {
-      case 'es':
-        return const ['Hola', 'Gracias', 'Por favor', 'Buenos días'];
-      case 'de':
-        return const ['Hallo', 'Danke', 'Bitte', 'Guten Morgen'];
-      case 'fr':
-        return const ['Bonjour', 'Merci', 'S\'il vous plaît', 'Au revoir'];
-      case 'tr':
-        return const ['Merhaba', 'Teşekkürler', 'Lütfen', 'Günaydın'];
-      case 'ru':
-        return const ['Привет', 'Спасибо', 'Пожалуйста', 'Доброе утро'];
-      case 'hy':
-        return const ['Բարև', 'Շնորհակալություն', 'Խնդրում եմ', 'Բարի լույս'];
-      case 'zh':
-        return const ['你好', '谢谢', '请', '再见'];
-      case 'ar':
-        return const ['مرحباً', 'شكراً', 'من فضلك', 'مع السلامة'];
-      case 'en':
-      default:
-        return const ['Hello', 'Thank you', 'Please', 'Good morning'];
-    }
-  }
-
-  static List<String> _makeOptions(String correct, List<String> pool, {required int seed}) {
-    final normCorrect = correct.trim().toLowerCase();
-    final distractors = <String>[];
-    final seen = <String>{normCorrect};
-    for (final item in pool) {
-      final c = item.trim();
-      final lc = c.toLowerCase();
-      if (c.isNotEmpty && seen.add(lc)) {
-        distractors.add(c);
-      }
-    }
-
-    final chosen = <String>[correct];
-    if (distractors.isNotEmpty) {
-      for (var i = 0; i < distractors.length && chosen.length < 4; i++) {
-        final pick = distractors[(seed + i) % distractors.length];
-        if (!chosen.contains(pick)) chosen.add(pick);
-      }
-    }
-    if (chosen.length > 1) {
-      final rot = seed % chosen.length;
-      return [...chosen.sublist(rot), ...chosen.sublist(0, rot)];
-    }
-    return chosen;
+  static List<String> _makeOptions(
+    String correct,
+    List<String> pool, {
+    required int seed,
+    required bool isPersianOptions,
+    required String courseId,
+    Map<String, String>? targetToFaMap,
+  }) {
+    return DistractorQualityFilter.pickCleanOptions(
+      correct: correct,
+      candidates: pool,
+      seed: seed,
+      isPersianOptions: isPersianOptions,
+      courseId: courseId,
+      targetToFaMap: targetToFaMap,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -790,7 +859,7 @@ class LessonRoundEngine {
         }
       }
       if (distractors.length < 2) {
-        for (final fb in _fallbackTargetsByCourse(courseId)) {
+        for (final fb in DistractorQualityFilter.neutralTargetFallbacks(courseId)) {
           final w = fb.split(' ').first;
           if (used.add(w.toLowerCase()) && distractors.length < 2) {
             distractors.add(w);

@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
 import 'package:poland/data/curriculum/curriculum_repository.dart';
 import 'package:poland/data/curriculum/dynamic_vocab_path_builder.dart';
+import 'package:poland/data/local/poland_entities.dart';
 import 'package:poland/data/models/models.dart';
 import 'package:poland/system/audio_feedback_manager.dart';
+import 'package:poland/ui/components/language_review_hub.dart';
 import 'package:poland/ui/screens/learn_path_screen.dart';
 import 'package:poland/ui/screens/profile_screen.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
@@ -130,5 +132,88 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('حافظه صوتی هوشمند'), findsOneWidget);
     expect(find.text('خالی کردن حافظه صداها'), findsOneWidget);
+  });
+
+  testWidgets('Review is removed from LearnPathScreen and accessible per language via ProfileScreen', (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final ctrl = PolandController();
+    ctrl.isReady = true;
+    await ctrl.ensureUnifiedLevelPath(CourseLevel.basic, courseId: 'en');
+    final today = ctrl.todayEpochDay;
+    ctrl.reviewSchedules = [
+      ReviewWordScheduleEntity(
+        wordKey: 'en::hello',
+        courseId: 'en',
+        sourceLessonId: 'en_u1_l1',
+        sourceLessonTitleFa: 'سلام و احوالپرسی',
+        targetText: 'hello',
+        meaningFa: 'سلام',
+        pronunciationFa: 'هِلو',
+        intervalDays: 1,
+        learnedEpochDay: today - 1,
+        dueDateEpochDay: today,
+        lastReviewedEpochDay: today - 1,
+        isGolden: false,
+        reviewCount: 1,
+      ),
+    ];
+
+    // 1. LearnPathScreen MUST NOT render LanguageReviewCardsStrip or review banners
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: LearnPathScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.byType(LanguageReviewCardsStrip), findsNothing);
+    expect(find.textContaining('کارت‌های مرور هوشمند'), findsNothing);
+
+    // 2. ProfileScreen shows the dedicated Review entry -> taps into ReviewLanguagesScreen -> taps English -> opens LanguageReviewHubScreen
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(body: ProfileScreen()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final reviewCard = find.byKey(const ValueKey('profile_review_entry_card'));
+    expect(reviewCard, findsOneWidget);
+    expect(find.text('مرور زبان‌ها'), findsOneWidget);
+
+    await tester.tap(reviewCard);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    // Per-language list screen is visible with English card
+    expect(find.byType(ReviewLanguagesScreen), findsOneWidget);
+    expect(find.text('انتخاب زبان برای مرور'), findsOneWidget);
+    expect(find.text('انگلیسی'), findsOneWidget);
+
+    // Tap English -> opens full LanguageReviewHubScreen with Overview & Words tabs
+    await tester.tap(find.text('انگلیسی'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+
+    expect(find.byType(LanguageReviewHubScreen), findsOneWidget);
+    expect(find.text('مرور هوشمند انگلیسی'), findsOneWidget);
+    expect(find.textContaining('صفحه کلی'), findsOneWidget);
+    expect(find.text('واژگان (1)'), findsOneWidget);
   });
 }

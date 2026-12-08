@@ -2,6 +2,7 @@ import 'dart:math';
 import '../local/poland_entities.dart';
 import '../models/models.dart';
 import 'cefr_vocab_bank_repository.dart';
+import 'distractor_quality_filter.dart';
 import 'lesson_round_engine.dart';
 
 /// Weak or spaced-repetition word candidate interleaved into dynamic sessions (Duolingo Birdbrain style).
@@ -42,6 +43,10 @@ class DynamicSessionEngine {
       final t = m.targetText.trim();
       final a = m.correctAnswer.trim();
       if (t.isEmpty || a.isEmpty) continue;
+      if (!DistractorQualityFilter.isCleanOptionText(t) ||
+          !DistractorQualityFilter.isCleanOptionText(a)) {
+        continue;
+      }
       if (!LessonRoundEngine.isTargetLanguageText(t, courseId)) continue;
       if (!LessonRoundEngine.isPersianText(a, courseId)) continue;
       final key = t.toLowerCase();
@@ -63,6 +68,10 @@ class DynamicSessionEngine {
       final t = r.targetText.trim();
       final a = r.meaningFa.trim();
       if (t.isEmpty || a.isEmpty) continue;
+      if (!DistractorQualityFilter.isCleanOptionText(t) ||
+          !DistractorQualityFilter.isCleanOptionText(a)) {
+        continue;
+      }
       final key = t.toLowerCase();
       if (seen.add(key)) {
         result.add(
@@ -96,6 +105,7 @@ class DynamicSessionEngine {
     final pool = levelPool.isNotEmpty ? levelPool : lessonEntries;
     final faPool = _buildPersianPool(pool);
     final targetPool = _buildTargetPool(pool);
+    final targetToFaMap = _buildTargetToFaMap(pool);
 
     if (lesson.isUnitMasteryReview) {
       return _buildMasteryReviewSession(
@@ -103,6 +113,7 @@ class DynamicSessionEngine {
         unitEntries: lessonEntries,
         faPool: faPool,
         targetPool: targetPool,
+        targetToFaMap: targetToFaMap,
         weakCandidates: weakCandidates,
         courseId: courseId,
         rng: rng,
@@ -116,6 +127,7 @@ class DynamicSessionEngine {
           entries: lessonEntries,
           faPool: faPool,
           targetPool: targetPool,
+          targetToFaMap: targetToFaMap,
           weakCandidates: weakCandidates,
           courseId: courseId,
           rng: rng,
@@ -126,6 +138,7 @@ class DynamicSessionEngine {
           entries: lessonEntries,
           faPool: faPool,
           targetPool: targetPool,
+          targetToFaMap: targetToFaMap,
           weakCandidates: weakCandidates,
           courseId: courseId,
           rng: rng,
@@ -136,6 +149,7 @@ class DynamicSessionEngine {
           entries: lessonEntries,
           faPool: faPool,
           targetPool: targetPool,
+          targetToFaMap: targetToFaMap,
           weakCandidates: weakCandidates,
           courseId: courseId,
           rng: rng,
@@ -146,6 +160,7 @@ class DynamicSessionEngine {
           entries: lessonEntries,
           faPool: faPool,
           targetPool: targetPool,
+          targetToFaMap: targetToFaMap,
           weakCandidates: weakCandidates,
           courseId: courseId,
           rng: rng,
@@ -165,6 +180,7 @@ class DynamicSessionEngine {
     final pool = levelPool.isNotEmpty ? levelPool : unitEntries;
     final faPool = _buildPersianPool(pool);
     final targetPool = _buildTargetPool(pool);
+    final targetToFaMap = _buildTargetToFaMap(pool);
     final picked = List<CefrVocabEntry>.from(unitEntries)..shuffle(rng);
     final selected = picked.take(10).toList();
     final out = <Exercise>[];
@@ -172,11 +188,11 @@ class DynamicSessionEngine {
     for (var i = 0; i < selected.length; i++) {
       final e = selected[i];
       if (i % 3 == 0) {
-        out.add(_makeForwardMc('${unitId}_boss_f_$i', e, faPool, rng));
+        out.add(_makeForwardMc('${unitId}_boss_f_$i', e, faPool, courseId, rng));
       } else if (i % 3 == 1) {
-        out.add(_makeReverseMc('${unitId}_boss_r_$i', e, targetPool, rng));
+        out.add(_makeReverseMc('${unitId}_boss_r_$i', e, targetPool, targetToFaMap, courseId, rng));
       } else {
-        out.add(_makeListening('${unitId}_boss_l_$i', e, faPool, rng));
+        out.add(_makeListening('${unitId}_boss_l_$i', e, faPool, courseId, rng));
       }
     }
     return out;
@@ -193,19 +209,65 @@ class DynamicSessionEngine {
     if (baseExercises.isEmpty || weakCandidates.isEmpty) return baseExercises;
     final rng = Random(lessonId.hashCode ^ 1337);
     final out = List<Exercise>.from(baseExercises);
-    final extraFa = <String>[
-      for (final ex in baseExercises)
-        if (LessonRoundEngine.isPersianText(ex.correctAnswer, courseId)) ex.correctAnswer,
-      'سلام و خوش‌آمدگویی',
-      'سپاسگزارم',
-      'برنامه‌ریزی روزانه',
-      'تجربه جدید',
-    ];
 
-    final toInject = weakCandidates.take(2).toList();
+    // Harvest ONLY clean individual Persian meanings — NEVER MatchingPairsExercise.correctAnswer!
+    final extraFa = <String>[];
+    final seenFa = <String>{};
+    void addCleanFa(String candidate) {
+      final c = candidate.trim();
+      if (!DistractorQualityFilter.isCleanOptionText(c)) return;
+      if (!LessonRoundEngine.isPersianText(c, courseId)) return;
+      if (seenFa.add(c.toLowerCase())) extraFa.add(c);
+    }
+
+    for (final ex in baseExercises) {
+      switch (ex) {
+        case VocabIntroExercise():
+          addCleanFa(ex.meaningFa);
+        case MultipleChoiceExercise():
+          if (!ex.isReverseFaToEn) {
+            addCleanFa(ex.correctAnswer);
+            for (final o in ex.options) {
+              addCleanFa(o);
+            }
+          } else {
+            addCleanFa(ex.targetText);
+          }
+        case MatchingPairsExercise():
+          for (final p in ex.pairs) {
+            addCleanFa(p.$2);
+          }
+        case ListeningExercise():
+          if (LessonRoundEngine.isPersianText(ex.correctAnswer, courseId)) {
+            addCleanFa(ex.correctAnswer);
+            for (final o in ex.options) {
+              addCleanFa(o);
+            }
+          }
+        case SpeakingExercise():
+          addCleanFa(ex.meaningFa);
+        case WordBankExercise():
+        case FillBlankExercise():
+        case TypeTranslationExercise():
+          break;
+      }
+    }
+
+    final toInject = weakCandidates
+        .where((w) =>
+            DistractorQualityFilter.isCleanOptionText(w.targetWord) &&
+            DistractorQualityFilter.isCleanOptionText(w.meaningFa))
+        .take(2)
+        .toList();
     for (var i = 0; i < toInject.length; i++) {
       final w = toInject[i];
-      final opts = _pickOptions(w.meaningFa, extraFa, rng);
+      final opts = _pickOptions(
+        w.meaningFa,
+        extraFa,
+        rng,
+        isPersianOptions: true,
+        courseId: courseId,
+      );
       final mc = MultipleChoiceExercise(
         id: '${lessonId}_weak_$i',
         promptFa: 'مرور هوشمند 🧠 یادت میاد معنی این کلمه چیه؟',
@@ -229,6 +291,7 @@ class DynamicSessionEngine {
     required List<CefrVocabEntry> entries,
     required List<String> faPool,
     required List<String> targetPool,
+    required Map<String, String> targetToFaMap,
     required List<WeakWordCandidate> weakCandidates,
     required String courseId,
     required Random rng,
@@ -242,7 +305,7 @@ class DynamicSessionEngine {
     for (var i = 0; i < wave1.length; i++) {
       out.add(_makeIntro('${lesson.id}_r1_intro_$i', wave1[i], i + 1, entries.length));
     }
-    out.add(_makeForwardMc('${lesson.id}_r1_mc_0', wave1.first, faPool, rng));
+    out.add(_makeForwardMc('${lesson.id}_r1_mc_0', wave1.first, faPool, courseId, rng));
     if (wave1.length >= 2) {
       out.add(
         MatchingPairsExercise(
@@ -259,7 +322,7 @@ class DynamicSessionEngine {
       for (var i = 0; i < wave2.length; i++) {
         out.add(_makeIntro('${lesson.id}_r1_intro_${split + i}', wave2[i], split + i + 1, entries.length));
       }
-      out.add(_makeForwardMc('${lesson.id}_r1_mc_1', wave2.first, faPool, rng));
+      out.add(_makeForwardMc('${lesson.id}_r1_mc_1', wave2.first, faPool, courseId, rng));
       if (wave2.length >= 2) {
         out.add(
           MatchingPairsExercise(
@@ -273,16 +336,16 @@ class DynamicSessionEngine {
     }
 
     // Listening + Contextual Example check
-    out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, rng));
+    out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, courseId, rng));
 
     final exampleEntry = entries.firstWhere(
       (e) => _canMakeFillBlank(e),
       orElse: () => entries.last,
     );
     if (_canMakeFillBlank(exampleEntry)) {
-      out.add(_makeFillBlank('${lesson.id}_r1_fb_0', exampleEntry, targetPool, rng));
+      out.add(_makeFillBlank('${lesson.id}_r1_fb_0', exampleEntry, targetPool, targetToFaMap, courseId, rng));
     } else {
-      out.add(_makeReverseMc('${lesson.id}_r1_rev_0', entries.last, targetPool, rng));
+      out.add(_makeReverseMc('${lesson.id}_r1_rev_0', entries.last, targetPool, targetToFaMap, courseId, rng));
     }
 
     // Interleave 2 weak/due words (keeps total 14–16 exercises)
@@ -291,6 +354,7 @@ class DynamicSessionEngine {
       lessonId: '${lesson.id}_r1',
       weakCandidates: weakCandidates.take(2).toList(),
       faPool: faPool,
+      courseId: courseId,
       rng: rng,
     );
 
@@ -305,6 +369,7 @@ class DynamicSessionEngine {
     required List<CefrVocabEntry> entries,
     required List<String> faPool,
     required List<String> targetPool,
+    required Map<String, String> targetToFaMap,
     required List<WeakWordCandidate> weakCandidates,
     required String courseId,
     required Random rng,
@@ -326,13 +391,13 @@ class DynamicSessionEngine {
 
     // 2. Reverse Persian -> Target MC (3 items)
     for (var i = 0; i < entries.length && i < 3; i++) {
-      out.add(_makeReverseMc('${lesson.id}_r2_rev_$i', entries[i], targetPool, rng));
+      out.add(_makeReverseMc('${lesson.id}_r2_rev_$i', entries[i], targetPool, targetToFaMap, courseId, rng));
     }
 
     // 3. Listening drills (3 items)
     for (var i = 0; i < 3; i++) {
       final e = entries[(i + 3) % entries.length];
-      out.add(_makeListening('${lesson.id}_r2_lis_$i', e, faPool, rng));
+      out.add(_makeListening('${lesson.id}_r2_lis_$i', e, faPool, courseId, rng));
     }
 
     // 4. Tile Spelling / Word Bank (3 items — NO keyboard yet)
@@ -345,13 +410,13 @@ class DynamicSessionEngine {
     var fbCount = 0;
     for (var i = 0; i < entries.length && fbCount < 2; i++) {
       if (_canMakeFillBlank(entries[i])) {
-        out.add(_makeFillBlank('${lesson.id}_r2_fb_$fbCount', entries[i], targetPool, rng));
+        out.add(_makeFillBlank('${lesson.id}_r2_fb_$fbCount', entries[i], targetPool, targetToFaMap, courseId, rng));
         fbCount++;
       }
     }
     while (fbCount < 2) {
       final e = entries[(fbCount + 5) % entries.length];
-      out.add(_makeForwardMc('${lesson.id}_r2_f_$fbCount', e, faPool, rng));
+      out.add(_makeForwardMc('${lesson.id}_r2_f_$fbCount', e, faPool, courseId, rng));
       fbCount++;
     }
 
@@ -373,6 +438,7 @@ class DynamicSessionEngine {
       lessonId: '${lesson.id}_r2',
       weakCandidates: weakCandidates.take(2).toList(),
       faPool: faPool,
+      courseId: courseId,
       rng: rng,
     );
 
@@ -387,6 +453,7 @@ class DynamicSessionEngine {
     required List<CefrVocabEntry> entries,
     required List<String> faPool,
     required List<String> targetPool,
+    required Map<String, String> targetToFaMap,
     required List<WeakWordCandidate> weakCandidates,
     required String courseId,
     required Random rng,
@@ -403,12 +470,12 @@ class DynamicSessionEngine {
     var fbCount = 0;
     for (var i = 0; i < entries.length && fbCount < 3; i++) {
       if (_canMakeFillBlank(entries[i])) {
-        out.add(_makeFillBlank('${lesson.id}_r3_fb_$fbCount', entries[i], targetPool, rng));
+        out.add(_makeFillBlank('${lesson.id}_r3_fb_$fbCount', entries[i], targetPool, targetToFaMap, courseId, rng));
         fbCount++;
       }
     }
     while (fbCount < 3) {
-      out.add(_makeReverseMc('${lesson.id}_r3_revfb_$fbCount', entries[(fbCount + 3) % entries.length], targetPool, rng));
+      out.add(_makeReverseMc('${lesson.id}_r3_revfb_$fbCount', entries[(fbCount + 3) % entries.length], targetPool, targetToFaMap, courseId, rng));
       fbCount++;
     }
 
@@ -419,10 +486,10 @@ class DynamicSessionEngine {
     }
 
     // 4. Listening (2 items) + Reverse MC (2 items)
-    out.add(_makeListening('${lesson.id}_r3_lis_0', entries[entries.length > 5 ? 5 : 0], faPool, rng));
-    out.add(_makeListening('${lesson.id}_r3_lis_1', entries[entries.length > 6 ? 6 : entries.length - 1], faPool, rng));
-    out.add(_makeReverseMc('${lesson.id}_r3_rev_0', entries[entries.length > 4 ? 4 : 0], targetPool, rng));
-    out.add(_makeReverseMc('${lesson.id}_r3_rev_1', entries.last, targetPool, rng));
+    out.add(_makeListening('${lesson.id}_r3_lis_0', entries[entries.length > 5 ? 5 : 0], faPool, courseId, rng));
+    out.add(_makeListening('${lesson.id}_r3_lis_1', entries[entries.length > 6 ? 6 : entries.length - 1], faPool, courseId, rng));
+    out.add(_makeReverseMc('${lesson.id}_r3_rev_0', entries[entries.length > 4 ? 4 : 0], targetPool, targetToFaMap, courseId, rng));
+    out.add(_makeReverseMc('${lesson.id}_r3_rev_1', entries.last, targetPool, targetToFaMap, courseId, rng));
 
     // 5. Interleave 2 weak/due words
     _appendWeakReviews(
@@ -430,6 +497,7 @@ class DynamicSessionEngine {
       lessonId: '${lesson.id}_r3',
       weakCandidates: weakCandidates.take(2).toList(),
       faPool: faPool,
+      courseId: courseId,
       rng: rng,
     );
 
@@ -444,6 +512,7 @@ class DynamicSessionEngine {
     required List<CefrVocabEntry> entries,
     required List<String> faPool,
     required List<String> targetPool,
+    required Map<String, String> targetToFaMap,
     required List<WeakWordCandidate> weakCandidates,
     required String courseId,
     required Random rng,
@@ -459,13 +528,13 @@ class DynamicSessionEngine {
     // 2. Listening (3 items)
     for (var i = 0; i < 3; i++) {
       final e = entries[(i + 4) % entries.length];
-      out.add(_makeListening('${lesson.id}_r4_lis_$i', e, faPool, rng));
+      out.add(_makeListening('${lesson.id}_r4_lis_$i', e, faPool, courseId, rng));
     }
 
     // 3. Reverse MC (3 items)
     for (var i = 0; i < 3; i++) {
       final e = entries[(i + 1) % entries.length];
-      out.add(_makeReverseMc('${lesson.id}_r4_rev_$i', e, targetPool, rng));
+      out.add(_makeReverseMc('${lesson.id}_r4_rev_$i', e, targetPool, targetToFaMap, courseId, rng));
     }
 
     // 4. Speaking mastery (2 items)
@@ -480,6 +549,7 @@ class DynamicSessionEngine {
       lessonId: '${lesson.id}_r4',
       weakCandidates: weakCandidates.take(3).toList(),
       faPool: faPool,
+      courseId: courseId,
       rng: rng,
     );
 
@@ -494,6 +564,7 @@ class DynamicSessionEngine {
     required List<CefrVocabEntry> unitEntries,
     required List<String> faPool,
     required List<String> targetPool,
+    required Map<String, String> targetToFaMap,
     required List<WeakWordCandidate> weakCandidates,
     required String courseId,
     required Random rng,
@@ -516,12 +587,12 @@ class DynamicSessionEngine {
 
     // 3 Listening
     for (var i = 0; i < 3 && i < sample.length; i++) {
-      out.add(_makeListening('${lesson.id}_m_lis_$i', sample[(i + 4) % sample.length], faPool, rng));
+      out.add(_makeListening('${lesson.id}_m_lis_$i', sample[(i + 4) % sample.length], faPool, courseId, rng));
     }
 
     // 3 Reverse MC
     for (var i = 0; i < 3 && i < sample.length; i++) {
-      out.add(_makeReverseMc('${lesson.id}_m_rev_$i', sample[(i + 1) % sample.length], targetPool, rng));
+      out.add(_makeReverseMc('${lesson.id}_m_rev_$i', sample[(i + 1) % sample.length], targetPool, targetToFaMap, courseId, rng));
     }
 
     // 2 Fill Blank (or Forward MC fallback)
@@ -529,12 +600,12 @@ class DynamicSessionEngine {
     for (final e in sample) {
       if (fb >= 2) break;
       if (_canMakeFillBlank(e)) {
-        out.add(_makeFillBlank('${lesson.id}_m_fb_$fb', e, targetPool, rng));
+        out.add(_makeFillBlank('${lesson.id}_m_fb_$fb', e, targetPool, targetToFaMap, courseId, rng));
         fb++;
       }
     }
     while (fb < 2) {
-      out.add(_makeForwardMc('${lesson.id}_m_f_$fb', sample[(fb + 2) % sample.length], faPool, rng));
+      out.add(_makeForwardMc('${lesson.id}_m_f_$fb', sample[(fb + 2) % sample.length], faPool, courseId, rng));
       fb++;
     }
 
@@ -552,6 +623,7 @@ class DynamicSessionEngine {
       lessonId: '${lesson.id}_m',
       weakCandidates: weakCandidates.take(2).toList(),
       faPool: faPool,
+      courseId: courseId,
       rng: rng,
     );
 
@@ -582,13 +654,20 @@ class DynamicSessionEngine {
     String id,
     CefrVocabEntry e,
     List<String> faPool,
+    String courseId,
     Random rng,
   ) {
     return MultipleChoiceExercise(
       id: id,
       promptFa: 'معنی درست این واژه کدام است؟',
       targetText: e.word,
-      options: _pickOptions(e.meaningFa, faPool, rng),
+      options: _pickOptions(
+        e.meaningFa,
+        faPool,
+        rng,
+        isPersianOptions: true,
+        courseId: courseId,
+      ),
       correctAnswer: e.meaningFa,
       grammarTipFa: _buildTip(e),
       speakTarget: true,
@@ -600,13 +679,22 @@ class DynamicSessionEngine {
     String id,
     CefrVocabEntry e,
     List<String> targetPool,
+    Map<String, String> targetToFaMap,
+    String courseId,
     Random rng,
   ) {
     return MultipleChoiceExercise(
       id: id,
       promptFa: 'کدام واژه به معنی زیر است؟',
       targetText: e.meaningFa,
-      options: _pickOptions(e.word, targetPool, rng),
+      options: _pickOptions(
+        e.word,
+        targetPool,
+        rng,
+        isPersianOptions: false,
+        courseId: courseId,
+        targetToFaMap: targetToFaMap,
+      ),
       correctAnswer: e.word,
       grammarTipFa: _buildTip(e),
       speakTarget: false,
@@ -618,13 +706,20 @@ class DynamicSessionEngine {
     String id,
     CefrVocabEntry e,
     List<String> faPool,
+    String courseId,
     Random rng,
   ) {
     return ListeningExercise(
       id: id,
       promptFa: 'گوش بده و معنی درست را انتخاب کن:',
       targetText: e.word,
-      options: _pickOptions(e.meaningFa, faPool, rng),
+      options: _pickOptions(
+        e.meaningFa,
+        faPool,
+        rng,
+        isPersianOptions: true,
+        courseId: courseId,
+      ),
       correctAnswer: e.meaningFa,
       grammarTipFa: _buildTip(e),
     );
@@ -641,6 +736,8 @@ class DynamicSessionEngine {
     String id,
     CefrVocabEntry e,
     List<String> targetPool,
+    Map<String, String> targetToFaMap,
+    String courseId,
     Random rng,
   ) {
     final ex = e.exampleTarget.trim();
@@ -655,7 +752,14 @@ class DynamicSessionEngine {
       promptFa: 'جای خالی جمله را با واژه مناسب کامل کن:',
       sentenceWithBlank: blanked,
       translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
-      options: _pickOptions(matched, targetPool, rng),
+      options: _pickOptions(
+        matched,
+        targetPool,
+        rng,
+        isPersianOptions: false,
+        courseId: courseId,
+        targetToFaMap: targetToFaMap,
+      ),
       correctAnswer: matched,
       grammarTipFa: _buildTip(e),
     );
@@ -748,16 +852,27 @@ class DynamicSessionEngine {
     required String lessonId,
     required List<WeakWordCandidate> weakCandidates,
     required List<String> faPool,
+    required String courseId,
     required Random rng,
   }) {
     for (var i = 0; i < weakCandidates.length; i++) {
       final w = weakCandidates[i];
+      if (!DistractorQualityFilter.isCleanOptionText(w.targetWord) ||
+          !DistractorQualityFilter.isCleanOptionText(w.meaningFa)) {
+        continue;
+      }
       out.add(
         MultipleChoiceExercise(
           id: '${lessonId}_weak_$i',
           promptFa: 'مرور هوشمند 🧠 یادت میاد معنی این کلمه چیه؟',
           targetText: w.targetWord,
-          options: _pickOptions(w.meaningFa, faPool, rng),
+          options: _pickOptions(
+            w.meaningFa,
+            faPool,
+            rng,
+            isPersianOptions: true,
+            courseId: courseId,
+          ),
           correctAnswer: w.meaningFa,
           grammarTipFa: w.grammarTipFa,
           speakTarget: true,
@@ -781,7 +896,7 @@ class DynamicSessionEngine {
     final out = <String>[];
     for (final e in pool) {
       final m = e.meaningFa.trim();
-      if (m.isNotEmpty && seen.add(m)) out.add(m);
+      if (DistractorQualityFilter.isCleanOptionText(m) && seen.add(m)) out.add(m);
     }
     return out;
   }
@@ -791,25 +906,42 @@ class DynamicSessionEngine {
     final out = <String>[];
     for (final e in pool) {
       final w = e.word.trim();
-      if (w.isNotEmpty && seen.add(w)) out.add(w);
+      if (DistractorQualityFilter.isCleanOptionText(w) && seen.add(w)) out.add(w);
     }
     return out;
   }
 
-  static List<String> _pickOptions(String correct, List<String> pool, Random rng) {
-    final opts = <String>[correct];
-    final lowerCorrect = correct.toLowerCase();
-    if (pool.isNotEmpty) {
-      final start = rng.nextInt(pool.length);
-      for (var step = 0; step < pool.length && opts.length < 4; step++) {
-        final cand = pool[(start + step * 7) % pool.length];
-        if (cand.toLowerCase() != lowerCorrect && !opts.contains(cand)) {
-          opts.add(cand);
-        }
+  static Map<String, String> _buildTargetToFaMap(List<CefrVocabEntry> pool) {
+    final map = <String, String>{};
+    for (final e in pool) {
+      final w = e.word.trim();
+      final m = e.meaningFa.trim();
+      if (DistractorQualityFilter.isCleanOptionText(w) &&
+          DistractorQualityFilter.isCleanOptionText(m)) {
+        map.putIfAbsent(DistractorQualityFilter.normalizeTargetCore(w), () => m);
+        map.putIfAbsent(w.toLowerCase(), () => m);
       }
     }
-    opts.shuffle(rng);
-    return opts;
+    return map;
+  }
+
+  static List<String> _pickOptions(
+    String correct,
+    List<String> pool,
+    Random rng, {
+    required bool isPersianOptions,
+    required String courseId,
+    Map<String, String>? targetToFaMap,
+  }) {
+    final seed = rng.nextInt(1 << 20);
+    return DistractorQualityFilter.pickCleanOptions(
+      correct: correct,
+      candidates: pool,
+      seed: seed,
+      isPersianOptions: isPersianOptions,
+      courseId: courseId,
+      targetToFaMap: targetToFaMap,
+    );
   }
 
   static List<String> _splitIntoTiles(String target, String courseId) {

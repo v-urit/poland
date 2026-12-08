@@ -9,6 +9,7 @@ const buildDir = path.join(__dirname, 'build', 'web');
 const nginxPort = Number(process.env.NGINX_PORT || 8080);
 const requestedPort = Number(
   process.env.APP_PORT ||
+    process.env.DEFAULT_APP_PORT ||
     (process.env.PORT && Number(process.env.PORT) !== nginxPort ? process.env.PORT : 3000)
 );
 const port = Number.isFinite(requestedPort) && requestedPort > 0 ? requestedPort : 3000;
@@ -346,6 +347,10 @@ const server = http.createServer((req, res) => {
 });
 
 server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.log(`Preview server already listening on port ${port}`);
+    process.exit(0);
+  }
   console.error('Poland Flutter Web preview server error:', err);
   process.exit(1);
 });

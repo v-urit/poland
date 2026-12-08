@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 
@@ -19,6 +20,10 @@ class AppSettingsSnapshot {
   final PandaIconStage currentPandaIconStage;
   final String avatarPoseId;
   final Set<String> claimedPathChests;
+  /// Saved active unit ID per `"<courseId>_<levelCode>"` key (e.g. `"en_a1": "dv_en_a1_t5_p1"`).
+  final Map<String, String> pathUnitAnchors;
+  /// Saved active CEFR level badge (lowercase, e.g. `"a1"`) per courseId.
+  final Map<String, String> pathLevelByCourse;
 
   const AppSettingsSnapshot({
     this.themeMode = ThemeModeSetting.system,
@@ -38,6 +43,8 @@ class AppSettingsSnapshot {
     this.currentPandaIconStage = PandaIconStage.day1Sleep,
     this.avatarPoseId = 'bamboo',
     this.claimedPathChests = const {},
+    this.pathUnitAnchors = const {},
+    this.pathLevelByCourse = const {},
   });
 
   bool get isSignedIn => authToken.trim().isNotEmpty;
@@ -84,6 +91,8 @@ class AppSettingsSnapshot {
     PandaIconStage? currentPandaIconStage,
     String? avatarPoseId,
     Set<String>? claimedPathChests,
+    Map<String, String>? pathUnitAnchors,
+    Map<String, String>? pathLevelByCourse,
   }) {
     return AppSettingsSnapshot(
       themeMode: themeMode ?? this.themeMode,
@@ -103,6 +112,8 @@ class AppSettingsSnapshot {
       currentPandaIconStage: currentPandaIconStage ?? this.currentPandaIconStage,
       avatarPoseId: avatarPoseId ?? this.avatarPoseId,
       claimedPathChests: claimedPathChests ?? this.claimedPathChests,
+      pathUnitAnchors: pathUnitAnchors ?? this.pathUnitAnchors,
+      pathLevelByCourse: pathLevelByCourse ?? this.pathLevelByCourse,
     );
   }
 }
@@ -138,12 +149,29 @@ class AppPreferences {
   static const _kPandaStage = 'panda_icon_stage';
   static const _kAvatarPose = 'avatar_pose_id';
   static const _kClaimedPathChests = 'claimed_path_chests';
+  static const _kPathUnitAnchors = 'path_unit_anchors_v1';
+  static const _kPathLevelByCourse = 'path_level_by_course_v1';
 
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> _getPrefs() async {
     _prefs ??= await SharedPreferences.getInstance();
     return _prefs!;
+  }
+
+  Map<String, String> _decodeStringMap(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return {
+          for (final e in decoded.entries)
+            if (e.key != null && e.value != null && e.value.toString().trim().isNotEmpty)
+              e.key.toString(): e.value.toString(),
+        };
+      }
+    } catch (_) {}
+    return const {};
   }
 
   Future<AppSettingsSnapshot> load() async {
@@ -169,7 +197,36 @@ class AppPreferences {
       currentPandaIconStage: PandaIconStage.fromStageNumber(p.getInt(_kPandaStage) ?? 1),
       avatarPoseId: p.getString(_kAvatarPose) ?? 'bamboo',
       claimedPathChests: (p.getStringList(_kClaimedPathChests) ?? const []).toSet(),
+      pathUnitAnchors: _decodeStringMap(p.getString(_kPathUnitAnchors)),
+      pathLevelByCourse: _decodeStringMap(p.getString(_kPathLevelByCourse)),
     );
+  }
+
+  Future<void> savePathAnchor({
+    required String courseId,
+    required String levelCode,
+    String? unitId,
+  }) async {
+    final p = await _getPrefs();
+    final cid = courseId.trim().toLowerCase();
+    final lvl = levelCode.trim().toLowerCase();
+    if (cid.isEmpty || lvl.isEmpty) return;
+
+    final levels = Map<String, String>.from(_decodeStringMap(p.getString(_kPathLevelByCourse)));
+    levels[cid] = lvl;
+    await p.setString(_kPathLevelByCourse, jsonEncode(levels));
+
+    if (unitId != null && unitId.trim().isNotEmpty) {
+      final units = Map<String, String>.from(_decodeStringMap(p.getString(_kPathUnitAnchors)));
+      units['${cid}_$lvl'] = unitId.trim();
+      await p.setString(_kPathUnitAnchors, jsonEncode(units));
+    }
+  }
+
+  Future<void> clearPathAnchors() async {
+    final p = await _getPrefs();
+    await p.remove(_kPathUnitAnchors);
+    await p.remove(_kPathLevelByCourse);
   }
 
   Future<bool> markPathChestClaimed(String unitId) async {

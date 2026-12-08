@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'curriculum/cefr_vocab_bank_repository.dart';
 import 'curriculum/curriculum_repository.dart';
+import 'curriculum/distractor_quality_filter.dart';
 import 'curriculum/exponential_review_engine.dart';
 import 'curriculum/persian_pronunciation_engine.dart';
 import 'local/app_preferences.dart';
@@ -308,6 +309,13 @@ class PolandRepository {
     required Exercise exercise,
     required String userWrongAnswer,
   }) async {
+    if (exercise is MatchingPairsExercise || exercise is VocabIntroExercise) {
+      return;
+    }
+    if (!DistractorQualityFilter.isCleanOptionText(exercise.targetText) ||
+        !DistractorQualityFilter.isCleanOptionText(exercise.correctAnswer)) {
+      return;
+    }
     final key = computeMistakeKey(courseId, exercise.targetText, exercise.correctAnswer);
     final entity = MistakeEntity(
       mistakeKey: key,
@@ -360,6 +368,7 @@ class PolandRepository {
     required int correctCount,
     int timedSecondsLeft = 0,
     bool isHeartRecovery = false,
+    List<String> precedingLessonIdsToAutoComplete = const [],
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final today = AppPreferences.currentEpochDay();
@@ -407,6 +416,13 @@ class PolandRepository {
           lastCompletedMillis: nowMs,
         ),
       );
+      if (precedingLessonIdsToAutoComplete.isNotEmpty) {
+        await _db.markLessonsCompletedStageOneIfUntouched(
+          courseId: courseId,
+          lessonIds: precedingLessonIdsToAutoComplete,
+          nowMillis: nowMs,
+        );
+      }
       await _enrollLessonWordsIntoReview(
         courseId: courseId,
         lessonId: lessonId,
@@ -504,12 +520,20 @@ class PolandRepository {
   }
 
   /// Jump-Here checkpoint unlock: marks the target unit's first lesson as unlocked
-  /// (and completes prerequisite boundary lesson if needed so strict progression opens cleanly).
+  /// and auto-marks untouched lessons in preceding units at Stage 1 (non-golden).
   Future<void> unlockJumpHere({
     required String courseId,
     required String targetLessonId,
+    List<String> precedingLessonIdsToAutoComplete = const [],
   }) async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (precedingLessonIdsToAutoComplete.isNotEmpty) {
+      await _db.markLessonsCompletedStageOneIfUntouched(
+        courseId: courseId,
+        lessonIds: precedingLessonIdsToAutoComplete,
+        nowMillis: nowMs,
+      );
+    }
     final existing = await _db.getLessonProgress(targetLessonId);
     if ((existing?.completions ?? 0) < 1) {
       await _db.upsertLessonProgress(
@@ -523,6 +547,18 @@ class PolandRepository {
       );
     }
     _syncInBackground();
+  }
+
+  Future<void> savePathAnchor({
+    required String courseId,
+    required String levelCode,
+    String? unitId,
+  }) async {
+    await _prefs.savePathAnchor(
+      courseId: courseId,
+      levelCode: levelCode,
+      unitId: unitId,
+    );
   }
 
   /// Automatically extracts words/phrases taught in a completed lesson and
@@ -1257,6 +1293,7 @@ class PolandRepository {
   /// so no private progress or data remains exposed to a subsequent user on this device.
   Future<void> signOut() async {
     await _prefs.clearAuthSession(resetOnboarding: false);
+    await _prefs.clearPathAnchors();
     await _db.clearActiveAccountLearningData();
     await ensureSeeded();
   }
