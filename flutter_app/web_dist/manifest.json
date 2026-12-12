@@ -1,10 +1,10 @@
 {
-  "name": "پولند",
-  "short_name": "پولند",
+  "name": "Mestra • مِسترا",
+  "short_name": "مِسترا",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#131F24",
-  "theme_color": "#58CC02",
-  "description": "اپلیکیشن آموزش تعاملی ۷ زبان از سطح A1 تا C2 به زبان فارسی",
+  "background_color": "#09090B",
+  "theme_color": "#18181B",
+  "description": "مِسترا (Mestra) — پلتفرم هوشمند یادگیری مهارت‌ها همراه با اُرا",
   "orientation": "portrait-primary"
 }

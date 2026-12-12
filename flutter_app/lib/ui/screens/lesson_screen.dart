@@ -119,24 +119,24 @@ class _LessonScreenState extends State<LessonScreen> {
     }
     if (session.timedOut) {
       return _TerminalNoticeView(
-        mood: PandaMood.noHappy,
-        title: 'زمان تمام شد! ⏱️',
-        subtitle: 'اشکالی نداره! یک‌بار دیگه با سرعت بیشتر امتحان کن و رکورد بزن.',
-        primaryLabel: 'بازگشت به مسیر',
+        mood: PandaMood.pickDefeatMood(session.victoryPoseSeed),
+        title: 'زمان تموم شد!',
+        subtitle: 'اشکالی نداره، یه بار دیگه با آرامش امتحان کن تا بهتر بشه.',
+        primaryLabel: 'برگشت به مسیر',
         onPrimary: ctrl.exitSession,
       );
     }
     if (session.outOfHearts && session.feedback == null) {
       return _TerminalNoticeView(
-        mood: PandaMood.noHappy,
-        title: 'جانت تموم شد! 💔',
-        subtitle: 'با تمرین رایگان بازیابی جان یا خرید از فروشگاه بامبو دوباره برگرد.',
-        primaryLabel: 'تمرین رایگان برای ۱ جان ❤️',
+        mood: PandaMood.pickDefeatMood(session.victoryPoseSeed),
+        title: 'جانت تموم شد!',
+        subtitle: 'می‌تونی با یه تمرین کوتاه رایگان دوباره جان بگیری و برگردی.',
+        primaryLabel: 'تمرین رایگان برای ۱ جان',
         onPrimary: () {
           ctrl.exitSession();
           ctrl.startHeartRecoveryPractice();
         },
-        secondaryLabel: 'بازگشت به مسیر',
+        secondaryLabel: 'برگشت به مسیر',
         onSecondary: ctrl.exitSession,
       );
     }
@@ -175,7 +175,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             progress: session.progress,
                             color: session.roundNumber >= 4
                                 ? PolandColors.duoGold
-                                : PolandColors.duoGreen,
+                                : context.cs.primary,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -185,12 +185,16 @@ class _LessonScreenState extends State<LessonScreen> {
                             decoration: BoxDecoration(
                               color: session.timedSecondsLeft! <= 15
                                   ? PolandColors.heartRuby
-                                  : PolandColors.duoSkyBlue,
+                                  : context.cs.primary,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               '${session.timedSecondsLeft}s ⏱️',
-                              style: context.tt.labelMedium?.copyWith(color: Colors.white),
+                              style: context.tt.labelMedium?.copyWith(
+                                color: session.timedSecondsLeft! <= 15
+                                    ? Colors.white
+                                    : context.cs.onPrimary,
+                              ),
                             ),
                           )
                         else
@@ -210,16 +214,25 @@ class _LessonScreenState extends State<LessonScreen> {
                     ),
                   ),
 
-                  // Round subtitle badge
+                  // Round subtitle badge (responsive: never overflows on narrow viewports)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
                       children: [
-                        Text(
-                          session.subtitleFa,
-                          style: context.tt.labelSmall?.copyWith(color: PolandColors.duoSkyBlue),
+                        Expanded(
+                          child: Text(
+                            session.subtitleFa,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.labelSmall?.copyWith(
+                              color: session.roundNumber >= 4
+                                  ? context.polandColors.idleInk
+                                  : context.cs.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                        const Spacer(),
+                        const SizedBox(width: 12),
                         Text(
                           'تمرین ${session.currentIndex + 1} از ${session.exercises.length}',
                           style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -300,12 +313,16 @@ class _LessonScreenState extends State<LessonScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(
-                  color: PolandColors.coachViolet.withValues(alpha: 0.16),
+                  color: context.cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.polandColors.border),
                 ),
                 child: Text(
                   ex.indexLabelFa,
-                  style: context.tt.labelMedium?.copyWith(color: PolandColors.coachVioletShadow),
+                  style: context.tt.labelMedium?.copyWith(
+                    color: context.cs.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             const SizedBox(height: 12),
@@ -317,7 +334,7 @@ class _LessonScreenState extends State<LessonScreen> {
               decoration: BoxDecoration(
                 color: context.cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: PolandColors.duoSkyBlue, width: 2),
+                border: Border.all(color: context.polandColors.border, width: 1.8),
               ),
               child: Column(
                 children: [
@@ -327,8 +344,8 @@ class _LessonScreenState extends State<LessonScreen> {
                       IconButton.filled(
                         onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
                         style: IconButton.styleFrom(
-                          backgroundColor: PolandColors.duoSkyBlue,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.cs.primary,
+                          foregroundColor: context.cs.onPrimary,
                         ),
                         icon: const Icon(Icons.volume_up_rounded, size: 28),
                       ),
@@ -351,7 +368,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   const SizedBox(height: 12),
                   Text(
                     ex.meaningFa,
-                    style: context.tt.headlineSmall?.copyWith(color: PolandColors.duoGreenShadow),
+                    style: context.tt.headlineSmall?.copyWith(color: context.polandColors.onlineInk),
                     textAlign: TextAlign.center,
                   ),
                   if (ex.grammarTipFa.isNotEmpty) ...[
@@ -372,9 +389,9 @@ class _LessonScreenState extends State<LessonScreen> {
         final showTargetPron = !ex.isReverseFaToEn &&
             PersianPronunciationEngine.looksLikeForeignText(ex.targetText, session.courseId);
         final promptPandaMood = session.feedback?.isCorrect == true
-            ? PandaMood.happyJump
+            ? PandaMood.approvingNod
             : (session.feedback?.isCorrect == false
-                ? PandaMood.noHappy
+                ? PandaMood.disapprovingShake
                 : (session.unitIdForTimedBoss != null
                     ? PandaMood.kungFu
                     : PandaMood.peekingCurious));
@@ -402,8 +419,8 @@ class _LessonScreenState extends State<LessonScreen> {
                           IconButton.filled(
                             onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
                             style: IconButton.styleFrom(
-                              backgroundColor: PolandColors.duoSkyBlue,
-                              foregroundColor: Colors.white,
+                              backgroundColor: context.cs.primary,
+                              foregroundColor: context.cs.onPrimary,
                             ),
                             icon: const Icon(Icons.volume_up_rounded),
                           ),
@@ -464,19 +481,26 @@ class _LessonScreenState extends State<LessonScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const AnimatedPolandPanda(mood: PandaMood.speaking, size: 78),
+                const SizedBox(width: 12),
                 GestureDetector(
                   onTap: () => _speak(ex.targetText, session.ttsLanguageTag),
                   child: Container(
                     width: 96,
                     height: 96,
                     decoration: BoxDecoration(
-                      color: PolandColors.duoSkyBlue,
+                      color: context.cs.primary,
                       borderRadius: BorderRadius.circular(28),
-                      boxShadow: const [
-                        BoxShadow(color: PolandColors.duoSkyBlueShadow, offset: Offset(0, 6)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: context.isDark
+                              ? const Color(0xFFD4D4D8)
+                              : const Color(0xFF09090B),
+                          offset: const Offset(0, 5),
+                        ),
                       ],
                     ),
-                    child: const Icon(Icons.volume_up_rounded, color: Colors.white, size: 48),
+                    child: Icon(Icons.volume_up_rounded, color: context.cs.onPrimary, size: 48),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -486,15 +510,22 @@ class _LessonScreenState extends State<LessonScreen> {
                     width: 68,
                     height: 68,
                     decoration: BoxDecoration(
-                      color: context.polandColors.infoContainer,
+                      color: context.cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: PolandColors.duoSkyBlue, width: 2),
+                      border: Border.all(color: context.polandColors.border, width: 1.8),
                     ),
-                    child: const Column(
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.speed_rounded, color: PolandColors.duoSkyBlue, size: 24),
-                        Text('آهسته', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                        Icon(Icons.speed_rounded, color: context.cs.onSurface, size: 24),
+                        Text(
+                          'آهسته',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            color: context.cs.onSurface,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -588,13 +619,14 @@ class _LessonScreenState extends State<LessonScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: PolandColors.coachViolet.withValues(alpha: 0.14),
+                      color: context.cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: context.polandColors.border),
                     ),
                     child: Text(
                       'چیدن حروف',
                       style: context.tt.labelSmall?.copyWith(
-                        color: PolandColors.coachVioletShadow,
+                        color: context.cs.onSurface,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -614,8 +646,8 @@ class _LessonScreenState extends State<LessonScreen> {
                   IconButton.filled(
                     onPressed: () => _speak(ex.correctAnswer, session.ttsLanguageTag),
                     style: IconButton.styleFrom(
-                      backgroundColor: PolandColors.duoSkyBlue,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.cs.primary,
+                      foregroundColor: context.cs.onPrimary,
                     ),
                     tooltip: 'شنیدن تلفظ',
                     icon: const Icon(Icons.volume_up_rounded),
@@ -640,8 +672,8 @@ class _LessonScreenState extends State<LessonScreen> {
                 color: context.cs.surface,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: isSpelling ? PolandColors.coachViolet : PolandColors.duoSkyBlue,
-                  width: 2,
+                  color: context.cs.primary,
+                  width: 1.8,
                 ),
               ),
               child: _chosenWordBank.isEmpty
@@ -690,7 +722,7 @@ class _LessonScreenState extends State<LessonScreen> {
                               _chosenWordBank.join(''),
                               textAlign: TextAlign.center,
                               style: context.tt.titleMedium?.copyWith(
-                                color: PolandColors.coachVioletShadow,
+                                color: context.cs.onSurface,
                                 letterSpacing: 1.2,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -744,7 +776,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
                   _wrongPairHint!,
-                  style: context.tt.bodySmall?.copyWith(color: PolandColors.heartRuby),
+                  style: context.tt.bodySmall?.copyWith(color: context.polandColors.busyInk),
                   textAlign: TextAlign.center,
                 ),
               )
@@ -754,7 +786,7 @@ class _LessonScreenState extends State<LessonScreen> {
                 child: Text(
                   _positivePairHint!,
                   style: context.tt.bodySmall?.copyWith(
-                    color: PolandColors.duoGreenShadow,
+                    color: context.polandColors.onlineInk,
                     fontWeight: FontWeight.w700,
                   ),
                   textAlign: TextAlign.center,
@@ -849,7 +881,9 @@ class _LessonScreenState extends State<LessonScreen> {
                       children: [
                         Text(
                           'راهنما:',
-                          style: context.tt.bodySmall?.copyWith(color: PolandColors.duoSkyBlue),
+                          style: context.tt.bodySmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                          ),
                         ),
                         Directionality(
                           textDirection:
@@ -857,7 +891,7 @@ class _LessonScreenState extends State<LessonScreen> {
                           child: Text(
                             cleanHintBody,
                             style: context.tt.bodyMedium?.copyWith(
-                              color: PolandColors.duoSkyBlue,
+                              color: context.cs.onSurface,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.0,
                             ),
@@ -868,8 +902,11 @@ class _LessonScreenState extends State<LessonScreen> {
                   ] else if (session.roundNumber >= 4) ...[
                     const SizedBox(height: 8),
                     Text(
-                      '🏆 چالش طلایی — بدون راهنمای املا',
-                      style: context.tt.labelSmall?.copyWith(color: PolandColors.duoGoldShadow),
+                      'دور طلایی · بدون راهنمای املا',
+                      style: context.tt.labelSmall?.copyWith(
+                        color: context.polandColors.idleInk,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ],
@@ -915,14 +952,19 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  AnimatedPolandPanda(
+                    mood: _sttListening ? PandaMood.listening : PandaMood.eatingBamboo,
+                    size: 74,
+                  ),
+                  const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       IconButton.filled(
                         onPressed: () => _speak(ex.targetText, session.ttsLanguageTag),
                         style: IconButton.styleFrom(
-                          backgroundColor: PolandColors.duoSkyBlue,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.cs.primary,
+                          foregroundColor: context.cs.onPrimary,
                         ),
                         icon: const Icon(Icons.volume_up_rounded),
                       ),
@@ -956,19 +998,21 @@ class _LessonScreenState extends State<LessonScreen> {
                   height: 92,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _sttListening ? PolandColors.heartRuby : PolandColors.duoSkyBlue,
+                    color: _sttListening ? PolandColors.heartRuby : context.cs.primary,
                     boxShadow: [
                       BoxShadow(
                         color: _sttListening
                             ? PolandColors.heartRubyShadow
-                            : PolandColors.duoSkyBlueShadow,
-                        offset: const Offset(0, 6),
+                            : (context.isDark
+                                ? const Color(0xFFD4D4D8)
+                                : const Color(0xFF09090B)),
+                        offset: const Offset(0, 5),
                       ),
                     ],
                   ),
                   child: Icon(
                     _sttListening ? Icons.stop_rounded : Icons.mic_rounded,
-                    color: Colors.white,
+                    color: _sttListening ? Colors.white : context.cs.onPrimary,
                     size: 42,
                   ),
                 ),
@@ -1173,9 +1217,11 @@ class _OptionTile extends StatelessWidget {
         border = PolandColors.heartRuby;
         shadow = PolandColors.heartRubyShadow;
       case _OptionRevealState.none:
-        bg = selected ? context.polandColors.infoContainer : context.cs.surface;
-        border = selected ? PolandColors.duoSkyBlue : context.polandColors.border;
-        shadow = selected ? PolandColors.duoSkyBlueShadow : context.polandColors.borderShadow;
+        bg = selected ? context.cs.surfaceContainerHighest : context.cs.surface;
+        border = selected ? context.cs.primary : context.polandColors.border;
+        shadow = selected
+            ? (context.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B))
+            : context.polandColors.borderShadow;
     }
 
     return GestureDetector(
@@ -1252,12 +1298,12 @@ class _PairCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: matched
                 ? context.polandColors.successContainer
-                : (selected ? context.polandColors.infoContainer : context.cs.surface),
+                : (selected ? context.cs.surfaceContainerHighest : context.cs.surface),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: matched
                   ? PolandColors.duoGreen
-                  : (selected ? PolandColors.duoSkyBlue : context.polandColors.border),
+                  : (selected ? context.cs.primary : context.polandColors.border),
               width: 2,
             ),
           ),
@@ -1295,7 +1341,8 @@ class _FeedbackBanner extends StatelessWidget {
     final bg = feedback.isCorrect
         ? context.polandColors.successContainer
         : context.polandColors.errorContainer;
-    final accent = feedback.isCorrect ? PolandColors.duoGreenShadow : PolandColors.heartRuby;
+    final accent =
+        feedback.isCorrect ? context.polandColors.onlineInk : context.polandColors.busyInk;
 
     return Container(
       width: double.infinity,
@@ -1310,15 +1357,18 @@ class _FeedbackBanner extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                feedback.isCorrect ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                color: accent,
-                size: 28,
+              AnimatedPolandPanda(
+                mood: feedback.isCorrect
+                    ? PandaMood.approvingNod
+                    : PandaMood.disapprovingShake,
+                size: 46,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  feedback.isCorrect ? 'آفرین! کاملاً درسته 🎉' : 'ایراد نداره! پاسخ درست:',
+                  feedback.isCorrect
+                      ? _naturalCorrectHeadline(feedback.correctAnswer)
+                      : 'اشکالی نداره، پاسخ درست اینه:',
                   style: context.tt.titleLarge?.copyWith(color: accent),
                 ),
               ),
@@ -1331,7 +1381,7 @@ class _FeedbackBanner extends StatelessWidget {
             Text(
               '✨ ${feedback.positiveNoteFa!}',
               style: context.tt.bodyMedium?.copyWith(
-                color: PolandColors.duoGreenShadow,
+                color: context.polandColors.onlineInk,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1359,7 +1409,7 @@ class _FeedbackBanner extends StatelessWidget {
               Text(
                 'پاسخ شما: ${feedback.userAnswer}',
                 style: context.tt.bodySmall?.copyWith(
-                  color: PolandColors.heartRuby,
+                  color: context.polandColors.busyInk,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1392,7 +1442,7 @@ class _FeedbackBanner extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: const Text('از مربی پاندا بپرس چرا؟ 🐼'),
+                label: const Text('از مربی اُرا بپرس چرا؟ ✨'),
               ),
             ),
           ],
@@ -1417,69 +1467,202 @@ class _VictoryView extends StatelessWidget {
 
   const _VictoryView({required this.session, required this.onDone});
 
+  static const List<String> _regularHeadlines = [
+    'دمت گرم! این درس تموم شد',
+    'عالی بود! یه قدم دیگه رفتی جلو',
+    'آفرین! این بخش هم حل شد',
+    'خسته نباشی! کارت درست بود',
+  ];
+
+  static const List<String> _goldenSubtitles = [
+    'هر ۴ دورش رو عالی رد کردی؛ دیگه این درس کامل تو ذهنت مونده.',
+    'تمام مراحلش رو با دقت تموم کردی و حالا این درس طلایی شده.',
+    'عالی جمعش کردی؛ این بخش دیگه کاملاً مال خودته.',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final outcome = session.finishOutcome!;
-    const victoryMoods = [
-      PandaMood.coolSunglasses,
-      PandaMood.chillGaming,
-      PandaMood.kungFu,
-      PandaMood.happyJump,
-    ];
-    final mood = victoryMoods[session.victoryPoseSeed % victoryMoods.length];
+    final isGolden = outcome.justBecameGolden;
+    final isDark = context.isDark;
+    final seed = session.victoryPoseSeed.abs();
 
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+    final headline = isGolden
+        ? 'این درس طلایی شد!'
+        : _regularHeadlines[seed % _regularHeadlines.length];
+    final subtitle = isGolden
+        ? '${session.titleFa} — ${_goldenSubtitles[seed % _goldenSubtitles.length]}'
+        : session.titleFa;
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isLandscapeCompact = constraints.maxHeight < 460;
+              final isCompactHeight = constraints.maxHeight < 600;
+              final isNarrowWidth = constraints.maxWidth < 370;
+              final orbSize = isLandscapeCompact
+                  ? (constraints.maxHeight * 0.22).clamp(72.0, 96.0)
+                  : (constraints.maxHeight * 0.26).clamp(116.0, 184.0);
+              final horizontalPad = isNarrowWidth ? 16.0 : 24.0;
+              final verticalPad = isLandscapeCompact ? 10.0 : (isCompactHeight ? 14.0 : 24.0);
+
+              return Stack(
                 children: [
-                  AnimatedPolandPanda(mood: mood, size: 196),
-                  const SizedBox(height: 16),
-                  Text(
-                    outcome.justBecameGolden ? 'این درس طلایی شد! 🏆' : 'درس کامل شد! 🎉',
-                    style: context.tt.displaySmall?.copyWith(color: PolandColors.duoGoldShadow),
-                    textAlign: TextAlign.center,
+                  if (isGolden)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: const Alignment(0, -0.35),
+                              radius: 0.95,
+                              colors: [
+                                PolandColors.duoGoldHighlight.withValues(
+                                  alpha: isDark ? 0.14 : 0.24,
+                                ),
+                                PolandColors.duoGold.withValues(
+                                  alpha: isDark ? 0.05 : 0.06,
+                                ),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 0.45, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPad,
+                      vertical: verticalPad,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: max(0.0, constraints.maxHeight - verticalPad * 2),
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 460),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isGolden) ...[
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: isLandscapeCompact ? 4 : 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: context.polandColors.goldGlow,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: PolandColors.duoGold.withValues(alpha: 0.55),
+                                      width: 1.4,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'تسلط کامل (۴ از ۴)',
+                                    style: context.tt.labelMedium?.copyWith(
+                                      color: context.polandColors.idleInk,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: isLandscapeCompact ? 6 : (isCompactHeight ? 10 : 14)),
+                              ],
+                              // Randomly pick one of Ora's 7 joyful celebration moods per lesson!
+                              AnimatedPolandPanda(
+                                mood: PandaMood.pickCelebrationMood(seed),
+                                size: orbSize,
+                              ),
+                              SizedBox(height: isLandscapeCompact ? 6 : (isCompactHeight ? 10 : 16)),
+                              Text(
+                                headline,
+                                style: ((isNarrowWidth || isLandscapeCompact)
+                                        ? context.tt.headlineSmall
+                                        : context.tt.displaySmall)
+                                    ?.copyWith(
+                                  color: isGolden
+                                      ? context.polandColors.idleInk
+                                      : context.cs.onSurface,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: isLandscapeCompact ? 4 : 8),
+                              Text(
+                                subtitle,
+                                style: context.tt.bodyMedium?.copyWith(
+                                  color: context.cs.onSurfaceVariant,
+                                  height: 1.45,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: isLandscapeCompact ? 10 : (isCompactHeight ? 18 : 26)),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _RewardBox(
+                                      icon: Icons.bolt_rounded,
+                                      label: 'امتیاز',
+                                      value: '\u200E+${outcome.xpEarned}',
+                                      color: context.polandColors.idleInk,
+                                      compact: isNarrowWidth || isLandscapeCompact,
+                                    ),
+                                  ),
+                                  SizedBox(width: isNarrowWidth ? 8 : 12),
+                                  Expanded(
+                                    child: _RewardBox(
+                                      icon: Icons.diamond_rounded,
+                                      label: 'الماس',
+                                      value: '\u200E+${outcome.gemsEarned}',
+                                      color: PolandColors.duoSkyBlue,
+                                      compact: isNarrowWidth || isLandscapeCompact,
+                                    ),
+                                  ),
+                                  SizedBox(width: isNarrowWidth ? 8 : 12),
+                                  Expanded(
+                                    child: _RewardBox(
+                                      icon: Icons.local_fire_department_rounded,
+                                      label: 'زنجیره',
+                                      value: '${outcome.streakDays} روز',
+                                      color: PolandColors.streakFlame,
+                                      compact: isNarrowWidth || isLandscapeCompact,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: isLandscapeCompact ? 12 : (isCompactHeight ? 20 : 28)),
+                              SizedBox(
+                                width: double.infinity,
+                                child: TactileButton(
+                                  text: 'برگشت به مسیر',
+                                  backgroundColor: isGolden
+                                      ? PolandColors.duoGold
+                                      : null,
+                                  shadowColor: isGolden
+                                      ? PolandColors.duoGoldShadow
+                                      : null,
+                                  textColor: isGolden
+                                      ? const Color(0xFF2B1D00)
+                                      : null,
+                                  onPressed: onDone,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(session.titleFa, style: context.tt.titleMedium, textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _RewardBox(
-                          label: 'امتیاز XP',
-                          value: '+${outcome.xpEarned}',
-                          color: PolandColors.duoGold,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _RewardBox(
-                          label: 'بامبو',
-                          value: '+${outcome.gemsEarned}',
-                          color: PolandColors.duoGreen,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _RewardBox(
-                          label: 'استریک',
-                          value: '${outcome.streakDays}🔥',
-                          color: PolandColors.streakFlame,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 30),
-                  TactileButton(text: 'بازگشت به مسیر یادگیری', onPressed: onDone),
                 ],
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -1487,27 +1670,69 @@ class _VictoryView extends StatelessWidget {
   }
 }
 
+String _naturalCorrectHeadline(String key) {
+  const phrases = [
+    'درست گفتی!',
+    'عالیه!',
+    'دقیقاً!',
+    'آفرین، درسته!',
+  ];
+  return phrases[key.hashCode.abs() % phrases.length];
+}
+
 class _RewardBox extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final Color color;
+  final bool compact;
 
-  const _RewardBox({required this.label, required this.value, required this.color});
+  const _RewardBox({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+      padding: EdgeInsets.symmetric(
+        vertical: compact ? 11 : 14,
+        horizontal: compact ? 6 : 10,
+      ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: color.withValues(alpha: context.isDark ? 0.14 : 0.09),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color, width: 2),
+        border: Border.all(color: color.withValues(alpha: 0.55), width: 1.5),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: context.tt.labelSmall?.copyWith(color: color)),
+          Icon(icon, color: color, size: compact ? 18 : 20),
           const SizedBox(height: 4),
-          Text(value, style: context.tt.headlineSmall?.copyWith(color: color)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: (compact ? context.tt.titleMedium : context.tt.titleLarge)?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.labelSmall?.copyWith(
+              color: context.cs.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );
@@ -1535,27 +1760,65 @@ class _TerminalNoticeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedPolandPanda(mood: mood, size: 176),
-                const SizedBox(height: 14),
-                Text(title, style: context.tt.headlineMedium, textAlign: TextAlign.center),
-                const SizedBox(height: 8),
-                Text(subtitle, style: context.tt.bodyMedium, textAlign: TextAlign.center),
-                const SizedBox(height: 24),
-                TactileButton(text: primaryLabel, onPressed: onPrimary),
-                if (secondaryLabel != null && onSecondary != null) ...[
-                  const SizedBox(height: 10),
-                  TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
-                ],
-              ],
-            ),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxHeight < 520;
+              final orbSize = (constraints.maxHeight * (isCompact ? 0.24 : 0.26))
+                  .clamp(92.0, 176.0);
+              final vPad = isCompact ? 14.0 : 28.0;
+
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: vPad),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: max(0.0, constraints.maxHeight - vPad * 2),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedPolandPanda(mood: mood, size: orbSize),
+                          SizedBox(height: isCompact ? 10 : 14),
+                          Text(
+                            title,
+                            style: (isCompact
+                                    ? context.tt.headlineSmall
+                                    : context.tt.headlineMedium)
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            subtitle,
+                            style: context.tt.bodyMedium?.copyWith(
+                              color: context.cs.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          SizedBox(height: isCompact ? 16 : 24),
+                          SizedBox(
+                            width: double.infinity,
+                            child: TactileButton(text: primaryLabel, onPressed: onPrimary),
+                          ),
+                          if (secondaryLabel != null && onSecondary != null) ...[
+                            const SizedBox(height: 10),
+                            TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -1578,17 +1841,11 @@ class _SpellingTileChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = selected
-        ? (compact ? PolandColors.coachViolet : PolandColors.duoSkyBlue)
-        : context.polandColors.border;
+    final borderColor = selected ? context.cs.primary : context.polandColors.border;
     final shadowColor = selected
-        ? (compact ? PolandColors.coachVioletShadow : PolandColors.duoSkyBlueShadow)
+        ? (context.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B))
         : context.polandColors.borderShadow;
-    final bgColor = selected
-        ? (compact
-            ? PolandColors.coachViolet.withValues(alpha: 0.14)
-            : context.polandColors.infoContainer)
-        : context.cs.surface;
+    final bgColor = selected ? context.cs.surfaceContainerHighest : context.cs.surface;
 
     return GestureDetector(
       onTap: onTap,

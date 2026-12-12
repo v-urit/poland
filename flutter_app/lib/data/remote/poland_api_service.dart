@@ -5,6 +5,9 @@ import 'poland_api_dtos.dart';
 class PolandApiException implements Exception {
   final int statusCode;
   final String message;
+  final String? code;
+  final int? retryAfterSeconds;
+  final Map<String, dynamic>? quota;
   final bool modelUnavailable;
   final String? provider;
   final String? model;
@@ -12,6 +15,9 @@ class PolandApiException implements Exception {
   const PolandApiException(
     this.statusCode,
     this.message, {
+    this.code,
+    this.retryAfterSeconds,
+    this.quota,
     this.modelUnavailable = false,
     this.provider,
     this.model,
@@ -45,16 +51,26 @@ class PolandApiClient {
   Uri _uri(String baseUrl, String path) {
     final norm = normalizeBaseUrl(baseUrl);
     if (norm.isEmpty) {
-      throw const PolandApiException(0, 'آدرس سرور پولند تنظیم نشده است.');
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
     }
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;
     return Uri.parse('$norm$cleanPath');
   }
 
-  Map<String, String> _headers({String? token}) => {
+  Map<String, String> _headers({
+    String? token,
+    String? accountKey,
+    String? idempotencyKey,
+  }) =>
+      {
         'Content-Type': 'application/json; charset=utf-8',
         'Accept': 'application/json',
         if (token != null && token.trim().isNotEmpty) 'Authorization': 'Bearer ${token.trim()}',
+        if (accountKey != null && accountKey.trim().isNotEmpty) 'X-Coach-User': accountKey.trim(),
+        if (idempotencyKey != null && idempotencyKey.trim().isNotEmpty) ...{
+          'X-Idempotency-Key': idempotencyKey.trim(),
+          'X-Request-Id': idempotencyKey.trim(),
+        },
       };
 
   Map<String, dynamic> _parseResponse(http.Response res) {
@@ -72,9 +88,13 @@ class PolandApiClient {
     final errMsg = (decoded['error'] as String?) ??
         (decoded['message'] as String?) ??
         'خطای سرور (کد ${res.statusCode})';
+    final quotaRaw = decoded['quota'];
     throw PolandApiException(
       res.statusCode,
       errMsg,
+      code: decoded['code'] as String?,
+      retryAfterSeconds: (decoded['retryAfterSeconds'] as num?)?.toInt(),
+      quota: quotaRaw is Map<String, dynamic> ? quotaRaw : null,
       modelUnavailable: decoded['modelUnavailable'] == true,
       provider: decoded['provider'] as String?,
       model: decoded['model'] as String?,
@@ -168,6 +188,42 @@ class PolandApiClient {
           body: jsonEncode({
             'phone': phone,
             'password': password,
+            'displayName': displayName,
+            'activeCourseId': activeCourseId,
+          }),
+        )
+        .timeout(_defaultTimeout);
+    return AuthResponseDto.fromJson(_parseResponse(res));
+  }
+
+  Future<OtpSendResponseDto> sendPhoneOtp(
+    String baseUrl, {
+    required String phone,
+  }) async {
+    final res = await _client
+        .post(
+          _uri(baseUrl, 'api/v1/auth/otp/send'),
+          headers: _headers(),
+          body: jsonEncode({'phone': phone}),
+        )
+        .timeout(_defaultTimeout);
+    return OtpSendResponseDto.fromJson(_parseResponse(res));
+  }
+
+  Future<AuthResponseDto> verifyPhoneOtp(
+    String baseUrl, {
+    required String phone,
+    required String code,
+    required String displayName,
+    required String activeCourseId,
+  }) async {
+    final res = await _client
+        .post(
+          _uri(baseUrl, 'api/v1/auth/otp/verify'),
+          headers: _headers(),
+          body: jsonEncode({
+            'phone': phone,
+            'code': code,
             'displayName': displayName,
             'activeCourseId': activeCourseId,
           }),
@@ -435,43 +491,37 @@ class PolandApiClient {
     return RemoteProfileDto.fromJson(profileJson);
   }
 
-  // --- Per-User Smart Coach Settings, BYOK Model Analysis & Saved Conversations ---
-  Future<Map<String, dynamic>> getCoachSettings(String baseUrl, String token) async {
+  // --- Managed Kaya AI (GLM 5.3 Flash) Coach Quota, Managed Chat & Saved Conversations ---
+  Future<Map<String, dynamic>> getCoachQuota(
+    String baseUrl, {
+    String? token,
+    String? accountKey,
+  }) async {
     final res = await _client
-        .get(_uri(baseUrl, 'api/v1/coach/settings'), headers: _headers(token: token))
-        .timeout(_defaultTimeout);
-    return _parseResponse(res);
-  }
-
-  Future<Map<String, dynamic>> updateCoachSettings(
-    String baseUrl,
-    String token,
-    Map<String, dynamic> payload,
-  ) async {
-    final res = await _client
-        .put(
-          _uri(baseUrl, 'api/v1/coach/settings'),
-          headers: _headers(token: token),
-          body: jsonEncode(payload),
+        .get(
+          _uri(baseUrl, 'api/v1/coach/quota'),
+          headers: _headers(token: token, accountKey: accountKey),
         )
         .timeout(_defaultTimeout);
     return _parseResponse(res);
   }
 
-  Future<Map<String, dynamic>> analyzeCoachProvider(
-    String baseUrl,
-    String token, {
-    required String provider,
-    String? apiKey,
+  Future<Map<String, dynamic>> sendManagedCoachChat(
+    String baseUrl, {
+    String? token,
+    String? accountKey,
+    String? idempotencyKey,
+    required Map<String, dynamic> payload,
   }) async {
     final res = await _client
         .post(
-          _uri(baseUrl, 'api/v1/coach/settings/analyze'),
-          headers: _headers(token: token),
-          body: jsonEncode({
-            'provider': provider,
-            if (apiKey != null && apiKey.trim().isNotEmpty) 'apiKey': apiKey.trim(),
-          }),
+          _uri(baseUrl, 'api/v1/coach/managed-chat'),
+          headers: _headers(
+            token: token,
+            accountKey: accountKey,
+            idempotencyKey: idempotencyKey,
+          ),
+          body: jsonEncode(payload),
         )
         .timeout(_aiTimeout);
     return _parseResponse(res);
@@ -552,15 +602,16 @@ class PolandApiClient {
     String baseUrl,
     String token,
     String conversationId,
-    Map<String, dynamic> payload,
-  ) async {
+    Map<String, dynamic> payload, {
+    String? idempotencyKey,
+  }) async {
     final res = await _client
         .post(
           _uri(
             baseUrl,
             'api/v1/coach/conversations/${Uri.encodeComponent(conversationId)}/messages',
           ),
-          headers: _headers(token: token),
+          headers: _headers(token: token, idempotencyKey: idempotencyKey),
           body: jsonEncode(payload),
         )
         .timeout(_aiTimeout);

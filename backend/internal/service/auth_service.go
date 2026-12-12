@@ -38,20 +38,137 @@ type AuthService struct {
 	q              sqlc.Querier
 	jwtSecret      string
 	googleVerifier *auth.GoogleTokenVerifier
+	otpManager     *MelipayamakOtpManager
 	learning       *LearningService
 }
 
-func NewAuthService(q sqlc.Querier, jwtSecret string, verifier *auth.GoogleTokenVerifier, learning *LearningService) *AuthService {
+func NewAuthService(
+	q sqlc.Querier,
+	jwtSecret string,
+	verifier *auth.GoogleTokenVerifier,
+	otpManager *MelipayamakOtpManager,
+	learning *LearningService,
+) *AuthService {
 	return &AuthService{
 		q:              q,
 		jwtSecret:      jwtSecret,
 		googleVerifier: verifier,
+		otpManager:     otpManager,
 		learning:       learning,
 	}
 }
 
 func (s *AuthService) GoogleConfigured() bool {
 	return s.googleVerifier != nil && s.googleVerifier.Configured()
+}
+
+func (s *AuthService) SmsOtpConfigured() bool {
+	return s.otpManager != nil && s.otpManager.Configured()
+}
+
+func (s *AuthService) SmsOtpTransportMode() string {
+	if s.otpManager == nil {
+		return "unconfigured"
+	}
+	return s.otpManager.TransportMode()
+}
+
+func (s *AuthService) SendPhoneOTP(ctx context.Context, rawPhone, clientIP string) (*OtpSendResult, error) {
+	if s.otpManager == nil {
+		return nil, NewAppError(ErrServiceUnavail, "سرویس پیامک ملی‌پیامک فعال نیست.")
+	}
+	return s.otpManager.SendOTP(ctx, rawPhone, clientIP)
+}
+
+func (s *AuthService) VerifyPhoneOTP(ctx context.Context, rawPhone, rawCode, displayName, activeCourseID string) (*domain.AuthResult, error) {
+	if s.otpManager == nil {
+		return nil, NewAppError(ErrServiceUnavail, "سرویس پیامک ملی‌پیامک فعال نیست.")
+	}
+	phone, err := s.otpManager.VerifyOTP(rawPhone, rawCode)
+	if err != nil {
+		return nil, err
+	}
+
+	var existingID string
+	rowErr := s.learning.pool.QueryRow(ctx, `SELECT id FROM users WHERE phone = $1 LIMIT 1`, phone).Scan(&existingID)
+	if rowErr == nil && existingID != "" {
+		user, err := s.q.GetUserByID(ctx, existingID)
+		if err != nil {
+			return nil, err
+		}
+		token, err := auth.IssueJWT(user.ID, s.jwtSecret)
+		if err != nil {
+			return nil, err
+		}
+		profile, err := s.learning.BuildPublicProfile(ctx, user)
+		if err != nil {
+			return nil, err
+		}
+		return &domain.AuthResult{
+			Token:     token,
+			Profile:   profile,
+			IsNewUser: false,
+		}, nil
+	} else if rowErr != nil && !errors.Is(rowErr, pgx.ErrNoRows) {
+		return nil, rowErr
+	}
+
+	username, err := s.uniqueUsername(ctx, "mestra_"+domain.RandomHex(4))
+	if err != nil {
+		return nil, err
+	}
+	friendCode, err := s.uniqueFriendCode(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cleanName := domain.ClampString(displayName, 50)
+	if cleanName == "" {
+		cleanName = "فراگیر مِسترا"
+	}
+
+	todayEpoch := time.Now().UTC().Unix() / 86400
+	user, err := s.q.CreateUser(ctx, sqlc.CreateUserParams{
+		ID:              domain.RandomHex(12),
+		Username:        username,
+		Email:           "",
+		GoogleSub:       "",
+		AvatarUrl:       "",
+		AuthProvider:    "phone",
+		DisplayName:     cleanName,
+		FriendCode:      friendCode,
+		PasswordSalt:    "",
+		PasswordHash:    "",
+		ActiveCourseID:  domain.ValidCourseID(activeCourseID),
+		TotalXp:         0,
+		WeeklyXp:        0,
+		LeagueTier:      "BRONZE",
+		StreakDays:      1,
+		LastActiveDay:   todayEpoch,
+		Hearts:          5,
+		Gems:            150,
+		StreakFreezes:   1,
+		DoubleXpUntilMs: 0,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.learning.pool.Exec(ctx, `UPDATE users SET phone = $2 WHERE id = $1`, user.ID, phone); err != nil {
+		return nil, err
+	}
+
+	token, err := auth.IssueJWT(user.ID, s.jwtSecret)
+	if err != nil {
+		return nil, err
+	}
+	profile, err := s.learning.BuildPublicProfile(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+	return &domain.AuthResult{
+		Token:     token,
+		Profile:   profile,
+		IsNewUser: true,
+	}, nil
 }
 
 func (s *AuthService) AuthWithGoogle(ctx context.Context, idToken, nonce, activeCourseID, fallbackName string) (*domain.AuthResult, error) {

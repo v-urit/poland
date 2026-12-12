@@ -37,11 +37,16 @@ class CurriculumRepository {
   static List<CoachScenario> get coachScenarios => _coachScenarios;
   static List<ShopOffer> get shopOffers => _shopOffers;
 
-  static bool isCourseLoaded(String courseId) => _loadedCourses.containsKey(courseId);
+  static bool isCourseLoaded(String courseId) =>
+      _loadedCourses.containsKey(courseId.trim().toLowerCase());
+
+  static LanguageCourse? getCourseIfLoaded(String courseId) =>
+      _loadedCourses[courseId.trim().toLowerCase()];
 
   static CourseSummary? getSummary(String courseId) {
+    final cleanId = courseId.trim().toLowerCase();
     for (final s in _courseSummaries) {
-      if (s.id == courseId) return s;
+      if (s.id.trim().toLowerCase() == cleanId) return s;
     }
     return null;
   }
@@ -135,10 +140,37 @@ class CurriculumRepository {
   }
 
   static LanguageCourse getCourse(String courseId) {
-    final direct = _loadedCourses[courseId];
+    final cleanId = courseId.trim().toLowerCase();
+    final direct = _loadedCourses[cleanId];
     if (direct != null) return direct;
+
+    // Never substitute another loaded language (e.g., Spanish) when manifest already knows
+    // the requested course's exact flag, Persian name, native name, and TTS tag (e.g., English).
+    final summary = getSummary(cleanId);
+    if (summary != null) {
+      return LanguageCourse(
+        id: summary.id,
+        nameFa: summary.nameFa,
+        nativeName: summary.nativeName,
+        flagEmoji: summary.flagEmoji,
+        ttsLanguageTag: summary.ttsLanguageTag,
+        sections: const [],
+      );
+    }
+
     if (_loadedCourses.isNotEmpty) {
       return _loadedCourses.values.first;
+    }
+    if (_courseSummaries.isNotEmpty) {
+      final first = _courseSummaries.first;
+      return LanguageCourse(
+        id: first.id,
+        nameFa: first.nameFa,
+        nativeName: first.nativeName,
+        flagEmoji: first.flagEmoji,
+        ttsLanguageTag: first.ttsLanguageTag,
+        sections: const [],
+      );
     }
     throw StateError('CurriculumRepository has not been loaded yet.');
   }

@@ -14,6 +14,7 @@ import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/cefr_roadmap_components.dart';
 import '../components/cefr_vocab_bank_screen.dart';
+import '../components/ora/ora_path_choreographer.dart';
 import '../components/poland_loading_views.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -45,19 +46,70 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
   static const _sCurveOffsets = <double>[0, -60, -28, 42, 58, 0];
 
-  static const _unitPalettes = <(Color, Color)>[
-    (PolandColors.duoGreen, PolandColors.duoGreenShadow),
-    (PolandColors.coachViolet, PolandColors.coachVioletShadow),
-    (PolandColors.duoSkyBlue, PolandColors.duoSkyBlueShadow),
-    (PolandColors.streakFlame, PolandColors.streakFlameShadow),
-  ];
+  static (Color bannerBg, Color bannerShadow, Color nodeFace, Color nodeLip) _unitPaletteFor(
+    int unitIdx,
+    bool isDark,
+  ) {
+    switch (unitIdx % 4) {
+      case 0: // Flagship shadcn Monochrome Graphite / Ivory
+        return isDark
+            ? (
+                const Color(0xFF18181B),
+                const Color(0xFF0E0E11),
+                const Color(0xFFF4F4F5),
+                const Color(0xFFA1A1AA),
+              )
+            : (
+                const Color(0xFF18181B),
+                const Color(0xFF09090B),
+                const Color(0xFF18181B),
+                const Color(0xFF09090B),
+              );
+      case 1: // Calm Slate Steel
+        return isDark
+            ? (
+                const Color(0xFF1E293B),
+                const Color(0xFF131B29),
+                const Color(0xFFCBD5E1),
+                const Color(0xFF64748B),
+              )
+            : (
+                const Color(0xFF334155),
+                const Color(0xFF1E293B),
+                const Color(0xFF334155),
+                const Color(0xFF1E293B),
+              );
+      case 2: // Warm Amber Stone
+        return isDark
+            ? (
+                const Color(0xFF2B1F13),
+                const Color(0xFF1C140C),
+                const Color(0xFFF59E0B),
+                const Color(0xFFB45309),
+              )
+            : (
+                const Color(0xFF9A4D16),
+                const Color(0xFF783A0F),
+                const Color(0xFFB45309),
+                const Color(0xFF92400E),
+              );
+      default: // Deep Muted Petrol
+        return isDark
+            ? (
+                const Color(0xFF132928),
+                const Color(0xFF0C1C1B),
+                const Color(0xFF5EEAD4),
+                const Color(0xFF0D9488),
+              )
+            : (
+                const Color(0xFF115E59),
+                const Color(0xFF0D4A46),
+                const Color(0xFF0F766E),
+                const Color(0xFF115E59),
+              );
+    }
+  }
 
-  static const _sidekickMoods = <PandaMood>[
-    PandaMood.eatingBamboo,
-    PandaMood.peekingCurious,
-    PandaMood.coolSunglasses,
-    PandaMood.chillGaming,
-  ];
 
   @override
   void initState() {
@@ -422,9 +474,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           ),
 
           if (ctrl.isCourseSwitching)
-            const LinearProgressIndicator(
+            LinearProgressIndicator(
               minHeight: 3,
-              color: PolandColors.duoSkyBlue,
+              color: context.cs.primary,
             ),
 
           // 1b. Persistent Sticky Action Bar: stays pinned while scrolling so Topic & Unit Jump never scrolls away!
@@ -482,9 +534,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.map_rounded,
-                                            color: PolandColors.duoGreen,
+                                            color: context.cs.onSurface,
                                             size: 17,
                                           ),
                                           const SizedBox(width: 6),
@@ -512,13 +564,13 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
                               return Material(
                                 color: selected
-                                    ? context.cs.secondaryContainer
+                                    ? context.cs.primary
                                     : context.cs.surface,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   side: BorderSide(
-                                    color: selected ? PolandColors.duoSkyBlue : borderColor,
-                                    width: 2,
+                                    color: selected ? context.cs.primary : borderColor,
+                                    width: 1.5,
                                   ),
                                 ),
                                 child: InkWell(
@@ -556,11 +608,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: selected
-                                                ? PolandColors.duoSkyBlue
-                                                : (secUnlocked
-                                                    ? PolandColors.duoGreen
-                                                        .withValues(alpha: 0.16)
-                                                    : context.cs.surfaceContainerHighest),
+                                                ? context.cs.onPrimary.withValues(alpha: 0.16)
+                                                : context.cs.surfaceContainerHighest,
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
@@ -568,9 +617,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                             style: context.tt.labelSmall?.copyWith(
                                               fontWeight: FontWeight.w800,
                                               color: selected
-                                                  ? Colors.white
+                                                  ? context.cs.onPrimary
                                                   : (secUnlocked
-                                                      ? PolandColors.duoGreen
+                                                      ? context.cs.onSurface
                                                       : context.cs.onSurfaceVariant),
                                             ),
                                           ),
@@ -581,7 +630,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                           style: context.tt.labelLarge?.copyWith(
                                             fontWeight: FontWeight.w700,
                                             color: selected
-                                                ? PolandColors.duoSkyBlue
+                                                ? context.cs.onPrimary
                                                 : (secUnlocked
                                                     ? context.cs.onSurface
                                                     : context.cs.onSurfaceVariant),
@@ -592,7 +641,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                           Icon(
                                             Icons.lock_rounded,
                                             size: 14,
-                                            color: context.cs.onSurfaceVariant,
+                                            color: selected
+                                                ? context.cs.onPrimary.withValues(alpha: 0.8)
+                                                : context.cs.onSurfaceVariant,
                                           ),
                                         ],
                                       ],
@@ -780,9 +831,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               color: context.cs.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(
-                  color: PolandColors.duoGreen,
-                  width: 2,
+                side: BorderSide(
+                  color: borderColor,
+                  width: 1.5,
                 ),
               ),
               child: InkWell(
@@ -810,14 +861,14 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                           width: 30,
                           height: 30,
                           decoration: BoxDecoration(
-                            color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                            color: context.cs.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(9),
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.explore_rounded,
-                            color: PolandColors.duoGreen,
-                            size: 18,
+                            color: context.cs.onSurface,
+                            size: 17,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -841,18 +892,16 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.tt.labelSmall?.copyWith(
-                                  color: activeUnit != null
-                                      ? PolandColors.duoGreenShadow
-                                      : context.cs.onSurfaceVariant,
+                                  color: context.cs.onSurfaceVariant,
                                   fontWeight: activeUnit != null ? FontWeight.w700 : FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: PolandColors.duoGreen,
+                          color: context.cs.onSurfaceVariant,
                           size: 20,
                         ),
                       ],
@@ -869,7 +918,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               color: context.cs.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: borderColor, width: 2),
+                side: BorderSide(color: borderColor, width: 1.5),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14),
@@ -892,9 +941,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.menu_book_rounded,
-                          color: PolandColors.duoSkyBlue,
+                          color: context.cs.onSurface,
                           size: 19,
                         ),
                         const SizedBox(width: 7),
@@ -950,7 +999,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           color: context.cs.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: PolandColors.duoGreen.withValues(alpha: 0.45),
+            color: context.polandColors.border,
             width: 1.5,
           ),
         ),
@@ -960,12 +1009,12 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                color: context.cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.auto_stories_rounded,
-                color: PolandColors.duoGreen,
+                color: context.cs.onSurface,
                 size: 22,
               ),
             ),
@@ -994,7 +1043,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             TextButton(
               onPressed: onOpenTopicJump,
               style: TextButton.styleFrom(
-                foregroundColor: PolandColors.duoGreen,
+                foregroundColor: context.cs.onSurface,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               ),
               child: const Text(
@@ -1022,8 +1071,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required Set<String> claimedPathChests,
     required String? anchoredUnitId,
   }) {
-    final (unitColor, unitShadow) = _unitPalettes[unitIdx % _unitPalettes.length];
-    final sideMood = _sidekickMoods[unitIdx % _sidekickMoods.length];
+    final (unitColor, unitShadow, nodeFace, nodeLip) =
+        _unitPaletteFor(unitIdx, context.isDark);
     final effectiveSectionUnlocked =
         sectionUnlocked || (anchoredUnitId != null && anchoredUnitId.isNotEmpty);
     final unitUnlocked = effectiveSectionUnlocked &&
@@ -1033,6 +1082,23 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           completionCounts,
           anchoredUnitId: anchoredUnitId,
         );
+    final bossUnlocked = effectiveSectionUnlocked &&
+        CurriculumProgression.isTimedBossUnlockedInList(
+          allUnits,
+          unitIdx,
+          completionCounts,
+          anchoredUnitId: anchoredUnitId,
+        );
+    final bossState = ctrl.timedChallenges[unit.id];
+    final bossCompleted = (bossState?.completions ?? 0) > 0;
+    final oraChoreo = OraPathChoreographer.forUnit(
+      unit: unit,
+      unitIdx: unitIdx,
+      unitUnlocked: unitUnlocked,
+      bossUnlocked: bossUnlocked,
+      bossCompleted: bossCompleted,
+      completionCounts: completionCounts,
+    );
     final nextActiveIndex = CurriculumProgression.nextActiveLessonIndexInUnit(
       unit,
       completionCounts,
@@ -1054,6 +1120,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           course,
           unit,
           unifiedPath: unifiedPath,
+          guideMood: oraChoreo.guideMood,
         ),
       ),
       const SizedBox(height: 16),
@@ -1071,7 +1138,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               color: context.cs.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: unitColor, width: 2),
+                side: BorderSide(color: context.polandColors.border, width: 1.5),
               ),
               child: InkWell(
                 borderRadius: BorderRadius.circular(16),
@@ -1084,7 +1151,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.fast_forward_rounded, color: unitColor, size: 18),
+                      Icon(Icons.fast_forward_rounded, color: context.cs.onSurface, size: 18),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -1093,7 +1160,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.labelLarge?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: unitColor,
+                            color: context.cs.onSurface,
                           ),
                         ),
                       ),
@@ -1107,7 +1174,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       );
     }
 
-    // Serpentine S-Curve Lesson Nodes + Sidekick Panda + Mid-Unit Treasure Chest
+    // Serpentine S-Curve Lesson Nodes + Unit-Themed Ora Placements + Mid-Unit Treasure Chest
     for (var idx = 0; idx < unit.lessons.length; idx++) {
       final lesson = unit.lessons[idx];
       final completions = completionCounts[lesson.id] ?? 0;
@@ -1121,6 +1188,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           );
       final isCurrentNext = unlocked && idx == nextActiveIndex;
       final xShift = _sCurveOffsets[idx % _sCurveOffsets.length];
+      final oraPlacement = oraChoreo.placementAtLesson(idx);
 
       final lessonNodeKey = _lessonNodeKeys.putIfAbsent(lesson.id, () => GlobalKey());
 
@@ -1133,12 +1201,13 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                if (idx == 1)
+                if (oraPlacement != null)
                   PositionedDirectional(
-                    start: 18,
+                    start: oraPlacement.onStartSide ? oraPlacement.edgeInset : null,
+                    end: oraPlacement.onStartSide ? null : oraPlacement.edgeInset,
                     child: AnimatedPolandPanda(
-                      mood: sideMood,
-                      size: 104,
+                      mood: oraPlacement.mood,
+                      size: oraPlacement.size,
                     ),
                   ),
                 Transform.translate(
@@ -1149,8 +1218,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                     completions: completions,
                     unlocked: unlocked,
                     isCurrentNext: isCurrentNext,
-                    unitAccentColor: unitColor,
-                    unitAccentShadow: unitShadow,
+                    unitAccentColor: nodeFace,
+                    unitAccentShadow: nodeLip,
                     onTap: () => ctrl.startLesson(
                       lesson,
                       level: activeSection.level,
@@ -1167,17 +1236,32 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         final chestUnlocked =
             unitUnlocked && (completionCounts[unit.lessons[0].id] ?? 0) >= 1;
         final chestClaimed = claimedPathChests.contains(unit.id);
+        final chestOraMood = oraChoreo.chestSideMood;
         widgets.add(
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Center(
-              child: Transform.translate(
-                offset: const Offset(42, 0),
-                child: PathTreasureChestNode(
-                  unlocked: chestUnlocked,
-                  claimed: chestClaimed,
-                  onTap: () => ctrl.claimPathChest(unit.id),
-                ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (chestOraMood != null)
+                    PositionedDirectional(
+                      end: 20,
+                      child: AnimatedPolandPanda(
+                        mood: chestOraMood,
+                        size: 74,
+                      ),
+                    ),
+                  Transform.translate(
+                    offset: const Offset(42, 0),
+                    child: PathTreasureChestNode(
+                      unlocked: chestUnlocked,
+                      claimed: chestClaimed,
+                      onTap: () => ctrl.claimPathChest(unit.id),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1185,15 +1269,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       }
     }
 
-    // End-of-Unit Timed Boss Challenge
-    final bossUnlocked = effectiveSectionUnlocked &&
-        CurriculumProgression.isTimedBossUnlockedInList(
-          allUnits,
-          unitIdx,
-          completionCounts,
-          anchoredUnitId: anchoredUnitId,
-        );
-    final bossState = ctrl.timedChallenges[unit.id];
+    // End-of-Unit Timed Boss Challenge / Unit Gate with Unit-Specific Ora Mood
     widgets.addAll([
       const SizedBox(height: 10),
       Center(
@@ -1202,8 +1278,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               ? unit.timedChallengeTitleFa
               : 'چالش زمان‌دار یونیت ${toPersianDigits(unit.number)}',
           unlocked: bossUnlocked,
-          completed: (bossState?.completions ?? 0) > 0,
+          completed: bossCompleted,
           bestSecondsLeft: bossState?.bestSecondsLeft ?? 0,
+          mood: oraChoreo.bossMood,
           onTap: () => ctrl.startTimedBoss(
             unit,
             level: activeSection.level,
@@ -1306,13 +1383,13 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Material(
                         color: selected
-                            ? context.cs.secondaryContainer
+                            ? context.cs.surfaceContainerHighest
                             : context.cs.surface,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
                             color: selected
-                                ? PolandColors.duoSkyBlue
+                                ? context.cs.primary
                                 : context.polandColors.border,
                             width: 2,
                           ),
@@ -1360,7 +1437,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: context.tt.labelSmall?.copyWith(
-                                          color: PolandColors.duoGreen,
+                                          color: context.polandColors.onlineInk,
                                         ),
                                       ),
                                     ],
@@ -1371,7 +1448,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                     'فعال ✓',
                                     style: context.tt.labelLarge?.copyWith(
                                       fontWeight: FontWeight.w800,
-                                      color: PolandColors.duoSkyBlue,
+                                      color: context.cs.onSurface,
                                     ),
                                   ),
                               ],
@@ -1396,6 +1473,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     LanguageCourse course,
     UnitItem unit, {
     UnifiedLevelPath? unifiedPath,
+    PandaMood guideMood = PandaMood.peekingCurious,
   }) {
     final seen = <String>{};
     final keyPhrases = <(String, String)>[];
@@ -1437,8 +1515,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             children: [
               Row(
                 children: [
-                  const AnimatedPolandPanda(
-                    mood: PandaMood.peekingCurious,
+                  AnimatedPolandPanda(
+                    mood: guideMood,
                     size: 68,
                   ),
                   const SizedBox(width: 12),
@@ -1449,7 +1527,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                         Text(
                           'دفترچه راهنمای یونیت ${toPersianDigits(unit.number)}',
                           style: context.tt.labelMedium?.copyWith(
-                            color: PolandColors.duoGreen,
+                            color: context.cs.onSurfaceVariant,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1513,9 +1591,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                   phrase,
                                   languageTag: course.ttsLanguageTag,
                                 ),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.volume_up_rounded,
-                                  color: PolandColors.duoSkyBlue,
+                                  color: context.cs.onSurface,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1548,7 +1626,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                       return Text(
                                         'تلفظ: $pron',
                                         style: context.tt.labelSmall?.copyWith(
-                                          color: PolandColors.duoSkyBlue,
+                                          color: context.cs.onSurfaceVariant,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       );
@@ -1705,7 +1783,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               Text(
                 canRecover
                     ? 'با هر پاسخ اشتباه ۱ قلب کم می‌شه. هر حساب روزی ۱ بار می‌تونه با تمرین جبرانی کوتاه ۱ قلب رایگان بگیره!'
-                    : 'سهمیه جان رایگان امروزت استفاده شده. فردا دوباره می‌تونی رایگان جان بگیری یا از فروشگاه بامبو بگیری.',
+                    : 'سهمیه جان رایگان امروزت استفاده شده. فردا دوباره می‌تونی رایگان جان بگیری یا از فروشگاه الماس بگیری.',
                 textAlign: TextAlign.center,
                 style: context.tt.bodyMedium?.copyWith(
                   color: context.cs.onSurfaceVariant,
@@ -1916,13 +1994,13 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                       Expanded(
                         child: Material(
                           color: !effectiveShowUnits
-                              ? PolandColors.duoGreen
+                              ? context.cs.primary
                               : context.cs.surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                             side: BorderSide(
                               color: !effectiveShowUnits
-                                  ? PolandColors.duoGreen
+                                  ? context.cs.primary
                                   : context.polandColors.border,
                               width: 1.6,
                             ),
@@ -1943,7 +2021,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                   style: context.tt.labelLarge?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: !effectiveShowUnits
-                                        ? Colors.white
+                                        ? context.cs.onPrimary
                                         : context.cs.onSurface,
                                   ),
                                 ),
@@ -1956,13 +2034,13 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                       Expanded(
                         child: Material(
                           color: effectiveShowUnits
-                              ? PolandColors.duoSkyBlue
+                              ? context.cs.primary
                               : context.cs.surface,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                             side: BorderSide(
                               color: effectiveShowUnits
-                                  ? PolandColors.duoSkyBlue
+                                  ? context.cs.primary
                                   : context.polandColors.border,
                               width: 1.6,
                             ),
@@ -1980,7 +2058,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                   style: context.tt.labelLarge?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     color: effectiveShowUnits
-                                        ? Colors.white
+                                        ? context.cs.onPrimary
                                         : context.cs.onSurface,
                                   ),
                                 ),
@@ -2018,19 +2096,19 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Material(
                             color: isAnchored
-                                ? context.cs.secondaryContainer
+                                ? context.cs.surfaceContainerHighest
                                 : context.cs.surface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(15),
                               side: BorderSide(
                                 color: isAnchored
-                                    ? PolandColors.duoSkyBlue
+                                    ? context.cs.primary
                                     : (isGoldenUnit
                                         ? PolandColors.duoGold
                                         : (isDoneUnit
-                                            ? PolandColors.duoGreen
+                                            ? context.polandColors.onlineInk
                                             : context.polandColors.border)),
-                                width: isAnchored ? 2.2 : 1.6,
+                                width: isAnchored ? 2.0 : 1.5,
                               ),
                             ),
                             child: InkWell(
@@ -2048,13 +2126,12 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                       height: 40,
                                       decoration: BoxDecoration(
                                         color: isAnchored
-                                            ? PolandColors.duoSkyBlue
-                                            : (unit.isDynamicVocab
-                                                ? PolandColors.duoGreen
-                                                    .withValues(alpha: 0.14)
-                                                : PolandColors.coachViolet
-                                                    .withValues(alpha: 0.14)),
+                                            ? context.cs.primary
+                                            : context.cs.surfaceContainerHighest,
                                         borderRadius: BorderRadius.circular(11),
+                                        border: isAnchored
+                                            ? null
+                                            : Border.all(color: context.polandColors.border),
                                       ),
                                       alignment: Alignment.center,
                                       child: Text(
@@ -2062,10 +2139,8 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                         style: context.tt.titleSmall?.copyWith(
                                           fontWeight: FontWeight.w900,
                                           color: isAnchored
-                                              ? Colors.white
-                                              : (unit.isDynamicVocab
-                                                  ? PolandColors.duoGreenShadow
-                                                  : PolandColors.coachViolet),
+                                              ? context.cs.onPrimary
+                                              : context.cs.onSurface,
                                         ),
                                       ),
                                     ),
@@ -2089,7 +2164,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                             overflow: TextOverflow.ellipsis,
                                             style: context.tt.labelSmall?.copyWith(
                                               color: isAnchored
-                                                  ? PolandColors.duoSkyBlue
+                                                  ? context.cs.onSurface
                                                   : context.cs.onSurfaceVariant,
                                               fontWeight: isAnchored
                                                   ? FontWeight.w700
@@ -2108,9 +2183,9 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                       color: isGoldenUnit
                                           ? PolandColors.duoGold
                                           : (isDoneUnit
-                                              ? PolandColors.duoGreen
+                                              ? context.polandColors.onlineInk
                                               : (isAnchored
-                                                  ? PolandColors.duoSkyBlue
+                                                  ? context.cs.onSurface
                                                   : context.cs.onSurfaceVariant)),
                                     ),
                                   ],
@@ -2130,12 +2205,12 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Material(
-                              color: context.cs.secondaryContainer,
+                              color: context.cs.surfaceContainerHighest,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                side: const BorderSide(
-                                  color: PolandColors.duoSkyBlue,
-                                  width: 2,
+                                side: BorderSide(
+                                  color: context.cs.primary,
+                                  width: 1.8,
                                 ),
                               ),
                               child: InkWell(
@@ -2148,9 +2223,9 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                     children: [
                                       Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.school_rounded,
-                                            color: PolandColors.duoSkyBlue,
+                                            color: context.cs.onSurface,
                                             size: 24,
                                           ),
                                           const SizedBox(width: 12),
@@ -2176,9 +2251,9 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                               ],
                                             ),
                                           ),
-                                          const Icon(
+                                          Icon(
                                             Icons.chevron_left_rounded,
-                                            color: PolandColors.duoSkyBlue,
+                                            color: context.cs.onSurface,
                                           ),
                                         ],
                                       ),
@@ -2202,12 +2277,11 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                                   decoration: BoxDecoration(
                                                     color: widget.unifiedPath.coreUnits[ui].id ==
                                                             widget.currentAnchoredUnitId
-                                                        ? PolandColors.duoSkyBlue
+                                                        ? context.cs.primary
                                                         : context.cs.surface,
                                                     borderRadius: BorderRadius.circular(9),
                                                     border: Border.all(
-                                                      color: PolandColors.duoSkyBlue
-                                                          .withValues(alpha: 0.5),
+                                                      color: context.polandColors.border,
                                                     ),
                                                   ),
                                                   child: Text(
@@ -2216,8 +2290,8 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                                       fontWeight: FontWeight.w800,
                                                       color: widget.unifiedPath.coreUnits[ui].id ==
                                                               widget.currentAnchoredUnitId
-                                                          ? Colors.white
-                                                          : PolandColors.duoSkyBlue,
+                                                          ? context.cs.onPrimary
+                                                          : context.cs.onSurface,
                                                     ),
                                                   ),
                                                 ),
@@ -2263,9 +2337,9 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                               borderRadius: BorderRadius.circular(16),
                               side: BorderSide(
                                 color: doneLessons >= totalLessons && totalLessons > 0
-                                    ? PolandColors.duoGreen
+                                    ? context.polandColors.onlineInk
                                     : context.polandColors.border,
-                                width: 1.8,
+                                width: 1.6,
                               ),
                             ),
                             child: InkWell(
@@ -2285,16 +2359,18 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                           width: 38,
                                           height: 38,
                                           decoration: BoxDecoration(
-                                            color: PolandColors.duoGreen
-                                                .withValues(alpha: 0.13),
+                                            color: context.cs.surfaceContainerHighest,
                                             borderRadius: BorderRadius.circular(11),
+                                            border: Border.all(
+                                              color: context.polandColors.border,
+                                            ),
                                           ),
                                           alignment: Alignment.center,
                                           child: Text(
                                             toPersianDigits(firstUnitNum),
                                             style: context.tt.labelLarge?.copyWith(
                                               fontWeight: FontWeight.w800,
-                                              color: PolandColors.duoGreenShadow,
+                                              color: context.cs.onSurface,
                                             ),
                                           ),
                                         ),
@@ -2329,7 +2405,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                               : Icons.chevron_left_rounded,
                                           color: doneLessons >= totalLessons &&
                                                   totalLessons > 0
-                                              ? PolandColors.duoGreen
+                                              ? context.polandColors.onlineInk
                                               : context.cs.onSurfaceVariant,
                                         ),
                                       ],
@@ -2354,10 +2430,15 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                                 decoration: BoxDecoration(
                                                   color: groupUnits[j].id ==
                                                           widget.currentAnchoredUnitId
-                                                      ? PolandColors.duoGreen
-                                                      : PolandColors.duoGreen
-                                                          .withValues(alpha: 0.1),
+                                                      ? context.cs.primary
+                                                      : context.cs.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(9),
+                                                  border: Border.all(
+                                                    color: groupUnits[j].id ==
+                                                            widget.currentAnchoredUnitId
+                                                        ? context.cs.primary
+                                                        : context.polandColors.border,
+                                                  ),
                                                 ),
                                                 child: Text(
                                                   'یونیت ${toPersianDigits(groupUnits[j].number)}',
@@ -2365,8 +2446,8 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                                     fontWeight: FontWeight.w800,
                                                     color: groupUnits[j].id ==
                                                             widget.currentAnchoredUnitId
-                                                        ? Colors.white
-                                                        : PolandColors.duoGreenShadow,
+                                                        ? context.cs.onPrimary
+                                                        : context.cs.onSurface,
                                                   ),
                                                 ),
                                               ),

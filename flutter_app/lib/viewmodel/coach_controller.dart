@@ -1,35 +1,46 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../data/curriculum/curriculum_repository.dart';
+import '../data/curriculum/dynamic_vocab_path_builder.dart';
 import '../data/local/app_preferences.dart';
 import '../data/local/poland_database.dart';
+import '../data/local/poland_entities.dart';
 import '../data/models/coach_models.dart';
 import '../data/models/models.dart';
 import '../data/remote/ai_repository.dart';
-import '../data/remote/byok_ai_client.dart';
 import '../data/remote/poland_api_service.dart';
 import '../system/audio_feedback_manager.dart';
 
 class CoachController extends ChangeNotifier {
+  static const int maxHistoryMessages = 10;
+  static const int maxInputChars = 1000;
+  static const int defaultDailyLimit = 10;
+  static const int defaultCooldownSeconds = 5;
+
   CoachController({
     PolandDatabase? db,
     PolandApiClient? api,
-    ByokAiClient? byokClient,
     AiRepository? aiRepository,
+    String? overrideCoachBaseUrl,
   })  : _db = db ?? PolandDatabase.instance,
         _api = api ?? PolandApiClient(),
-        _byok = byokClient ?? ByokAiClient(),
-        _ai = aiRepository ?? AiRepository();
+        _ai = aiRepository ?? AiRepository(),
+        _overrideCoachBaseUrl = overrideCoachBaseUrl;
 
   final PolandDatabase _db;
   final PolandApiClient _api;
-  final ByokAiClient _byok;
   final AiRepository _ai;
+  final String? _overrideCoachBaseUrl;
 
   String _accountKey = '';
   AppSettingsSnapshot _appSettings = const AppSettingsSnapshot();
   bool _isLoadedForAccount = false;
 
-  CoachUserSettings userSettings = CoachUserSettings.defaults();
+  CoachQuotaStatus quotaStatus = const CoachQuotaStatus();
+  int cooldownSecondsLeft = 0;
+  Timer? _cooldownTimer;
+  int _requestSeq = 0;
+
   List<CoachConversation> conversations = const [];
   CoachConversation? activeConversation;
   List<CoachChatMessage> activeMessages = const [];
@@ -37,26 +48,82 @@ class CoachController extends ChangeNotifier {
   bool isLoadingList = false;
   bool isLoadingMessages = false;
   bool isSending = false;
-  bool isAnalyzingModels = false;
-  bool isSavingSettings = false;
   bool isGeneratingPractice = false;
 
-  /// Per-message thinking toggle inside active chat.
+  /// Per-message thinking toggle inside active chat (server caps thinking to low budget).
   bool thinkingForNextMessage = false;
 
   String? statusMessage;
   String? errorMessage;
-  bool lastErrorWasModelUnavailable = false;
 
   String get accountKey => _accountKey.isEmpty ? 'guest' : _accountKey;
 
-  bool get _canUseRemoteCoach =>
+  bool get canSendNow =>
+      !isSending && cooldownSecondsLeft <= 0 && !quotaStatus.isDailyLimitReached;
+
+  bool get _canUseRemoteAccountCoach =>
       _appSettings.isSignedIn &&
       _appSettings.isServerConfigured &&
       _appSettings.authToken.trim().isNotEmpty;
 
+  String get _resolvedCoachBaseUrl {
+    final override = (_overrideCoachBaseUrl ?? '').trim();
+    if (override.isNotEmpty) return override;
+    if (_appSettings.isServerConfigured) {
+      return _appSettings.apiBaseUrl.trim();
+    }
+    if (kIsWeb) {
+      final base = Uri.base;
+      if (base.scheme == 'http' || base.scheme == 'https') {
+        return base.origin;
+      }
+    }
+    return '';
+  }
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startCooldownTimer(int seconds) {
+    _cooldownTimer?.cancel();
+    if (seconds <= 0) {
+      if (cooldownSecondsLeft != 0) {
+        cooldownSecondsLeft = 0;
+        notifyListeners();
+      }
+      return;
+    }
+    cooldownSecondsLeft = seconds;
+    notifyListeners();
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (cooldownSecondsLeft <= 1) {
+        cooldownSecondsLeft = 0;
+        timer.cancel();
+      } else {
+        cooldownSecondsLeft--;
+      }
+      notifyListeners();
+    });
+  }
+
+  void _applyQuotaMap(Map<String, dynamic>? raw) {
+    if (raw == null || raw.isEmpty) return;
+    quotaStatus = CoachQuotaStatus.fromJson(raw);
+    if (quotaStatus.isThinkingLimitReached && thinkingForNextMessage) {
+      thinkingForNextMessage = false;
+    }
+    if (quotaStatus.cooldownRemainingMs > 0) {
+      final secs = (quotaStatus.cooldownRemainingMs / 1000).ceil();
+      if (secs > cooldownSecondsLeft) {
+        _startCooldownTimer(secs);
+      }
+    }
+  }
+
   /// Ensures CoachController is strictly scoped to the currently active account.
-  /// Switching accounts clears all in-memory conversations/messages/settings and reloads.
   Future<void> syncAccount({
     required String accountKey,
     required AppSettingsSnapshot appSettings,
@@ -78,44 +145,49 @@ class CoachController extends ChangeNotifier {
     activeConversation = null;
     activeMessages = const [];
     conversations = const [];
-    userSettings = CoachUserSettings.defaults();
+    quotaStatus = const CoachQuotaStatus();
+    _cooldownTimer?.cancel();
+    cooldownSecondsLeft = 0;
     thinkingForNextMessage = false;
     errorMessage = null;
     statusMessage = null;
-    lastErrorWasModelUnavailable = false;
     isLoadingList = true;
     notifyListeners();
 
     try {
-      // 1. Load locally cached per-account data first for instant display
-      userSettings = await _db.getCoachSettings(_accountKey);
       conversations = await _db.listCoachConversations(_accountKey);
       notifyListeners();
 
-      // 2. If signed in to Go backend, hydrate authoritative remote settings & conversations
-      if (_canUseRemoteCoach) {
-        await _syncFromRemote();
+      if (_canUseRemoteAccountCoach) {
+        await _syncConversationsFromRemote();
       }
+      await refreshQuota();
     } catch (_) {
-      // Offline mode continues cleanly with local per-account DB
+      // Continue gracefully with local conversation cache
     } finally {
       isLoadingList = false;
       notifyListeners();
     }
   }
 
-  Future<void> _syncFromRemote() async {
-    if (!_canUseRemoteCoach) return;
+  Future<void> refreshQuota() async {
+    final baseUrl = _resolvedCoachBaseUrl;
+    if (baseUrl.isEmpty) return;
     try {
-      final remoteSettingsJson = await _api.getCoachSettings(
-        _appSettings.apiBaseUrl,
-        _appSettings.authToken,
+      final raw = await _api.getCoachQuota(
+        baseUrl,
+        token: _canUseRemoteAccountCoach ? _appSettings.authToken : null,
+        accountKey: accountKey,
       );
-      final parsedRemote = CoachUserSettings.fromJson(remoteSettingsJson);
-      userSettings = _mergeLocalKeysIntoRemoteSettings(userSettings, parsedRemote);
-      await _db.saveCoachSettings(_accountKey, userSettings);
-    } catch (_) {}
+      _applyQuotaMap(raw);
+      notifyListeners();
+    } catch (_) {
+      // Keep last known quota snapshot if offline
+    }
+  }
 
+  Future<void> _syncConversationsFromRemote() async {
+    if (!_canUseRemoteAccountCoach) return;
     try {
       final remoteList = await _api.listCoachConversations(
         _appSettings.apiBaseUrl,
@@ -130,30 +202,25 @@ class CoachController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  CoachUserSettings _mergeLocalKeysIntoRemoteSettings(
-    CoachUserSettings local,
-    CoachUserSettings remote,
-  ) {
-    final mergedProviders = <AiProviderType, CoachProviderConfig>{};
-    for (final p in AiProviderType.values) {
-      final l = local.configFor(p);
-      final r = remote.configFor(p);
-      mergedProviders[p] = r.copyWith(
-        localApiKey: r.hasApiKey ? l.localApiKey : '',
-      );
-    }
-    return remote.copyWith(providers: mergedProviders);
-  }
-
   void clearNotices() {
     statusMessage = null;
     errorMessage = null;
-    lastErrorWasModelUnavailable = false;
     notifyListeners();
   }
 
   void toggleThinkingForNextMessage([bool? value]) {
-    thinkingForNextMessage = value ?? !thinkingForNextMessage;
+    final desired = value ?? !thinkingForNextMessage;
+    if (desired && quotaStatus.isThinkingLimitReached) {
+      thinkingForNextMessage = false;
+      errorMessage =
+          'سهمیه «تحلیل عمیق‌تر» امروز تو (${quotaStatus.thinkingDailyLimit} بار در روز) تمام شده؛ اما همچنان می‌توانی در حالت سریع و عادی گفتگو کنی.';
+      notifyListeners();
+      return;
+    }
+    thinkingForNextMessage = desired;
+    if (!desired && errorMessage != null && errorMessage!.contains('تحلیل عمیق‌تر')) {
+      errorMessage = null;
+    }
     notifyListeners();
   }
 
@@ -175,7 +242,7 @@ class CoachController extends ChangeNotifier {
         : 'گفتگو (${course.nameFa})';
 
     CoachConversation conv;
-    if (_canUseRemoteCoach) {
+    if (_canUseRemoteAccountCoach) {
       try {
         final raw = await _api.createCoachConversation(
           _appSettings.apiBaseUrl,
@@ -192,33 +259,25 @@ class CoachController extends ChangeNotifier {
         );
         conv = CoachConversation.fromMap(raw, fallbackAccountKey: accountKey);
       } catch (_) {
-        conv = CoachConversation(
-          id: 'local_conv_${now}_${accountKey.hashCode.abs()}',
-          accountKey: accountKey,
+        conv = _buildLocalConversation(
+          now: now,
           courseId: course.id,
           title: convTitle,
           contextEnabled: contextEnabled,
           cefrLevel: cefrLevel,
           unitId: unitId,
           lessonId: lessonId,
-          thinkingDefault: thinkingForNextMessage,
-          createdAtMs: now,
-          updatedAtMs: now,
         );
       }
     } else {
-      conv = CoachConversation(
-        id: 'local_conv_${now}_${accountKey.hashCode.abs()}',
-        accountKey: accountKey,
+      conv = _buildLocalConversation(
+        now: now,
         courseId: course.id,
         title: convTitle,
         contextEnabled: contextEnabled,
         cefrLevel: cefrLevel,
         unitId: unitId,
         lessonId: lessonId,
-        thinkingDefault: thinkingForNextMessage,
-        createdAtMs: now,
-        updatedAtMs: now,
       );
     }
 
@@ -229,6 +288,30 @@ class CoachController extends ChangeNotifier {
     thinkingForNextMessage = conv.thinkingDefault;
     notifyListeners();
     return conv;
+  }
+
+  CoachConversation _buildLocalConversation({
+    required int now,
+    required String courseId,
+    required String title,
+    required bool contextEnabled,
+    required String cefrLevel,
+    required String unitId,
+    required String lessonId,
+  }) {
+    return CoachConversation(
+      id: 'local_conv_${now}_${accountKey.hashCode.abs()}',
+      accountKey: accountKey,
+      courseId: courseId,
+      title: title,
+      contextEnabled: contextEnabled,
+      cefrLevel: cefrLevel,
+      unitId: unitId,
+      lessonId: lessonId,
+      thinkingDefault: thinkingForNextMessage,
+      createdAtMs: now,
+      updatedAtMs: now,
+    );
   }
 
   Future<void> openConversation(String conversationId) async {
@@ -242,10 +325,15 @@ class CoachController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (!CurriculumRepository.isCourseLoaded(found.first.courseId)) {
+        try {
+          await CurriculumRepository.ensureCourseLoaded(found.first.courseId);
+        } catch (_) {}
+      }
       activeMessages = await _db.listCoachMessages(accountKey, conversationId);
       notifyListeners();
 
-      if (_canUseRemoteCoach && !conversationId.startsWith('local_conv_')) {
+      if (_canUseRemoteAccountCoach && !conversationId.startsWith('local_conv_')) {
         final detail = await _api.getCoachConversation(
           _appSettings.apiBaseUrl,
           _appSettings.authToken,
@@ -293,7 +381,7 @@ class CoachController extends ChangeNotifier {
     }
     notifyListeners();
 
-    if (_canUseRemoteCoach && !conversationId.startsWith('local_conv_')) {
+    if (_canUseRemoteAccountCoach && !conversationId.startsWith('local_conv_')) {
       try {
         await _api.deleteCoachConversation(
           _appSettings.apiBaseUrl,
@@ -331,7 +419,7 @@ class CoachController extends ChangeNotifier {
     await _db.upsertCoachConversation(updated);
     notifyListeners();
 
-    if (_canUseRemoteCoach && !conv.id.startsWith('local_conv_')) {
+    if (_canUseRemoteAccountCoach && !conv.id.startsWith('local_conv_')) {
       try {
         await _api.updateCoachConversation(
           _appSettings.apiBaseUrl,
@@ -349,207 +437,67 @@ class CoachController extends ChangeNotifier {
   }
 
   // =========================================================================
-  // PER-USER MULTI-PROVIDER BYOK SETTINGS & ONE-TIME MODEL ANALYSIS
+  // MANAGED KAYA AI (GLM 5.3 FLASH) CHAT WITH MVP LIMITS
+  // - Daily quota: 10 messages/day/user (server-authoritative)
+  // - Anti-spam: 1 message every 5 seconds + single in-flight lock
+  // - Context window: last 10 messages + 3-line learner memory summary
+  // - Output tokens: capped on server (450 standard / 500 low-thinking)
   // =========================================================================
-  Future<void> selectActiveProvider(AiProviderType provider) async {
-    clearNotices();
-    userSettings = userSettings.copyWith(activeProvider: provider);
-    await _db.saveCoachSettings(accountKey, userSettings);
-    notifyListeners();
-
-    if (_canUseRemoteCoach) {
-      isSavingSettings = true;
-      notifyListeners();
-      try {
-        final res = await _api.updateCoachSettings(
-          _appSettings.apiBaseUrl,
-          _appSettings.authToken,
-          {'activeProvider': provider.id},
-        );
-        userSettings = _mergeLocalKeysIntoRemoteSettings(
-          userSettings,
-          CoachUserSettings.fromJson(res),
-        );
-        await _db.saveCoachSettings(accountKey, userSettings);
-      } catch (_) {} finally {
-        isSavingSettings = false;
-        notifyListeners();
-      }
-    }
+  static List<Map<String, String>> buildTrimmedHistoryPayload(
+    List<CoachChatMessage> messages, {
+    int maxMessages = maxHistoryMessages,
+  }) {
+    final valid = messages
+        .where((m) => (m.role == 'user' || m.role == 'assistant') && m.content.trim().isNotEmpty)
+        .toList();
+    final sliced = valid.length > maxMessages ? valid.sublist(valid.length - maxMessages) : valid;
+    return sliced.map((m) {
+      final clean = m.content.trim();
+      return {
+        'role': m.role,
+        'content': clean.length > 650 ? clean.substring(0, 650).trim() : clean,
+      };
+    }).toList();
   }
 
-  Future<void> selectModelForProvider(AiProviderType provider, String modelId) async {
-    clearNotices();
-    final cfg = userSettings.configFor(provider);
-    if (cfg.isModelMarkedUnavailable(modelId)) {
-      errorMessage = 'این مدل قبلاً روی این API ناموجود گزارش شده است. مدل دیگری انتخاب کنید.';
-      notifyListeners();
-      return;
-    }
-
-    userSettings = userSettings
-        .copyWith(activeProvider: provider)
-        .withProviderConfig(cfg.copyWith(selectedModel: modelId));
-    await _db.saveCoachSettings(accountKey, userSettings);
-    notifyListeners();
-
-    if (_canUseRemoteCoach) {
-      try {
-        final res = await _api.updateCoachSettings(
-          _appSettings.apiBaseUrl,
-          _appSettings.authToken,
-          {
-            'activeProvider': provider.id,
-            'provider': provider.id,
-            'selectedModel': modelId,
-          },
-        );
-        userSettings = _mergeLocalKeysIntoRemoteSettings(
-          userSettings,
-          CoachUserSettings.fromJson(res),
-        );
-        await _db.saveCoachSettings(accountKey, userSettings);
-        notifyListeners();
-      } catch (_) {}
-    }
-  }
-
-  /// One-time analysis of models available for this user's API key on the selected provider.
-  /// Saves the key (encrypted on backend when signed in, or locally for direct BYOK) and caches the models.
-  Future<bool> analyzeAndSaveProviderKey({
-    required AiProviderType provider,
-    String? apiKey,
-  }) async {
-    if (!provider.requiresKey) return true;
-    clearNotices();
-    final trimmedKey = (apiKey ?? '').trim();
-    final existingCfg = userSettings.configFor(provider);
-    final keyToUse = trimmedKey.isNotEmpty ? trimmedKey : existingCfg.localApiKey;
-
-    if (keyToUse.isEmpty && !(_canUseRemoteCoach && existingCfg.hasApiKey)) {
-      errorMessage = 'لطفاً ابتدا کلید API مربوط به ${provider.labelFa} را وارد کنید.';
-      notifyListeners();
-      return false;
-    }
-
-    isAnalyzingModels = true;
-    notifyListeners();
-
-    try {
-      if (_canUseRemoteCoach) {
-        final res = await _api.analyzeCoachProvider(
-          _appSettings.apiBaseUrl,
-          _appSettings.authToken,
-          provider: provider.id,
-          apiKey: trimmedKey.isNotEmpty ? trimmedKey : null,
-        );
-        final remoteSettings = CoachUserSettings.fromJson(res);
-        final remoteCfg = remoteSettings.configFor(provider);
-        userSettings = _mergeLocalKeysIntoRemoteSettings(userSettings, remoteSettings)
-            .copyWith(activeProvider: provider)
-            .withProviderConfig(
-              remoteCfg.copyWith(
-                localApiKey: trimmedKey.isNotEmpty ? trimmedKey : existingCfg.localApiKey,
-              ),
-            );
-        await _db.saveCoachSettings(accountKey, userSettings);
-        // Also persist active provider on server
-        try {
-          await _api.updateCoachSettings(
-            _appSettings.apiBaseUrl,
-            _appSettings.authToken,
-            {'activeProvider': provider.id},
-          );
-        } catch (_) {}
-
-        final count = userSettings.configFor(provider).availableModels.length;
-        statusMessage = 'بررسی شد: $count مدل فعال برای ${provider.labelFa} پیدا شد.';
-        return true;
-      }
-
-      // Direct local BYOK discovery (guest / offline mode)
-      final models = await _byok.analyzeAvailableModels(
-        provider: provider,
-        apiKey: keyToUse,
-      );
-      final chosenModel = models.any((m) => m.id == existingCfg.selectedModel)
-          ? existingCfg.selectedModel
-          : models.first.id;
-      final updatedCfg = existingCfg.copyWith(
-        localApiKey: keyToUse,
-        hasApiKey: true,
-        keyHint: ByokAiClient.maskKeyHint(keyToUse),
-        selectedModel: chosenModel,
-        availableModels: models,
-        unavailableModels: const [],
-        lastAnalyzedAtMs: DateTime.now().millisecondsSinceEpoch,
-      );
-      userSettings = userSettings
-          .copyWith(activeProvider: provider)
-          .withProviderConfig(updatedCfg);
-      await _db.saveCoachSettings(accountKey, userSettings);
-      statusMessage = 'بررسی شد: ${models.length} مدل فعال برای ${provider.labelFa} پیدا شد.';
-      return true;
-    } catch (e) {
-      errorMessage = e.toString().replaceFirst('Exception: ', '');
-      return false;
-    } finally {
-      isAnalyzingModels = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> clearProviderKey(AiProviderType provider) async {
-    clearNotices();
-    final resetCfg = CoachProviderConfig(provider: provider);
-    final nextActive =
-        userSettings.activeProvider == provider ? AiProviderType.polandDefault : userSettings.activeProvider;
-    userSettings = userSettings.copyWith(activeProvider: nextActive).withProviderConfig(resetCfg);
-    await _db.saveCoachSettings(accountKey, userSettings);
-    notifyListeners();
-
-    if (_canUseRemoteCoach) {
-      try {
-        final res = await _api.updateCoachSettings(
-          _appSettings.apiBaseUrl,
-          _appSettings.authToken,
-          {
-            'activeProvider': nextActive.id,
-            'provider': provider.id,
-            'clearApiKey': true,
-          },
-        );
-        userSettings = _mergeLocalKeysIntoRemoteSettings(
-          userSettings,
-          CoachUserSettings.fromJson(res),
-        );
-        await _db.saveCoachSettings(accountKey, userSettings);
-        notifyListeners();
-      } catch (_) {}
-    }
-    statusMessage = 'کلید API برای ${provider.labelFa} حذف شد.';
-    notifyListeners();
-  }
-
-  // =========================================================================
-  // SENDING CHAT MESSAGES (PER-MESSAGE THINKING + ERROR-ONLY MODEL INVALIDATION)
-  // =========================================================================
   Future<void> sendMessage({
     required String rawText,
     required LanguageCourse course,
     required Map<String, int> completionCounts,
+    List<MistakeEntity> mistakes = const [],
+    UnifiedLevelPath? unifiedPath,
+    Future<void> Function(List<CoachDetectedMistake> detected)? onMistakesDetected,
   }) async {
-    final text = rawText.trim();
+    var text = rawText.trim();
     if (text.isEmpty || isSending) return;
+    if (text.length > maxInputChars) {
+      text = text.substring(0, maxInputChars).trim();
+    }
+
+    if (cooldownSecondsLeft > 0) {
+      errorMessage = 'برای جلوگیری از ارسال پیاپی، لطفاً $cooldownSecondsLeft ثانیه صبر کن و دوباره پیام بفرست.';
+      notifyListeners();
+      return;
+    }
+
+    if (quotaStatus.isDailyLimitReached) {
+      errorMessage = 'سهمیه امروز تو (${quotaStatus.dailyLimit} پیام در روز) کامل شده است. فردا دوباره سهمیه‌ات شارژ می‌شود!';
+      notifyListeners();
+      return;
+    }
 
     clearNotices();
     var conv = activeConversation;
-    if (conv == null) {
-      conv = await createConversation(course: course);
-    }
+    conv ??= await createConversation(course: course);
 
-    final useThinking = thinkingForNextMessage;
+    final priorMessages = List<CoachChatMessage>.from(activeMessages);
+    var useThinking = thinkingForNextMessage;
+    if (useThinking && quotaStatus.isThinkingLimitReached) {
+      useThinking = false;
+      thinkingForNextMessage = false;
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
+    final requestId = 'req_${now}_${++_requestSeq}_${accountKey.hashCode.abs()}';
     final optimisticUserMsg = CoachChatMessage(
       id: 'u_$now',
       conversationId: conv.id,
@@ -564,34 +512,59 @@ class CoachController extends ChangeNotifier {
     isSending = true;
     notifyListeners();
 
-    // Build opt-in curriculum context ONLY if user opened the sidebar and enabled it
+    // Always lock AI prompt, learner summary, and TTS to the conversation's own language
+    var effectiveCourse = course;
+    if (conv.courseId.trim().isNotEmpty &&
+        conv.courseId.trim().toLowerCase() != course.id.trim().toLowerCase()) {
+      try {
+        effectiveCourse = CurriculumRepository.getCourseIfLoaded(conv.courseId) ??
+            await CurriculumRepository.ensureCourseLoaded(conv.courseId);
+      } catch (_) {
+        effectiveCourse = CurriculumRepository.getCourse(conv.courseId);
+      }
+    }
+
+    // 3-line learner memory summary + optional opt-in curriculum sidebar focus
+    final learnerSummary = CoachLearnerSummaryBuilder.build3LineSummary(
+      course: effectiveCourse,
+      completionCounts: completionCounts,
+      mistakes: mistakes,
+    );
     final contextPrompt = CoachCurriculumContextBuilder.buildContextPrompt(
-      course: course,
+      course: effectiveCourse,
       conversation: conv,
       completionCounts: completionCounts,
+      unifiedPath: unifiedPath,
     );
+    final targetLanguage = '${effectiveCourse.nameFa} (${effectiveCourse.nativeName})';
 
     try {
-      // Path A: Signed in & connected to Go backend (handles BYOK encrypted key or default server key)
-      if (_canUseRemoteCoach && !conv.id.startsWith('local_conv_')) {
+      // Path A: Signed-in Go backend persisted conversation (Kaya GLM 5.3 Flash)
+      if (_canUseRemoteAccountCoach && !conv.id.startsWith('local_conv_')) {
         final res = await _api.sendCoachMessage(
           _appSettings.apiBaseUrl,
           _appSettings.authToken,
           conv.id,
           {
+            'requestId': requestId,
             'content': text,
             'thinkingEnabled': useThinking,
-            'targetLanguage': '${course.nameFa} (${course.nativeName})',
+            'targetLanguage': targetLanguage,
+            'learnerSummary': learnerSummary,
             'contextPrompt': contextPrompt,
           },
+          idempotencyKey: requestId,
         );
+
+        _applyQuotaMap(res['quota'] as Map<String, dynamic>?);
+        _startCooldownTimer(quotaStatus.cooldownSeconds);
 
         final uRaw = res['userMessage'] as Map<String, dynamic>?;
         final aRaw = res['assistantMessage'] as Map<String, dynamic>?;
         final savedUser = uRaw != null
             ? CoachChatMessage.fromMap(uRaw, fallbackAccountKey: accountKey)
             : optimisticUserMsg;
-        final savedAssistant = aRaw != null
+        final rawAssistant = aRaw != null
             ? CoachChatMessage.fromMap(aRaw, fallbackAccountKey: accountKey)
             : CoachChatMessage(
                 id: 'a_${DateTime.now().millisecondsSinceEpoch}',
@@ -599,126 +572,152 @@ class CoachController extends ChangeNotifier {
                 accountKey: accountKey,
                 role: 'assistant',
                 content: 'پاسخی دریافت نشد.',
+                modelUsed: quotaStatus.model,
+                providerUsed: 'kaya_managed',
                 createdAtMs: DateTime.now().millisecondsSinceEpoch,
               );
+        final serverMistakes = CoachMistakeExtractor.parseServerList(res['detectedMistakes']);
+        final fallbackExtracted = CoachMistakeExtractor.extractFromText(rawAssistant.content);
+        final cleanAssistantContent = fallbackExtracted.cleanReply.isNotEmpty
+            ? fallbackExtracted.cleanReply
+            : rawAssistant.content;
+        final savedAssistant = cleanAssistantContent == rawAssistant.content
+            ? rawAssistant
+            : CoachChatMessage(
+                id: rawAssistant.id,
+                conversationId: rawAssistant.conversationId,
+                accountKey: rawAssistant.accountKey,
+                role: rawAssistant.role,
+                content: cleanAssistantContent,
+                thinkingContent: rawAssistant.thinkingContent,
+                thinkingEnabled: rawAssistant.thinkingEnabled,
+                modelUsed: rawAssistant.modelUsed,
+                providerUsed: rawAssistant.providerUsed,
+                createdAtMs: rawAssistant.createdAtMs,
+              );
+        final detectedMistakes = CoachMistakeExtractor.mergeUnique(
+          serverMistakes,
+          fallbackExtracted.mistakes,
+        );
 
-        activeMessages = [
-          ...activeMessages.where((m) => m.id != optimisticUserMsg.id),
-          savedUser,
-          savedAssistant,
-        ];
         await _db.upsertCoachMessage(savedUser);
         await _db.upsertCoachMessage(savedAssistant);
 
-        final newTitle = _maybeAutoTitle(conv, text);
         final updatedConv = conv.copyWith(
-          title: newTitle,
+          title: _maybeAutoTitle(conv, text),
           lastMessage: savedAssistant.content,
           updatedAtMs: savedAssistant.createdAtMs,
         );
-        activeConversation = updatedConv;
         await _db.upsertCoachConversation(updatedConv);
         conversations = [
           updatedConv,
           ...conversations.where((c) => c.id != updatedConv.id),
         ];
-        _speakFirstLine(savedAssistant.content, course);
+
+        // Strictly bind UI update to the conversation that originated this request
+        if (activeConversation?.id == conv.id) {
+          activeConversation = updatedConv;
+          activeMessages = [
+            ...activeMessages.where((m) => m.id != optimisticUserMsg.id),
+            savedUser,
+            savedAssistant,
+          ];
+          _speakFirstLine(savedAssistant.content, effectiveCourse);
+        }
+        if (detectedMistakes.isNotEmpty && onMistakesDetected != null) {
+          try {
+            await onMistakesDetected(detectedMistakes);
+          } catch (_) {}
+        }
         return;
       }
 
-      // Path B: Direct BYOK provider configured locally
-      final activeProvider = userSettings.activeProvider;
-      final providerCfg = userSettings.configFor(activeProvider);
-      if (activeProvider.requiresKey && providerCfg.localApiKey.trim().isNotEmpty) {
-        final systemPrompt = _buildDirectSystemPrompt(
-          course: course,
-          contextPrompt: contextPrompt,
+      // Path B: Managed server endpoint (Flutter Web same-origin server or configured server)
+      final baseUrl = _resolvedCoachBaseUrl;
+      if (baseUrl.isNotEmpty) {
+        final trimmedHistory = buildTrimmedHistoryPayload(
+          priorMessages,
+          maxMessages: quotaStatus.contextWindowMessages,
         );
-        final turns = activeMessages.length > 20
-            ? activeMessages.sublist(activeMessages.length - 20)
-            : activeMessages;
+        final res = await _api.sendManagedCoachChat(
+          baseUrl,
+          token: _canUseRemoteAccountCoach ? _appSettings.authToken : null,
+          accountKey: accountKey,
+          idempotencyKey: requestId,
+          payload: {
+            'requestId': requestId,
+            'message': text,
+            'targetLanguage': targetLanguage,
+            'learnerSummary': learnerSummary,
+            'contextPrompt': contextPrompt,
+            'thinkingEnabled': useThinking,
+            'history': trimmedHistory,
+          },
+        );
 
-        final result = await _byok.sendChat(
-          provider: activeProvider,
-          apiKey: providerCfg.localApiKey,
-          modelId: providerCfg.selectedModel,
-          systemPrompt: systemPrompt,
-          turns: turns,
-          thinkingEnabled: useThinking,
-        );
+        _applyQuotaMap(res['quota'] as Map<String, dynamic>?);
+        final rawReply = ((res['reply'] as String?) ?? '').trim();
+        final serverMistakes = CoachMistakeExtractor.parseServerList(res['detectedMistakes']);
+        final fallbackExtracted = CoachMistakeExtractor.extractFromText(rawReply);
+        final replyText = fallbackExtracted.cleanReply.trim();
+        if (replyText.isEmpty) {
+          if (activeConversation?.id == conv.id) {
+            activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
+          }
+          errorMessage = 'پاسخی از مربی هوشمند دریافت نشد؛ لطفاً دوباره تلاش کن.';
+          return;
+        }
+        _startCooldownTimer(quotaStatus.cooldownSeconds);
 
         await _commitLocalTurn(
           conv: conv,
           userMsg: optimisticUserMsg,
-          replyText: result.content,
-          thinkingText: result.thinkingContent,
+          replyText: replyText,
+          thinkingText: (res['thinkingContent'] as String?) ?? '',
           thinkingEnabled: useThinking,
-          providerId: activeProvider.id,
-          modelId: providerCfg.selectedModel,
-          course: course,
+          providerId: (res['providerUsed'] as String?) ?? 'kaya_managed',
+          modelId: (res['modelUsed'] as String?) ?? quotaStatus.model,
+          course: effectiveCourse,
         );
+
+        final detectedMistakes = CoachMistakeExtractor.mergeUnique(
+          serverMistakes,
+          fallbackExtracted.mistakes,
+        );
+        if (detectedMistakes.isNotEmpty && onMistakesDetected != null) {
+          try {
+            await onMistakesDetected(detectedMistakes);
+          } catch (_) {}
+        }
         return;
       }
 
-      // Path C: Offline / guest fallback via Poland coach helper
-      final offlineReply = _buildOfflineCoachReply(
-        userText: text,
-        course: course,
-        conversation: conv,
-        contextPrompt: contextPrompt,
-        thinkingEnabled: useThinking,
-      );
-      await _commitLocalTurn(
-        conv: conv,
-        userMsg: optimisticUserMsg,
-        replyText: offlineReply.content,
-        thinkingText: offlineReply.thinkingContent,
-        thinkingEnabled: useThinking,
-        providerId: AiProviderType.polandDefault.id,
-        modelId: 'poland-offline-coach',
-        course: course,
-      );
-    } on PolandApiException catch (e) {
-      // Remove optimistic message on failure so user can retry or switch models cleanly
-      activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
-      if (e.modelUnavailable) {
-        lastErrorWasModelUnavailable = true;
-        final pType = AiProviderType.fromId(e.provider ?? userSettings.activeProvider.id);
-        final badModel = e.model ?? userSettings.configFor(pType).selectedModel;
-        await _markModelUnavailableLocally(pType, badModel);
-        errorMessage = e.message.isNotEmpty
-            ? e.message
-            : 'این مدل ($badModel) دیگر برای این کلید API در دسترس نیست. لطفاً مدل دیگری انتخاب کنید.';
-      } else {
-        errorMessage = e.message;
+      // Path C: Offline device with no backend server configured
+      if (activeConversation?.id == conv.id) {
+        activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
       }
-    } on ModelUnavailableException catch (e) {
-      activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
-      lastErrorWasModelUnavailable = true;
-      await _markModelUnavailableLocally(e.provider, e.modelId);
+      errorMessage = 'برای گفتگو با مربی هوشمند اُرا، اتصال به سرور مِسترا لازم است. لطفاً اینترنت خود را بررسی کن.';
+    } on PolandApiException catch (e) {
+      if (activeConversation?.id == conv.id) {
+        activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
+      }
+      _applyQuotaMap(e.quota);
+      if (e.code == 'THINKING_QUOTA_EXCEEDED') {
+        thinkingForNextMessage = false;
+      }
+      if (e.statusCode == 429 && (e.retryAfterSeconds ?? 0) > 0) {
+        _startCooldownTimer(e.retryAfterSeconds!);
+      }
       errorMessage = e.message;
     } catch (e) {
-      activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
-      errorMessage = e.toString().replaceFirst('Exception: ', '');
+      if (activeConversation?.id == conv.id) {
+        activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
+      }
+      errorMessage = 'ارتباط با سرور مربی هوشمند برقرار نشد. لطفاً لحظه‌ای بعد دوباره تلاش کن.';
     } finally {
       isSending = false;
       notifyListeners();
     }
-  }
-
-  Future<void> _markModelUnavailableLocally(AiProviderType provider, String modelId) async {
-    if (modelId.trim().isEmpty) return;
-    final cfg = userSettings.configFor(provider);
-    final nextUnavail = <String>{...cfg.unavailableModels, modelId}.toList();
-    final nextModels = cfg.availableModels
-        .map((m) => m.id == modelId ? m.copyWith(unavailable: true) : m)
-        .toList();
-    final updatedCfg = cfg.copyWith(
-      availableModels: nextModels,
-      unavailableModels: nextUnavail,
-    );
-    userSettings = userSettings.withProviderConfig(updatedCfg);
-    await _db.saveCoachSettings(accountKey, userSettings);
   }
 
   Future<void> _commitLocalTurn({
@@ -745,7 +744,6 @@ class CoachController extends ChangeNotifier {
       createdAtMs: now,
     );
 
-    activeMessages = [...activeMessages, assistantMsg];
     await _db.upsertCoachMessage(userMsg);
     await _db.upsertCoachMessage(assistantMsg);
 
@@ -754,13 +752,17 @@ class CoachController extends ChangeNotifier {
       lastMessage: assistantMsg.content,
       updatedAtMs: now,
     );
-    activeConversation = updatedConv;
     await _db.upsertCoachConversation(updatedConv);
     conversations = [
       updatedConv,
       ...conversations.where((c) => c.id != updatedConv.id),
     ];
-    _speakFirstLine(assistantMsg.content, course);
+
+    if (activeConversation?.id == conv.id) {
+      activeConversation = updatedConv;
+      activeMessages = [...activeMessages, assistantMsg];
+      _speakFirstLine(assistantMsg.content, course);
+    }
   }
 
   String _maybeAutoTitle(CoachConversation conv, String firstUserMessage) {
@@ -772,60 +774,20 @@ class CoachController extends ChangeNotifier {
     return '${clean.substring(0, 36)}…';
   }
 
-  String _buildDirectSystemPrompt({
-    required LanguageCourse course,
-    required String contextPrompt,
-  }) {
-    final buf = StringBuffer()
-      ..writeln('You are Panda (پاندا), a warm, expert AI language coach for Persian-speaking learners in the Poland app.')
-      ..writeln('Target language: ${course.nameFa} (${course.nativeName}).')
-      ..writeln('Reply concisely with a natural target-language response first, followed by a brief Persian translation and any helpful grammar/pronunciation tip.');
-    if (contextPrompt.isNotEmpty) {
-      buf
-        ..writeln()
-        ..writeln('ACTIVE CURRICULUM CONTEXT (explicitly selected by the learner in the sidebar):')
-        ..writeln(contextPrompt)
-        ..writeln('Strictly tailor your vocabulary, grammar, questions, and feedback to this selected CEFR level, unit, lesson, and the learner\'s progress.');
-    }
-    return buf.toString();
-  }
-
-  ByokChatResult _buildOfflineCoachReply({
-    required String userText,
-    required LanguageCourse course,
-    required CoachConversation conversation,
-    required String contextPrompt,
-    required bool thinkingEnabled,
-  }) {
-    final badge = CoachCurriculumContextBuilder.summarizeBadge(
-      course: course,
-      conversation: conversation,
-    );
-    final thinking = thinkingEnabled
-        ? (badge.isNotEmpty
-            ? 'بررسی پیام زبان‌آموز در چارچوب $badge برای زبان ${course.nameFa} و آماده‌سازی پاسخ تمرینی.'
-            : 'تحلیل پیام کاربر برای زبان ${course.nameFa} و تنظیم پاسخ آموزشی کوتاه به فارسی و زبان مقصد.')
-        : '';
-
-    if (badge.isNotEmpty) {
-      return ByokChatResult(
-        thinkingContent: thinking,
-        content:
-            'عالیه! 🐼 الان تمرکزمون دقیقاً روی «$badge» در زبان ${course.nameFa} هست.\n'
-            'پیامت («$userText») دریافت شد. برای پاسخ زنده و هوشمندتر، می‌تونی از دکمه تنظیمات بالا کلید API اختصاصی خودت (Google AI Studio، OpenRouter، OpenCode، Claude یا OpenAI) رو وصل کنی یا به سرور پولند وارد بشی.',
-      );
-    }
-
-    return ByokChatResult(
-      thinkingContent: thinking,
-      content:
-          'آفرین! 🐼 پیامت («$userText») برای تمرین زبان ${course.nameFa} ثبت شد.\n'
-          'برای مکالمه زنده با هوش مصنوعی، از بخش «تنظیمات API» در بالای صفحه کلید اختصاصی خودت رو اضافه کن یا به حساب کاربریت وصل شو.',
-    );
-  }
-
   void _speakFirstLine(String text, LanguageCourse course) {
-    final firstLine = text.split('\n').first.trim();
+    final cleaned = text
+        .replaceAll('***', '')
+        .replaceAll('**', '')
+        .replaceAll('__', '')
+        .replaceAll('`', '')
+        .replaceAll(RegExp(r'^\s{0,3}#{1,6}\s+', multiLine: true), '')
+        .replaceAll(RegExp(r'^\s*>\s?', multiLine: true), '')
+        .replaceAll(RegExp(r'^\s*[-*•]\s+', multiLine: true), '')
+        .replaceAllMapped(RegExp(r'\*([^\*\n]+?)\*'), (m) => m.group(1) ?? '');
+    final firstLine = cleaned
+        .split('\n')
+        .map((l) => l.trim())
+        .firstWhere((l) => l.isNotEmpty, orElse: () => '');
     if (firstLine.isNotEmpty) {
       AudioFeedbackManager.instance.speak(
         firstLine,

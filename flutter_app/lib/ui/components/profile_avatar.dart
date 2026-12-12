@@ -446,16 +446,21 @@ class PolandProfileAvatar extends StatelessWidget {
                   width: size * 0.31,
                   height: size * 0.31,
                   decoration: BoxDecoration(
-                    color: PolandColors.duoSkyBlue,
+                    color: context.cs.primary,
                     shape: BoxShape.circle,
                     border: Border.all(color: context.cs.surface, width: 2.5),
-                    boxShadow: const [
-                      BoxShadow(color: PolandColors.duoSkyBlueShadow, offset: Offset(0, 2)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.isDark
+                            ? const Color(0xFFD4D4D8)
+                            : const Color(0xFF09090B),
+                        offset: const Offset(0, 2),
+                      ),
                     ],
                   ),
                   child: Icon(
                     Icons.camera_alt_rounded,
-                    color: Colors.white,
+                    color: context.cs.onPrimary,
                     size: size * 0.16,
                   ),
                 ),
@@ -497,32 +502,19 @@ class _EmptyAvatarFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = displayName.trim().isNotEmpty ? displayName.trim().characters.first.toUpperCase() : '';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
-        ),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF27272A) : const Color(0xFFF4F4F5),
       ),
       child: Center(
-        child: initial.isNotEmpty
-            ? Text(
-                initial,
-                style: TextStyle(
-                  fontSize: size * 0.38,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF475569),
-                ),
-              )
-            : Icon(
-                Icons.person_rounded,
-                size: size * 0.48,
-                color: const Color(0xFF64748B),
-              ),
+        child: Icon(
+          Icons.person_rounded,
+          size: size * 0.52,
+          color: isDark ? const Color(0xFFD4D4D8) : const Color(0xFF52525B),
+        ),
       ),
     );
   }

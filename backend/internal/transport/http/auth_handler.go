@@ -93,6 +93,65 @@ func (h *AuthHandler) PhoneAuth(c *fiber.Ctx) error {
 	return c.Status(status).JSON(res)
 }
 
+func (h *AuthHandler) OtpStatus(c *fiber.Ctx) error {
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"configured":            h.authSvc.SmsOtpConfigured(),
+		"provider":              "melipayamak",
+		"mode":                  h.authSvc.SmsOtpTransportMode(),
+		"codeLength":            6,
+		"ttlSeconds":            120,
+		"resendCooldownSeconds": 60,
+	})
+}
+
+func (h *AuthHandler) SendPhoneOTP(c *fiber.Ctx) error {
+	var req struct {
+		Phone string `json:"phone"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.SendPhoneOTP(c.UserContext(), req.Phone, c.IP())
+	if err != nil {
+		if rateErr, ok := err.(*service.OtpRateLimitError); ok {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"error":             rateErr.Message,
+				"code":              rateErr.Code,
+				"retryAfterSeconds": rateErr.RetryAfterSeconds,
+			})
+		}
+		return writeServiceError(c, err)
+	}
+	return c.Status(fiber.StatusOK).JSON(res)
+}
+
+func (h *AuthHandler) VerifyPhoneOTP(c *fiber.Ctx) error {
+	var req struct {
+		Phone          string `json:"phone"`
+		Code           string `json:"code"`
+		DisplayName    string `json:"displayName"`
+		ActiveCourseID string `json:"activeCourseId"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار درخواست نامعتبر است"})
+	}
+	res, err := h.authSvc.VerifyPhoneOTP(c.UserContext(), req.Phone, req.Code, req.DisplayName, req.ActiveCourseID)
+	if err != nil {
+		if rateErr, ok := err.(*service.OtpRateLimitError); ok {
+			return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+				"error": rateErr.Message,
+				"code":  rateErr.Code,
+			})
+		}
+		return writeServiceError(c, err)
+	}
+	status := fiber.StatusOK
+	if res.IsNewUser {
+		status = fiber.StatusCreated
+	}
+	return c.Status(status).JSON(res)
+}
+
 func (h *AuthHandler) DeleteAccount(c *fiber.Ctx) error {
 	uid := currentUserID(c)
 	if err := h.authSvc.DeleteAccount(c.UserContext(), uid); err != nil {

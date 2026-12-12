@@ -44,10 +44,10 @@ class LanguageReviewCardsStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.schedule_rounded,
                 size: 18,
-                color: PolandColors.duoGreen,
+                color: context.cs.onSurface,
               ),
               const SizedBox(width: 6),
               Text(
@@ -91,7 +91,6 @@ class _LanguageReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final course = CurriculumRepository.getCourse(summary.courseId);
     final hasDueToday = summary.dueWordsToday > 0;
-    final accent = hasDueToday ? PolandColors.duoGreen : PolandColors.duoSkyBlue;
 
     String statusLine;
     if (hasDueToday) {
@@ -113,8 +112,8 @@ class _LanguageReviewCard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: hasDueToday ? accent : context.polandColors.border,
-            width: 2,
+            color: hasDueToday ? context.cs.primary : context.polandColors.border,
+            width: hasDueToday ? 1.8 : 1.2,
           ),
         ),
         child: InkWell(
@@ -142,7 +141,9 @@ class _LanguageReviewCard extends StatelessWidget {
                         statusLine,
                         style: context.tt.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: hasDueToday ? PolandColors.duoGreen : context.cs.onSurfaceVariant,
+                          color: hasDueToday
+                              ? context.cs.onSurface
+                              : context.cs.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -162,15 +163,20 @@ class _LanguageReviewCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: hasDueToday
-                        ? PolandColors.duoGreen
+                        ? context.cs.primary
                         : context.cs.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
+                    border: hasDueToday
+                        ? null
+                        : Border.all(color: context.polandColors.border),
                   ),
                   child: Text(
                     hasDueToday ? 'مرور امروز' : 'مشاهده',
                     style: context.tt.labelMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: hasDueToday ? Colors.white : context.cs.onSurface,
+                      color: hasDueToday
+                          ? context.cs.onPrimary
+                          : context.cs.onSurface,
                     ),
                   ),
                 ),
@@ -236,9 +242,9 @@ class ReviewLanguagesScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: totalDueToday > 0
-                      ? PolandColors.duoGreen
+                      ? context.cs.primary
                       : context.polandColors.border,
-                  width: 1.8,
+                  width: totalDueToday > 0 ? 1.8 : 1.2,
                 ),
               ),
               child: Row(
@@ -247,13 +253,14 @@ class ReviewLanguagesScreen extends StatelessWidget {
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                      color: context.cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: context.polandColors.border),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.schedule_rounded,
-                      color: PolandColors.duoGreen,
-                      size: 26,
+                      color: context.cs.onSurface,
+                      size: 24,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -269,9 +276,7 @@ class ReviewLanguagesScreen extends StatelessWidget {
                                   : 'مرور هوشمند هر زبان'),
                           style: context.tt.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: totalDueToday > 0
-                                ? PolandColors.duoGreenShadow
-                                : context.cs.onSurface,
+                            color: context.cs.onSurface,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -357,7 +362,7 @@ class ReviewLanguagesScreen extends StatelessWidget {
                                         : 'هنوز واژه‌ای به مرور این زبان اضافه نشده',
                                     style: context.tt.bodySmall?.copyWith(
                                       color: mistakesCount > 0
-                                          ? PolandColors.coachViolet
+                                          ? context.polandColors.busyInk
                                           : context.cs.onSurfaceVariant,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -373,6 +378,7 @@ class ReviewLanguagesScreen extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: context.cs.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: context.polandColors.border),
                               ),
                               child: Text(
                                 'مشاهده',
@@ -476,9 +482,10 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
           ),
           bottom: TabBar(
             controller: _tabController,
-            indicatorColor: PolandColors.duoGreen,
-            indicatorWeight: 3,
-            labelColor: PolandColors.duoGreen,
+            indicatorColor: context.cs.primary,
+            indicatorWeight: 2.6,
+            dividerColor: context.polandColors.border,
+            labelColor: context.cs.onSurface,
             unselectedLabelColor: context.cs.onSurfaceVariant,
             labelStyle: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
             tabs: [
@@ -542,9 +549,9 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: dueWords.isNotEmpty
-                  ? PolandColors.duoGreen
+                  ? context.cs.primary
                   : context.polandColors.border,
-              width: 2,
+              width: dueWords.isNotEmpty ? 1.8 : 1.2,
             ),
           ),
           child: Column(
@@ -569,9 +576,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                               : 'مرور امروز کامل شد!',
                           style: context.tt.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
-                            color: dueWords.isNotEmpty
-                                ? PolandColors.duoGreen
-                                : context.cs.onSurface,
+                            color: context.cs.onSurface,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -606,6 +611,11 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                 TactileButton(
                   text: 'شروع تمرین امروز (${dueWords.length} واژه)',
                   height: 52,
+                  backgroundColor: context.cs.primary,
+                  shadowColor: context.isDark
+                      ? const Color(0xFFD4D4D8)
+                      : const Color(0xFF09090B),
+                  textColor: context.cs.onPrimary,
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -654,14 +664,15 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                     height: 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                      color: context.cs.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: context.polandColors.border),
                     ),
                     child: Text(
                       '${batch.minIntervalDays}ر',
                       style: context.tt.titleSmall?.copyWith(
                         fontWeight: FontWeight.w900,
-                        color: PolandColors.duoGreen,
+                        color: context.cs.onSurface,
                       ),
                     ),
                   ),
@@ -727,7 +738,10 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
             color: context.cs.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: PolandColors.coachViolet, width: 1.8),
+              side: BorderSide(
+                color: context.polandColors.busyInk.withValues(alpha: 0.45),
+                width: 1.5,
+              ),
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(18),
@@ -740,13 +754,13 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: PolandColors.coachViolet.withValues(alpha: 0.14),
+                        color: context.polandColors.busyTint,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.auto_fix_high_rounded,
-                        color: PolandColors.coachViolet,
-                        size: 22,
+                        color: context.polandColors.busyInk,
+                        size: 21,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -772,15 +786,15 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
-                        color: PolandColors.coachViolet,
+                        color: context.cs.primary,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         'مرور',
                         style: context.tt.labelMedium?.copyWith(
-                          color: Colors.white,
+                          color: context.cs.onPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -828,8 +842,11 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
               width: double.infinity,
               child: TactileButton(
                 text: 'شروع تمرین اشتباهات 🧠',
-                backgroundColor: PolandColors.coachViolet,
-                shadowColor: PolandColors.coachVioletShadow,
+                backgroundColor: context.cs.primary,
+                shadowColor: context.isDark
+                    ? const Color(0xFFD4D4D8)
+                    : const Color(0xFF09090B),
+                textColor: context.cs.onPrimary,
                 onPressed: () {
                   Navigator.of(ctx).pop();
                   ctrl.startMistakesReview(courseId: course.id);
@@ -859,6 +876,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
       ('طلایی', goldenCount, true),
     ];
 
+    final extra = context.polandColors;
     return GridView.count(
       crossAxisCount: 5,
       shrinkWrap: true,
@@ -872,27 +890,27 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             decoration: BoxDecoration(
               color: rung.$3
-                  ? PolandColors.duoGold.withValues(alpha: rung.$2 > 0 ? 0.22 : 0.08)
+                  ? extra.idleTint
                   : (rung.$2 > 0
-                      ? PolandColors.duoSkyBlue.withValues(alpha: 0.14)
-                      : context.cs.surfaceContainerHighest.withValues(alpha: 0.6)),
+                      ? context.cs.surfaceContainerHighest
+                      : context.cs.surfaceContainerHighest.withValues(alpha: 0.45)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: rung.$3
-                    ? PolandColors.duoGold.withValues(alpha: 0.7)
+                    ? extra.idleInk.withValues(alpha: 0.55)
                     : (rung.$2 > 0
-                        ? PolandColors.duoSkyBlue.withValues(alpha: 0.6)
-                        : context.polandColors.border),
+                        ? context.cs.primary.withValues(alpha: 0.55)
+                        : extra.border),
               ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (rung.$3)
-                  const Icon(
+                  Icon(
                     Icons.star_rounded,
                     size: 13,
-                    color: PolandColors.duoGoldShadow,
+                    color: extra.idleInk,
                   ),
                 Text(
                   rung.$1,
@@ -900,9 +918,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                   style: context.tt.labelSmall?.copyWith(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
-                    color: rung.$3
-                        ? PolandColors.duoGoldShadow
-                        : context.cs.onSurface,
+                    color: rung.$3 ? extra.idleInk : context.cs.onSurface,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -911,7 +927,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                   style: context.tt.titleSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                     color: rung.$2 > 0
-                        ? (rung.$3 ? PolandColors.duoGoldShadow : PolandColors.duoSkyBlue)
+                        ? (rung.$3 ? extra.idleInk : context.cs.onSurface)
                         : context.cs.onSurfaceVariant,
                   ),
                 ),
@@ -1058,7 +1074,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                                   Text(
                                     'تلفظ: ${item.pronunciationFa}',
                                     style: context.tt.labelSmall?.copyWith(
-                                      color: PolandColors.duoSkyBlue,
+                                      color: context.cs.onSurfaceVariant,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -1068,7 +1084,7 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                                   '${ExponentialReviewEngine.stageLabelFa(item)} · ${ExponentialReviewEngine.dueCountdownFa(item, today)}',
                                   style: context.tt.labelSmall?.copyWith(
                                     color: item.isGolden
-                                        ? PolandColors.duoGoldShadow
+                                        ? context.polandColors.idleInk
                                         : context.cs.onSurfaceVariant,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -1083,7 +1099,6 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                               _AudioIconButton(
                                 tooltip: 'پخش عادی ${item.targetText}',
                                 icon: Icons.volume_up_rounded,
-                                color: PolandColors.duoSkyBlue,
                                 onTap: () => AudioFeedbackManager.instance.speak(
                                   item.targetText,
                                   languageTag: course.ttsLanguageTag,
@@ -1094,7 +1109,6 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
                               _AudioIconButton(
                                 tooltip: 'پخش آهسته ${item.targetText}',
                                 icon: Icons.slow_motion_video_rounded,
-                                color: PolandColors.duoGreen,
                                 onTap: () => AudioFeedbackManager.instance.speak(
                                   item.targetText,
                                   languageTag: course.ttsLanguageTag,
@@ -1129,12 +1143,12 @@ class _FilterSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Material(
-        color: selected ? PolandColors.duoSkyBlue.withValues(alpha: 0.14) : context.cs.surface,
+        color: selected ? context.cs.primary : context.cs.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: selected ? PolandColors.duoSkyBlue : context.polandColors.border,
-            width: 1.5,
+            color: selected ? context.cs.primary : context.polandColors.border,
+            width: 1.2,
           ),
         ),
         child: InkWell(
@@ -1150,7 +1164,7 @@ class _FilterSegment extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: context.tt.labelMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: selected ? PolandColors.duoSkyBlue : context.cs.onSurfaceVariant,
+                color: selected ? context.cs.onPrimary : context.cs.onSurfaceVariant,
               ),
             ),
           ),
@@ -1163,13 +1177,11 @@ class _FilterSegment extends StatelessWidget {
 class _AudioIconButton extends StatelessWidget {
   final String tooltip;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
 
   const _AudioIconButton({
     required this.tooltip,
     required this.icon,
-    required this.color,
     required this.onTap,
   });
 
@@ -1178,15 +1190,18 @@ class _AudioIconButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        color: context.cs.surfaceContainerHighest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.polandColors.border),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: context.cs.onSurface, size: 21),
           ),
         ),
       ),
@@ -1366,7 +1381,8 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
           ),
           title: DuolingoProgressBar(
             progress: _machine.progress,
-            height: 14,
+            color: context.cs.primary,
+            height: 12,
           ),
           actions: [
             Padding(
@@ -1376,7 +1392,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                   '${_machine.completedUniqueCount} از ${_machine.initialTotal}',
                   style: context.tt.labelLarge?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: PolandColors.duoGreen,
+                    color: context.cs.onSurface,
                   ),
                 ),
               ),
@@ -1439,7 +1455,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                             Text(
                               'تلفظ: ${activeWord.pronunciationFa}',
                               style: context.tt.bodyMedium?.copyWith(
-                                color: PolandColors.duoSkyBlue,
+                                color: context.cs.onSurfaceVariant,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1451,7 +1467,6 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                               _AudioIconButton(
                                 tooltip: 'پخش عادی',
                                 icon: Icons.volume_up_rounded,
-                                color: PolandColors.duoSkyBlue,
                                 onTap: () => AudioFeedbackManager.instance.speak(
                                   activeWord.targetText,
                                   languageTag: widget.course.ttsLanguageTag,
@@ -1462,7 +1477,6 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                               _AudioIconButton(
                                 tooltip: 'پخش آهسته',
                                 icon: Icons.slow_motion_video_rounded,
-                                color: PolandColors.duoGreen,
                                 onTap: () => AudioFeedbackManager.instance.speak(
                                   activeWord.targetText,
                                   languageTag: widget.course.ttsLanguageTag,
@@ -1601,7 +1615,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
             Text(
               '✨ ${_lastPositiveNoteFa!}',
               style: context.tt.bodySmall?.copyWith(
-                color: PolandColors.duoGreenShadow,
+                color: context.polandColors.onlineInk,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -1646,9 +1660,11 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Center(
+                Center(
                   child: AnimatedPolandPanda(
-                    mood: PandaMood.happyJump,
+                    mood: PandaMood.pickCelebrationMood(
+                      DateTime.now().microsecondsSinceEpoch,
+                    ),
                     size: 136,
                   ),
                 ),
@@ -1658,7 +1674,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w900,
-                    color: PolandColors.duoGreen,
+                    color: context.cs.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1675,7 +1691,7 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                   decoration: BoxDecoration(
                     color: context.cs.surface,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: context.polandColors.border, width: 2),
+                    border: Border.all(color: context.polandColors.border, width: 1.5),
                   ),
                   child: Column(
                     children: [
@@ -1702,6 +1718,11 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
                 const SizedBox(height: 24),
                 TactileButton(
                   text: 'بازگشت به صفحه مرور',
+                  backgroundColor: context.cs.primary,
+                  shadowColor: context.isDark
+                      ? const Color(0xFFD4D4D8)
+                      : const Color(0xFF09090B),
+                  textColor: context.cs.onPrimary,
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],

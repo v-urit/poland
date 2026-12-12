@@ -41,20 +41,27 @@ class SectionProgressSummaryCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: PolandColors.duoSkyBlue.withValues(alpha: 0.14),
+                    color: context.cs.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.polandColors.border),
                   ),
                   child: Text(
                     'استاندارد CEFR • ${section.level.badge}',
-                    style: context.tt.labelMedium?.copyWith(color: PolandColors.duoSkyBlue),
+                    style: context.tt.labelMedium?.copyWith(
+                      color: context.cs.onSurface,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const Spacer(),
                 Text(
                   'نقشه کامل A1 تا C2',
-                  style: context.tt.labelMedium?.copyWith(color: PolandColors.duoSkyBlue),
+                  style: context.tt.labelMedium?.copyWith(
+                    color: context.cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const Icon(Icons.chevron_left_rounded, color: PolandColors.duoSkyBlue, size: 18),
+                Icon(Icons.chevron_left_rounded, color: context.cs.onSurfaceVariant, size: 18),
               ],
             ),
             const SizedBox(height: 8),
@@ -152,11 +159,9 @@ class CefrRoadmapSheet extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: isSelected
-                            ? PolandColors.duoGreen
-                            : (unlocked
-                                ? PolandColors.duoSkyBlue.withValues(alpha: 0.5)
-                                : context.polandColors.border),
-                        width: isSelected ? 2.5 : 1.5,
+                            ? context.cs.primary
+                            : context.polandColors.border,
+                        width: isSelected ? 2.2 : 1.5,
                       ),
                     ),
                     child: Column(
@@ -168,14 +173,17 @@ class CefrRoadmapSheet extends StatelessWidget {
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
                                 color: unlocked
-                                    ? PolandColors.duoGreen
-                                    : context.polandColors.border,
+                                    ? context.cs.primary
+                                    : context.cs.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 sec.level.badge,
                                 style: context.tt.labelMedium?.copyWith(
-                                  color: unlocked ? Colors.white : context.polandColors.onMuted,
+                                  color: unlocked
+                                      ? context.cs.onPrimary
+                                      : context.polandColors.onMuted,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -212,8 +220,11 @@ class CefrRoadmapSheet extends StatelessWidget {
                                   child: Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Icon(Icons.check_circle_rounded,
-                                          size: 16, color: PolandColors.duoGreen),
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 16,
+                                        color: context.polandColors.onlineInk,
+                                      ),
                                       const SizedBox(width: 6),
                                       Expanded(child: Text(skill, style: context.tt.bodySmall)),
                                     ],
@@ -230,11 +241,6 @@ class CefrRoadmapSheet extends StatelessWidget {
                                     ? (isSelected ? 'در حال مشاهده' : 'برو به این سطح')
                                     : 'آزمون تعیین سطح ${sec.level.badge} 🚀',
                                 height: 44,
-                                backgroundColor:
-                                    unlocked ? PolandColors.duoGreen : PolandColors.duoSkyBlue,
-                                shadowColor: unlocked
-                                    ? PolandColors.duoGreenShadow
-                                    : PolandColors.duoSkyBlueShadow,
                                 onPressed: () {
                                   Navigator.of(context).pop();
                                   if (unlocked) {

@@ -323,7 +323,7 @@ class ByokAiClient {
           thinkingEnabled: thinkingEnabled,
         );
       case AiProviderType.polandDefault:
-        throw Exception('سرویس پیش‌فرض نیازمند اتصال به سرور پولند است.');
+        throw Exception('سرویس پیش‌فرض نیازمند اتصال به سرور مِسترا است.');
     }
   }
 
@@ -524,8 +524,8 @@ class ByokAiClient {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $apiKey',
             if (provider == AiProviderType.openRouter) ...{
-              'HTTP-Referer': 'https://poland.app',
-              'X-Title': 'Poland Language App',
+              'HTTP-Referer': 'https://mestra.app',
+              'X-Title': 'Mestra Learning App',
             },
           },
           body: jsonEncode(payload),

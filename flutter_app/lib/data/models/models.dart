@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 enum ThemeModeSetting {
   system('مطابق سیستم'),
-  light('روشن (بامبو)'),
-  dark('تاریک (شب بامبو)');
+  light('روشن'),
+  dark('تاریک');
 
   final String labelFa;
   const ThemeModeSetting(this.labelFa);
@@ -32,7 +32,7 @@ enum PandaIconStage {
     stageNumber: 1,
     aliasSuffix: '.LauncherDay1Sleep',
     dayLabelFa: 'روز اول (فعال)',
-    titleFa: 'پاندای خوابیده و بی‌خیال',
+    titleFa: 'اُرا در حالت آرام و آسوده',
     descriptionFa: 'خیالش راحته! با انجام هر درس، آیکون برنامه فوراً به این حالت برمی‌گرده.',
     previewAsset: 'assets/images/img_panda_day1_sleep.png',
   ),
@@ -48,7 +48,7 @@ enum PandaIconStage {
     stageNumber: 3,
     aliasSuffix: '.LauncherDay3Suspicious',
     dayLabelFa: 'روز سوم غیبت',
-    titleFa: 'نگاه شکاک پاندا',
+    titleFa: 'نگاه کنجکاو و شکاک اُرا',
     descriptionFa: 'با شک و تردید نگاهت می‌کنه... نکنه یادگیری زبان رو ول کردی؟',
     previewAsset: 'assets/images/img_panda_day3_suspicious.png',
   ),
@@ -72,8 +72,8 @@ enum PandaIconStage {
     stageNumber: 6,
     aliasSuffix: '.LauncherDay7EmptyGray',
     dayLabelFa: 'روز هفتم به بعد',
-    titleFa: 'بدون پاندا و خاکستری',
-    descriptionFa: 'پاندا قهر کرده و رفته! با انجام فقط یک درس دوباره برمی‌گرده و رنگی می‌شه.',
+    titleFa: 'اُرا خاموش و خاکستری',
+    descriptionFa: 'اُرا منتظر بازگشت توست! با انجام فقط یک درس دوباره روشن و درخشان می‌شه.',
     previewAsset: null,
   );
 

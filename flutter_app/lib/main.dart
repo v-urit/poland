@@ -7,6 +7,7 @@ import 'data/curriculum/curriculum_repository.dart';
 import 'data/models/models.dart';
 import 'system/audio_feedback_manager.dart';
 import 'ui/components/animated_poland_panda.dart';
+import 'ui/components/expandable_liquid_tab_bar.dart';
 import 'ui/components/poland_loading_views.dart';
 import 'ui/components/tactile_components.dart';
 import 'ui/screens/auth_screen.dart';
@@ -57,7 +58,7 @@ class PolandApp extends StatelessWidget {
 
     return MaterialApp(
       scaffoldMessengerKey: _polandMessengerKey,
-      title: 'پولند',
+      title: 'مِسترا • Mestra',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
@@ -78,14 +79,6 @@ class PolandApp extends StatelessWidget {
   }
 }
 
-class _NavDest {
-  final String titleFa;
-  final IconData selectedIcon;
-  final IconData unselectedIcon;
-
-  const _NavDest(this.titleFa, this.selectedIcon, this.unselectedIcon);
-}
-
 class _PolandRootShell extends StatefulWidget {
   const _PolandRootShell();
 
@@ -98,12 +91,25 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   bool _splashRemoved = false;
   Timer? _splashTimer;
 
-  static const _destinations = <_NavDest>[
-    _NavDest('یادگیری', Icons.explore, Icons.explore_outlined),
-    _NavDest('لیگ', Icons.emoji_events, Icons.emoji_events_outlined),
-    _NavDest('مربی', Icons.psychology, Icons.psychology_outlined),
-    _NavDest('ماموریت', Icons.storefront, Icons.storefront_outlined),
-    _NavDest('پروفایل', Icons.person, Icons.person_outlined),
+  static const _primaryTabs = <LiquidTabDestination>[
+    LiquidTabDestination(
+      tabIndex: 0,
+      titleFa: 'یادگیری',
+      selectedIcon: Icons.explore_rounded,
+      unselectedIcon: Icons.explore_outlined,
+    ),
+    LiquidTabDestination(
+      tabIndex: 1,
+      titleFa: 'لیگ',
+      selectedIcon: Icons.emoji_events_rounded,
+      unselectedIcon: Icons.emoji_events_outlined,
+    ),
+    LiquidTabDestination(
+      tabIndex: 3,
+      titleFa: 'ماموریت',
+      selectedIcon: Icons.storefront_rounded,
+      unselectedIcon: Icons.storefront_outlined,
+    ),
   ];
 
   @override
@@ -195,7 +201,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
               child: _MainTabbedScaffold(
                 selectedIndex: ctrl.selectedTab,
                 onSelect: ctrl.selectTab,
-                destinations: _destinations,
+                primaryTabs: _primaryTabs,
               ),
             ),
           ),
@@ -207,7 +213,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
     return Stack(
       children: [
         content,
-        if (ctrl.goldenCelebrationTitle != null)
+        if (ctrl.goldenCelebrationTitle != null && ctrl.activeSession == null)
           GoldenCelebrationOverlay(
             lessonTitleFa: ctrl.goldenCelebrationTitle!,
             onDismiss: ctrl.dismissGoldenCelebration,
@@ -235,12 +241,12 @@ class _PolandRootShellState extends State<_PolandRootShell> {
 class _MainTabbedScaffold extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
-  final List<_NavDest> destinations;
+  final List<LiquidTabDestination> primaryTabs;
 
   const _MainTabbedScaffold({
     required this.selectedIndex,
     required this.onSelect,
-    required this.destinations,
+    required this.primaryTabs,
   });
 
   static const _tabs = <Widget>[
@@ -253,11 +259,11 @@ class _MainTabbedScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final useRail = width >= 600;
-    final bg = Theme.of(context).scaffoldBackgroundColor;
-
+    final ctrl = context.watch<PolandController>();
     final clampedTab = selectedIndex.clamp(0, _tabs.length - 1);
+    final hasActiveChat = clampedTab == 2 &&
+        context.select<CoachController, bool>((c) => c.activeConversation != null);
+
     final body = Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -275,63 +281,27 @@ class _MainTabbedScaffold extends StatelessWidget {
       ),
     );
 
-    if (useRail) {
-      return Scaffold(
-        body: SafeArea(
-          child: Row(
-            children: [
-              NavigationRail(
-                backgroundColor: bg,
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onSelect,
-                labelType: NavigationRailLabelType.all,
-                indicatorColor: context.cs.secondaryContainer,
-                selectedIconTheme: const IconThemeData(color: PolandColors.duoSkyBlue),
-                selectedLabelTextStyle: context.tt.labelSmall?.copyWith(
-                  color: PolandColors.duoSkyBlue,
-                  fontWeight: FontWeight.w800,
-                ),
-                destinations: destinations
-                    .map(
-                      (d) => NavigationRailDestination(
-                        icon: Icon(d.unselectedIcon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: Text(d.titleFa),
-                      ),
-                    )
-                    .toList(),
-              ),
-              VerticalDivider(width: 2, thickness: 2, color: context.polandColors.border),
-              Expanded(child: body),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Scaffold(
-      body: SafeArea(child: body),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
+      extendBody: !hasActiveChat,
+      body: Stack(
+        fit: StackFit.expand,
         children: [
-          Divider(height: 2, thickness: 2, color: context.polandColors.border),
-          NavigationBar(
-            backgroundColor: bg,
-            elevation: 0,
-            surfaceTintColor: Colors.transparent,
-            selectedIndex: selectedIndex,
-            onDestinationSelected: onSelect,
-            indicatorColor: context.cs.secondaryContainer,
-            destinations: destinations
-                .map(
-                  (d) => NavigationDestination(
-                    icon: Icon(d.unselectedIcon, color: context.cs.onSurfaceVariant),
-                    selectedIcon: Icon(d.selectedIcon, color: PolandColors.duoSkyBlue),
-                    label: d.titleFa,
-                  ),
-                )
-                .toList(),
-          ),
+          SafeArea(bottom: false, child: body),
+          if (!hasActiveChat)
+            Positioned.fill(
+              child: ExpandableLiquidTabBar(
+                primaryTabs: primaryTabs,
+                selectedIndex: clampedTab,
+                chatTabIndex: 2,
+                profileTabIndex: 4,
+                onSelectTab: onSelect,
+                displayName: ctrl.profile.displayName,
+                avatarUrl: ctrl.settings.accountAvatarUrl,
+                apiBaseUrl: ctrl.settings.apiBaseUrl,
+                themeMode: ctrl.settings.themeMode,
+                onSelectThemeMode: ctrl.setThemeMode,
+              ),
+            ),
         ],
       ),
     );
@@ -345,32 +315,50 @@ class _SplashOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final extra = context.polandColors;
+
     return GestureDetector(
       onTap: onTapSkip,
       child: Material(
-        color: PolandColors.duoGreen,
+        color: isDark ? PolandColors.bgDark : PolandColors.bgLight,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const AnimatedPolandPanda(
-                mood: PandaMood.eatingBamboo,
-                size: 230,
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight,
+                  border: Border.all(color: extra.glassBorder, width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: extra.glassShadow,
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: const AnimatedPolandPanda(
+                  mood: PandaMood.eatingBamboo,
+                  size: 196,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
               Text(
-                'پولند',
+                'مِسترا',
                 style: context.tt.displaySmall?.copyWith(
-                  color: Colors.white,
+                  color: context.cs.onSurface,
                   fontWeight: FontWeight.w800,
                   fontSize: 38,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'یادگیری زبان با پاندای بامبوخور 🎋',
+                'همراه هوشمند یادگیری با اُرا ✨',
                 style: context.tt.titleMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.92),
+                  color: extra.onMuted,
                   fontWeight: FontWeight.w700,
                 ),
               ),

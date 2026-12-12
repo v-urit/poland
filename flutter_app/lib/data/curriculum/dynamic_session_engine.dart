@@ -829,7 +829,7 @@ class DynamicSessionEngine {
       id: id,
       promptFa: guidedHint
           ? 'معادل این واژه را با کمک راهنما بنویس:'
-          : 'چالش طلایی 🏆 معادل این واژه را بدون راهنما بنویس:',
+          : 'این بار بدون راهنما معادلش رو بنویس:',
       targetText: e.meaningFa,
       acceptedAnswers: [clean],
       hintFa: hint,

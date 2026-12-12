@@ -144,10 +144,10 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
                           children: [
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.auto_stories_rounded,
                                   size: 18,
-                                  color: PolandColors.duoGreen,
+                                  color: context.cs.onSurface,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
@@ -164,7 +164,7 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
                                   Text(
                                     target.standardNameFa.split('·').first.trim(),
                                     style: context.tt.labelSmall?.copyWith(
-                                      color: PolandColors.duoSkyBlue,
+                                      color: context.cs.onSurfaceVariant,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -173,7 +173,8 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
                             const SizedBox(height: 8),
                             DuolingoProgressBar(
                               progress: (enrolledCount / denominator).clamp(0.0, 1.0),
-                              height: 11,
+                              color: context.cs.primary,
+                              height: 10,
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -225,12 +226,18 @@ class _CefrVocabBankScreenState extends State<CefrVocabBankScreen> {
                               label: Text(topic),
                               selected: selected,
                               onSelected: (_) => setState(() => _selectedTopic = topic),
-                              selectedColor:
-                                  PolandColors.duoSkyBlue.withValues(alpha: 0.16),
+                              backgroundColor: context.cs.surface,
+                              selectedColor: context.cs.primary,
+                              checkmarkColor: context.cs.onPrimary,
+                              side: BorderSide(
+                                color: selected
+                                    ? context.cs.primary
+                                    : context.polandColors.border,
+                              ),
                               labelStyle: context.tt.labelMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: selected
-                                    ? PolandColors.duoSkyBlue
+                                    ? context.cs.onPrimary
                                     : context.cs.onSurface,
                               ),
                             );
@@ -400,9 +407,9 @@ class _VocabEntryTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isGolden
-              ? PolandColors.duoGold.withValues(alpha: 0.75)
+              ? context.polandColors.idleInk.withValues(alpha: 0.65)
               : (schedule != null
-                  ? PolandColors.duoGreen.withValues(alpha: 0.45)
+                  ? context.cs.primary.withValues(alpha: 0.45)
                   : context.polandColors.border),
           width: 1.5,
         ),
@@ -455,7 +462,7 @@ class _VocabEntryTile extends StatelessWidget {
                   Text(
                     'تلفظ: ${entry.pronunciationFa}',
                     style: context.tt.labelSmall?.copyWith(
-                      color: PolandColors.duoSkyBlue,
+                      color: context.cs.onSurfaceVariant,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -488,12 +495,12 @@ class _VocabEntryTile extends StatelessWidget {
                   Tooltip(
                     message: 'افزودن ${entry.word} به مرور',
                     child: Material(
-                      color: PolandColors.duoGreen.withValues(alpha: 0.12),
+                      color: context.cs.surfaceContainerHighest,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(11),
                         side: BorderSide(
-                          color: PolandColors.duoGreen.withValues(alpha: 0.65),
-                          width: 1.4,
+                          color: context.polandColors.border,
+                          width: 1.2,
                         ),
                       ),
                       child: InkWell(
@@ -507,10 +514,10 @@ class _VocabEntryTile extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.add_circle_outline_rounded,
                                 size: 17,
-                                color: PolandColors.duoGreenShadow,
+                                color: context.cs.onSurface,
                               ),
                               const SizedBox(width: 6),
                               Flexible(
@@ -520,7 +527,7 @@ class _VocabEntryTile extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: context.tt.labelMedium?.copyWith(
                                     fontWeight: FontWeight.w800,
-                                    color: PolandColors.duoGreenShadow,
+                                    color: context.cs.onSurface,
                                   ),
                                 ),
                               ),
@@ -540,8 +547,8 @@ class _VocabEntryTile extends StatelessWidget {
                             : Icons.check_circle_rounded,
                         size: 16,
                         color: isGolden
-                            ? PolandColors.duoGoldShadow
-                            : PolandColors.duoGreen,
+                            ? context.polandColors.idleInk
+                            : context.polandColors.onlineInk,
                       ),
                       const SizedBox(width: 5),
                       Flexible(
@@ -552,8 +559,8 @@ class _VocabEntryTile extends StatelessWidget {
                           style: context.tt.labelSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: isGolden
-                                ? PolandColors.duoGoldShadow
-                                : PolandColors.duoGreen,
+                                ? context.polandColors.idleInk
+                                : context.polandColors.onlineInk,
                           ),
                         ),
                       ),
@@ -569,7 +576,6 @@ class _VocabEntryTile extends StatelessWidget {
               _VocabAudioBtn(
                 tooltip: 'پخش عادی ${entry.word}',
                 icon: Icons.volume_up_rounded,
-                color: PolandColors.duoSkyBlue,
                 onTap: () => AudioFeedbackManager.instance.speak(
                   entry.word,
                   languageTag: ttsLanguageTag,
@@ -580,7 +586,6 @@ class _VocabEntryTile extends StatelessWidget {
               _VocabAudioBtn(
                 tooltip: 'پخش آهسته ${entry.word}',
                 icon: Icons.slow_motion_video_rounded,
-                color: PolandColors.duoGreen,
                 onTap: () => AudioFeedbackManager.instance.speak(
                   entry.word,
                   languageTag: ttsLanguageTag,
@@ -598,13 +603,11 @@ class _VocabEntryTile extends StatelessWidget {
 class _VocabAudioBtn extends StatelessWidget {
   final String tooltip;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
 
   const _VocabAudioBtn({
     required this.tooltip,
     required this.icon,
-    required this.color,
     required this.onTap,
   });
 
@@ -613,15 +616,18 @@ class _VocabAudioBtn extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        color: context.cs.surfaceContainerHighest,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: context.polandColors.border),
+        ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, color: color, size: 22),
+            child: Icon(icon, color: context.cs.onSurface, size: 21),
           ),
         ),
       ),
@@ -644,12 +650,12 @@ class _StatusTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Material(
-        color: selected ? PolandColors.duoGreen.withValues(alpha: 0.14) : context.cs.surface,
+        color: selected ? context.cs.primary : context.cs.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(
-            color: selected ? PolandColors.duoGreen : context.polandColors.border,
-            width: 1.5,
+            color: selected ? context.cs.primary : context.polandColors.border,
+            width: 1.2,
           ),
         ),
         child: InkWell(
@@ -662,7 +668,7 @@ class _StatusTab extends StatelessWidget {
               label,
               style: context.tt.labelSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: selected ? PolandColors.duoGreen : context.cs.onSurfaceVariant,
+                color: selected ? context.cs.onPrimary : context.cs.onSurfaceVariant,
               ),
             ),
           ),

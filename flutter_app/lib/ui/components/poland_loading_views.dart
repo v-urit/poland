@@ -45,10 +45,16 @@ class LtrLinearProgressBar extends StatefulWidget {
 
 class _LtrLinearProgressBarState extends State<LtrLinearProgressBar>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _shimmerCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1500),
-  )..repeat();
+  late final AnimationController _shimmerCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _shimmerCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+  }
 
   @override
   void dispose() {

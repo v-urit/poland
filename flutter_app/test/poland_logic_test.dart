@@ -259,20 +259,22 @@ void main() {
       final prompt = CoachCurriculumContextBuilder.buildContextPrompt(
         course: en,
         conversation: enabledConv,
-        completionCounts: {lesson.id: 2},
+        completionCounts: {for (final l in unit.lessons) l.id: 1},
       );
-      expect(prompt, contains('Selected CEFR Level: B2'));
-      expect(prompt, contains(lesson.titleFa));
-      expect(prompt, contains('2/4 rounds'));
+      expect(prompt, contains('Standard: Oxford 5000 · CEFR B2'));
+      expect(prompt, contains('CEFR B2 unit progress:'));
+      expect(prompt, contains('Unit ${unit.number}'));
+      expect(prompt, isNot(contains('Key vocabulary & phrases')));
+      expect(prompt, isNot(contains('rounds')));
     });
 
-    test('supports default Select All, multiple units, and mixed per-unit lessons', () {
+    test('supports default Select All, multiple units, and unit-based topic percentage', () {
       final en = CurriculumRepository.getCourse('en');
-      final a2Section = en.sections[1]; // A2 (10 units, 6 lessons each)
+      final a2Section = en.sections[1]; // A2 (core units)
       final u1 = a2Section.units[0];
       final u2 = a2Section.units[1];
 
-      // 1. Empty unitId/lessonId defaults to Select All units & all lessons
+      // 1. Empty unitId defaults to Select All topics & units
       final allConv = const CoachConversation(
         id: 'c_all',
         accountKey: 'u1',
@@ -289,39 +291,37 @@ void main() {
         course: en,
         cefrLevel: 'A2',
         unitIdRaw: allConv.unitId,
-        lessonIdRaw: allConv.lessonId,
       )!;
       expect(resolvedAll.allUnitsSelected, isTrue);
-      expect(resolvedAll.allLessonsOfSelectedUnitsSelected, isTrue);
+      expect(resolvedAll.standardName, 'Oxford 3000 · CEFR A2');
       expect(
         CoachCurriculumContextBuilder.summarizeBadge(course: en, conversation: allConv),
-        'سطح A2 • همه یونیت‌ها و درس‌ها',
+        'سطح A2 • همه موضوع‌ها (${a2Section.units.length} یونیت)',
       );
 
-      // 2. Mixed: 1 lesson from Unit 1 + ALL lessons from Unit 2
-      final mixedSelectedUnits = {u1.id, u2.id};
-      final mixedSelectedLessons = {u1.lessons.first.id, ...u2.lessons.map((l) => l.id)};
+      // 2. Subset of units inside topic -> unit-based percentage & compact prompt
       final encoded = CoachCurriculumContextBuilder.encodeSelection(
-        section: a2Section,
-        selectedUnitIds: mixedSelectedUnits,
-        selectedLessonIds: mixedSelectedLessons,
+        allUnits: a2Section.units,
+        selectedUnitIds: {u1.id, u2.id},
       );
-      final mixedConv = allConv.copyWith(
+      expect(encoded.lessonId, isEmpty);
+      final subsetConv = allConv.copyWith(
         unitId: encoded.unitId,
         lessonId: encoded.lessonId,
       );
       final prompt = CoachCurriculumContextBuilder.buildContextPrompt(
         course: en,
-        conversation: mixedConv,
-        completionCounts: {u1.lessons.first.id: 3},
+        conversation: subsetConv,
+        completionCounts: {for (final l in u1.lessons) l.id: 1},
       );
+      expect(prompt, contains('Standard: Oxford 3000 · CEFR A2'));
       expect(prompt, contains('Unit ${u1.number}'));
       expect(prompt, contains('Unit ${u2.number}'));
-      expect(prompt, contains('1/${u1.lessons.length} lessons'));
-      expect(prompt, contains('All ${u2.lessons.length} lessons'));
+      expect(prompt, contains('2/${a2Section.units.length} units'));
+      expect(prompt, isNot(contains('Key vocabulary & phrases')));
       expect(
-        CoachCurriculumContextBuilder.summarizeBadge(course: en, conversation: mixedConv),
-        'سطح A2 • 2 یونیت • ${1 + u2.lessons.length} درس',
+        CoachCurriculumContextBuilder.summarizeBadge(course: en, conversation: subsetConv),
+        contains('سطح A2 •'),
       );
     });
 

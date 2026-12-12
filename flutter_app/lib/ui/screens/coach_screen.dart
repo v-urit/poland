@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/curriculum/curriculum_progression.dart';
 import '../../data/curriculum/curriculum_repository.dart';
+import '../../data/curriculum/dynamic_vocab_path_builder.dart';
 import '../../data/models/coach_models.dart';
 import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/coach_controller.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
+import '../components/coach_formatted_text.dart';
 import '../components/poland_loading_views.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -58,10 +61,21 @@ class _CoachScreenState extends State<CoachScreen> {
       );
     });
 
-    if (coachCtrl.activeConversation == null) {
-      return _buildConversationListView(context, mainCtrl, coachCtrl, course);
-    }
-    return _buildActiveChatView(context, mainCtrl, coachCtrl, course);
+    final activeConv = coachCtrl.activeConversation;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: activeConv == null
+          ? KeyedSubtree(
+              key: const ValueKey('coach_list_view'),
+              child: _buildConversationListView(context, mainCtrl, coachCtrl, course),
+            )
+          : KeyedSubtree(
+              key: ValueKey('coach_active_chat_${activeConv.id}'),
+              child: _buildActiveChatView(context, mainCtrl, coachCtrl, course),
+            ),
+    );
   }
 
   // =========================================================================
@@ -73,11 +87,7 @@ class _CoachScreenState extends State<CoachScreen> {
     CoachController coachCtrl,
     LanguageCourse course,
   ) {
-    final activeProvider = coachCtrl.userSettings.activeProvider;
-    final activeCfg = coachCtrl.userSettings.activeConfig;
-    final activeModelLabel = activeCfg.selectedModel.isNotEmpty
-        ? activeCfg.selectedModel
-        : (activeProvider == AiProviderType.polandDefault ? 'مدل پیش‌فرض' : 'مدل انتخاب نشده');
+    final quota = coachCtrl.quotaStatus;
 
     return Column(
       children: [
@@ -92,36 +102,36 @@ class _CoachScreenState extends State<CoachScreen> {
             children: [
               Row(
                 children: [
-                  const AnimatedPolandPanda(mood: PandaMood.coolSunglasses, size: 52),
+                  AnimatedPolandPanda(
+                    mood: coachCtrl.isSending ? PandaMood.thinking : PandaMood.coolSunglasses,
+                    size: 52,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('مربی هوشمند پاندا', style: context.tt.titleLarge),
+                        Text('مربی هوشمند اُرا', style: context.tt.titleLarge),
                         Text(
-                          '${activeProvider.shortLabel} • $activeModelLabel',
+                          '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.bodySmall?.copyWith(
-                            color: PolandColors.coachViolet,
+                            color: quota.isDailyLimitReached
+                                ? context.polandColors.busyInk
+                                : context.polandColors.onMuted,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton.filledTonal(
-                    tooltip: 'تنظیمات API و مدل‌ها',
-                    onPressed: () => _showCoachSettingsSheet(context, coachCtrl),
-                    icon: const Icon(Icons.tune_rounded),
-                  ),
                   const SizedBox(width: 6),
                   FilledButton.icon(
                     onPressed: () => coachCtrl.createConversation(course: course),
                     style: FilledButton.styleFrom(
-                      backgroundColor: PolandColors.coachViolet,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.cs.primary,
+                      foregroundColor: context.cs.onPrimary,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
                     icon: const Icon(Icons.add_comment_rounded, size: 18),
@@ -133,13 +143,33 @@ class _CoachScreenState extends State<CoachScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _showCoachSettingsSheet(context, coachCtrl),
-                      icon: const Icon(Icons.vpn_key_rounded, size: 17),
-                      label: const Text(
-                        'تنظیمات API و مدل',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: context.cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: context.polandColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 16,
+                            color: context.cs.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'معلم هوشمند زبان ${course.nameFa} • آماده گفتگو',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: context.cs.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -154,7 +184,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             height: 15,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.auto_awesome_rounded, size: 17),
+                        : const Icon(Icons.quiz_rounded, size: 17),
                     label: const Text('ساخت تمرین'),
                   ),
                 ],
@@ -180,9 +210,16 @@ class _CoachScreenState extends State<CoachScreen> {
                       itemBuilder: (context, idx) {
                         final conv = coachCtrl.conversations[idx];
                         final convCourse = CurriculumRepository.getCourse(conv.courseId);
+                        final convUnified = conv.cefrLevel.trim().isNotEmpty
+                            ? mainCtrl.unifiedPathFor(
+                                convCourse.id,
+                                CourseLevel.fromName(conv.cefrLevel),
+                              )
+                            : null;
                         final contextBadge = CoachCurriculumContextBuilder.summarizeBadge(
                           course: convCourse,
                           conversation: conv,
+                          unifiedPath: convUnified,
                         );
 
                         return Material(
@@ -202,8 +239,12 @@ class _CoachScreenState extends State<CoachScreen> {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: PolandColors.coachViolet.withValues(alpha: 0.14),
+                                      color: context.cs.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: context.polandColors.border,
+                                        width: 1.0,
+                                      ),
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
@@ -232,7 +273,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                               vertical: 2,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                                              color: context.polandColors.onlineTint,
                                               borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: Text(
@@ -240,7 +281,7 @@ class _CoachScreenState extends State<CoachScreen> {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: context.tt.labelSmall?.copyWith(
-                                                color: PolandColors.duoGreen,
+                                                color: context.polandColors.onlineInk,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -249,7 +290,8 @@ class _CoachScreenState extends State<CoachScreen> {
                                         if (conv.lastMessage.trim().isNotEmpty) ...[
                                           const SizedBox(height: 4),
                                           Text(
-                                            conv.lastMessage.replaceAll('\n', ' '),
+                                            CoachRichTextParser.stripMarkdown(conv.lastMessage)
+                                                .replaceAll('\n', ' '),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: context.tt.bodySmall?.copyWith(
@@ -286,6 +328,7 @@ class _CoachScreenState extends State<CoachScreen> {
     CoachController coachCtrl,
     LanguageCourse course,
   ) {
+    final quota = coachCtrl.quotaStatus;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
@@ -304,7 +347,7 @@ class _CoachScreenState extends State<CoachScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'همه گفتگوها و تنظیمات API اختصاصی برای حساب خودت ذخیره می‌شن. یک گفتگوی جدید بساز و از سایدبار مسیر درسی هر سطح (A1 تا C2) و درسی که می‌خوای رو انتخاب کن.',
+              'اُرا آماده تمرین زبان ${course.nameFa}، توضیح گرامر و رفع اشکال با توئه. یک گفتگوی جدید بساز و از «مسیر درسی» سطح (A1 تا C2)، موضوع و یونیت مورد نظرت رو انتخاب کن.',
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
             ),
@@ -313,18 +356,41 @@ class _CoachScreenState extends State<CoachScreen> {
               width: double.infinity,
               child: TactileButton(
                 text: 'شروع گفتگوی جدید (${course.nameFa})',
-                backgroundColor: PolandColors.coachViolet,
-                shadowColor: PolandColors.coachVioletShadow,
+                backgroundColor: context.cs.primary,
+                shadowColor: context.isDark
+                    ? const Color(0xFFA1A1AA)
+                    : const Color(0xFF09090B),
+                textColor: context.cs.onPrimary,
                 onPressed: () => coachCtrl.createConversation(course: course),
               ),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
+            const SizedBox(height: 14),
+            Container(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _showCoachSettingsSheet(context, coachCtrl),
-                icon: const Icon(Icons.vpn_key_rounded, size: 18),
-                label: const Text('اتصال کلید API اختصاصی و انتخاب مدل'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: context.cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: context.polandColors.border),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.bolt_rounded,
+                    size: 18,
+                    color: context.cs.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${quota.tierLabelFa}: ${quota.remainingToday} از ${quota.dailyLimit} پیام امروز • ${quota.thinkingRemainingToday} از ${quota.thinkingDailyLimit} تحلیل عمیق‌تر',
+                      style: context.tt.bodySmall?.copyWith(
+                        color: context.cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -344,38 +410,65 @@ class _CoachScreenState extends State<CoachScreen> {
   ) {
     final conv = coachCtrl.activeConversation!;
     final convCourse = CurriculumRepository.getCourse(conv.courseId);
-    final activeProvider = coachCtrl.userSettings.activeProvider;
-    final activeCfg = coachCtrl.userSettings.activeConfig;
-    final modelName = activeCfg.selectedModel.isNotEmpty
-        ? activeCfg.selectedModel
-        : (activeProvider == AiProviderType.polandDefault ? 'مدل پیش‌فرض' : 'مدل انتخاب نشده');
+    final isConvCourseLoaded = CurriculumRepository.isCourseLoaded(conv.courseId);
+    if (!isConvCourseLoaded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        try {
+          await CurriculumRepository.ensureCourseLoaded(conv.courseId);
+          if (mounted) setState(() {});
+        } catch (_) {}
+      });
+    }
+    final activeLevel = conv.cefrLevel.trim().isNotEmpty
+        ? CourseLevel.fromName(conv.cefrLevel)
+        : CourseLevel.basic;
+    final activeUnified = mainCtrl.unifiedPathFor(convCourse.id, activeLevel);
+
+    if (isConvCourseLoaded &&
+        activeUnified == null &&
+        !mainCtrl.isUnifiedPathLoading(convCourse.id, activeLevel)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(mainCtrl.ensureUnifiedLevelPath(activeLevel, courseId: convCourse.id));
+      });
+    }
+
+    final quota = coachCtrl.quotaStatus;
     final contextBadge = CoachCurriculumContextBuilder.summarizeBadge(
       course: convCourse,
       conversation: conv,
+      unifiedPath: activeUnified,
     );
 
-    return Scaffold(
-      key: _chatScaffoldKey,
-      backgroundColor: Colors.transparent,
-      endDrawer: _CurriculumContextSidebar(
-        course: convCourse,
-        conversation: conv,
-        completionCounts: mainCtrl.completionCounts,
-        onUpdate: ({
-          required bool enabled,
-          String? cefrLevel,
-          String? unitId,
-          String? lessonId,
-        }) {
-          coachCtrl.updateCurriculumContext(
-            contextEnabled: enabled,
-            cefrLevel: cefrLevel,
-            unitId: unitId,
-            lessonId: lessonId,
-          );
-        },
-      ),
-      body: Column(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          coachCtrl.closeConversation();
+        }
+      },
+      child: Scaffold(
+        key: _chatScaffoldKey,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        endDrawer: _CurriculumContextSidebar(
+          course: convCourse,
+          conversation: conv,
+          completionCounts: mainCtrl.completionCounts,
+          onUpdate: ({
+            required bool enabled,
+            String? cefrLevel,
+            String? unitId,
+          }) {
+            coachCtrl.updateCurriculumContext(
+              contextEnabled: enabled,
+              cefrLevel: cefrLevel,
+              unitId: unitId,
+              lessonId: '',
+            );
+          },
+        ),
+        body: Column(
         children: [
           // Active Chat Top Bar
           Container(
@@ -404,11 +497,13 @@ class _CoachScreenState extends State<CoachScreen> {
                             style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            '${activeProvider.shortLabel} • $modelName',
+                            '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.tt.labelSmall?.copyWith(
-                              color: PolandColors.coachViolet,
+                              color: quota.isDailyLimitReached
+                                  ? context.polandColors.busyInk
+                                  : context.cs.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -420,9 +515,11 @@ class _CoachScreenState extends State<CoachScreen> {
                       onPressed: () => _chatScaffoldKey.currentState?.openEndDrawer(),
                       style: FilledButton.styleFrom(
                         backgroundColor: conv.contextEnabled
-                            ? PolandColors.duoGreen.withValues(alpha: 0.18)
-                            : null,
-                        foregroundColor: conv.contextEnabled ? PolandColors.duoGreen : null,
+                            ? context.cs.primary
+                            : context.cs.surfaceContainerHighest,
+                        foregroundColor: conv.contextEnabled
+                            ? context.cs.onPrimary
+                            : context.cs.onSurface,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       ),
                       icon: Icon(
@@ -430,12 +527,6 @@ class _CoachScreenState extends State<CoachScreen> {
                         size: 18,
                       ),
                       label: Text(conv.contextEnabled ? 'درس فعال' : 'مسیر درسی'),
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      tooltip: 'تنظیمات API و مدل',
-                      onPressed: () => _showCoachSettingsSheet(context, coachCtrl),
-                      icon: const Icon(Icons.tune_rounded),
                     ),
                   ],
                 ),
@@ -448,18 +539,18 @@ class _CoachScreenState extends State<CoachScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: PolandColors.duoGreen.withValues(alpha: 0.12),
+                        color: context.polandColors.onlineTint,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: PolandColors.duoGreen.withValues(alpha: 0.45),
+                          color: context.polandColors.onlineInk.withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.gps_fixed_rounded,
                             size: 15,
-                            color: PolandColors.duoGreen,
+                            color: context.polandColors.onlineInk,
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -468,15 +559,15 @@ class _CoachScreenState extends State<CoachScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.tt.labelSmall?.copyWith(
-                                color: PolandColors.duoGreen,
+                                color: context.polandColors.onlineInk,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             Icons.edit_rounded,
                             size: 14,
-                            color: PolandColors.duoGreen,
+                            color: context.polandColors.onlineInk,
                           ),
                         ],
                       ),
@@ -487,7 +578,7 @@ class _CoachScreenState extends State<CoachScreen> {
             ),
           ),
 
-          // Error Banner (including Error-Only Model Unavailable alert!)
+          // Error / Quota Notice Banner
           if (coachCtrl.errorMessage != null)
             Container(
               width: double.infinity,
@@ -495,22 +586,17 @@ class _CoachScreenState extends State<CoachScreen> {
               color: context.polandColors.errorContainer,
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded, color: PolandColors.heartRuby, size: 20),
+                  Icon(Icons.info_outline_rounded, color: context.polandColors.busyInk, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       coachCtrl.errorMessage!,
                       style: context.tt.bodySmall?.copyWith(
-                        color: PolandColors.heartRubyShadow,
+                        color: context.polandColors.busyInk,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  if (coachCtrl.lastErrorWasModelUnavailable)
-                    TextButton(
-                      onPressed: () => _showCoachSettingsSheet(context, coachCtrl),
-                      child: const Text('تغییر مدل'),
-                    ),
                   IconButton(
                     visualDensity: VisualDensity.compact,
                     onPressed: coachCtrl.clearNotices,
@@ -536,8 +622,8 @@ class _CoachScreenState extends State<CoachScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const AnimatedPolandPanda(
-                                mood: PandaMood.eatingBamboo,
-                                size: 96,
+                                mood: PandaMood.speaking,
+                                size: 100,
                               ),
                               const SizedBox(height: 12),
                               Text(
@@ -548,15 +634,15 @@ class _CoachScreenState extends State<CoachScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Text(
-                                conv.contextEnabled && contextBadge.isNotEmpty
-                                    ? 'مربی دقیقاً بر اساس «$contextBadge» و پیشرفت تو پاسخ می‌دهد.'
-                                    : 'اگر می‌خوای مربی دقیقاً روی یک سطح، یونیت یا درس خاص و پیشرفتت کار کنه، دکمه «مسیر درسی» بالا رو باز کن.',
-                                textAlign: TextAlign.center,
-                                style: context.tt.bodySmall?.copyWith(
-                                  color: context.cs.onSurfaceVariant,
+                                Text(
+                                  conv.contextEnabled && contextBadge.isNotEmpty
+                                      ? 'مربی دقیقاً بر اساس استاندارد زبان، «$contextBadge» و درصد پیشرفت یونیت‌های تو پاسخ می‌دهد.'
+                                      : 'اگر می‌خوای مربی بر اساس استاندارد زبان، موضوع و درصد پیشرفت یونیت‌هات پاسخ بده، دکمه «مسیر درسی» بالا رو باز کن.',
+                                  textAlign: TextAlign.center,
+                                  style: context.tt.bodySmall?.copyWith(
+                                    color: context.cs.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ),
@@ -583,16 +669,15 @@ class _CoachScreenState extends State<CoachScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    const AnimatedPolandPanda(
+                                      mood: PandaMood.thinking,
+                                      size: 28,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
                                       coachCtrl.thinkingForNextMessage
-                                          ? 'پاندا در حال تحلیل و نوشتن پاسخ است...'
-                                          : 'پاندا در حال نوشتن است...',
+                                          ? 'اُرا در حال تحلیل و نوشتن پاسخ است...'
+                                          : 'اُرا در حال نوشتن است...',
                                     ),
                                   ],
                                 ),
@@ -609,17 +694,39 @@ class _CoachScreenState extends State<CoachScreen> {
                       ),
           ),
 
-          // Bottom Composer with Per-Message Thinking Toggle
+          // Bottom Composer — full-screen chat (no bottom navigation bar underneath)
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             decoration: BoxDecoration(
               color: context.cs.surface,
-              border: Border(top: BorderSide(color: context.polandColors.border, width: 1.5)),
+              border: Border(top: BorderSide(color: context.polandColors.border, width: 1.2)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Per-Message Thinking Toggle Row
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                if (quota.isDailyLimitReached) ...[
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: context.cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: context.polandColors.border),
+                    ),
+                    child: Text(
+                      'سهمیه ${quota.dailyLimit} پیام امروز تو تکمیل شد. فردا دوباره سهمیه‌ات شارژ می‌شود!',
+                      style: context.tt.labelSmall?.copyWith(
+                        color: context.cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+                // Per-Message Thinking Toggle (with separate daily quota) + Daily Quota Counter Row
                 Row(
                   children: [
                     InkWell(
@@ -630,12 +737,12 @@ class _CoachScreenState extends State<CoachScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
                           color: coachCtrl.thinkingForNextMessage
-                              ? PolandColors.coachViolet.withValues(alpha: 0.16)
+                              ? context.cs.primary
                               : context.cs.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: coachCtrl.thinkingForNextMessage
-                                ? PolandColors.coachViolet
+                                ? context.cs.primary
                                 : context.polandColors.border,
                             width: 1.3,
                           ),
@@ -647,30 +754,46 @@ class _CoachScreenState extends State<CoachScreen> {
                               Icons.psychology_alt_rounded,
                               size: 16,
                               color: coachCtrl.thinkingForNextMessage
-                                  ? PolandColors.coachViolet
-                                  : context.cs.onSurfaceVariant,
+                                  ? context.cs.onPrimary
+                                  : quota.isThinkingLimitReached
+                                      ? context.cs.onSurfaceVariant.withValues(alpha: 0.5)
+                                      : context.cs.onSurfaceVariant,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 5),
                             Text(
-                              coachCtrl.thinkingForNextMessage
-                                  ? 'تحلیل عمیق‌تر: روشن'
-                                  : 'تحلیل عمیق‌تر: خاموش',
+                              quota.isThinkingLimitReached
+                                  ? 'تحلیل عمیق‌تر (۰/${quota.thinkingDailyLimit})'
+                                  : coachCtrl.thinkingForNextMessage
+                                      ? 'تحلیل عمیق‌تر: روشن (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})'
+                                      : 'تحلیل عمیق‌تر (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})',
                               style: context.tt.labelSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: coachCtrl.thinkingForNextMessage
-                                    ? PolandColors.coachViolet
-                                    : context.cs.onSurfaceVariant,
+                                    ? context.cs.onPrimary
+                                    : quota.isThinkingLimitReached
+                                        ? context.cs.onSurfaceVariant.withValues(alpha: 0.55)
+                                        : context.cs.onSurfaceVariant,
                               ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      'قابل تغییر برای هر پیام',
-                      style: context.tt.labelSmall?.copyWith(
-                        color: context.cs.onSurfaceVariant,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        coachCtrl.cooldownSecondsLeft > 0
+                            ? 'صبر (${coachCtrl.cooldownSecondsLeft} ثانیه)...'
+                            : '${quota.remainingToday} از ${quota.dailyLimit} پیام امروز',
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.labelSmall?.copyWith(
+                          color: quota.isDailyLimitReached
+                              ? context.polandColors.busyInk
+                              : context.cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -681,10 +804,28 @@ class _CoachScreenState extends State<CoachScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputCtrl,
+                        enabled: !quota.isDailyLimitReached,
                         minLines: 1,
                         maxLines: 3,
+                        maxLength: CoachController.maxInputChars,
+                        buildCounter: (
+                          _, {
+                          required int currentLength,
+                          required bool isFocused,
+                          int? maxLength,
+                        }) {
+                          if (currentLength < 800 || maxLength == null) return null;
+                          return Text(
+                            '$currentLength/$maxLength',
+                            style: context.tt.labelSmall?.copyWith(
+                              color: context.cs.onSurfaceVariant,
+                            ),
+                          );
+                        },
                         decoration: InputDecoration(
-                          hintText: 'پیامت را به ${convCourse.nameFa} یا فارسی بنویس...',
+                          hintText: quota.isDailyLimitReached
+                              ? 'سهمیه پیام امروز به پایان رسیده است'
+                              : 'پیامت را به ${convCourse.nameFa} یا فارسی بنویس...',
                           filled: true,
                           fillColor: context.cs.surfaceContainerHighest,
                           contentPadding:
@@ -699,21 +840,35 @@ class _CoachScreenState extends State<CoachScreen> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filled(
-                      onPressed: coachCtrl.isSending
-                          ? null
-                          : () => _send(coachCtrl, mainCtrl, convCourse),
+                      tooltip: coachCtrl.cooldownSecondsLeft > 0
+                          ? 'لطفاً ${coachCtrl.cooldownSecondsLeft} ثانیه صبر کن'
+                          : 'ارسال پیام',
+                      onPressed: coachCtrl.canSendNow
+                          ? () => _send(coachCtrl, mainCtrl, convCourse)
+                          : null,
                       style: IconButton.styleFrom(
-                        backgroundColor: PolandColors.coachViolet,
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.cs.primary,
+                        foregroundColor: context.cs.onPrimary,
                       ),
-                      icon: const Icon(Icons.send_rounded),
+                      icon: coachCtrl.cooldownSecondsLeft > 0
+                          ? Text(
+                              '${coachCtrl.cooldownSecondsLeft}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded),
                     ),
                   ],
                 ),
               ],
             ),
           ),
+        ),
+      ),
         ],
+      ),
       ),
     );
   }
@@ -724,30 +879,32 @@ class _CoachScreenState extends State<CoachScreen> {
     LanguageCourse course,
   ) async {
     final text = _inputCtrl.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || !coachCtrl.canSendNow) return;
     _inputCtrl.clear();
     _scrollToBottom();
+
+    UnifiedLevelPath? unifiedPath;
+    final conv = coachCtrl.activeConversation;
+    if (conv != null && conv.contextEnabled && conv.cefrLevel.trim().isNotEmpty) {
+      final level = CourseLevel.fromName(conv.cefrLevel);
+      unifiedPath = mainCtrl.unifiedPathFor(course.id, level) ??
+          await mainCtrl.ensureUnifiedLevelPath(level, courseId: course.id);
+    }
+
     await coachCtrl.sendMessage(
       rawText: text,
       course: course,
       completionCounts: mainCtrl.completionCounts,
+      mistakes: mainCtrl.mistakes,
+      unifiedPath: unifiedPath,
+      onMistakesDetected: (detected) async {
+        await mainCtrl.recordCoachChatMistakes(
+          courseId: course.id,
+          detectedMistakes: detected,
+        );
+      },
     );
     _scrollToBottom();
-  }
-
-  // =========================================================================
-  // PER-USER MULTI-PROVIDER BYOK API & MODEL SETTINGS SHEET
-  // =========================================================================
-  void _showCoachSettingsSheet(BuildContext context, CoachController coachCtrl) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => ChangeNotifierProvider.value(
-        value: coachCtrl,
-        child: const _CoachApiSettingsSheet(),
-      ),
-    );
   }
 
   void _showCustomPracticeDialog(
@@ -762,7 +919,7 @@ class _CoachScreenState extends State<CoachScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('ساخت تمرین اختصاصی با پاندا ✨'),
+          title: const Text('ساخت تمرین اختصاصی با اُرا ✨'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -778,9 +935,16 @@ class _CoachScreenState extends State<CoachScreen> {
               Wrap(
                 spacing: 6,
                 children: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((lvl) {
+                  final selected = selectedLevel == lvl;
                   return ChoiceChip(
                     label: Text(lvl),
-                    selected: selectedLevel == lvl,
+                    selected: selected,
+                    selectedColor: ctx.cs.primary,
+                    checkmarkColor: ctx.cs.onPrimary,
+                    labelStyle: TextStyle(
+                      color: selected ? ctx.cs.onPrimary : ctx.cs.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
                     onSelected: (_) => setLocal(() => selectedLevel = lvl),
                   );
                 }).toList(),
@@ -794,6 +958,10 @@ class _CoachScreenState extends State<CoachScreen> {
               child: TactileButton(
                 text: 'بساز و شروع کن',
                 height: 42,
+                backgroundColor: ctx.cs.primary,
+                shadowColor:
+                    ctx.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B),
+                textColor: ctx.cs.onPrimary,
                 onPressed: () async {
                   final topic = topicCtrl.text.trim();
                   Navigator.of(ctx).pop();
@@ -833,9 +1001,9 @@ class _ChatMessageBubble extends StatelessWidget {
         ? AlignmentDirectional.centerEnd
         : AlignmentDirectional.centerStart;
     final bg = message.fromUser
-        ? PolandColors.duoSkyBlue
+        ? context.cs.primary
         : context.cs.surfaceContainerHighest;
-    final fg = message.fromUser ? Colors.white : context.cs.onSurface;
+    final fg = message.fromUser ? context.cs.onPrimary : context.cs.onSurface;
 
     return Align(
       alignment: align,
@@ -853,42 +1021,47 @@ class _ChatMessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!message.fromUser && message.thinkingContent.trim().isNotEmpty) ...[
+            if (!message.fromUser &&
+                message.thinkingEnabled &&
+                message.thinkingContent.trim().isNotEmpty) ...[
               Theme(
                 data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                 child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(bottom: 10),
                   decoration: BoxDecoration(
-                    color: PolandColors.coachViolet.withValues(alpha: 0.1),
+                    color: context.cs.surface,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: PolandColors.coachViolet.withValues(alpha: 0.35),
+                      color: context.polandColors.border,
                     ),
                   ),
                   child: ExpansionTile(
                     tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                     childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                     dense: true,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.psychology_alt_rounded,
                       size: 18,
-                      color: PolandColors.coachViolet,
+                      color: context.cs.onSurface,
                     ),
                     title: Text(
                       'مراحل تحلیل مربی',
                       style: context.tt.labelMedium?.copyWith(
-                        color: PolandColors.coachViolet,
+                        color: context.cs.onSurface,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     children: [
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          message.thinkingContent,
-                          style: context.tt.bodySmall?.copyWith(
-                            color: context.cs.onSurfaceVariant,
-                          ),
+                        child: CoachFormattedText(
+                          text: message.thinkingContent,
+                          baseStyle: context.tt.bodySmall,
+                          textColor: context.cs.onSurfaceVariant,
+                          mutedColor: context.cs.onSurfaceVariant,
+                          quoteBackgroundColor: context.cs.surfaceContainerHighest,
+                          quoteBorderColor: context.polandColors.border,
+                          codeBackgroundColor: context.cs.surfaceContainerHighest,
                         ),
                       ),
                     ],
@@ -896,7 +1069,35 @@ class _ChatMessageBubble extends StatelessWidget {
                 ),
               ),
             ],
-            Text(message.content, style: context.tt.bodyMedium?.copyWith(color: fg)),
+            if (message.fromUser)
+              Text(
+                CoachRichTextParser.isolateLtrInRtl(
+                  message.content.trim(),
+                  paragraphIsRtl: !CoachRichTextParser.isPureLtrLine(message.content),
+                ),
+                textDirection: CoachRichTextParser.isPureLtrLine(message.content)
+                    ? TextDirection.ltr
+                    : TextDirection.rtl,
+                style: context.tt.bodyMedium?.copyWith(color: fg, height: 1.55),
+              )
+            else
+              SelectionArea(
+                child: CoachFormattedText(
+                  text: message.content,
+                  baseStyle: context.tt.bodyMedium,
+                  textColor: fg,
+                  mutedColor: context.cs.onSurfaceVariant,
+                  quoteBackgroundColor: context.cs.surface,
+                  quoteBorderColor: context.polandColors.border,
+                  codeBackgroundColor: context.cs.surface,
+                  onSpeakSnippet: (snippet) {
+                    AudioFeedbackManager.instance.speak(
+                      snippet,
+                      languageTag: ttsLanguageTag,
+                    );
+                  },
+                ),
+              ),
             if (message.fromUser && message.thinkingEnabled) ...[
               const SizedBox(height: 4),
               Row(
@@ -905,27 +1106,30 @@ class _ChatMessageBubble extends StatelessWidget {
                   Icon(
                     Icons.psychology_alt_rounded,
                     size: 13,
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: fg.withValues(alpha: 0.85),
                   ),
                   const SizedBox(width: 4),
                   Text(
                     'با تحلیل عمیق‌تر',
                     style: context.tt.labelSmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.88),
+                      color: fg.withValues(alpha: 0.88),
                     ),
                   ),
                 ],
               ),
             ],
             if (!message.fromUser) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 10,
+                spacing: 8,
+                runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   InkWell(
                     onTap: () {
-                      final speakLine = message.content.split('\n').first.trim();
+                      final speakLine = CoachRichTextParser.extractBestSpeechText(
+                        message.content,
+                      );
                       AudioFeedbackManager.instance.speak(
                         speakLine,
                         languageTag: ttsLanguageTag,
@@ -933,20 +1137,20 @@ class _ChatMessageBubble extends StatelessWidget {
                     },
                     borderRadius: BorderRadius.circular(10),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.volume_up_rounded,
-                            size: 17,
-                            color: PolandColors.duoSkyBlue,
+                            size: 16,
+                            color: context.cs.onSurface,
                           ),
                           const SizedBox(width: 4),
                           Text(
                             'پخش صدا',
                             style: context.tt.labelSmall?.copyWith(
-                              color: PolandColors.duoSkyBlue,
+                              color: context.cs.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -954,13 +1158,12 @@ class _ChatMessageBubble extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (message.modelUsed.isNotEmpty)
-                    Text(
-                      message.modelUsed,
-                      style: context.tt.labelSmall?.copyWith(
-                        color: context.cs.onSurfaceVariant,
-                      ),
-                    ),
+                  CoachCopyActionButton(
+                    textToCopy: CoachRichTextParser.stripMarkdown(message.content),
+                    label: 'کپی پاسخ',
+                    copiedLabel: 'کپی شد',
+                    foregroundColor: context.cs.onSurface,
+                  ),
                 ],
               ),
             ],
@@ -972,7 +1175,7 @@ class _ChatMessageBubble extends StatelessWidget {
 }
 
 // =========================================================================
-// OPT-IN CURRICULUM CONTEXT SIDEBAR (MULTI-SELECT UNITS & INLINE LESSONS TREE)
+// OPT-IN CURRICULUM CONTEXT SIDEBAR (UNIFIED TOPICS -> UNITS + STANDARD %)
 // =========================================================================
 class _CurriculumContextSidebar extends StatefulWidget {
   final LanguageCourse course;
@@ -982,7 +1185,6 @@ class _CurriculumContextSidebar extends StatefulWidget {
     required bool enabled,
     String? cefrLevel,
     String? unitId,
-    String? lessonId,
   }) onUpdate;
 
   const _CurriculumContextSidebar({
@@ -999,196 +1201,225 @@ class _CurriculumContextSidebar extends StatefulWidget {
 class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
   late bool _enabled;
   late String _cefrLevel;
-  late Set<String> _selectedUnitIds;
-  late Set<String> _selectedLessonIds;
-  final Set<String> _expandedUnitIds = <String>{};
+  late String _unitIdRaw;
+  final Set<String> _expandedTopicIds = <String>{};
+  String _lastRequestedUnifiedKey = '';
 
-  CourseSection? get _activeSection {
-    if (widget.course.sections.isEmpty) return null;
-    return widget.course.sections
-            .where((s) => s.level.badge.toUpperCase() == _cefrLevel.toUpperCase())
-            .firstOrNull ??
-        widget.course.sections.first;
-  }
+  CourseSection? get _activeSection =>
+      CoachCurriculumContextBuilder.findSection(widget.course, _cefrLevel);
 
   @override
   void initState() {
     super.initState();
     _enabled = widget.conversation.contextEnabled;
-    final resolved = CoachCurriculumContextBuilder.resolveSelection(
-      course: widget.course,
-      cefrLevel: widget.conversation.cefrLevel,
-      unitIdRaw: widget.conversation.unitId,
-      lessonIdRaw: widget.conversation.lessonId,
+    final initialSection = CoachCurriculumContextBuilder.findSection(
+      widget.course,
+      widget.conversation.cefrLevel,
     );
-    if (resolved != null) {
-      _cefrLevel = resolved.section.level.badge;
-      _selectedUnitIds = Set<String>.from(resolved.selectedUnitIds);
-      _selectedLessonIds = Set<String>.from(resolved.selectedLessonIds);
-      // If user previously chose a focused subset (1-3 units), expand them right away
-      if (!resolved.allUnitsSelected && _selectedUnitIds.length <= 3) {
-        _expandedUnitIds.addAll(_selectedUnitIds);
-      } else if (resolved.section.units.isNotEmpty &&
-          _selectedUnitIds.contains(resolved.section.units.first.id)) {
-        // Expand the first unit cleanly so inline lessons are immediately discoverable
-        _expandedUnitIds.add(resolved.section.units.first.id);
-      }
-    } else {
-      _cefrLevel = 'A1';
-      _selectedUnitIds = <String>{};
-      _selectedLessonIds = <String>{};
+    _cefrLevel = initialSection?.level.badge ?? 'A1';
+    _unitIdRaw = widget.conversation.unitId.trim();
+  }
+
+  void _ensureUnifiedForSection(PolandController mainCtrl, CourseSection section) {
+    final key = '${widget.course.id}_${section.level.badge.toLowerCase()}';
+    if (_lastRequestedUnifiedKey == key &&
+        mainCtrl.unifiedPathFor(widget.course.id, section.level) != null) {
+      return;
+    }
+    _lastRequestedUnifiedKey = key;
+    if (mainCtrl.unifiedPathFor(widget.course.id, section.level) == null &&
+        !mainCtrl.isUnifiedPathLoading(widget.course.id, section.level)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(mainCtrl.ensureUnifiedLevelPath(section.level, courseId: widget.course.id));
+      });
     }
   }
 
-  void _emit() {
-    final section = _activeSection;
+  void _emit(ResolvedCurriculumSelection? resolved) {
+    final section = resolved?.section ?? _activeSection;
     if (section == null) return;
-    final encoded = CoachCurriculumContextBuilder.encodeSelection(
-      section: section,
-      selectedUnitIds: _selectedUnitIds,
-      selectedLessonIds: _selectedLessonIds,
-    );
     widget.onUpdate(
       enabled: _enabled,
       cefrLevel: section.level.badge,
-      unitId: encoded.unitId,
-      lessonId: encoded.lessonId,
+      unitId: _unitIdRaw,
     );
   }
 
-  void _selectSectionWithAllDefaults(CourseSection sec) {
+  void _commitUnitSet(ResolvedCurriculumSelection resolved, Set<String> nextSelectedIds) {
+    final encoded = CoachCurriculumContextBuilder.encodeSelection(
+      allUnits: resolved.allUnits,
+      selectedUnitIds: nextSelectedIds,
+    );
+    setState(() {
+      _enabled = true;
+      _unitIdRaw = encoded.unitId;
+    });
+    _emit(resolved);
+  }
+
+  void _selectSectionWithAllDefaults(PolandController mainCtrl, CourseSection sec) {
     setState(() {
       _enabled = true;
       _cefrLevel = sec.level.badge;
-      _selectedUnitIds = sec.units.map((u) => u.id).toSet();
-      _selectedLessonIds = sec.units.expand((u) => u.lessons.map((l) => l.id)).toSet();
-      _expandedUnitIds
-        ..clear()
-        ..addAll(sec.units.isNotEmpty ? [sec.units.first.id] : const []);
+      _unitIdRaw = ''; // Select all topics & units by default
+      _expandedTopicIds.clear();
     });
-    _emit();
-  }
-
-  void _toggleAllUnits(CourseSection sec, bool selectAll) {
-    setState(() {
-      _enabled = true;
-      if (selectAll) {
-        _selectedUnitIds = sec.units.map((u) => u.id).toSet();
-        _selectedLessonIds = sec.units.expand((u) => u.lessons.map((l) => l.id)).toSet();
-      } else {
-        _selectedUnitIds = <String>{};
-        _selectedLessonIds = <String>{};
-        _expandedUnitIds.clear();
-      }
-    });
-    _emit();
-  }
-
-  void _toggleUnit(UnitItem unit, bool selected) {
-    setState(() {
-      _enabled = true;
-      final unitLessonIds = unit.lessons.map((l) => l.id);
-      if (selected) {
-        _selectedUnitIds.add(unit.id);
-        // Default: Select ALL lessons of this unit when checked, and expand inline underneath
-        _selectedLessonIds.addAll(unitLessonIds);
-        _expandedUnitIds.add(unit.id);
-      } else {
-        _selectedUnitIds.remove(unit.id);
-        _selectedLessonIds.removeAll(unitLessonIds);
-        _expandedUnitIds.remove(unit.id);
-      }
-    });
-    _emit();
-  }
-
-  void _toggleAllLessonsInUnit(UnitItem unit, bool selectAll) {
-    setState(() {
-      _enabled = true;
-      final unitLessonIds = unit.lessons.map((l) => l.id);
-      if (selectAll) {
-        _selectedUnitIds.add(unit.id);
-        _selectedLessonIds.addAll(unitLessonIds);
-      } else {
-        _selectedLessonIds.removeAll(unitLessonIds);
-      }
-    });
-    _emit();
-  }
-
-  void _toggleSingleLesson(UnitItem unit, LessonItem lesson, bool selected) {
-    setState(() {
-      _enabled = true;
-      if (selected) {
-        _selectedUnitIds.add(unit.id);
-        _selectedLessonIds.add(lesson.id);
-      } else {
-        _selectedLessonIds.remove(lesson.id);
-      }
-    });
-    _emit();
-  }
-
-  void _selectLatestUserProgress() {
-    final secIdx = CurriculumProgression.highestUnlockedSectionIndex(
-      widget.course,
-      widget.completionCounts,
+    _ensureUnifiedForSection(mainCtrl, sec);
+    widget.onUpdate(
+      enabled: _enabled,
+      cefrLevel: sec.level.badge,
+      unitId: '',
     );
-    if (widget.course.sections.isEmpty) return;
-    final section = widget.course.sections[secIdx.clamp(0, widget.course.sections.length - 1)];
-    UnitItem? targetUnit;
-    LessonItem? targetLesson;
+  }
 
-    for (final unit in section.units) {
-      for (final lesson in unit.lessons) {
-        if ((widget.completionCounts[lesson.id] ?? 0) < 4) {
-          targetUnit = unit;
-          targetLesson = lesson;
-          break;
-        }
-      }
-      if (targetUnit != null) break;
+  void _toggleAllUnits(ResolvedCurriculumSelection resolved, bool selectAll) {
+    final next = selectAll
+        ? resolved.allUnits.map((u) => u.id).toSet()
+        : <String>{};
+    if (!selectAll) {
+      _expandedTopicIds.clear();
     }
-    targetUnit ??= section.units.isNotEmpty ? section.units.first : null;
-    targetLesson ??= (targetUnit != null && targetUnit.lessons.isNotEmpty)
-        ? targetUnit.lessons.first
-        : null;
+    _commitUnitSet(resolved, next);
+  }
+
+  void _toggleTopic(
+    ResolvedCurriculumSelection resolved,
+    CurriculumTopicNode topic,
+    bool selectAllInTopic,
+  ) {
+    final next = Set<String>.from(resolved.selectedUnitIds);
+    final topicUnitIds = topic.units.map((u) => u.id);
+    if (selectAllInTopic) {
+      next.addAll(topicUnitIds);
+    } else {
+      next.removeAll(topicUnitIds);
+    }
+    _commitUnitSet(resolved, next);
+  }
+
+  void _toggleSingleUnit(
+    ResolvedCurriculumSelection resolved,
+    UnitItem unit,
+    bool selected,
+  ) {
+    final next = Set<String>.from(resolved.selectedUnitIds);
+    if (selected) {
+      next.add(unit.id);
+    } else {
+      next.remove(unit.id);
+    }
+    _commitUnitSet(resolved, next);
+  }
+
+  Future<void> _selectLatestUserProgress(PolandController mainCtrl) async {
+    if (widget.course.sections.isEmpty) return;
+
+    final focusedLevel = mainCtrl.focusedLevelFor(widget.course.id);
+    CourseSection section;
+    if (focusedLevel != null) {
+      section = widget.course.sections
+              .where((s) => s.level == focusedLevel)
+              .firstOrNull ??
+          widget.course.sections.first;
+    } else {
+      final secIdx = CurriculumProgression.highestUnlockedSectionIndex(
+        widget.course,
+        widget.completionCounts,
+      );
+      section = widget.course.sections[secIdx.clamp(0, widget.course.sections.length - 1)];
+    }
+
+    final unified = mainCtrl.unifiedPathFor(widget.course.id, section.level) ??
+        await mainCtrl.ensureUnifiedLevelPath(section.level, courseId: widget.course.id);
+    if (!mounted) return;
+
+    final topics = CoachCurriculumContextBuilder.buildTopicNodes(
+      section,
+      unifiedPath: unified,
+    );
+    final allUnits = topics.expand((t) => t.units).toList(growable: false);
+
+    // Prefer saved path unit anchor if present, otherwise first incomplete unit
+    final anchoredId = mainCtrl.focusedUnitIdFor(widget.course.id, section.level);
+    UnitItem? targetUnit;
+    if (anchoredId != null) {
+      targetUnit = allUnits.where((u) => u.id == anchoredId).firstOrNull;
+    }
+    targetUnit ??= allUnits
+        .where((u) => !CoachCurriculumContextBuilder.isUnitCompleted(u, widget.completionCounts))
+        .firstOrNull;
+    targetUnit ??= allUnits.isNotEmpty ? allUnits.first : null;
+
+    final targetTopic = targetUnit == null
+        ? null
+        : topics.where((t) => t.units.any((u) => u.id == targetUnit!.id)).firstOrNull;
+
+    final encoded = CoachCurriculumContextBuilder.encodeSelection(
+      allUnits: allUnits,
+      selectedUnitIds: targetUnit != null ? {targetUnit.id} : <String>{},
+    );
 
     setState(() {
       _enabled = true;
       _cefrLevel = section.level.badge;
-      _selectedUnitIds = targetUnit != null ? {targetUnit.id} : <String>{};
-      _selectedLessonIds = targetLesson != null ? {targetLesson.id} : <String>{};
-      _expandedUnitIds
+      _unitIdRaw = encoded.unitId;
+      _expandedTopicIds
         ..clear()
-        ..addAll(targetUnit != null ? [targetUnit.id] : const []);
+        ..addAll(targetTopic != null ? [targetTopic.id] : const []);
     });
-    _emit();
+    widget.onUpdate(
+      enabled: true,
+      cefrLevel: section.level.badge,
+      unitId: encoded.unitId,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final mainCtrl = context.watch<PolandController>();
     final sections = widget.course.sections;
     final activeSection = _activeSection;
-    final units = activeSection?.units ?? const <UnitItem>[];
+    if (activeSection != null) {
+      _ensureUnifiedForSection(mainCtrl, activeSection);
+    }
 
-    final allUnitsSelected =
-        units.isNotEmpty && units.every((u) => _selectedUnitIds.contains(u.id));
-    final totalPickedLessons = units
-        .where((u) => _selectedUnitIds.contains(u.id))
-        .expand((u) => u.lessons)
-        .where((l) => _selectedLessonIds.contains(l.id))
+    final unifiedPath = activeSection == null
+        ? null
+        : mainCtrl.unifiedPathFor(widget.course.id, activeSection.level);
+    final isLoadingPath = activeSection != null &&
+        unifiedPath == null &&
+        mainCtrl.isUnifiedPathLoading(widget.course.id, activeSection.level);
+
+    final resolved = CoachCurriculumContextBuilder.resolveSelection(
+      course: widget.course,
+      cefrLevel: _cefrLevel,
+      unitIdRaw: _unitIdRaw,
+      unifiedPath: unifiedPath,
+    );
+
+    final topics = resolved?.topics ?? const <CurriculumTopicNode>[];
+    final allUnits = resolved?.allUnits ?? const <UnitItem>[];
+    final selectedUnitIds = resolved?.selectedUnitIds ?? const <String>{};
+    final allUnitsSelected = resolved?.allUnitsSelected ?? false;
+    final selectedTopicsCount = resolved?.selectedTopics.length ?? 0;
+
+    final completedUnitsInLevel = allUnits
+        .where((u) => CoachCurriculumContextBuilder.isUnitCompleted(u, widget.completionCounts))
         .length;
+    final levelCompletedPct = allUnits.isEmpty
+        ? 0
+        : ((completedUnitsInLevel / allUnits.length) * 100).round();
 
     return Drawer(
-      width: 344,
+      width: 348,
       child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
           children: [
             Row(
               children: [
-                const Icon(Icons.menu_book_rounded, color: PolandColors.duoGreen, size: 24),
+                Icon(Icons.menu_book_rounded, color: context.cs.onSurface, size: 24),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1197,6 +1428,7 @@ class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
                   ),
                 ),
                 IconButton(
+                  tooltip: 'بستن مسیر درسی',
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.close_rounded),
                 ),
@@ -1204,7 +1436,7 @@ class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
             ),
             const SizedBox(height: 6),
             Text(
-              'فقط وقتی این گزینه روشن باشد هوش مصنوعی بر اساس یونیت‌ها و درس‌های انتخابی تو و میزان پیشرفتت گفتگو می‌کند. به‌صورت پیش‌فرض همه یونیت‌ها و درس‌ها انتخاب شده‌اند.',
+              'وقتی این گزینه روشن باشد، مربی بر اساس استاندارد رسمی زبان، موضوع‌های انتخابی و درصد پیشرفت یونیت‌های تو (مثلاً موضوع ۲ یونیتی = هر یونیت ۵۰٪) گفتگو می‌کند؛ بدون ارسال واژگان اضافه.',
               style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
             ),
             const SizedBox(height: 12),
@@ -1212,43 +1444,44 @@ class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
             // Master Opt-In Toggle
             Material(
               color: _enabled
-                  ? PolandColors.duoGreen.withValues(alpha: 0.12)
-                  : context.cs.surfaceContainerHighest,
+                  ? context.cs.surfaceContainerHighest
+                  : context.cs.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
                 side: BorderSide(
-                  color: _enabled ? PolandColors.duoGreen : context.polandColors.border,
+                  color: _enabled ? context.cs.primary : context.polandColors.border,
                   width: 1.5,
                 ),
               ),
               clipBehavior: Clip.antiAlias,
               child: SwitchListTile(
                 title: Text(
-                  'تمرکز مربی روی درس‌های انتخابی',
+                  'تمرکز مربی روی موضوع و یونیت‌ها',
                   style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 subtitle: Text(
                   _enabled
-                      ? (_selectedUnitIds.isEmpty || totalPickedLessons == 0
-                          ? 'حداقل یک یونیت و درس انتخاب کن'
-                          : 'فعال — ${_selectedUnitIds.length} یونیت • $totalPickedLessons درس انتخاب شده')
+                      ? (selectedUnitIds.isEmpty
+                          ? 'حداقل یک موضوع یا یونیت انتخاب کن'
+                          : 'فعال — $selectedTopicsCount موضوع • ${selectedUnitIds.length} یونیت (${resolved?.overallSelectedPercent ?? 0}٪ سطح)')
                       : 'خاموش — گفتگوی آزاد',
                   style: context.tt.labelSmall,
                 ),
                 value: _enabled,
-                activeThumbColor: PolandColors.duoGreen,
+                activeColor: context.cs.onPrimary,
+                activeTrackColor: context.cs.primary,
                 onChanged: (v) {
                   setState(() => _enabled = v);
-                  _emit();
+                  _emit(resolved);
                 },
               ),
             ),
 
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: _selectLatestUserProgress,
+              onPressed: () => _selectLatestUserProgress(mainCtrl),
               icon: const Icon(Icons.my_location_rounded, size: 17),
-              label: const Text('انتخاب خودکار آخرین درس من'),
+              label: const Text('انتخاب خودکار آخرین یونیت من'),
             ),
 
             const SizedBox(height: 16),
@@ -1262,719 +1495,377 @@ class _CurriculumContextSidebarState extends State<_CurriculumContextSidebar> {
               runSpacing: 8,
               children: sections.map((sec) {
                 final selected = sec.level.badge.toUpperCase() == _cefrLevel.toUpperCase();
-                final allLessons = sec.units.expand((u) => u.lessons).toList();
-                final done = allLessons
-                    .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
+                final secUnified = mainCtrl.unifiedPathFor(widget.course.id, sec.level);
+                final secUnits = secUnified?.allUnits ?? sec.units;
+                final doneUnits = secUnits
+                    .where((u) =>
+                        CoachCurriculumContextBuilder.isUnitCompleted(u, widget.completionCounts))
                     .length;
+                final pct = secUnits.isEmpty ? 0 : ((doneUnits / secUnits.length) * 100).round();
                 return ChoiceChip(
                   selected: selected,
-                  selectedColor: PolandColors.duoSkyBlue.withValues(alpha: 0.22),
-                  label: Text('${sec.level.badge} ($done/${allLessons.length})'),
-                  onSelected: (_) => _selectSectionWithAllDefaults(sec),
+                  selectedColor: context.cs.primary,
+                  checkmarkColor: context.cs.onPrimary,
+                  labelStyle: TextStyle(
+                    color: selected ? context.cs.onPrimary : context.cs.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  label: Text('${sec.level.badge} ($pct٪)'),
+                  onSelected: (_) => _selectSectionWithAllDefaults(mainCtrl, sec),
                 );
               }).toList(),
             ),
 
-            if (activeSection != null && units.isNotEmpty) ...[
+            if (resolved != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: context.cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: context.polandColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.verified_rounded, size: 16, color: context.cs.primary),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'استاندارد مرجع: ${resolved.standardName}',
+                            style: context.tt.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: context.cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'پیشرفت کل سطح ${resolved.section.level.badge}: $levelCompletedPct٪ ($completedUnitsInLevel از ${allUnits.length} یونیت تکمیل شده)',
+                      style: context.tt.labelSmall?.copyWith(
+                        color: context.cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
+            if (activeSection != null) ...[
               const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '۲. یونیت‌ها و درس‌های سطح ${activeSection.level.badge}',
+                      '۲. موضوع‌ها و یونیت‌های سطح ${activeSection.level.badge}',
                       style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
+                  if (topics.isNotEmpty)
+                    Text(
+                      '${topics.length} موضوع',
+                      style: context.tt.labelSmall?.copyWith(
+                        color: context.cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(height: 8),
 
-              // Master "Select All Units" Checkbox Card (Default ON)
-              Material(
-                color: allUnitsSelected
-                    ? PolandColors.duoSkyBlue.withValues(alpha: 0.13)
-                    : context.cs.surfaceContainerHighest,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color: allUnitsSelected ? PolandColors.duoSkyBlue : context.polandColors.border,
-                    width: 1.5,
+              if (isLoadingPath) ...[
+                const LinearProgressIndicator(minHeight: 3),
+                const SizedBox(height: 8),
+              ],
+
+              if (resolved != null && allUnits.isNotEmpty) ...[
+                // Master "Select All Topics & Units" Checkbox Card
+                Material(
+                  color: allUnitsSelected
+                      ? context.cs.surfaceContainerHighest
+                      : context.cs.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: allUnitsSelected ? context.cs.primary : context.polandColors.border,
+                      width: 1.5,
+                    ),
                   ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => _toggleAllUnits(activeSection, !allUnitsSelected),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: Row(
-                      children: [
-                        Checkbox(
-                          value: allUnitsSelected,
-                          activeColor: PolandColors.duoSkyBlue,
-                          visualDensity: VisualDensity.compact,
-                          onChanged: (v) => _toggleAllUnits(activeSection, v ?? false),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'انتخاب همه یونیت‌ها (${units.length} یونیت)',
-                                style: context.tt.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                allUnitsSelected
-                                    ? 'همه یونیت‌ها فعال‌اند؛ برای انتخاب تکی تیک را بردار یا هر یونیت را باز کن'
-                                    : '${_selectedUnitIds.length} یونیت و $totalPickedLessons درس انتخاب شده',
-                                style: context.tt.labelSmall?.copyWith(
-                                  color: context.cs.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _toggleAllUnits(resolved, !allUnitsSelected),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: allUnitsSelected,
+                            activeColor: context.cs.primary,
+                            checkColor: context.cs.onPrimary,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: (v) => _toggleAllUnits(resolved, v ?? false),
                           ),
-                        ),
-                      ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'انتخاب همه موضوع‌ها و یونیت‌ها (${allUnits.length} یونیت)',
+                                  style: context.tt.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  allUnitsSelected
+                                      ? 'کل سطح ${activeSection.level.badge} فعال است؛ برای تمرکز روی موضوع خاص تیک را بردار'
+                                      : '$selectedTopicsCount موضوع • ${selectedUnitIds.length} از ${allUnits.length} یونیت (${resolved.overallSelectedPercent}٪)',
+                                  style: context.tt.labelSmall?.copyWith(
+                                    color: context.cs.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
 
-              // Expandable Unit Cards with Inline Nested Lessons Sub-Sidebar Underneath
-              for (final unit in units) ...[
-                Builder(builder: (context) {
-                  final unitChecked = _selectedUnitIds.contains(unit.id);
-                  final expanded = unitChecked && _expandedUnitIds.contains(unit.id);
-                  final unitLessons = unit.lessons;
-                  final pickedInUnit = unitLessons
-                      .where((l) => _selectedLessonIds.contains(l.id))
-                      .length;
-                  final allLessonsInUnit =
-                      unitLessons.isNotEmpty && pickedInUnit == unitLessons.length;
-                  final doneInUnit = unitLessons
-                      .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
-                      .length;
+                // Topic Cards -> Expandable Units ONLY (Zero Lesson Lists)
+                for (final topic in topics) ...[
+                  Builder(builder: (context) {
+                    final fullTopic = resolved.isTopicFullySelected(topic);
+                    final partialTopic = resolved.isTopicPartiallySelected(topic);
+                    final topicSelectedCount = topic.selectedUnitCount(selectedUnitIds);
+                    final topicSelectedPct = topic.selectedPercent(selectedUnitIds);
+                    final topicDoneCount = topic.completedUnitCount(widget.completionCounts);
+                    final topicDonePct = topic.completedPercent(widget.completionCounts);
+                    final isExpanded = _expandedTopicIds.contains(topic.id);
+                    final bool? checkboxValue = fullTopic
+                        ? true
+                        : (partialTopic ? null : false);
+                    final isHighlighted = fullTopic || partialTopic;
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: unitChecked
-                          ? context.cs.surface
-                          : context.cs.surfaceContainerHighest.withValues(alpha: 0.55),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: unitChecked ? PolandColors.duoSkyBlue : context.polandColors.border,
-                          width: unitChecked ? 1.8 : 1.2,
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: isHighlighted
+                            ? context.cs.surface
+                            : context.cs.surfaceContainerHighest.withValues(alpha: 0.55),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: isHighlighted ? context.cs.primary : context.polandColors.border,
+                            width: isHighlighted ? 1.6 : 1.1,
+                          ),
                         ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
-                          // Unit Row Header
-                          InkWell(
-                            onTap: () {
-                              if (!unitChecked) {
-                                _toggleUnit(unit, true);
-                              } else {
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          children: [
+                            // Topic Row Header
+                            InkWell(
+                              onTap: () {
                                 setState(() {
-                                  if (_expandedUnitIds.contains(unit.id)) {
-                                    _expandedUnitIds.remove(unit.id);
+                                  if (isExpanded) {
+                                    _expandedTopicIds.remove(topic.id);
                                   } else {
-                                    _expandedUnitIds.add(unit.id);
+                                    _expandedTopicIds.add(topic.id);
                                   }
                                 });
-                              }
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              child: Row(
-                                children: [
-                                  Checkbox(
-                                    value: unitChecked,
-                                    activeColor: PolandColors.duoSkyBlue,
-                                    visualDensity: VisualDensity.compact,
-                                    onChanged: (v) => _toggleUnit(unit, v ?? false),
-                                  ),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'یونیت ${unit.number}: ${unit.titleFa}',
-                                          style: context.tt.labelLarge?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          unitChecked
-                                              ? (allLessonsInUnit
-                                                  ? 'همه ${unitLessons.length} درس انتخاب شده • پیشرفت: $doneInUnit/${unitLessons.length}'
-                                                  : '$pickedInUnit از ${unitLessons.length} درس انتخاب شده • پیشرفت: $doneInUnit/${unitLessons.length}')
-                                              : 'پیشرفت: $doneInUnit از ${unitLessons.length} درس',
-                                          style: context.tt.labelSmall?.copyWith(
-                                            color: unitChecked
-                                                ? PolandColors.duoSkyBlue
-                                                : context.cs.onSurfaceVariant,
-                                            fontWeight:
-                                                unitChecked ? FontWeight.w700 : FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (unitChecked)
-                                    Icon(
-                                      expanded
-                                          ? Icons.keyboard_arrow_up_rounded
-                                          : Icons.keyboard_arrow_down_rounded,
-                                      color: PolandColors.duoSkyBlue,
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // Inline Nested Lessons Sub-Sidebar Directly Underneath Selected Unit
-                          if (expanded && unitLessons.isNotEmpty)
-                            Container(
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: PolandColors.duoGreen.withValues(alpha: 0.05),
-                                border: Border(
-                                  top: BorderSide(
-                                    color: context.polandColors.border,
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                              padding: const EdgeInsets.fromLTRB(10, 6, 14, 10),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  border: BorderDirectional(
-                                    start: BorderSide(
-                                      color: PolandColors.duoGreen.withValues(alpha: 0.55),
-                                      width: 2.5,
-                                    ),
-                                  ),
-                                ),
-                                padding: const EdgeInsetsDirectional.only(start: 8),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                child: Row(
                                   children: [
-                                    // Per-Unit "Select All Lessons" Row (Default ON)
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(10),
-                                      onTap: () =>
-                                          _toggleAllLessonsInUnit(unit, !allLessonsInUnit),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 4,
-                                          vertical: 4,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Checkbox(
-                                              value: allLessonsInUnit,
-                                              activeColor: PolandColors.duoGreen,
-                                              visualDensity: VisualDensity.compact,
-                                              onChanged: (v) =>
-                                                  _toggleAllLessonsInUnit(unit, v ?? false),
+                                    Checkbox(
+                                      tristate: true,
+                                      value: checkboxValue,
+                                      activeColor: context.cs.primary,
+                                      checkColor: context.cs.onPrimary,
+                                      visualDensity: VisualDensity.compact,
+                                      onChanged: (_) => _toggleTopic(
+                                        resolved,
+                                        topic,
+                                        !fullTopic,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            topic.titleFa,
+                                            style: context.tt.labelLarge?.copyWith(
+                                              fontWeight: FontWeight.w800,
                                             ),
-                                            Expanded(
-                                              child: Text(
-                                                'انتخاب همه درس‌های یونیت ${unit.number}',
-                                                style: context.tt.labelMedium?.copyWith(
-                                                  fontWeight: FontWeight.w800,
-                                                  color: PolandColors.duoGreen,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${topic.units.length} یونیت (هر یونیت ${topic.perUnitPercent}٪) • انتخابی: $topicSelectedPct٪ • تکمیل: $topicDonePct٪',
+                                            style: context.tt.labelSmall?.copyWith(
+                                              color: isHighlighted
+                                                  ? context.cs.onSurface
+                                                  : context.cs.onSurfaceVariant,
+                                              fontWeight: isHighlighted
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
+                                          ),
+                                          if (topicDoneCount > 0 || topicSelectedCount > 0) ...[
+                                            const SizedBox(height: 5),
+                                            ClipRRect(
+                                              borderRadius: BorderRadius.circular(99),
+                                              child: LinearProgressIndicator(
+                                                value: (topicSelectedPct / 100).clamp(0.0, 1.0),
+                                                minHeight: 4,
+                                                backgroundColor: context.polandColors.border,
+                                                valueColor: AlwaysStoppedAnimation<Color>(
+                                                  context.cs.primary,
                                                 ),
                                               ),
                                             ),
                                           ],
-                                        ),
+                                        ],
                                       ),
                                     ),
-                                    // Individual Lesson Checkboxes
-                                    for (var i = 0; i < unitLessons.length; i++) ...[
-                                      Builder(builder: (context) {
-                                        final lesson = unitLessons[i];
-                                        final lessonChecked =
-                                            _selectedLessonIds.contains(lesson.id);
-                                        final completions =
-                                            (widget.completionCounts[lesson.id] ?? 0).clamp(0, 4);
-                                        return InkWell(
-                                          borderRadius: BorderRadius.circular(10),
-                                          onTap: () => _toggleSingleLesson(
-                                            unit,
-                                            lesson,
-                                            !lessonChecked,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 3,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Checkbox(
-                                                  value: lessonChecked,
-                                                  activeColor: PolandColors.duoGreen,
-                                                  visualDensity: VisualDensity.compact,
-                                                  onChanged: (v) => _toggleSingleLesson(
-                                                    unit,
-                                                    lesson,
-                                                    v ?? false,
-                                                  ),
-                                                ),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    children: [
-                                                      Text(
-                                                        'درس ${i + 1}: ${lesson.titleFa}',
-                                                        style: context.tt.labelMedium?.copyWith(
-                                                          fontWeight: lessonChecked
-                                                              ? FontWeight.w700
-                                                              : FontWeight.w500,
-                                                        ),
-                                                      ),
-                                                      Text(
-                                                        'تکمیل: $completions از ۴ دور',
-                                                        style: context.tt.labelSmall?.copyWith(
-                                                          color: context.cs.onSurfaceVariant,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ],
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      isExpanded
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.keyboard_arrow_down_rounded,
+                                      color: context.cs.onSurfaceVariant,
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                        ],
+
+                            // Units Inside This Topic (NO lessons nested underneath)
+                            if (isExpanded && topic.units.isNotEmpty)
+                              Container(
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: context.cs.surfaceContainerHighest.withValues(alpha: 0.55),
+                                  border: Border(
+                                    top: BorderSide(
+                                      color: context.polandColors.border,
+                                      width: 1,
+                                    ),
+                                  ),
+                                ),
+                                padding: const EdgeInsets.fromLTRB(10, 6, 14, 10),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    border: BorderDirectional(
+                                      start: BorderSide(
+                                        color: context.cs.primary.withValues(alpha: 0.45),
+                                        width: 2.5,
+                                      ),
+                                    ),
+                                  ),
+                                  padding: const EdgeInsetsDirectional.only(start: 8),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final unit in topic.units) ...[
+                                        Builder(builder: (context) {
+                                          final unitChecked = selectedUnitIds.contains(unit.id);
+                                          final unitDone =
+                                              CoachCurriculumContextBuilder.isUnitCompleted(
+                                            unit,
+                                            widget.completionCounts,
+                                          );
+                                          return InkWell(
+                                            borderRadius: BorderRadius.circular(10),
+                                            onTap: () => _toggleSingleUnit(
+                                              resolved,
+                                              unit,
+                                              !unitChecked,
+                                            ),
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 4,
+                                                vertical: 4,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Checkbox(
+                                                    value: unitChecked,
+                                                    activeColor: context.cs.primary,
+                                                    checkColor: context.cs.onPrimary,
+                                                    visualDensity: VisualDensity.compact,
+                                                    onChanged: (v) => _toggleSingleUnit(
+                                                      resolved,
+                                                      unit,
+                                                      v ?? false,
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        Text(
+                                                          'یونیت ${unit.number}: ${unit.titleFa}',
+                                                          style: context.tt.labelMedium?.copyWith(
+                                                            fontWeight: unitChecked
+                                                                ? FontWeight.w700
+                                                                : FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                        Text(
+                                                          'سهم ${topic.perUnitPercent}٪ از موضوع • ${unitDone ? 'تکمیل‌شده ✓' : 'در حال یادگیری'}',
+                                                          style: context.tt.labelSmall?.copyWith(
+                                                            color: unitDone
+                                                                ? context.polandColors.onlineInk
+                                                                : context.cs.onSurfaceVariant,
+                                                            fontWeight: unitDone
+                                                                ? FontWeight.w700
+                                                                : FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        }),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                }),
+                    );
+                  }),
+                ],
               ],
             ],
 
             const SizedBox(height: 16),
             TactileButton(
               text: 'اعمال و بازگشت به گفتگو',
-              backgroundColor: PolandColors.duoGreen,
-              shadowColor: PolandColors.duoGreenShadow,
+              backgroundColor: context.cs.primary,
+              shadowColor:
+                  context.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B),
+              textColor: context.cs.onPrimary,
               onPressed: () {
-                _emit();
+                _emit(resolved);
                 Navigator.of(context).pop();
               },
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-// =========================================================================
-// PER-USER MULTI-PROVIDER BYOK API & MODEL SETTINGS SHEET
-// =========================================================================
-class _CoachApiSettingsSheet extends StatefulWidget {
-  const _CoachApiSettingsSheet();
-
-  @override
-  State<_CoachApiSettingsSheet> createState() => _CoachApiSettingsSheetState();
-}
-
-class _CoachApiSettingsSheetState extends State<_CoachApiSettingsSheet> {
-  late AiProviderType _editingProvider;
-  final _keyCtrl = TextEditingController();
-  final _searchCtrl = TextEditingController();
-  bool _obscureKey = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final ctrl = context.read<CoachController>();
-    _editingProvider = ctrl.userSettings.activeProvider;
-  }
-
-  @override
-  void dispose() {
-    _keyCtrl.dispose();
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final coachCtrl = context.watch<CoachController>();
-    final cfg = coachCtrl.userSettings.configFor(_editingProvider);
-    final query = _searchCtrl.text.trim().toLowerCase();
-    final filteredModels = query.isEmpty
-        ? cfg.availableModels
-        : cfg.availableModels
-            .where((m) =>
-                m.id.toLowerCase().contains(query) || m.displayName.toLowerCase().contains(query))
-            .toList();
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.86,
-      minChildSize: 0.55,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (_, scrollCtrl) => ListView(
-        controller: scrollCtrl,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-        children: [
-          Text(
-            'تنظیمات مربی هوشمند و API اختصاصی',
-            style: context.tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'هر حساب کاربری می‌تواند API اختصاصی خودش را وصل کند. بعد از ثبت کلید، مدل‌های فعال یک‌بار بررسی و ذخیره می‌شوند (و فقط در صورت خطای مدل دوباره بررسی می‌شوند).',
-            style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant),
-          ),
-          const SizedBox(height: 14),
-
-          if (coachCtrl.statusMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: PolandColors.duoGreen.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: PolandColors.duoGreen),
-              ),
-              child: Text(
-                coachCtrl.statusMessage!,
-                style: context.tt.bodySmall?.copyWith(
-                  color: PolandColors.duoGreenShadow,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          if (coachCtrl.errorMessage != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: context.polandColors.errorContainer,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: PolandColors.heartRuby),
-              ),
-              child: Text(
-                coachCtrl.errorMessage!,
-                style: context.tt.bodySmall?.copyWith(
-                  color: PolandColors.heartRubyShadow,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-
-          // Provider Selector Chips (All 5 BYOK providers + Poland default)
-          Text(
-            'انتخاب سرویس‌دهنده هوش مصنوعی:',
-            style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: AiProviderType.values.map((p) {
-              final isEditing = p == _editingProvider;
-              final isActive = p == coachCtrl.userSettings.activeProvider;
-              final pCfg = coachCtrl.userSettings.configFor(p);
-              return ChoiceChip(
-                selected: isEditing,
-                selectedColor: PolandColors.coachViolet.withValues(alpha: 0.22),
-                avatar: isActive
-                    ? const Icon(Icons.check_circle_rounded, size: 16, color: PolandColors.duoGreen)
-                    : (p.requiresKey && pCfg.isConfigured
-                        ? const Icon(Icons.vpn_key_rounded, size: 15, color: PolandColors.duoSkyBlue)
-                        : null),
-                label: Text(p.labelFa),
-                onSelected: (_) {
-                  setState(() {
-                    _editingProvider = p;
-                    _keyCtrl.clear();
-                    _searchCtrl.clear();
-                  });
-                  if (!p.requiresKey) {
-                    coachCtrl.selectActiveProvider(p);
-                  }
-                },
-              );
-            }).toList(),
-          ),
-
-          const SizedBox(height: 18),
-
-          if (!_editingProvider.requiresKey) ...[
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.polandColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'سرور پیش‌فرض پولند فعال است',
-                    style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'نیازی به وارد کردن کلید API نیست. اگر می‌خواهی از حساب اختصاصی Google AI Studio، OpenRouter، OpenCode، Claude یا OpenAI خودت استفاده کنی، یکی از گزینه‌های بالا را انتخاب کن.',
-                    style: context.tt.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-          ] else ...[
-            // BYOK API Key Input & One-Time Model Analysis
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: context.cs.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: context.polandColors.border, width: 1.5),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'کلید API برای ${_editingProvider.labelFa}',
-                          style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      if (cfg.hasApiKey)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: PolandColors.duoGreen.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            cfg.keyHint.isNotEmpty ? 'ذخیره شده (${cfg.keyHint})' : 'ذخیره شده ✓',
-                            style: context.tt.labelSmall?.copyWith(
-                              color: PolandColors.duoGreen,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: TextField(
-                      controller: _keyCtrl,
-                      obscureText: _obscureKey,
-                      decoration: InputDecoration(
-                        hintText: cfg.hasApiKey
-                            ? 'کلید جدید (یا خالی بگذار برای بررسی مجدد کلید فعلی)'
-                            : _editingProvider.keyPlaceholder,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(() => _obscureKey = !_obscureKey),
-                          icon: Icon(
-                            _obscureKey ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TactileButton(
-                          text: coachCtrl.isAnalyzingModels
-                              ? 'در حال بررسی مدل‌ها...'
-                              : 'ذخیره و بررسی مدل‌های فعال',
-                          height: 46,
-                          backgroundColor: PolandColors.coachViolet,
-                          shadowColor: PolandColors.coachVioletShadow,
-                          onPressed: coachCtrl.isAnalyzingModels
-                              ? null
-                              : () async {
-                                  final ok = await coachCtrl.analyzeAndSaveProviderKey(
-                                    provider: _editingProvider,
-                                    apiKey: _keyCtrl.text,
-                                  );
-                                  if (ok) {
-                                    _keyCtrl.clear();
-                                  }
-                                },
-                        ),
-                      ),
-                      if (cfg.hasApiKey) ...[
-                        const SizedBox(width: 8),
-                        IconButton.outlined(
-                          tooltip: 'حذف کلید این سرویس',
-                          onPressed: () => coachCtrl.clearProviderKey(_editingProvider),
-                          icon: const Icon(Icons.delete_outline_rounded, color: PolandColors.heartRuby),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Discovered Models Picker
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'مدل‌های شناسایی‌شده (${cfg.availableModels.length})',
-                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                if (cfg.hasApiKey && coachCtrl.userSettings.activeProvider != _editingProvider)
-                  TextButton(
-                    onPressed: () => coachCtrl.selectActiveProvider(_editingProvider),
-                    child: const Text('فعال‌سازی این سرویس'),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (cfg.availableModels.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: context.cs.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'هنوز بررسی مدل‌ها برای ${_editingProvider.labelFa} انجام نشده. کلید API رو وارد کن و دکمه «ذخیره و بررسی مدل‌های فعال» رو بزن تا مدل‌های قابل دسترس برات لیست بشن.',
-                  style: context.tt.bodySmall,
-                ),
-              )
-            else ...[
-              if (cfg.availableModels.length > 8) ...[
-                TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'جستجوی نام مدل...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
-              for (final model in filteredModels) ...[
-                Builder(builder: (context) {
-                  final selected = cfg.selectedModel == model.id &&
-                      coachCtrl.userSettings.activeProvider == _editingProvider;
-                  final isUnavailable =
-                      model.unavailable || cfg.isModelMarkedUnavailable(model.id);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: isUnavailable
-                          ? context.polandColors.errorContainer.withValues(alpha: 0.45)
-                          : (selected
-                              ? PolandColors.coachViolet.withValues(alpha: 0.14)
-                              : context.cs.surface),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: isUnavailable
-                              ? PolandColors.heartRuby
-                              : (selected ? PolandColors.coachViolet : context.polandColors.border),
-                          width: selected ? 2 : 1.2,
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: isUnavailable
-                            ? null
-                            : () => coachCtrl.selectModelForProvider(_editingProvider, model.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      model.displayName,
-                                      style: context.tt.labelLarge?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        decoration: isUnavailable
-                                            ? TextDecoration.lineThrough
-                                            : TextDecoration.none,
-                                      ),
-                                    ),
-                                    Directionality(
-                                      textDirection: TextDirection.ltr,
-                                      child: Text(
-                                        model.id,
-                                        style: context.tt.labelSmall?.copyWith(
-                                          color: context.cs.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (isUnavailable)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: PolandColors.heartRuby,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'ناموجود روی این API',
-                                    style: context.tt.labelSmall?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                )
-                              else if (selected)
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: PolandColors.coachViolet,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ],
-          ],
-        ],
       ),
     );
   }

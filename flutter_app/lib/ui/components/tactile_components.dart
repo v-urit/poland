@@ -11,9 +11,9 @@ import 'animated_poland_panda.dart';
 class TactileButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
-  final Color backgroundColor;
-  final Color shadowColor;
-  final Color textColor;
+  final Color? backgroundColor;
+  final Color? shadowColor;
+  final Color? textColor;
   final double height;
   final IconData? icon;
   final bool loading;
@@ -22,9 +22,9 @@ class TactileButton extends StatefulWidget {
     super.key,
     required this.text,
     required this.onPressed,
-    this.backgroundColor = PolandColors.duoGreen,
-    this.shadowColor = PolandColors.duoGreenShadow,
-    this.textColor = Colors.white,
+    this.backgroundColor,
+    this.shadowColor,
+    this.textColor,
     this.height = 54,
     this.icon,
     this.loading = false,
@@ -43,9 +43,13 @@ class _TactileButtonState extends State<TactileButton> {
   Widget build(BuildContext context) {
     const lipHeight = 5.0;
     final cs = Theme.of(context).colorScheme;
-    final effectiveBg = _enabled ? widget.backgroundColor : cs.surfaceContainerHighest;
-    final effectiveShadow = _enabled ? widget.shadowColor : cs.outline;
-    final effectiveFg = _enabled ? widget.textColor : cs.onSurfaceVariant;
+    final defaultBg = cs.primary;
+    final defaultShadow =
+        context.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B);
+    final defaultFg = cs.onPrimary;
+    final effectiveBg = _enabled ? (widget.backgroundColor ?? defaultBg) : cs.surfaceContainerHighest;
+    final effectiveShadow = _enabled ? (widget.shadowColor ?? defaultShadow) : cs.outline;
+    final effectiveFg = _enabled ? (widget.textColor ?? defaultFg) : cs.onSurfaceVariant;
     final pressOffset = (_pressed && _enabled) ? lipHeight : 0.0;
 
     return LayoutBuilder(
@@ -147,20 +151,21 @@ class _TactileButtonState extends State<TactileButton> {
 /// Exact 1-to-1 Flutter port of TactileComponents.kt -> DuolingoProgressBar.
 class DuolingoProgressBar extends StatelessWidget {
   final double progress;
-  final Color color;
+  final Color? color;
   final Color? trackColor;
   final double height;
 
   const DuolingoProgressBar({
     super.key,
     required this.progress,
-    this.color = PolandColors.duoGreen,
+    this.color,
     this.trackColor,
     this.height = 16,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveColor = color ?? context.cs.primary;
     final effectiveTrack = trackColor ?? context.cs.surfaceContainerHighest;
     final target = progress.clamp(0.06, 1.0);
 
@@ -177,7 +182,7 @@ class DuolingoProgressBar extends StatelessWidget {
             child: CustomPaint(
               painter: _GlossyProgressBarPainter(
                 progress: animValue,
-                color: color,
+                color: effectiveColor,
                 trackColor: effectiveTrack,
               ),
             ),
@@ -277,12 +282,12 @@ class TopHudBar extends StatelessWidget {
                 Material(
                   color: context.cs.surface,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: borderColor, width: 2),
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(color: borderColor, width: 1.2),
                   ),
                   child: InkWell(
                     onTap: onCourseClick,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       child: Row(
@@ -390,7 +395,7 @@ class TopHudBar extends StatelessWidget {
               ],
             ),
           ),
-          Divider(height: 2, thickness: 2, color: borderColor),
+          Divider(height: 1, thickness: 1, color: borderColor),
         ],
       ),
     );
@@ -433,6 +438,10 @@ class UnitSectionBanner extends StatelessWidget {
             decoration: BoxDecoration(
               color: bannerColor,
               borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: context.isDark ? 0.14 : 0.08),
+                width: 1.0,
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -625,7 +634,7 @@ class _LessonPathNodeState extends State<LessonPathNode>
       case 2:
         return 'تثبیت';
       case 3:
-        return 'چالش طلایی! 🔥';
+        return 'دور طلایی';
       default:
         return 'مرور';
     }
@@ -637,14 +646,17 @@ class _LessonPathNodeState extends State<LessonPathNode>
     final borderColor = context.polandColors.border;
 
     final faceColor = !widget.unlocked
-        ? (isDark ? const Color(0xFF2B3E47) : const Color(0xFFE5E5E5))
+        ? (isDark ? const Color(0xFF1F1F23) : const Color(0xFFE4E4E7))
         : (_isGolden ? PolandColors.duoGold : widget.unitAccentColor);
     final lipColor = !widget.unlocked
-        ? (isDark ? const Color(0xFF1F2E35) : const Color(0xFFB7B7B7))
+        ? (isDark ? const Color(0xFF141417) : const Color(0xFFD4D4D8))
         : (_isGolden ? PolandColors.duoGoldShadow : widget.unitAccentShadow);
+    final faceIsLight = ThemeData.estimateBrightnessForColor(faceColor) == Brightness.light;
     final iconColor = !widget.unlocked
-        ? (isDark ? const Color(0xFF566B75) : const Color(0xFFAFAFAF))
-        : (_isGolden ? const Color(0xFF5A3700) : Colors.white);
+        ? (isDark ? const Color(0xFF52525B) : const Color(0xFF71717A))
+        : (_isGolden
+            ? const Color(0xFF3C2700)
+            : (faceIsLight ? const Color(0xFF09090B) : Colors.white));
     final ringActiveColor = _isGolden ? PolandColors.duoGold : widget.unitAccentColor;
 
     const lipDp = 7.0;
@@ -669,10 +681,10 @@ class _LessonPathNodeState extends State<LessonPathNode>
                   decoration: BoxDecoration(
                     color: context.cs.surface,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor, width: 2),
+                    border: Border.all(color: borderColor, width: 1.5),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
+                        color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.07),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -683,8 +695,8 @@ class _LessonPathNodeState extends State<LessonPathNode>
                     style: context.tt.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: _isGolden
-                          ? PolandColors.duoGoldShadow
-                          : widget.unitAccentColor,
+                          ? PolandColors.duoGold
+                          : context.cs.onSurface,
                     ),
                   ),
                 ),
@@ -778,10 +790,11 @@ class _LessonPathNodeState extends State<LessonPathNode>
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                       colors: [
-                                        Color(0xFFFFE57F),
+                                        PolandColors.duoGoldHighlight,
                                         PolandColors.duoGold,
-                                        Color(0xFFFFB300),
+                                        PolandColors.duoGoldDeep,
                                       ],
+                                      stops: [0.0, 0.52, 1.0],
                                     )
                                   : null,
                               color: _isGolden ? null : faceColor,
@@ -828,10 +841,10 @@ class _LessonPathNodeState extends State<LessonPathNode>
           ),
         ),
         Text(
-          _isGolden ? 'طلایی شد ✨ ۴/۴' : '${widget.completions} از ۴',
+          _isGolden ? 'طلایی · ۴/۴' : '${widget.completions} از ۴',
           style: context.tt.labelSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            color: _isGolden ? PolandColors.duoGoldShadow : context.cs.onSurfaceVariant,
+            color: _isGolden ? context.polandColors.idleInk : context.cs.onSurfaceVariant,
           ),
         ),
       ],
@@ -999,12 +1012,12 @@ class _PathTreasureChestNodeState extends State<PathTreasureChestNode>
         ? context.cs.surfaceContainerHighest
         : (widget.unlocked
             ? PolandColors.duoGold
-            : (isDark ? const Color(0xFF2B3E47) : const Color(0xFFE5E5E5)));
+            : (isDark ? const Color(0xFF2A2A2E) : const Color(0xFFE5E5EA)));
     final lip = widget.claimed
         ? context.polandColors.border
         : (widget.unlocked
             ? PolandColors.duoGoldShadow
-            : (isDark ? const Color(0xFF1F2E35) : const Color(0xFFB7B7B7)));
+            : (isDark ? const Color(0xFF1C1C20) : const Color(0xFFC7C7CC)));
 
     final box = GestureDetector(
       onTap: _shouldWiggle ? widget.onTap : null,
@@ -1069,7 +1082,7 @@ class _PathTreasureChestNodeState extends State<PathTreasureChestNode>
           style: context.tt.labelSmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: _shouldWiggle
-                ? PolandColors.duoGoldShadow
+                ? context.polandColors.idleInk
                 : context.cs.onSurfaceVariant,
           ),
         ),
@@ -1085,6 +1098,7 @@ class TimedBossNode extends StatefulWidget {
   final bool unlocked;
   final bool completed;
   final int bestSecondsLeft;
+  final PandaMood mood;
   final VoidCallback onTap;
 
   const TimedBossNode({
@@ -1093,6 +1107,7 @@ class TimedBossNode extends StatefulWidget {
     required this.unlocked,
     required this.completed,
     required this.bestSecondsLeft,
+    this.mood = PandaMood.kungFu,
     required this.onTap,
   });
 
@@ -1170,19 +1185,44 @@ class _TimedBossNodeState extends State<TimedBossNode>
               child: Row(
                 children: [
                   if (widget.unlocked)
-                    const AnimatedPolandPanda(mood: PandaMood.kungFu, size: 64)
+                    AnimatedPolandPanda(mood: widget.mood, size: 64)
                   else
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: context.cs.surfaceContainerHighest,
-                      ),
-                      child: Icon(
-                        Icons.lock_rounded,
-                        color: context.cs.onSurfaceVariant,
-                        size: 26,
+                    SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        clipBehavior: Clip.none,
+                        children: [
+                          Opacity(
+                            opacity: 0.72,
+                            child: AnimatedPolandPanda(
+                              mood: widget.mood,
+                              size: 56,
+                            ),
+                          ),
+                          PositionedDirectional(
+                            end: -2,
+                            bottom: -2,
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: context.cs.surfaceContainerHighest,
+                                border: Border.all(
+                                  color: context.cs.outline.withValues(alpha: 0.7),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.lock_rounded,
+                                color: context.cs.onSurfaceVariant,
+                                size: 13,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   const SizedBox(width: 12),
@@ -1247,16 +1287,19 @@ class _TimedBossNodeState extends State<TimedBossNode>
   }
 }
 
-/// Full-screen Golden Transformation Celebration when a lesson reaches 4/4!
-/// Exact 1-to-1 Flutter port of TactileComponents.kt -> GoldenCelebrationOverlay.
+/// Full-screen Golden Mastery Celebration when a lesson reaches 4/4!
+/// Fully responsive across compact mobile, landscape, tablet, and desktop viewports.
 class GoldenCelebrationOverlay extends StatefulWidget {
   final String lessonTitleFa;
   final VoidCallback onDismiss;
+
+  final PandaMood? celebrationMood;
 
   const GoldenCelebrationOverlay({
     super.key,
     required this.lessonTitleFa,
     required this.onDismiss,
+    this.celebrationMood,
   });
 
   @override
@@ -1265,137 +1308,210 @@ class GoldenCelebrationOverlay extends StatefulWidget {
 
 class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _spinCtrl;
+  late final AnimationController _pulseCtrl;
+  late final PandaMood _mood;
 
   @override
   void initState() {
     super.initState();
-    _spinCtrl = AnimationController(
+    _mood = widget.celebrationMood ??
+        PandaMood.pickCelebrationMood(math.Random().nextInt(10000));
+    _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 6000),
-    )..repeat();
+      duration: const Duration(milliseconds: 3600),
+    )..repeat(reverse: true);
   }
 
   @override
   void dispose() {
-    _spinCtrl.dispose();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.78),
-      child: GestureDetector(
-        onTap: widget.onDismiss,
-        behavior: HitTestBehavior.opaque,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _spinCtrl,
-                builder: (_, __) => CustomPaint(
-                  painter: _GoldenRaysPainter(spinDeg: _spinCtrl.value * 360.0),
-                ),
+    final isDark = context.isDark;
+    final goldBorder = isDark
+        ? PolandColors.duoGold.withValues(alpha: 0.72)
+        : PolandColors.duoGoldDeep.withValues(alpha: 0.80);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SizedBox.expand(
+        child: Material(
+          color: Colors.black.withValues(alpha: isDark ? 0.78 : 0.62),
+          child: GestureDetector(
+            onTap: widget.onDismiss,
+            behavior: HitTestBehavior.opaque,
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isCompactHeight = constraints.maxHeight < 540;
+                  final isNarrowWidth = constraints.maxWidth < 360;
+                  final orbSize = (constraints.maxHeight * (isCompactHeight ? 0.20 : 0.22))
+                      .clamp(76.0, 140.0);
+                  final horizontalPad = isNarrowWidth ? 14.0 : 20.0;
+                  final verticalPad = isCompactHeight ? 12.0 : 20.0;
+                  final cardPad = isCompactHeight ? 16.0 : 24.0;
+
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: AnimatedBuilder(
+                            animation: _pulseCtrl,
+                            builder: (_, __) => CustomPaint(
+                              painter: _GoldenAuraPainter(
+                                pulse: Curves.easeInOut.transform(_pulseCtrl.value),
+                                isDark: isDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: horizontalPad,
+                          vertical: verticalPad,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: math.max(0.0, constraints.maxHeight - verticalPad * 2),
+                          ),
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () {}, // block tap-through on card
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 420),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(cardPad),
+                                  decoration: BoxDecoration(
+                                    color: context.cs.surface,
+                                    borderRadius: BorderRadius.circular(28),
+                                    border: Border.all(color: goldBorder, width: 2),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: PolandColors.duoGold.withValues(
+                                          alpha: isDark ? 0.22 : 0.18,
+                                        ),
+                                        blurRadius: 36,
+                                        spreadRadius: 2,
+                                        offset: const Offset(0, 12),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: context.polandColors.goldGlow,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: PolandColors.duoGold.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'تسلط کامل (۴ از ۴)',
+                                          style: context.tt.labelMedium?.copyWith(
+                                            color: context.polandColors.idleInk,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                  SizedBox(height: isCompactHeight ? 10 : 14),
+                                  AnimatedPolandPanda(
+                                    mood: _mood,
+                                    size: orbSize,
+                                  ),
+                                  SizedBox(height: isCompactHeight ? 8 : 12),
+                                  Text(
+                                    'این درس طلایی شد!',
+                                    textAlign: TextAlign.center,
+                                    style: (isNarrowWidth
+                                            ? context.tt.titleLarge
+                                            : context.tt.headlineSmall)
+                                        ?.copyWith(
+                                      color: context.polandColors.idleInk,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'هر ۴ دورِ «${widget.lessonTitleFa}» رو عالی رد کردی و ۴۵ الماس گرفتی. دیگه این بخش کامل تو ذهنت مونده.',
+                                    textAlign: TextAlign.center,
+                                    style: context.tt.bodyMedium?.copyWith(
+                                      color: context.cs.onSurfaceVariant,
+                                      height: 1.55,
+                                    ),
+                                  ),
+                                  SizedBox(height: isCompactHeight ? 16 : 22),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: TactileButton(
+                                      text: 'ادامه مسیر',
+                                      backgroundColor: PolandColors.duoGold,
+                                      shadowColor: PolandColors.duoGoldShadow,
+                                      textColor: const Color(0xFF2B1D00),
+                                      onPressed: widget.onDismiss,
+                                    ),
+                                  ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
-            GestureDetector(
-              onTap: () {}, // block tap-through on card
-              child: FractionallySizedBox(
-                widthFactor: 0.88,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: context.cs.surface,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(color: PolandColors.duoGold, width: 3),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const AnimatedPolandPanda(
-                          mood: PandaMood.happyJump,
-                          size: 148,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'آفرین! این درس طلایی شد 🌟',
-                          textAlign: TextAlign.center,
-                          style: context.tt.headlineSmall?.copyWith(
-                            color: PolandColors.duoGoldShadow,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'عالی بود! هر ۴ مرحله درس «${widget.lessonTitleFa}» رو با موفقیت کامل کردی و ۴۵ بامبو جایزه گرفتی! یک قدم بزرگ به تسلط واقعی نزدیک‌تر شدی 🚀',
-                          textAlign: TextAlign.center,
-                          style: context.tt.bodyMedium?.copyWith(
-                            color: context.cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TactileButton(
-                            text: 'بزن بریم درس بعدی! 🚀',
-                            backgroundColor: PolandColors.duoGold,
-                            shadowColor: PolandColors.duoGoldShadow,
-                            textColor: const Color(0xFF422800),
-                            onPressed: widget.onDismiss,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _GoldenRaysPainter extends CustomPainter {
-  final double spinDeg;
-  const _GoldenRaysPainter({required this.spinDeg});
+/// Soft, responsive radial champagne-gold ambient halo (zero cartoon rays or dots).
+class _GoldenAuraPainter extends CustomPainter {
+  final double pulse;
+  final bool isDark;
+
+  const _GoldenAuraPainter({required this.pulse, required this.isDark});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.42);
-    const rayCount = 14;
-    final rayPaint = Paint()
-      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.25)
-      ..strokeWidth = 10
-      ..strokeCap = StrokeCap.round;
+    final center = Offset(size.width / 2, size.height * 0.46);
+    final baseRadius = math.min(size.width, size.height) * (0.46 + pulse * 0.06);
+    final rect = Rect.fromCircle(center: center, radius: baseRadius);
 
-    for (var i = 0; i < rayCount; i++) {
-      final angle = (spinDeg + i * (360.0 / rayCount)) * math.pi / 180.0;
-      final endX = center.dx + size.width * 0.65 * math.cos(angle);
-      final endY = center.dy + size.width * 0.65 * math.sin(angle);
-      canvas.drawLine(center, Offset(endX, endY), rayPaint);
-    }
-
-    for (var p = 0; p < 24; p++) {
-      final a = (spinDeg * 1.4 + p * 15.0) * math.pi / 180.0;
-      final radius = 95.0 + (p % 4) * 38.0;
-      final px = center.dx + radius * math.cos(a);
-      final py = center.dy + radius * math.sin(a);
-      canvas.drawCircle(
-        Offset(px, py),
-        3.0 + (p % 3) * 2.0,
-        Paint()
-          ..color = p.isEven ? const Color(0xFFFFE57F) : const Color(0xFFFFC800),
-      );
-    }
+    canvas.drawCircle(
+      center,
+      baseRadius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            PolandColors.duoGoldHighlight.withValues(alpha: isDark ? 0.18 : 0.24),
+            PolandColors.duoGold.withValues(alpha: isDark ? 0.09 : 0.11),
+            PolandColors.duoGold.withValues(alpha: 0.0),
+          ],
+          stops: const [0.0, 0.48, 1.0],
+        ).createShader(rect),
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _GoldenRaysPainter oldDelegate) =>
-      oldDelegate.spinDeg != spinDeg;
+  bool shouldRepaint(covariant _GoldenAuraPainter oldDelegate) =>
+      oldDelegate.pulse != pulse || oldDelegate.isDark != isDark;
 }

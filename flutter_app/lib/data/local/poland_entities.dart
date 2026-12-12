@@ -17,7 +17,7 @@ class UserProfileEntity {
 
   const UserProfileEntity({
     this.id = 1,
-    this.displayName = 'زبان‌آموز پولند',
+    this.displayName = 'فراگیر مِسترا',
     this.friendCode = 'PLD-4821',
     this.activeCourseId = 'en',
     this.totalXp = 0,
@@ -89,7 +89,7 @@ class UserProfileEntity {
 
   factory UserProfileEntity.fromMap(Map<String, Object?> m) => UserProfileEntity(
         id: (m['id'] as num?)?.toInt() ?? 1,
-        displayName: (m['displayName'] as String?) ?? 'زبان‌آموز پولند',
+        displayName: (m['displayName'] as String?) ?? 'فراگیر مِسترا',
         friendCode: (m['friendCode'] as String?) ?? 'PLD-4821',
         activeCourseId: (m['activeCourseId'] as String?) ?? 'en',
         totalXp: (m['totalXp'] as num?)?.toInt() ?? 0,

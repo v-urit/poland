@@ -152,7 +152,7 @@ class RemoteProfileDto {
       phone: (j['phone'] as String?) ?? '',
       avatarUrl: (j['avatarUrl'] as String?) ?? '',
       authProvider: (j['authProvider'] as String?) ?? 'password',
-      displayName: (j['displayName'] as String?) ?? 'زبان‌آموز پولند',
+      displayName: (j['displayName'] as String?) ?? 'فراگیر مِسترا',
       friendCode: (j['friendCode'] as String?) ?? 'PLD-0000',
       activeCourseId: (j['activeCourseId'] as String?) ?? 'en',
       totalXp: (j['totalXp'] as num?)?.toInt() ?? 0,
@@ -192,6 +192,36 @@ class AuthResponseDto {
         token: (j['token'] as String?) ?? '',
         profile: RemoteProfileDto.fromJson(j['profile'] as Map<String, dynamic>),
         isNewUser: (j['isNewUser'] as bool?) ?? false,
+      );
+}
+
+class OtpSendResponseDto {
+  final bool sent;
+  final String phone;
+  final String maskedPhone;
+  final int expiresInSeconds;
+  final int resendAfterSeconds;
+  final int codeLength;
+  final String provider;
+
+  const OtpSendResponseDto({
+    required this.sent,
+    required this.phone,
+    required this.maskedPhone,
+    required this.expiresInSeconds,
+    required this.resendAfterSeconds,
+    this.codeLength = 6,
+    this.provider = 'melipayamak',
+  });
+
+  factory OtpSendResponseDto.fromJson(Map<String, dynamic> j) => OtpSendResponseDto(
+        sent: (j['sent'] as bool?) ?? true,
+        phone: (j['phone'] as String?) ?? '',
+        maskedPhone: (j['maskedPhone'] as String?) ?? '',
+        expiresInSeconds: (j['expiresInSeconds'] as num?)?.toInt() ?? 120,
+        resendAfterSeconds: (j['resendAfterSeconds'] as num?)?.toInt() ?? 60,
+        codeLength: (j['codeLength'] as num?)?.toInt() ?? 6,
+        provider: (j['provider'] as String?) ?? 'melipayamak',
       );
 }
 

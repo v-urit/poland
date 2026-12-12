@@ -1,9 +1,55 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { KayaCoachGateway, clampText } from './kaya_coach_gateway.mjs';
+import { MelipayamakOtpService } from './melipayamak_otp_service.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Safely loads server-side `.env` files (root or backend) if present on disk.
+ * Never overwrites already-defined OS environment variables, ignores empty values,
+ * and never prints secret values to stdout/stderr.
+ */
+function loadServerEnvFiles() {
+  const candidates = [
+    path.join(__dirname, '..', '.env'),
+    path.join(__dirname, '..', 'backend', '.env'),
+  ];
+  for (const envPath of candidates) {
+    if (!fs.existsSync(envPath)) continue;
+    try {
+      const raw = fs.readFileSync(envPath, 'utf8');
+      for (const rawLine of raw.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#')) continue;
+        const eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) continue;
+        const key = line.slice(0, eqIdx).trim();
+        let val = line.slice(eqIdx + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1).trim();
+        }
+        if (!key || !val) continue;
+        if (!process.env[key]) {
+          process.env[key] = val;
+        }
+      }
+    } catch {
+      // Ignore unreadable local .env file
+    }
+  }
+}
+
+loadServerEnvFiles();
+
+const kayaCoach = new KayaCoachGateway();
+const melipayamakOtp = new MelipayamakOtpService();
 const distDir = path.join(__dirname, 'web_dist');
 const buildDir = path.join(__dirname, 'build', 'web');
 const nginxPort = Number(process.env.NGINX_PORT || 8080);
@@ -42,7 +88,6 @@ const AUDIO_ROOTS = [
 ];
 
 // Lightweight in-memory offset index of pre-generated static `.polpack` archives per language.
-// Zero runtime TTS generation: all audio clips are permanently pre-built inside the project.
 const packIndexCache = new Map();
 
 function loadLangPackIndex(lang) {
@@ -105,13 +150,68 @@ function loadLangPackIndex(lang) {
   return clips;
 }
 
-function sendJson(res, status, obj) {
+function sendJson(res, status, obj, extraHeaders = {}) {
   const payload = JSON.stringify(obj);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(payload);
+}
+
+function readJsonBody(req, maxBytes = 32 * 1024) {
+  return new Promise((resolve, reject) => {
+    let total = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > maxBytes) {
+        reject(Object.assign(new Error('Payload too large'), { statusCode: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const raw = Buffer.concat(chunks).toString('utf8').trim();
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(Object.assign(new Error('Invalid JSON'), { statusCode: 400 }));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function resolveCoachUserKey(req, bodyAccountKey = '') {
+  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const remoteIp = forwarded || req.socket?.remoteAddress || 'unknown';
+  const hdrAccount = clampText(
+    req.headers['x-coach-user'] || req.headers['x-mestra-account'] || bodyAccountKey || '',
+    80
+  );
+  // Scope quota by both account identifier and client IP so quota cannot be trivialized
+  return hdrAccount ? `${hdrAccount}::${remoteIp}` : `ip::${remoteIp}`;
+}
+
+function resolveRequestId(req, bodyRequestId = '') {
+  const candidate = clampText(
+    bodyRequestId || req.headers['x-idempotency-key'] || req.headers['x-request-id'] || '',
+    96
+  );
+  return candidate || crypto.randomUUID();
+}
+
+function isSensitiveDotfileRequest(urlPath) {
+  const lowered = urlPath.toLowerCase();
+  return (
+    lowered === '/.env' ||
+    lowered.startsWith('/.env.') ||
+    lowered.includes('/.env') ||
+    lowered.includes('/.git')
+  );
 }
 
 function resolveStaticAudioFile(urlPath) {
@@ -177,7 +277,7 @@ function serveByteRange(req, res, { filePath, baseOffset = 0, totalSize, content
         'Content-Length': chunkLength,
         'Content-Range': `bytes ${start}-${end}/${totalSize}`,
         'Accept-Ranges': 'bytes',
-        'ETag': etag,
+        ETag: etag,
         'Cache-Control': cacheControl,
       });
       if (req.method === 'HEAD') {
@@ -199,7 +299,7 @@ function serveByteRange(req, res, { filePath, baseOffset = 0, totalSize, content
     'Content-Type': contentType,
     'Content-Length': totalSize,
     'Accept-Ranges': 'bytes',
-    'ETag': etag,
+    ETag: etag,
     'Cache-Control': cacheControl,
   });
   if (req.method === 'HEAD') {
@@ -221,9 +321,17 @@ function resolveWebDir() {
   return null;
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
-    const urlPath = (req.url || '/').split('?')[0];
+    const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1');
+    const urlPath = parsedUrl.pathname;
+
+    // Never serve .env or VCS dotfiles over HTTP
+    if (isSensitiveDotfileRequest(urlPath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
 
     if ((req.method === 'GET' || req.method === 'HEAD') && urlPath === '/health') {
       if (req.method === 'HEAD') {
@@ -234,7 +342,217 @@ const server = http.createServer((req, res) => {
         res.end();
         return;
       }
-      return sendJson(res, 200, { status: 'ok', staticAudioOnly: true });
+      return sendJson(res, 200, {
+        status: 'ok',
+        staticAudioOnly: true,
+        kayaCoachReady: kayaCoach.isConfigured,
+        kayaModel: kayaCoach.model,
+        kayaThinkingModel: kayaCoach.thinkingModel,
+        smsOtpReady: melipayamakOtp.isConfigured,
+        smsOtpProvider: 'melipayamak',
+        smsOtpMode: melipayamakOtp.transportMode,
+      });
+    }
+
+    // Melipayamak (ملی پیامک) Phone OTP Authentication Routes
+    if (req.method === 'GET' && urlPath === '/api/v1/auth/otp/status') {
+      return sendJson(res, 200, melipayamakOtp.getPublicStatus());
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/v1/auth/otp/send') {
+      let body;
+      try {
+        body = await readJsonBody(req, 8 * 1024);
+      } catch (e) {
+        return sendJson(res, e.statusCode || 400, { error: 'ساختار درخواست نامعتبر است.' });
+      }
+      const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+      const clientIp = forwarded || req.socket?.remoteAddress || 'unknown';
+      const result = await melipayamakOtp.sendOtp({
+        phone: body.phone,
+        clientIp,
+      });
+      if (!result.ok) {
+        return sendJson(res, result.status, {
+          error: result.error,
+          code: result.code,
+          retryAfterSeconds: result.retryAfterSeconds ?? 0,
+        });
+      }
+      return sendJson(res, 200, result.data);
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/v1/auth/otp/verify') {
+      let body;
+      try {
+        body = await readJsonBody(req, 8 * 1024);
+      } catch (e) {
+        return sendJson(res, e.statusCode || 400, { error: 'ساختار درخواست نامعتبر است.' });
+      }
+      const result = melipayamakOtp.verifyOtp({
+        phone: body.phone,
+        code: body.code,
+        displayName: body.displayName,
+        activeCourseId: body.activeCourseId,
+      });
+      if (!result.ok) {
+        return sendJson(res, result.status, {
+          error: result.error,
+          code: result.code,
+        });
+      }
+      return sendJson(res, result.status, result.data);
+    }
+
+    if ((req.method === 'GET' || req.method === 'PUT') && urlPath === '/api/v1/profile') {
+      if (req.method === 'GET') {
+        const profile = melipayamakOtp.getProfileByToken(req.headers.authorization);
+        if (!profile) {
+          return sendJson(res, 401, { error: 'نشست کاربری معتبر نیست؛ دوباره وارد شوید.' });
+        }
+        return sendJson(res, 200, { profile });
+      }
+      let body;
+      try {
+        body = await readJsonBody(req, 64 * 1024);
+      } catch (e) {
+        return sendJson(res, e.statusCode || 400, { error: 'ساختار درخواست نامعتبر است.' });
+      }
+      const profile = melipayamakOtp.syncProfileByToken(req.headers.authorization, body);
+      if (!profile) {
+        return sendJson(res, 401, { error: 'نشست کاربری معتبر نیست؛ دوباره وارد شوید.' });
+      }
+      return sendJson(res, 200, { profile });
+    }
+
+    // Managed Kaya AI (GLM 5.3 Flash) Coach Quota & Chat Proxy Routes
+    if (req.method === 'GET' && urlPath === '/api/v1/coach/quota') {
+      const accountKey = parsedUrl.searchParams.get('accountKey') || '';
+      const userKey = resolveCoachUserKey(req, accountKey);
+      return sendJson(res, 200, kayaCoach.getQuotaSnapshot(userKey, 'free'));
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/v1/coach/managed-chat') {
+      let body;
+      try {
+        body = await readJsonBody(req, 32 * 1024);
+      } catch (e) {
+        return sendJson(res, e.statusCode || 400, {
+          error: e.statusCode === 413 ? 'حجم پیام بیش از حد مجاز است.' : 'ساختار درخواست نامعتبر است.',
+        });
+      }
+      const userKey = resolveCoachUserKey(req, typeof body.accountKey === 'string' ? body.accountKey : '');
+      const requestId = resolveRequestId(req, typeof body.requestId === 'string' ? body.requestId : '');
+      // Tier is always server-authoritative (free in preview mode; PostgreSQL users.subscription_tier in Go backend)
+      const result = await kayaCoach.sendChat({
+        userKey,
+        tier: 'free',
+        requestId,
+        targetLanguage: body.targetLanguage,
+        message: body.message ?? body.content,
+        history: body.history,
+        learnerSummary: body.learnerSummary,
+        contextPrompt: body.contextPrompt,
+        thinkingEnabled: body.thinkingEnabled === true,
+      });
+      const headers = { 'X-Request-Id': result.requestId || requestId };
+      if (!result.ok) {
+        return sendJson(
+          res,
+          result.status,
+          {
+            error: result.error,
+            code: result.code,
+            requestId: result.requestId || requestId,
+            retryAfterSeconds: result.retryAfterSeconds ?? 0,
+            quota: result.quota,
+          },
+          headers
+        );
+      }
+      return sendJson(
+        res,
+        200,
+        {
+          requestId: result.requestId || requestId,
+          reply: result.reply,
+          detectedMistakes: Array.isArray(result.detectedMistakes) ? result.detectedMistakes : [],
+          thinkingContent: result.thinkingContent,
+          thinkingUsed: result.thinkingUsed === true,
+          modelUsed: result.modelUsed,
+          providerUsed: result.providerUsed,
+          usage: result.usage,
+          quota: result.quota,
+        },
+        headers
+      );
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/v1/coach/explain') {
+      let body;
+      try {
+        body = await readJsonBody(req, 16 * 1024);
+      } catch (e) {
+        return sendJson(res, e.statusCode || 400, { error: 'ساختار درخواست نامعتبر است.' });
+      }
+      const userKey = resolveCoachUserKey(req, typeof body.accountKey === 'string' ? body.accountKey : '');
+      const requestId = resolveRequestId(req, typeof body.requestId === 'string' ? body.requestId : '');
+      const prompt = [
+        `زبان هدف: ${clampText(body.targetLanguage, 50)}`,
+        `سوال: ${clampText(body.question, 250)}`,
+        `پاسخ کاربر: ${clampText(body.userAnswer, 180)}`,
+        `پاسخ صحیح: ${clampText(body.correctAnswer, 180)}`,
+        'خیلی کوتاه، گرم و شفاف به فارسی توضیح بده چرا اشتباه شد و یک مثال کاربردی بزن.',
+      ].join('\n');
+      const result = await kayaCoach.sendChat({
+        userKey,
+        tier: 'free',
+        requestId,
+        targetLanguage: body.targetLanguage,
+        message: prompt,
+        thinkingEnabled: false,
+      });
+      const headers = { 'X-Request-Id': result.requestId || requestId };
+      if (!result.ok) {
+        return sendJson(
+          res,
+          result.status,
+          {
+            error: result.error,
+            code: result.code,
+            requestId: result.requestId || requestId,
+            quota: result.quota,
+          },
+          headers
+        );
+      }
+      return sendJson(
+        res,
+        200,
+        {
+          requestId: result.requestId || requestId,
+          reply: result.reply,
+          modelUsed: result.modelUsed,
+          usage: result.usage,
+          quota: result.quota,
+        },
+        headers
+      );
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') && urlPath === '/flutter_service_worker.js') {
+      const swReset =
+        "self.addEventListener('install',()=>self.skipWaiting());" +
+        "self.addEventListener('activate',e=>e.waitUntil(" +
+        "caches.keys().then(k=>Promise.all(k.map(n=>caches.delete(n))))" +
+        ".then(()=>self.registration.unregister())" +
+        ".then(()=>self.clients.claim())));";
+      res.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      });
+      res.end(req.method === 'HEAD' ? undefined : swReset);
+      return;
     }
 
     if ((req.method === 'GET' || req.method === 'HEAD') && urlPath.startsWith('/audio/')) {
@@ -246,7 +564,9 @@ const server = http.createServer((req, res) => {
         const cacheControl =
           ext === '.mp3'
             ? 'public, max-age=31536000, immutable'
-            : (ext === '.polpack' ? 'public, max-age=86400' : 'no-cache');
+            : ext === '.polpack'
+              ? 'public, max-age=86400'
+              : 'no-cache';
         return serveByteRange(req, res, {
           filePath: audioFile,
           baseOffset: 0,
@@ -290,7 +610,7 @@ const server = http.createServer((req, res) => {
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="refresh" content="4" />
-  <title>پولند — در حال آماده‌سازی پیش‌نمایش فلاتر</title>
+  <title>مِسترا — در حال آماده‌سازی پیش‌نمایش فلاتر</title>
   <style>
     body { margin: 0; font-family: system-ui, sans-serif; background: #58CC02; color: #fff; display: grid; place-items: center; min-height: 100vh; text-align: center; }
     .card { padding: 32px 28px; border-radius: 24px; background: rgba(255,255,255,0.14); backdrop-filter: blur(8px); max-width: 380px; }
@@ -300,8 +620,8 @@ const server = http.createServer((req, res) => {
 </head>
 <body>
   <div class="card">
-    <h1>🐼 پولند</h1>
-    <p>نسخه جدید فلاتر با انیمیشن‌های کامل در حال بیلد است... صفحه به‌صورت خودکار تازه‌سازی می‌شود.</p>
+    <h1>مِسترا</h1>
+    <p>نسخه جدید فلاتر در حال بیلد است... صفحه به‌صورت خودکار تازه‌سازی می‌شود.</p>
   </div>
 </body>
 </html>`);
@@ -327,10 +647,22 @@ const server = http.createServer((req, res) => {
 
     const stat = fs.statSync(filePath);
     const ext = path.extname(filePath).toLowerCase();
+    const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+    const noCacheExts = new Set(['.html', '.js', '.json', '.otf', '.ttf', '.woff', '.woff2', '.wasm']);
+    const cacheControl = noCacheExts.has(ext) ? 'no-cache' : 'public, max-age=3600';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, {
+        ETag: etag,
+        'Cache-Control': cacheControl,
+      });
+      res.end();
+      return;
+    }
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
-      'Cache-Control': ext === '.html' || ext === '.js' ? 'no-cache' : 'public, max-age=3600',
+      ETag: etag,
+      'Cache-Control': cacheControl,
     });
     if (req.method === 'HEAD') {
       res.end();

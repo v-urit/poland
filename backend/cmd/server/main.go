@@ -55,15 +55,41 @@ func main() {
 	googleVerifier := auth.NewGoogleTokenVerifier(cfg.GoogleClientIDs, httpClient)
 
 	learningSvc := service.NewLearningService(pool, queries)
-	authSvc := service.NewAuthService(queries, cfg.JWTSecret, googleVerifier, learningSvc)
-	aiSvc := service.NewAIService(cfg.GeminiAPIKey, cfg.GeminiModel, httpClient)
-	coachSvc := service.NewCoachService(pool, cfg.JWTSecret, cfg.GeminiAPIKey, cfg.GeminiModel, httpClient)
+	otpManager := service.NewMelipayamakOtpManager(service.MelipayamakConfig{
+		APIKey:   cfg.MelipayamakAPIKey,
+		Username: cfg.MelipayamakUsername,
+		Password: cfg.MelipayamakPassword,
+		BodyID:   cfg.MelipayamakBodyID,
+	}, cfg.JWTSecret, httpClient)
+	authSvc := service.NewAuthService(queries, cfg.JWTSecret, googleVerifier, otpManager, learningSvc)
+	aiSvc := service.NewAIService(
+		cfg.KayaAPIKey,
+		cfg.KayaBaseURL,
+		cfg.KayaModel,
+		cfg.GeminiAPIKey,
+		cfg.GeminiModel,
+		cfg.CoachMaxTokens,
+		httpClient,
+	)
+	coachSvc := service.NewCoachService(pool, service.KayaCoachConfig{
+		APIKey:               cfg.KayaAPIKey,
+		BaseURL:              cfg.KayaBaseURL,
+		Model:                cfg.KayaModel,
+		ThinkingModel:        cfg.KayaThinkingModel,
+		DailyLimit:           cfg.CoachDailyLimit,
+		ThinkingDailyLimit:   cfg.CoachThinkingDailyLimit,
+		RateLimitSeconds:     cfg.CoachRateLimitSeconds,
+		MaxTokensStandard:    cfg.CoachMaxTokens,
+		MaxTokensThinking:    cfg.CoachMaxTokensThinking,
+		ThinkingBudgetTokens: cfg.CoachThinkingBudgetTokens,
+		MaxConcurrent:        cfg.CoachMaxConcurrent,
+	}, httpClient)
 
 	app := httptransport.NewRouter(cfg, pool, authSvc, learningSvc, aiSvc, coachSvc)
 
 	go func() {
-		log.Printf("Poland Fiber + PostgreSQL backend listening on :%s (env=%s, googleAuthReady=%v, aiReady=%v)",
-			cfg.Port, cfg.Env, authSvc.GoogleConfigured(), aiSvc.Ready())
+		log.Printf("Poland Fiber + PostgreSQL backend listening on :%s (env=%s, smsOtpReady=%v, smsOtpMode=%s, aiReady=%v, kayaModel=%s)",
+			cfg.Port, cfg.Env, authSvc.SmsOtpConfigured(), authSvc.SmsOtpTransportMode(), aiSvc.Ready(), cfg.KayaModel)
 		if err := app.Listen(":" + cfg.Port); err != nil {
 			log.Fatalf("server error: %v", err)
 		}

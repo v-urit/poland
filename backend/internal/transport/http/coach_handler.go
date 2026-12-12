@@ -2,6 +2,8 @@ package http
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 	"poland-backend/internal/service"
@@ -15,36 +17,12 @@ func NewCoachHandler(svc *service.CoachService) *CoachHandler {
 	return &CoachHandler{svc: svc}
 }
 
-func (h *CoachHandler) GetSettings(c *fiber.Ctx) error {
-	settings, err := h.svc.GetSettings(c.UserContext(), currentUserID(c))
+func (h *CoachHandler) GetQuota(c *fiber.Ctx) error {
+	quota, err := h.svc.GetQuota(c.UserContext(), currentUserID(c))
 	if err != nil {
 		return writeServiceError(c, err)
 	}
-	return c.Status(fiber.StatusOK).JSON(settings)
-}
-
-func (h *CoachHandler) UpdateSettings(c *fiber.Ctx) error {
-	var req service.UpdateCoachSettingsInput
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار تنظیمات نامعتبر است"})
-	}
-	settings, err := h.svc.UpdateSettings(c.UserContext(), currentUserID(c), req)
-	if err != nil {
-		return writeServiceError(c, err)
-	}
-	return c.Status(fiber.StatusOK).JSON(settings)
-}
-
-func (h *CoachHandler) AnalyzeProvider(c *fiber.Ctx) error {
-	var req service.AnalyzeProviderInput
-	if err := c.BodyParser(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "درخواست آنالیز نامعتبر است"})
-	}
-	settings, err := h.svc.AnalyzeProviderModels(c.UserContext(), currentUserID(c), req)
-	if err != nil {
-		return writeServiceError(c, err)
-	}
-	return c.Status(fiber.StatusOK).JSON(settings)
+	return c.Status(fiber.StatusOK).JSON(quota)
 }
 
 func (h *CoachHandler) ListConversations(c *fiber.Ctx) error {
@@ -97,23 +75,64 @@ func (h *CoachHandler) DeleteConversation(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{"status": "deleted"})
 }
 
+func resolveHeaderRequestID(c *fiber.Ctx, bodyReqID string) string {
+	if clean := strings.TrimSpace(bodyReqID); clean != "" {
+		return clean
+	}
+	if idem := strings.TrimSpace(c.Get("X-Idempotency-Key")); idem != "" {
+		return idem
+	}
+	return strings.TrimSpace(c.Get("X-Request-Id"))
+}
+
+func writeCoachLimitOrServiceError(c *fiber.Ctx, err error) error {
+	var limitErr *service.CoachLimitError
+	if errors.As(err, &limitErr) {
+		if limitErr.RequestID != "" {
+			c.Set("X-Request-Id", limitErr.RequestID)
+		}
+		if limitErr.RetryAfterSeconds > 0 {
+			c.Set("Retry-After", strconv.Itoa(limitErr.RetryAfterSeconds))
+		}
+		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+			"error":             limitErr.Message,
+			"code":              limitErr.Code,
+			"requestId":         limitErr.RequestID,
+			"retryAfterSeconds": limitErr.RetryAfterSeconds,
+			"quota":             limitErr.Quota,
+		})
+	}
+	return writeServiceError(c, err)
+}
+
 func (h *CoachHandler) SendMessage(c *fiber.Ctx) error {
 	var req service.SendCoachMessageInput
 	if err := c.BodyParser(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار پیام نامعتبر است"})
 	}
+	req.RequestID = resolveHeaderRequestID(c, req.RequestID)
 	res, err := h.svc.SendMessage(c.UserContext(), currentUserID(c), c.Params("id"), req)
 	if err != nil {
-		var unavail *service.ModelUnavailableError
-		if errors.As(err, &unavail) {
-			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
-				"error":            unavail.Message,
-				"modelUnavailable": true,
-				"provider":         unavail.Provider,
-				"model":            unavail.Model,
-			})
-		}
-		return writeServiceError(c, err)
+		return writeCoachLimitOrServiceError(c, err)
+	}
+	if res.RequestID != "" {
+		c.Set("X-Request-Id", res.RequestID)
+	}
+	return c.Status(fiber.StatusOK).JSON(res)
+}
+
+func (h *CoachHandler) SendManagedChat(c *fiber.Ctx) error {
+	var req service.ManagedChatInput
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "ساختار پیام نامعتبر است"})
+	}
+	req.RequestID = resolveHeaderRequestID(c, req.RequestID)
+	res, err := h.svc.SendManagedChat(c.UserContext(), currentUserID(c), req)
+	if err != nil {
+		return writeCoachLimitOrServiceError(c, err)
+	}
+	if res.RequestID != "" {
+		c.Set("X-Request-Id", res.RequestID)
 	}
 	return c.Status(fiber.StatusOK).JSON(res)
 }

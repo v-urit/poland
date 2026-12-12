@@ -20,6 +20,9 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    buildConfigField("String", "GEMINI_API_KEY", "\"\"")
+    buildConfigField("String", "POLAND_API_BASE_URL", "\"\"")
+    buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
@@ -80,6 +83,12 @@ secrets {
   ignoreList.add("JWT_SECRET")
   ignoreList.add("DATABASE_URL")
   ignoreList.add("POSTGRES_PASSWORD")
+  ignoreList.add("KAYA_API_KEY")
+  ignoreList.add("GEMINI_API_KEY")
+  ignoreList.add("MELIPAYAMAK_API_KEY")
+  ignoreList.add("MELIPAYAMAK_BODY_ID")
+  ignoreList.add("MELIPAYAMAK_USERNAME")
+  ignoreList.add("MELIPAYAMAK_PASSWORD")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

@@ -47,10 +47,10 @@ class AiRepository {
 
     final tipLine = fallbackTip.isNotEmpty ? '\n\nنکته گرامری: $fallbackTip' : '';
     return AiReply(
-      text: 'پاندا کمکت می‌کنه! 🐼\n'
+      text: 'اُرا کمکت می‌کنه! ✨\n'
           'پاسخ درست در زبان $targetLanguageNameFa عبارت «$correctAnswer» هست '
           '(شما «$userAnswer» رو انتخاب کردی).$tipLine\n'
-          'توصیه پاندا: دو بار با صدای بلند «$correctAnswer» رو تکرار کن تا تو حافظه‌ات تثبیت بشه!',
+          'توصیه اُرا: دو بار با صدای بلند «$correctAnswer» رو تکرار کن تا تو حافظه‌ات تثبیت بشه!',
       fromLiveServer: false,
     );
   }
@@ -67,7 +67,7 @@ class AiRepository {
       try {
         final recent = history.length > 6 ? history.sublist(history.length - 6) : history;
         final historyText = recent
-            .map((m) => '${m.fromUser ? 'Learner' : 'PandaCoach'}: ${m.text}')
+            .map((m) => '${m.fromUser ? 'Learner' : 'OraCoach'}: ${m.text}')
             .join('\n');
         final reply = await _api.roleplayChat(
           baseUrl,
@@ -130,7 +130,7 @@ class AiRepository {
                 targetText: target,
                 options: cleanOpts,
                 correctAnswer: correct,
-                grammarTipFa: (r['grammarTipFa'] as String?) ?? 'تمرین اختصاصی ساخته‌شده توسط مربی پاندا.',
+                grammarTipFa: (r['grammarTipFa'] as String?) ?? 'تمرین اختصاصی ساخته‌شده توسط مربی اُرا.',
                 speakTarget: true,
               ),
             );
@@ -148,39 +148,39 @@ class AiRepository {
       case 'es':
         return '¡Muy bien! ¿Qué te gustaría pedir hoy?\n\n'
             'ترجمه: خیلی عالی! امروز چی دوست داری سفارش بدی؟\n'
-            '💡 نکته پاندا: می‌تونی با «Quisiera un café, por favor» جواب بدی.';
+            '💡 نکته اُرا: می‌تونی با «Quisiera un café, por favor» جواب بدی.';
       case 'de':
         return 'Sehr gut gemacht! Was möchtest du heute machen?\n\n'
             'ترجمه: خیلی خوب گفتی! امروز می‌خوای چیکار کنی؟\n'
-            '💡 نکته پاندا: برای پاسخ مؤدبانه از «Ich möchte...» استفاده کن.';
+            '💡 نکته اُرا: برای پاسخ مؤدبانه از «Ich möchte...» استفاده کن.';
       case 'fr':
         return 'Très bien ! Qu’est-ce que vous souhaitez aujourd’hui ?\n\n'
             'ترجمه: بسیار عالی! امروز چه چیزی میل دارید؟\n'
-            '💡 نکته پاندا: می‌تونی بگی «Je voudrais un café, s’il vous plaît».';
+            '💡 نکته اُرا: می‌تونی بگی «Je voudrais un café, s’il vous plaît».';
       case 'zh':
         return '非常好！请问您今天想喝点什么？\n\n'
             'ترجمه: خیلی عالی! ببخشید امروز چی میل دارید بنوشید؟\n'
-            '💡 نکته پاندا: می‌تونی جواب بدی «我要一杯茶» (وُ یائو ای بِی چا).';
+            '💡 نکته اُرا: می‌تونی جواب بدی «我要一杯茶» (وُ یائو ای بِی چا).';
       case 'ar':
         return 'أحسنتَ! كيف يمكنني مساعدتك اليوم؟\n\n'
             'ترجمه: آفرین! چطور می‌تونم امروز کمکت کنم؟\n'
-            '💡 نکته پاندا: می‌تونی بگی «أريد قهوة من فضلك».';
+            '💡 نکته اُرا: می‌تونی بگی «أريد قهوة من فضلك».';
       case 'ru':
         return 'Отлично! Что вы хотите заказать сегодня?\n\n'
             'ترجمه: عالیه! امروز چی می‌خواین سفارش بدین؟\n'
-            '💡 نکته پاندا: می‌تونی بگی «Я хочу кофе, пожалуйста».';
+            '💡 نکته اُرا: می‌تونی بگی «Я хочу кофе, пожалуйста».';
       case 'tr':
         return 'Harika! Bugün ne sipariş etmek istersiniz?\n\n'
             'ترجمه: فوق‌العاده! امروز چه چیزی می‌خواهید سفارش دهید؟\n'
-            '💡 نکته پاندا: می‌تونی بگی «Bir Türk kahvesi alabilir miyim, lütfen?».';
+            '💡 نکته اُرا: می‌تونی بگی «Bir Türk kahvesi alabilir miyim, lütfen?».';
       case 'hy':
         return 'Հրաշալի է։ Այսօր ի՞նչ կցանկանաք պատվիրել։\n\n'
             'ترجمه: فوق‌العاده است! امروز چه چیزی می‌خواهید سفارش دهید؟\n'
-            '💡 نکته پاندا: می‌تونی بگی «Խնդրում եմ մեկ սուրճ» (خِندروم اِم مِک سورچ).';
+            '💡 نکته اُرا: می‌تونی بگی «Խնդրում եմ մեկ սուրճ» (خِندروم اِم مِک سورچ).';
       default:
         return 'Great job! How would you respond next in this situation?\n\n'
             'ترجمه: عالی بود! در ادامه این موقعیت چطور پاسخ می‌دی؟\n'
-            '💡 نکته پاندا: سعی کن با یک جمله کامل انگلیسی جواب بدی (مثلاً: Could I have..., please?).';
+            '💡 نکته اُرا: سعی کن با یک جمله کامل انگلیسی جواب بدی (مثلاً: Could I have..., please?).';
     }
   }
 

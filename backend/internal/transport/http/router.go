@@ -92,6 +92,9 @@ func NewRouter(
 
 	// Public Auth endpoints
 	authGroup := v1.Group("/auth", authLimiter)
+	authGroup.Get("/otp/status", authH.OtpStatus)
+	authGroup.Post("/otp/send", authH.SendPhoneOTP)
+	authGroup.Post("/otp/verify", authH.VerifyPhoneOTP)
 	authGroup.Post("/google", authH.GoogleAuth)
 	authGroup.Post("/register", authH.Register)
 	authGroup.Post("/login", authH.Login)
@@ -116,10 +119,9 @@ func NewRouter(
 	protected.Post("/friends/add", learnH.AddFriend)
 	protected.Post("/friends/nudge", learnH.NudgeFriend)
 
-	// Per-User Smart Coach Settings, Multi-Provider BYOK Discovery & Saved Conversations
-	protected.Get("/coach/settings", coachH.GetSettings)
-	protected.Put("/coach/settings", coachH.UpdateSettings)
-	protected.Post("/coach/providers/analyze", aiLimiter, coachH.AnalyzeProvider)
+	// Managed Kaya AI (GLM 5.3 Flash) Smart Coach — server-enforced quota & rate limits (no user BYOK keys)
+	protected.Get("/coach/quota", coachH.GetQuota)
+	protected.Post("/coach/managed-chat", aiLimiter, coachH.SendManagedChat)
 	protected.Get("/coach/conversations", coachH.ListConversations)
 	protected.Post("/coach/conversations", coachH.CreateConversation)
 	protected.Get("/coach/conversations/:id", coachH.GetConversation)
@@ -127,7 +129,7 @@ func NewRouter(
 	protected.Delete("/coach/conversations/:id", coachH.DeleteConversation)
 	protected.Post("/coach/conversations/:id/messages", aiLimiter, coachH.SendMessage)
 
-	// Legacy Smart Panda Coach (audio is 100% pre-generated static packs — zero server-side TTS)
+	// Auxiliary Coach helpers (also routed via Kaya GLM 5.3 Flash)
 	v1.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
 	v1.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
 	v1.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)

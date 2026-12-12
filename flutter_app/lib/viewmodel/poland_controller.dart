@@ -13,9 +13,11 @@ import '../data/curriculum/lesson_round_engine.dart';
 import '../data/curriculum/persian_pronunciation_engine.dart';
 import '../data/local/app_preferences.dart';
 import '../data/local/poland_entities.dart';
+import '../data/models/coach_models.dart';
 import '../data/models/models.dart';
 import '../data/poland_repository.dart';
 import '../data/remote/ai_repository.dart';
+import '../data/remote/poland_api_dtos.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
 import '../system/google_sign_in_manager.dart';
@@ -124,6 +126,7 @@ class ActiveLessonSession {
     bool? outOfHearts,
     bool? timedOut,
     LessonFinishOutcome? finishOutcome,
+    int? victoryPoseSeed,
   }) {
     return ActiveLessonSession(
       titleFa: titleFa,
@@ -146,7 +149,7 @@ class ActiveLessonSession {
       outOfHearts: outOfHearts ?? this.outOfHearts,
       timedOut: timedOut ?? this.timedOut,
       finishOutcome: finishOutcome ?? this.finishOutcome,
-      victoryPoseSeed: victoryPoseSeed,
+      victoryPoseSeed: victoryPoseSeed ?? this.victoryPoseSeed,
       dynamicLevelCode: dynamicLevelCode,
       dynamicVocabEntries: dynamicVocabEntries,
       sessionLevelCode: sessionLevelCode,
@@ -204,8 +207,35 @@ class PolandController extends ChangeNotifier {
   bool syncBusy = false;
 
   Timer? _countdownTimer;
+  int? _lastCelebrationIdx;
+  int? _lastDefeatIdx;
+  final Random _celebrationRng = Random();
   final Map<String, UnifiedLevelPath> _unifiedPaths = {};
   final Map<String, Future<UnifiedLevelPath>> _inFlightUnifiedLoads = {};
+
+  /// Picks a fresh random victory seed so consecutive lesson completions never
+  /// repeat the exact same celebration animation twice in a row.
+  int _nextCelebrationSeed() {
+    const count = 7; // matches PandaMood.celebrationMoods.length
+    var next = _celebrationRng.nextInt(count);
+    if (_lastCelebrationIdx != null && next == _lastCelebrationIdx) {
+      next = (next + 1 + _celebrationRng.nextInt(count - 1)) % count;
+    }
+    _lastCelebrationIdx = next;
+    return next + _celebrationRng.nextInt(100) * count;
+  }
+
+  /// Picks a fresh random defeat seed so consecutive setbacks never repeat
+  /// the exact same empathetic reaction twice in a row.
+  int _nextDefeatSeed() {
+    const count = 5; // matches PandaMood.defeatMoods.length
+    var next = _celebrationRng.nextInt(count);
+    if (_lastDefeatIdx != null && next == _lastDefeatIdx) {
+      next = (next + 1 + _celebrationRng.nextInt(count - 1)) % count;
+    }
+    _lastDefeatIdx = next;
+    return next + _celebrationRng.nextInt(100) * count;
+  }
 
   LanguageCourse get activeCourse => CurriculumRepository.getCourse(profile.activeCourseId);
 
@@ -570,7 +600,7 @@ class PolandController extends ChangeNotifier {
 
   void startLesson(LessonItem lesson, {CourseLevel? level}) {
     if (profile.hearts <= 0) {
-      showBanner('جانت تموم شده! از تمرین رایگان یا فروشگاه بامبو جان بگیر ❤️');
+      showBanner('جانت تموم شده! از تمرین رایگان یا فروشگاه الماس جان بگیر ❤️');
       return;
     }
     final completions = lessonProgress[lesson.id]?.completions ?? 0;
@@ -810,15 +840,19 @@ class PolandController extends ChangeNotifier {
         isPersianOptions: isPersianOptions,
         courseId: targetCourseId,
       );
+      final isChatCorrection = m.promptFa.startsWith('اصلاح');
       exercises.add(
         MultipleChoiceExercise(
           id: 'mistake_${m.mistakeKey}',
-          promptFa: 'مرور اشتباه قبلی: پاسخ درست کدام است؟',
+          promptFa: isChatCorrection
+              ? 'اصلاح خطای گفتگو: شکل درست کدام است؟'
+              : 'مرور اشتباه قبلی: پاسخ درست کدام است؟',
           targetText: m.targetText,
           options: opts,
           correctAnswer: m.correctAnswer,
           grammarTipFa: m.grammarTipFa,
-          speakTarget: PersianPronunciationEngine.looksLikeForeignText(m.targetText, targetCourseId),
+          speakTarget: !isChatCorrection &&
+              PersianPronunciationEngine.looksLikeForeignText(m.targetText, targetCourseId),
           isReverseFaToEn: !isPersianOptions,
         ),
       );
@@ -892,7 +926,7 @@ class PolandController extends ChangeNotifier {
     _startSession(
       ActiveLessonSession(
         titleFa: titleFa,
-        subtitleFa: 'تمرین هوشمند ساخته‌شده توسط مربی پاندا 🐼',
+        subtitleFa: 'تمرین هوشمند ساخته‌شده توسط مربی اُرا ✨',
         courseId: activeCourse.id,
         ttsLanguageTag: activeCourse.ttsLanguageTag,
         exercises: exercises,
@@ -920,7 +954,11 @@ class PolandController extends ChangeNotifier {
       if (left <= 0) {
         timer.cancel();
         AudioFeedbackManager.instance.playWrong();
-        activeSession = s.copyWith(timedSecondsLeft: 0, timedOut: true);
+        activeSession = s.copyWith(
+          timedSecondsLeft: 0,
+          timedOut: true,
+          victoryPoseSeed: _nextDefeatSeed(),
+        );
         notifyListeners();
       } else {
         if (left <= 10) {
@@ -1018,6 +1056,7 @@ class PolandController extends ChangeNotifier {
       activeSession = s.copyWith(
         wrongCount: s.wrongCount + 1,
         outOfHearts: ranOut,
+        victoryPoseSeed: ranOut ? _nextDefeatSeed() : s.victoryPoseSeed,
         feedback: AnswerFeedback(
           isCorrect: false,
           correctAnswer: ex.correctAnswer,
@@ -1027,6 +1066,24 @@ class PolandController extends ChangeNotifier {
       );
       notifyListeners();
     }
+  }
+
+  /// Persists mistakes automatically detected in Smart Coach chat into the Mistake Bank
+  /// and reloads the in-memory mistakes list so the next chat turn's 3-line summary reflects them.
+  Future<int> recordCoachChatMistakes({
+    required String courseId,
+    required List<CoachDetectedMistake> detectedMistakes,
+  }) async {
+    if (detectedMistakes.isEmpty) return 0;
+    final saved = await _repo.recordCoachMistakes(
+      courseId: courseId,
+      detected: detectedMistakes,
+    );
+    if (saved > 0) {
+      await _reloadSnapshot();
+      notifyListeners();
+    }
+    return saved;
   }
 
   Future<void> askAiWhy() async {
@@ -1199,6 +1256,7 @@ class PolandController extends ChangeNotifier {
         correctCount: newCorrect,
         clearFeedback: true,
         finishOutcome: outcome,
+        victoryPoseSeed: _nextCelebrationSeed(),
       );
       notifyListeners();
     } else {
@@ -1216,6 +1274,7 @@ class PolandController extends ChangeNotifier {
     _countdownTimer?.cancel();
     AudioFeedbackManager.instance.stopSpeaking();
     activeSession = null;
+    goldenCelebrationTitle = null;
     notifyListeners();
   }
 
@@ -1410,7 +1469,7 @@ class PolandController extends ChangeNotifier {
   Future<void> setApiBaseUrl(String url) async {
     await AppPreferences.instance.setApiBaseUrl(url);
     await _reloadSnapshot();
-    showBanner('آدرس سرور پولند ذخیره شد 🌐');
+    showBanner('آدرس سرور مِسترا ذخیره شد 🌐');
   }
 
   // =========================================================================
@@ -1513,6 +1572,55 @@ class PolandController extends ChangeNotifier {
       unawaited(ensureActiveLanguagePackReady());
     } catch (e) {
       authError = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      authBusy = false;
+      notifyListeners();
+    }
+  }
+
+  void clearAuthError() {
+    if (authError == null) return;
+    authError = null;
+    notifyListeners();
+  }
+
+  Future<OtpSendResponseDto?> sendPhoneOtp({required String phone}) async {
+    authBusy = true;
+    authError = null;
+    notifyListeners();
+    try {
+      final res = await _repo.sendPhoneOtp(phone: phone);
+      return res;
+    } catch (e) {
+      authError = e.toString().replaceFirst('Exception: ', '');
+      return null;
+    } finally {
+      authBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> verifyPhoneOtp({
+    required String phone,
+    required String code,
+    String? displayName,
+  }) async {
+    authBusy = true;
+    authError = null;
+    notifyListeners();
+    try {
+      final msg = await _repo.verifyPhoneOtp(
+        phone: phone,
+        code: code,
+        displayName: displayName ?? profile.displayName,
+      );
+      await _reloadSnapshot();
+      showBanner(msg);
+      unawaited(ensureActiveLanguagePackReady());
+      return true;
+    } catch (e) {
+      authError = e.toString().replaceFirst('Exception: ', '');
+      return false;
     } finally {
       authBusy = false;
       notifyListeners();

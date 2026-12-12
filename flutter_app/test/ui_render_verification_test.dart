@@ -76,7 +76,7 @@ void main() {
 
   testWidgets('Render showcase of all 7 articulated Panda moods and all 6 sculpted 3D League Trophies',
       (tester) async {
-    tester.view.physicalSize = const Size(960, 760);
+    tester.view.physicalSize = const Size(1240, 1360);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -91,39 +91,41 @@ void main() {
           child: RepaintBoundary(
             key: pandaKey,
             child: Scaffold(
-              backgroundColor: const Color(0xFFF6F8F5),
+              backgroundColor: const Color(0xFFFAFAFA),
               body: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
                     const Text(
-                      'پانداهای انیمیشنی پولند (۷ حالت)',
+                      'حالت‌های انیمیشنی اُرا — حالت روشن (۲۴ حالت)',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Wrap(
-                      spacing: 20,
-                      runSpacing: 20,
+                      spacing: 14,
+                      runSpacing: 14,
                       alignment: WrapAlignment.center,
                       children: [
                         for (final mood in PandaMood.values)
                           Container(
-                            width: 195,
-                            padding: const EdgeInsets.all(12),
+                            width: 210,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: const Color(0xFFE4E4E7)),
                             ),
                             child: Column(
                               children: [
-                                AnimatedPolandPanda(mood: mood, size: 140),
-                                const SizedBox(height: 8),
+                                AnimatedPolandPanda(mood: mood, size: 122),
+                                const SizedBox(height: 6),
                                 Text(
-                                  mood.name,
+                                  mood.descriptionFa,
+                                  textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 13,
+                                    fontSize: 12.5,
+                                    color: Color(0xFF18181B),
                                   ),
                                 ),
                               ],
@@ -142,6 +144,73 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
     await _captureBoundary(tester, pandaKey, '../.visual_checks/01_all_7_pandas.png');
 
+    final oraDarkKey = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: PolandTheme.dark(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: RepaintBoundary(
+            key: oraDarkKey,
+            child: Scaffold(
+              backgroundColor: const Color(0xFF09090B),
+              body: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    const Text(
+                      'حالت‌های انیمیشنی اُرا — حالت تاریک (۲۴ حالت)',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFFAFAFA),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 14,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final mood in PandaMood.values)
+                          Container(
+                            width: 210,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF18181B),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFF27272A)),
+                            ),
+                            child: Column(
+                              children: [
+                                AnimatedPolandPanda(mood: mood, size: 122),
+                                const SizedBox(height: 6),
+                                Text(
+                                  mood.descriptionFa,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
+                                    color: Color(0xFFFAFAFA),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 450));
+    await _captureBoundary(tester, oraDarkKey, '../.visual_checks/01b_all_7_ora_dark.png');
+
     final trophyKey = GlobalKey();
     await tester.pumpWidget(
       MaterialApp(
@@ -159,7 +228,7 @@ void main() {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
-                      'جام‌های سه‌بعدی لیگ پولند',
+                      'جام‌های سه‌بعدی لیگ مِسترا',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 24),
@@ -227,7 +296,7 @@ void main() {
 
     // 1. Splash screen frame
     await tester.pump(const Duration(milliseconds: 450));
-    expect(find.text('پولند'), findsWidgets);
+    expect(find.text('مِسترا'), findsWidgets);
     await _captureBoundary(tester, rootKey, '../.visual_checks/03_splash.png');
 
     // 2. Let splash timer (2200ms) + fade (550ms) finish -> AuthScreen
@@ -265,33 +334,23 @@ void main() {
     expect(find.text('بازیابی رایگان جان ❤️'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/08_quests_shop.png');
 
-    await tester.tap(find.text('پروفایل'));
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const Key('expandable_tab_profile_orb')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('آیکون پویا'), findsNothing);
     await _captureBoundary(tester, rootKey, '../.visual_checks/09_profile.png');
 
-    // Switch to Coach tab -> verify empty state ("هیچ گفتگویی ایجاد نشده")
-    await tester.tap(find.text('مربی'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 300));
+    // Switch directly to Chat via the Chat orb beside Profile (1 single tap!)
+    await tester.tap(find.byKey(const Key('expandable_tab_chat_orb')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('هیچ گفتگویی ایجاد نشده'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/10_coach_empty.png');
 
-    // Open Coach API Settings Sheet -> verify all 5 BYOK providers exist
-    await tester.tap(find.text('تنظیمات API و مدل'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Google AI Studio'), findsOneWidget);
-    expect(find.text('OpenRouter'), findsOneWidget);
-    expect(find.text('OpenCode'), findsOneWidget);
-    expect(find.text('Claude (Anthropic)'), findsOneWidget);
-    expect(find.text('OpenAI'), findsOneWidget);
-    await _captureBoundary(tester, rootKey, '../.visual_checks/11_coach_settings.png');
-
-    // Close settings sheet, create a new conversation, toggle Thinking ON, and open Curriculum Sidebar
-    Navigator.of(tester.element(find.text('Google AI Studio'))).pop();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    // Verify BYOK API settings are completely removed and managed daily quota is displayed
+    expect(find.text('تنظیمات API و مدل'), findsNothing);
+    expect(find.textContaining('کلید API اختصاصی'), findsNothing);
+    expect(find.textContaining('سهمیه امروز: 10 از 10 پیام'), findsOneWidget);
 
     await tester.tap(find.textContaining('شروع گفتگوی جدید'));
     await tester.pump();
@@ -312,10 +371,13 @@ void main() {
     expect(find.textContaining('انتخاب همه درس‌های یونیت 1'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/13_coach_sidebar.png');
 
-    // Close sidebar, switch to Learn tab, and verify Turkish (tr) & Armenian (hy) courses
+    // Close sidebar, return to primary tabs via the collapsed orb, then tap Learn tab
     Navigator.of(tester.element(find.text('مسیر درسی گفتگو'))).pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('expandable_tab_collapse_btn')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 550));
     await tester.tap(find.text('یادگیری'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -441,6 +503,7 @@ void main() {
     expect(find.text('خروج از حساب'), findsOneWidget);
     expect(find.textContaining('همگام‌سازی سرور Go'), findsNothing);
     await _captureBoundary(tester, rootKey, '../.visual_checks/22_profile_connected.png');
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('Render showcase of all 40 default profile avatars', (tester) async {
@@ -465,7 +528,7 @@ void main() {
                 child: Column(
                   children: [
                     const Text(
-                      '۴۰ تصویر پیش‌فرض پروفایل پولند (بک‌گراندها و چهره‌های متفاوت)',
+                      '۴۰ تصویر پیش‌فرض پروفایل مِسترا (بک‌گراندها و چهره‌های متفاوت)',
                       style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 16),

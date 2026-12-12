@@ -22,13 +22,17 @@ class QuestsShopScreen extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [PolandColors.duoGreen, PolandColors.unitTeal],
+              colors: [Color(0xFF18181B), Color(0xFF27272A)],
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
             ),
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.10),
+              width: 1.0,
+            ),
             boxShadow: const [
-              BoxShadow(color: PolandColors.duoGreenShadow, offset: Offset(0, 5)),
+              BoxShadow(color: Color(0xFF09090B), offset: Offset(0, 4)),
             ],
           ),
           child: Row(
@@ -36,6 +40,7 @@ class QuestsShopScreen extends StatelessWidget {
               const AnimatedPolandPanda(
                 mood: PandaMood.eatingBamboo,
                 size: 84,
+                forceDarkSurface: true,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -43,12 +48,12 @@ class QuestsShopScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ماموریت‌ها و فروشگاه بامبو 🎋',
+                      'ماموریت‌ها و فروشگاه الماس 💎',
                       style: context.tt.titleLarge?.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'موجودی بامبو: ${ctrl.profile.gems} عدد  •  جان: ${ctrl.profile.hearts}/${ctrl.profile.maxHearts}',
+                      'موجودی الماس: ${ctrl.profile.gems} عدد  •  جان: ${ctrl.profile.hearts}/${ctrl.profile.maxHearts}',
                       style: context.tt.bodySmall?.copyWith(
                         color: Colors.white.withValues(alpha: 0.92),
                         fontWeight: FontWeight.w700,
@@ -97,12 +102,15 @@ class QuestsShopScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: PolandColors.duoGold.withValues(alpha: 0.2),
+                          color: context.polandColors.idleTint,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '+${q.rewardGems} 🎋',
-                          style: context.tt.labelMedium?.copyWith(color: PolandColors.duoGoldShadow),
+                          '+${q.rewardGems} 💎',
+                          style: context.tt.labelMedium?.copyWith(
+                            color: context.polandColors.idleInk,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
@@ -113,7 +121,7 @@ class QuestsShopScreen extends StatelessWidget {
                       Expanded(
                         child: DuolingoProgressBar(
                           progress: pct,
-                          color: done ? PolandColors.duoGold : PolandColors.duoGreen,
+                          color: done ? PolandColors.duoGold : context.cs.primary,
                           height: 12,
                         ),
                       ),
@@ -124,7 +132,7 @@ class QuestsShopScreen extends StatelessWidget {
                   if (done) ...[
                     const SizedBox(height: 12),
                     TactileButton(
-                      text: q.claimed ? 'پاداش دریافت شد ✅' : 'دریافت صندوقچه (+${q.rewardGems} بامبو) 🎁',
+                      text: q.claimed ? 'پاداش دریافت شد ✅' : 'دریافت صندوقچه (+${q.rewardGems} الماس) 🎁',
                       height: 44,
                       backgroundColor: q.claimed ? context.polandColors.border : PolandColors.duoGold,
                       shadowColor:
@@ -195,7 +203,7 @@ class QuestsShopScreen extends StatelessWidget {
         }),
 
         const SizedBox(height: 22),
-        Text('فروشگاه بامبو 🛒', style: context.tt.titleLarge),
+        Text('فروشگاه الماس 🛒', style: context.tt.titleLarge),
         const SizedBox(height: 10),
 
         for (final offer in offers) ...[
@@ -224,8 +232,11 @@ class QuestsShopScreen extends StatelessWidget {
                 TactileButton(
                   text: '${offer.costGems} 🎋',
                   height: 42,
-                  backgroundColor: PolandColors.duoSkyBlue,
-                  shadowColor: PolandColors.duoSkyBlueShadow,
+                  backgroundColor: context.cs.primary,
+                  shadowColor: context.isDark
+                      ? const Color(0xFFD4D4D8)
+                      : const Color(0xFF09090B),
+                  textColor: context.cs.onPrimary,
                   onPressed: () => ctrl.buyOffer(offer),
                 ),
               ],

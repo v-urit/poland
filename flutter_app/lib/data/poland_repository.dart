@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'curriculum/cefr_vocab_bank_repository.dart';
 import 'curriculum/curriculum_repository.dart';
 import 'curriculum/distractor_quality_filter.dart';
@@ -10,6 +10,7 @@ import 'curriculum/persian_pronunciation_engine.dart';
 import 'local/app_preferences.dart';
 import 'local/poland_database.dart';
 import 'local/poland_entities.dart';
+import 'models/coach_models.dart';
 import 'models/models.dart';
 import 'remote/poland_api_dtos.dart';
 import 'remote/poland_api_service.dart';
@@ -105,7 +106,7 @@ class PolandRepository {
     if (profile == null) {
       profile = UserProfileEntity(
         id: 1,
-        displayName: 'زبان‌آموز پولند',
+        displayName: 'فراگیر مِسترا',
         friendCode: _generateFriendCode(),
         activeCourseId: 'en',
         totalXp: 0,
@@ -348,6 +349,71 @@ class PolandRepository {
         );
       } catch (_) {}
     }
+  }
+
+  /// Auto-saves mistakes detected during Smart Coach ("Ora") conversations into the
+  /// learner's Mistake Bank (deduplicated per course, bumping recency so recurring mistakes
+  /// stay at the top of the 3-line Coach learner summary and Mistake Review).
+  Future<int> recordCoachMistakes({
+    required String courseId,
+    required List<CoachDetectedMistake> detected,
+  }) async {
+    if (detected.isEmpty) return 0;
+    final normCourse = courseId.trim().toLowerCase();
+    if (normCourse.isEmpty) return 0;
+
+    final s = await _prefs.load();
+    final baseNow = DateTime.now().millisecondsSinceEpoch;
+    var savedCount = 0;
+
+    for (var i = 0; i < detected.length && i < CoachMistakeExtractor.maxMistakesPerTurn; i++) {
+      final item = detected[i];
+      final wrong = item.wrong.trim();
+      final correct = item.correct.trim();
+      if (wrong.isEmpty || correct.isEmpty) continue;
+      if (wrong.toLowerCase() == correct.toLowerCase()) continue;
+      if (!DistractorQualityFilter.isCleanOptionText(wrong) ||
+          !DistractorQualityFilter.isCleanOptionText(correct)) {
+        continue;
+      }
+
+      final key = computeMistakeKey(normCourse, wrong, correct);
+      final tipFa = item.tipFa.trim().isNotEmpty
+          ? item.tipFa.trim()
+          : 'شکل درست: «$correct» (به‌جای «$wrong»)';
+      final entity = MistakeEntity(
+        mistakeKey: key,
+        courseId: normCourse,
+        promptFa: 'اصلاح خطای گفتگو با مربی اُرا',
+        targetText: wrong,
+        correctAnswer: correct,
+        userWrongAnswer: wrong,
+        grammarTipFa: tipFa,
+        createdAtMillis: baseNow + i,
+      );
+      await _db.upsertMistake(entity);
+      savedCount++;
+
+      if (s.isSignedIn && s.isServerConfigured) {
+        try {
+          await _api.upsertMistake(
+            s.apiBaseUrl,
+            s.authToken,
+            RemoteMistakeDto(
+              mistakeKey: key,
+              courseId: normCourse,
+              promptFa: entity.promptFa,
+              targetText: entity.targetText,
+              correctAnswer: entity.correctAnswer,
+              userWrongAnswer: entity.userWrongAnswer,
+              grammarTipFa: entity.grammarTipFa,
+              createdAtMs: entity.createdAtMillis,
+            ),
+          );
+        } catch (_) {}
+      }
+    }
+    return savedCount;
   }
 
   Future<void> removeMistake(String mistakeKey) async {
@@ -699,7 +765,7 @@ class PolandRepository {
       await _db.upsertProfile(p.copyWith(gems: p.gems + target.rewardGems));
     }
     _syncInBackground();
-    return '+${target.rewardGems} بامبو به حساب تو اضافه شد! 🎋';
+    return '+${target.rewardGems} الماس به حساب تو اضافه شد! 💎';
   }
 
   Future<String?> claimPathChest(String unitId) async {
@@ -717,7 +783,7 @@ class PolandRepository {
     final p = await _db.getProfile();
     if (p == null) return 'پروفایل یافت نشد.';
     if (p.gems < offer.costGems) {
-      return 'بامبوی کافی نداری! با تکمیل درس‌ها و ماموریت‌ها بامبوی بیشتر بگیر.';
+      return 'الماس کافی نداری! با تکمیل درس‌ها و ماموریت‌ها الماس بیشتری بگیر.';
     }
     UserProfileEntity updated = p.copyWith(gems: p.gems - offer.costGems);
     String msg;
@@ -758,7 +824,7 @@ class PolandRepository {
     final members = await _db.getAllSocialMembers();
     final existing = members.where((m) => m.friendCode.toUpperCase() == code).firstOrNull;
     if (existing != null) {
-      if (existing.isCurrentUser) return 'این کد دوستی خودت هست! 🐼';
+      if (existing.isCurrentUser) return 'این کد دوستی خودت هست! ✨';
       await _db.upsertSocialMember(
         SocialMemberEntity(
           id: existing.id,
@@ -777,7 +843,7 @@ class PolandRepository {
     await _db.upsertSocialMember(
       SocialMemberEntity(
         id: 'friend_$code',
-        name: 'دوست پولند ($code)',
+        name: 'دوست مِسترا ($code)',
         friendCode: code,
         weeklyXp: 140,
         streakDays: 3,
@@ -828,7 +894,7 @@ class PolandRepository {
         lastNudgedEpochDay: today,
       ),
     );
-    return 'تلنگر انگیزشی به ${member.name} ارسال شد! 🐼🔥';
+    return 'تلنگر انگیزشی به ${member.name} ارسال شد! ✨🔥';
   }
 
   // =========================================================================
@@ -841,7 +907,7 @@ class PolandRepository {
     final s = await _prefs.load();
     final baseUrl = PolandApiClient.normalizeBaseUrl(s.apiBaseUrl);
     if (baseUrl.isEmpty) {
-      throw const PolandApiException(0, 'آدرس سرور پولند تنظیم نشده است.');
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
     }
     final localProfile = await _db.getProfile();
     final res = await _api.authGoogle(
@@ -854,7 +920,7 @@ class PolandRepository {
     await _applyAuthResult(res);
     await syncNow();
     return res.isNewUser
-        ? 'خوش آمدی ${res.profile.displayName}! حساب گوگل تو ساخته شد 🐼'
+        ? 'خوش آمدی ${res.profile.displayName}! حساب گوگل تو ساخته شد ✨'
         : 'خوش برگشتی ${res.profile.displayName}! پیشرفتت همگام شد ✨';
   }
 
@@ -867,7 +933,7 @@ class PolandRepository {
     final s = await _prefs.load();
     final baseUrl = PolandApiClient.normalizeBaseUrl(s.apiBaseUrl);
     if (baseUrl.isEmpty) {
-      throw const PolandApiException(0, 'آدرس سرور پولند تنظیم نشده است.');
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
     }
     final localProfile = await _db.getProfile();
     final res = await _api.register(
@@ -880,7 +946,7 @@ class PolandRepository {
     );
     await _applyAuthResult(res);
     await syncNow();
-    return 'حساب کاربری با موفقیت ساخته شد! خوش آمدی 🐼';
+    return 'حساب کاربری با موفقیت ساخته شد! خوش آمدی ✨';
   }
 
   Future<String> loginWithPassword({
@@ -890,7 +956,7 @@ class PolandRepository {
     final s = await _prefs.load();
     final baseUrl = PolandApiClient.normalizeBaseUrl(s.apiBaseUrl);
     if (baseUrl.isEmpty) {
-      throw const PolandApiException(0, 'آدرس سرور پولند تنظیم نشده است.');
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
     }
     final res = await _api.login(
       baseUrl,
@@ -910,7 +976,7 @@ class PolandRepository {
     final s = await _prefs.load();
     final baseUrl = PolandApiClient.normalizeBaseUrl(s.apiBaseUrl);
     if (baseUrl.isEmpty) {
-      throw const PolandApiException(0, 'آدرس سرور پولند تنظیم نشده است.');
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
     }
     final localProfile = await _db.getProfile();
     final res = await _api.authPhone(
@@ -923,8 +989,60 @@ class PolandRepository {
     await _applyAuthResult(res);
     await syncNow();
     return res.isNewUser
-        ? 'حساب کاربری با شماره تلفن ساخته شد! خوش آمدی 🐼'
+        ? 'حساب کاربری با شماره تلفن ساخته شد! خوش آمدی ✨'
         : 'خوش برگشتی ${res.profile.displayName}! پیشرفتت بازیابی شد ✨';
+  }
+
+  String _resolveAuthBaseUrl(AppSettingsSnapshot s) {
+    final configured = PolandApiClient.normalizeBaseUrl(s.apiBaseUrl);
+    if (configured.isNotEmpty) return configured;
+    if (kIsWeb) {
+      final origin = Uri.base.origin;
+      if (origin.startsWith('http://') || origin.startsWith('https://')) {
+        return PolandApiClient.normalizeBaseUrl(origin);
+      }
+    }
+    return '';
+  }
+
+  Future<OtpSendResponseDto> sendPhoneOtp({required String phone}) async {
+    final s = await _prefs.load();
+    final baseUrl = _resolveAuthBaseUrl(s);
+    if (baseUrl.isEmpty) {
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
+    }
+    return _api.sendPhoneOtp(baseUrl, phone: phone.trim());
+  }
+
+  Future<String> verifyPhoneOtp({
+    required String phone,
+    required String code,
+    required String displayName,
+  }) async {
+    final s = await _prefs.load();
+    final baseUrl = _resolveAuthBaseUrl(s);
+    if (baseUrl.isEmpty) {
+      throw const PolandApiException(0, 'آدرس سرور مِسترا تنظیم نشده است.');
+    }
+    final localProfile = await _db.getProfile();
+    final res = await _api.verifyPhoneOtp(
+      baseUrl,
+      phone: phone.trim(),
+      code: code.trim(),
+      displayName: displayName.trim().isNotEmpty
+          ? displayName.trim()
+          : (localProfile?.displayName ?? 'فراگیر مِسترا'),
+      activeCourseId: localProfile?.activeCourseId ?? 'en',
+    );
+    await _applyAuthResult(res);
+    try {
+      await syncNow();
+    } catch (_) {
+      // Auth session is already persisted; ignore non-fatal initial sync hiccup
+    }
+    return res.isNewUser
+        ? 'خوش آمدی ${res.profile.displayName}! حساب مِسترا با شماره موبایل تو ساخته شد ✨'
+        : 'خوش برگشتی ${res.profile.displayName}! پیشرفتت همگام شد ✨';
   }
 
   // =========================================================================
@@ -1041,7 +1159,7 @@ class PolandRepository {
     final today = AppPreferences.currentEpochDay();
     final authoritative = UserProfileEntity(
       id: 1,
-      displayName: remote.displayName.isNotEmpty ? remote.displayName : 'زبان‌آموز پولند',
+      displayName: remote.displayName.isNotEmpty ? remote.displayName : 'فراگیر مِسترا',
       friendCode: remote.friendCode.isNotEmpty ? remote.friendCode : _generateFriendCode(),
       activeCourseId: remote.activeCourseId.isNotEmpty ? remote.activeCourseId : 'en',
       totalXp: remote.totalXp,
@@ -1123,7 +1241,7 @@ class PolandRepository {
       id: 1,
       displayName: remote.displayName.isNotEmpty
           ? remote.displayName
-          : (local?.displayName ?? 'زبان‌آموز پولند'),
+          : (local?.displayName ?? 'فراگیر مِسترا'),
       friendCode: remote.friendCode.isNotEmpty
           ? remote.friendCode
           : (local?.friendCode ?? _generateFriendCode()),
@@ -1209,7 +1327,8 @@ class PolandRepository {
 
   Future<String> syncNow() async {
     final s = await _prefs.load();
-    if (!s.isSignedIn || !s.isServerConfigured) {
+    final baseUrl = _resolveAuthBaseUrl(s);
+    if (!s.isSignedIn || baseUrl.isEmpty) {
       return 'حالت آفلاین فعال است (برای همگام‌سازی ابری وارد حساب شوید).';
     }
     final snap = await loadSnapshot();
@@ -1253,11 +1372,11 @@ class PolandRepository {
           .toList(),
     };
 
-    final remote = await _api.syncProfile(s.apiBaseUrl, s.authToken, payload);
+    final remote = await _api.syncProfile(baseUrl, s.authToken, payload);
     await _mergeRemoteProfileIntoLocal(remote);
     await refreshLeaderboardFromServer();
     await _prefs.markSyncedNow();
-    return 'همگام‌سازی با سرور پولند با موفقیت انجام شد ☁️✨';
+    return 'همگام‌سازی با سرور مِسترا با موفقیت انجام شد ☁️✨';
   }
 
   Future<void> refreshLeaderboardFromServer() async {

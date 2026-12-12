@@ -114,7 +114,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                                 Text(
                                   nextTier != null
                                       ? 'امتیاز هفتگی: ${ctrl.profile.weeklyXp} / ${nextTier.minWeeklyXp} XP تا ${nextTier.titleFa}'
-                                      : 'بالاترین لیگ پولند! (${ctrl.profile.weeklyXp} XP هفتگی)',
+                                      : 'بالاترین لیگ مِسترا! (${ctrl.profile.weeklyXp} XP هفتگی)',
                                   style: context.tt.bodySmall,
                                 ),
                               ],
@@ -152,9 +152,9 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: context.polandColors.infoContainer.withValues(alpha: 0.6),
+                  color: context.cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: PolandColors.duoSkyBlue, width: 1.5),
+                  border: Border.all(color: context.polandColors.border, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -165,7 +165,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                           Text('کد دوستی تو:', style: context.tt.labelSmall),
                           Text(
                             ctrl.profile.friendCode,
-                            style: context.tt.titleLarge?.copyWith(color: PolandColors.duoSkyBlue),
+                            style: context.tt.titleLarge?.copyWith(color: context.cs.onSurface),
                           ),
                         ],
                       ),
@@ -173,8 +173,11 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                     TactileButton(
                       text: 'افزودن دوست',
                       height: 44,
-                      backgroundColor: PolandColors.duoSkyBlue,
-                      shadowColor: PolandColors.duoSkyBlueShadow,
+                      backgroundColor: context.cs.primary,
+                      shadowColor: context.isDark
+                          ? const Color(0xFFD4D4D8)
+                          : const Color(0xFF09090B),
+                      textColor: context.cs.onPrimary,
                       onPressed: () => _showAddFriendDialog(context, ctrl),
                     ),
                   ],
@@ -198,15 +201,26 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: [
-                          const Expanded(child: Divider(color: PolandColors.duoGreen)),
+                          Expanded(
+                            child: Divider(
+                              color: context.polandColors.onlineInk.withValues(alpha: 0.55),
+                            ),
+                          ),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
                               '▲ منطقه صعود به لیگ بعدی ▲',
-                              style: context.tt.labelSmall?.copyWith(color: PolandColors.duoGreen),
+                              style: context.tt.labelSmall?.copyWith(
+                                color: context.polandColors.onlineInk,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          const Expanded(child: Divider(color: PolandColors.duoGreen)),
+                          Expanded(
+                            child: Divider(
+                              color: context.polandColors.onlineInk.withValues(alpha: 0.55),
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -215,12 +229,12 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: m.isCurrentUser
-                          ? context.polandColors.successContainer.withValues(alpha: 0.55)
+                          ? context.cs.surfaceContainerHighest
                           : context.cs.surface,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: m.isCurrentUser
-                            ? PolandColors.duoGreen
+                            ? context.cs.primary
                             : context.polandColors.border,
                         width: m.isCurrentUser ? 2 : 1.3,
                       ),
@@ -259,7 +273,10 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                           ),
                         Text(
                           '${m.weeklyXp} XP',
-                          style: context.tt.titleSmall?.copyWith(color: PolandColors.duoGoldShadow),
+                          style: context.tt.titleSmall?.copyWith(
+                            color: context.polandColors.idleInk,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ],
                     ),
@@ -269,6 +286,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
             },
           ),
         ),
+        const SliverToBoxAdapter(child: SizedBox(height: 96)),
       ],
     );
   }

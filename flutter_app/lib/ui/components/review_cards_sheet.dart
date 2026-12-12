@@ -91,7 +91,7 @@ class _ReviewCardsSheetState extends State<ReviewCardsSheet> {
             const SizedBox(height: 8),
             DuolingoProgressBar(
               progress: (_index + 1) / widget.cards.length,
-              color: PolandColors.duoSkyBlue,
+              color: context.cs.primary,
               height: 10,
             ),
             const SizedBox(height: 18),
@@ -103,12 +103,12 @@ class _ReviewCardsSheetState extends State<ReviewCardsSheet> {
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: _revealed
-                      ? context.polandColors.successContainer.withValues(alpha: 0.45)
+                      ? context.cs.surface
                       : context.cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(
-                    color: _revealed ? PolandColors.duoGreen : context.polandColors.border,
-                    width: 2,
+                    color: _revealed ? context.cs.primary : context.polandColors.border,
+                    width: 1.8,
                   ),
                 ),
                 child: Column(
@@ -119,14 +119,18 @@ class _ReviewCardsSheetState extends State<ReviewCardsSheet> {
                         IconButton.filled(
                           onPressed: () => _speak(card.target),
                           style: IconButton.styleFrom(
-                            backgroundColor: PolandColors.duoSkyBlue,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.cs.primary,
+                            foregroundColor: context.cs.onPrimary,
                           ),
                           icon: const Icon(Icons.volume_up_rounded),
                         ),
                         const SizedBox(width: 10),
                         IconButton.outlined(
                           onPressed: () => _speak(card.target, slow: true),
+                          style: IconButton.styleFrom(
+                            foregroundColor: context.cs.onSurface,
+                            side: BorderSide(color: context.polandColors.border),
+                          ),
                           icon: const Icon(Icons.slow_motion_video_rounded),
                           tooltip: 'تلفظ آهسته',
                         ),
@@ -144,7 +148,10 @@ class _ReviewCardsSheetState extends State<ReviewCardsSheet> {
                       const SizedBox(height: 10),
                       Text(
                         card.meaningFa,
-                        style: context.tt.titleLarge?.copyWith(color: PolandColors.duoGreenShadow),
+                        style: context.tt.titleLarge?.copyWith(
+                          color: context.cs.onSurface,
+                          fontWeight: FontWeight.w800,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       if (card.tipFa.isNotEmpty) ...[
@@ -185,6 +192,11 @@ class _ReviewCardsSheetState extends State<ReviewCardsSheet> {
                 Expanded(
                   child: TactileButton(
                     text: _index < widget.cards.length - 1 ? 'کارت بعدی' : 'اتمام مرور ✨',
+                    backgroundColor: context.cs.primary,
+                    shadowColor: context.isDark
+                        ? const Color(0xFFD4D4D8)
+                        : const Color(0xFF09090B),
+                    textColor: context.cs.onPrimary,
                     onPressed: () {
                       if (_index < widget.cards.length - 1) {
                         setState(() {

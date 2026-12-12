@@ -1,58 +1,108 @@
+name: mestra-backend
+
 services:
   postgres:
     image: postgres:16-alpine
     container_name: poland-postgres
     restart: unless-stopped
+    init: true
+    shm_size: 256mb
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-poland}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_strong_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in backend/.env}
       POSTGRES_DB: ${POSTGRES_DB:-poland}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --data-checksums"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - mestra_internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-poland} -d ${POSTGRES_DB:-poland}"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 6
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
   poland-api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: poland-backend
     restart: unless-stopped
+    init: true
+    stop_grace_period: 15s
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       postgres:
         condition: service_healthy
     expose:
       - "8080"
+    # Bound strictly to loopback on the VPS host for local healthchecks (public traffic goes through Caddy)
     ports:
       - "127.0.0.1:8080:8080"
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-poland}:${POSTGRES_PASSWORD:-change_me_strong_password}@postgres:5432/${POSTGRES_DB:-poland}?sslmode=disable
+      ENV: ${ENV:-production}
+      PORT: "8080"
+      DATA_DIR: /app/data
+      DATABASE_URL: postgres://${POSTGRES_USER:-poland}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in backend/.env}@postgres:5432/${POSTGRES_DB:-poland}?sslmode=disable
     volumes:
       - poland_data:/app/data
+      - ./assets/audio:/app/assets/audio:ro
+    networks:
+      - mestra_internal
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
-      interval: 30s
+      interval: 20s
       timeout: 5s
-      retries: 3
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
   caddy:
     image: caddy:2-alpine
     container_name: poland-https-proxy
     restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
     depends_on:
-      - poland-api
+      poland-api:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     environment:
-      - API_DOMAIN=${API_DOMAIN:-localhost}
+      API_DOMAIN: ${API_DOMAIN:-:80}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    networks:
+      - mestra_internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+networks:
+  mestra_internal:
+    driver: bridge
 
 volumes:
   postgres_data:

@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+*.log
+data/
+tmp/
+backups/
+scripts/
+assets/audio/
+README.md
+docker-compose.yml
+Caddyfile

@@ -1,15 +1,15 @@
 <resources>
-    <string name="app_name">پولند</string>
+    <string name="app_name">مِسترا</string>
     <string name="nav_learn">یادگیری</string>
     <string name="nav_leagues">لیگ و دوستان</string>
-    <string name="nav_coach">مربی پاندا</string>
+    <string name="nav_coach">مربی اُرا</string>
     <string name="nav_quests">ماموریت و فروشگاه</string>
     <string name="nav_profile">پروفایل</string>
     <string name="continue_label">ادامه</string>
     <string name="check_answer">بررسی پاسخ</string>
     <string name="correct_title">عالی بود!</string>
     <string name="wrong_title">پاسخ صحیح:</string>
-    <string name="ask_panda_why">چرا اشتباه شد؟ از پاندا بپرس</string>
+    <string name="ask_panda_why">چرا اشتباه شد؟ از اُرا بپرس</string>
     <string name="golden_upgrade_title">تسلط کامل بر این درس!</string>
     <string name="timed_challenge_title">چالش زمان‌دار یونیت</string>
     <string name="vps_settings_title">حساب کاربری و ذخیره ابری</string>

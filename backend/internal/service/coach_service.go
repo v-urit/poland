@@ -3,19 +3,15 @@ package service
 import (
 	"bytes"
 	"context"
-	"crypto/aes"
-	"crypto/cipher"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
-	"net/url"
-	"sort"
+	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,68 +19,93 @@ import (
 	"poland-backend/internal/domain"
 )
 
-// Supported BYOK AI provider IDs (allowlisted to prevent SSRF)
 const (
-	ProviderPolandDefault  = "poland_default"
-	ProviderGoogleAIStudio = "google_ai_studio"
-	ProviderOpenRouter     = "openrouter"
-	ProviderOpenCode       = "opencode"
-	ProviderClaude         = "claude"
-	ProviderOpenAI         = "openai"
+	ProviderKayaManaged = "kaya_managed"
+
+	coachMaxHistoryChars = 650
+
+	// Immutable static prefix placed FIRST in every system prompt for automatic prefix prompt caching.
+	staticOraSystemPrefix = "You are Ora (اُرا), an expert, patient, warm language teacher in the Mestra (مِسترا) app for Persian-speaking learners.\n" +
+		"Core teaching & formatting rules:\n" +
+		"1. Explain grammar, vocabulary, and usage clearly and precisely in natural, fluent Persian like a real classroom teacher.\n" +
+		"2. Present each target-language sentence or example cleanly (ideally on its own line or blockquote `>`) with its Persian meaning clearly separated underneath or after a dash—never cram awkward nested symbols like `**...** *(...)*` together.\n" +
+		"3. Gently correct learner mistakes with the exact corrected sentence and a clear, concise Persian reason.\n" +
+		"4. Keep answers structured, concise, and easy to scan: use short paragraphs, bullets, Markdown tables for grammar/conjugation comparisons, and fenced blocks (```) for copyable templates or dialogues (never ramble or repeat yourself).\n" +
+		"5. Only if the learner makes a clear grammar, spelling, or vocabulary mistake in the target language, append at most 2 hidden lines at the very end: [[MISTAKE: <wrong> => <correct> | <brief Persian tip>]]. Never emit this tag for greetings, Persian-only questions, or correct sentences."
 )
 
-type ModelUnavailableError struct {
-	Provider string
-	Model    string
-	Message  string
+type SubscriptionTierConfig struct {
+	Tier                 string
+	TierLabelFa          string
+	DailyLimit           int
+	ThinkingDailyLimit   int
+	RateLimit            time.Duration
+	MaxContextMessages   int
+	MaxInputTokens       int
+	MaxInputChars        int
+	MaxSummaryChars      int
+	MaxCurriculumChars   int
+	MaxTokensStandard    int
+	MaxTokensThinking    int
+	ThinkingBudgetTokens int
+	DailyTokenLimit      int
 }
 
-func (e *ModelUnavailableError) Error() string { return e.Message }
-
-type CoachModelInfo struct {
-	ID          string `json:"id"`
-	DisplayName string `json:"displayName"`
-	Unavailable bool   `json:"unavailable,omitempty"`
+type KayaCoachConfig struct {
+	APIKey               string
+	BaseURL              string
+	Model                string
+	ThinkingModel        string
+	DailyLimit           int
+	ThinkingDailyLimit   int
+	RateLimitSeconds     int
+	MaxTokensStandard    int
+	MaxTokensThinking    int
+	ThinkingBudgetTokens int
+	MaxConcurrent        int
 }
 
-// Stored in PostgreSQL JSONB (API keys are AES-256-GCM encrypted at rest)
-type storedProviderConfig struct {
-	EncryptedKey      string           `json:"encryptedKey,omitempty"`
-	KeyHint           string           `json:"keyHint,omitempty"`
-	SelectedModel     string           `json:"selectedModel,omitempty"`
-	AvailableModels   []CoachModelInfo `json:"availableModels,omitempty"`
-	UnavailableModels []string         `json:"unavailableModels,omitempty"`
-	LastAnalyzedAtMs  int64            `json:"lastAnalyzedAtMs,omitempty"`
+type CoachUsageDTO struct {
+	PromptTokens     int `json:"promptTokens"`
+	CompletionTokens int `json:"completionTokens"`
+	TotalTokens      int `json:"totalTokens"`
+	CachedTokens     int `json:"cachedTokens"`
 }
 
-// Public settings returned to the authenticated owner only (raw API keys are NEVER returned)
-type CoachProviderPublicConfig struct {
-	Provider          string           `json:"provider"`
-	HasAPIKey         bool             `json:"hasApiKey"`
-	KeyHint           string           `json:"keyHint,omitempty"`
-	SelectedModel     string           `json:"selectedModel"`
-	AvailableModels   []CoachModelInfo `json:"availableModels"`
-	UnavailableModels []string         `json:"unavailableModels"`
-	LastAnalyzedAtMs  int64            `json:"lastAnalyzedAtMs"`
+type CoachQuotaDTO struct {
+	Tier                   string `json:"tier"`
+	TierLabelFa            string `json:"tierLabelFa"`
+	DailyLimit             int    `json:"dailyLimit"`
+	UsedToday              int    `json:"usedToday"`
+	RemainingToday         int    `json:"remainingToday"`
+	ThinkingDailyLimit     int    `json:"thinkingDailyLimit"`
+	ThinkingUsedToday      int    `json:"thinkingUsedToday"`
+	ThinkingRemainingToday int    `json:"thinkingRemainingToday"`
+	ThinkingAllowed        bool   `json:"thinkingAllowed"`
+	DailyTokenLimit        int    `json:"dailyTokenLimit"`
+	TokensUsedToday        int    `json:"tokensUsedToday"`
+	CooldownSeconds        int    `json:"cooldownSeconds"`
+	CooldownRemainingMs    int64  `json:"cooldownRemainingMs"`
+	MaxInputChars          int    `json:"maxInputChars"`
+	ContextWindowMessages  int    `json:"contextWindowMessages"`
+	MaxTokens              int    `json:"maxTokens"`
+	MaxTokensThinking      int    `json:"maxTokensThinking"`
+	Model                  string `json:"model"`
+	ThinkingModel          string `json:"thinkingModel"`
+	AIReady                bool   `json:"aiReady"`
+	ResetsAtIso            string `json:"resetsAtIso"`
+	ResetsAtMs             int64  `json:"resetsAtMs"`
 }
 
-type CoachUserSettingsDTO struct {
-	ActiveProvider string                               `json:"activeProvider"`
-	Providers      map[string]CoachProviderPublicConfig `json:"providers"`
+type CoachLimitError struct {
+	Code              string
+	Message           string
+	RequestID         string
+	RetryAfterSeconds int
+	Quota             CoachQuotaDTO
 }
 
-type UpdateCoachSettingsInput struct {
-	ActiveProvider string `json:"activeProvider"`
-	Provider       string `json:"provider"`
-	APIKey         string `json:"apiKey"`
-	ClearAPIKey    bool   `json:"clearApiKey"`
-	SelectedModel  string `json:"selectedModel"`
-}
-
-type AnalyzeProviderInput struct {
-	Provider string `json:"provider"`
-	APIKey   string `json:"apiKey"` // Optional: uses saved key if empty
-}
+func (e *CoachLimitError) Error() string { return e.Message }
 
 type CoachConversationDTO struct {
 	ID              string `json:"id"`
@@ -132,520 +153,589 @@ type UpdateConversationInput struct {
 }
 
 type SendCoachMessageInput struct {
+	RequestID       string `json:"requestId"`
 	Content         string `json:"content"`
 	ThinkingEnabled bool   `json:"thinkingEnabled"`
 	TargetLanguage  string `json:"targetLanguage"`
-	ContextPrompt   string `json:"contextPrompt"` // Sent only when user enables & selects curriculum sidebar context
+	LearnerSummary  string `json:"learnerSummary"`
+	ContextPrompt   string `json:"contextPrompt"`
+}
+
+type CoachDetectedMistakeDTO struct {
+	Wrong   string `json:"wrong"`
+	Correct string `json:"correct"`
+	TipFa   string `json:"tipFa,omitempty"`
 }
 
 type SendCoachMessageResult struct {
-	UserMessage      CoachMessageDTO `json:"userMessage"`
-	AssistantMessage CoachMessageDTO `json:"assistantMessage"`
+	RequestID        string                    `json:"requestId"`
+	UserMessage      CoachMessageDTO           `json:"userMessage"`
+	AssistantMessage CoachMessageDTO           `json:"assistantMessage"`
+	DetectedMistakes []CoachDetectedMistakeDTO `json:"detectedMistakes,omitempty"`
+	Usage            CoachUsageDTO             `json:"usage"`
+	Quota            CoachQuotaDTO             `json:"quota"`
+}
+
+type ManagedHistoryTurn struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type ManagedChatInput struct {
+	RequestID       string               `json:"requestId"`
+	Message         string               `json:"message"`
+	TargetLanguage  string               `json:"targetLanguage"`
+	LearnerSummary  string               `json:"learnerSummary"`
+	ContextPrompt   string               `json:"contextPrompt"`
+	ThinkingEnabled bool                 `json:"thinkingEnabled"`
+	History         []ManagedHistoryTurn `json:"history"`
+}
+
+type ManagedChatResult struct {
+	RequestID        string                    `json:"requestId"`
+	Reply            string                    `json:"reply"`
+	DetectedMistakes []CoachDetectedMistakeDTO `json:"detectedMistakes,omitempty"`
+	ThinkingContent  string                    `json:"thinkingContent,omitempty"`
+	ThinkingUsed     bool                      `json:"thinkingUsed"`
+	ModelUsed        string                    `json:"modelUsed"`
+	ProviderUsed     string                    `json:"providerUsed"`
+	Usage            CoachUsageDTO             `json:"usage"`
+	Quota            CoachQuotaDTO             `json:"quota"`
+}
+
+type userRateState struct {
+	dayKey                 string
+	ephemeralCount         int
+	ephemeralThinkingCount int
+	ephemeralTokens        int
+	lastRequestTime        time.Time
+	inFlight               bool
+}
+
+type idempotencyEntry struct {
+	expiresAt time.Time
+	managed   *ManagedChatResult
+	persisted *SendCoachMessageResult
+}
+
+type dailyUsageCounts struct {
+	totalMessages int
+	thinkingCount int
+	totalTokens   int
 }
 
 type CoachService struct {
-	pool          *pgxpool.Pool
-	httpClient    *http.Client
-	encKey        [32]byte
-	defaultAPIKey string
-	defaultModel  string
+	pool              *pgxpool.Pool
+	httpClient        *http.Client
+	kayaAPIKey        string
+	kayaBaseURL       string
+	kayaModel         string
+	kayaThinkingModel string
+	tiers             map[string]SubscriptionTierConfig
+	upstreamSem       chan struct{}
+
+	mu          sync.Mutex
+	userStates  map[string]*userRateState
+	idempotency map[string]idempotencyEntry
 }
 
-func NewCoachService(pool *pgxpool.Pool, secretMaterial, defaultGeminiKey, defaultGeminiModel string, client *http.Client) *CoachService {
+func NewCoachService(pool *pgxpool.Pool, cfg KayaCoachConfig, client *http.Client) *CoachService {
 	if client == nil {
-		client = &http.Client{Timeout: 60 * time.Second}
+		client = &http.Client{Timeout: 50 * time.Second}
 	}
-	if strings.TrimSpace(defaultGeminiModel) == "" {
-		defaultGeminiModel = "gemini-2.5-flash"
+	model := strings.TrimSpace(cfg.Model)
+	if model == "" {
+		model = DefaultKayaModel
 	}
+	thinkingModel := strings.TrimSpace(cfg.ThinkingModel)
+	if thinkingModel == "" {
+		thinkingModel = model
+	}
+
+	freeDaily := cfg.DailyLimit
+	if freeDaily <= 0 {
+		freeDaily = 10
+	}
+	freeThinking := cfg.ThinkingDailyLimit
+	if freeThinking <= 0 {
+		freeThinking = 2
+	}
+	rateSec := cfg.RateLimitSeconds
+	if rateSec <= 0 {
+		rateSec = 5
+	}
+	maxStd := cfg.MaxTokensStandard
+	if maxStd <= 0 {
+		maxStd = 450
+	}
+	maxThink := cfg.MaxTokensThinking
+	if maxThink <= 0 {
+		maxThink = 500
+	}
+	thinkBudget := cfg.ThinkingBudgetTokens
+	if thinkBudget <= 0 {
+		thinkBudget = 180
+	}
+	maxConcurrent := cfg.MaxConcurrent
+	if maxConcurrent <= 0 {
+		maxConcurrent = 20
+	}
+
+	tiers := map[string]SubscriptionTierConfig{
+		"free": {
+			Tier:                 "free",
+			TierLabelFa:          "طرح رایگان",
+			DailyLimit:           freeDaily,
+			ThinkingDailyLimit:   freeThinking,
+			RateLimit:            time.Duration(rateSec) * time.Second,
+			MaxContextMessages:   10,
+			MaxInputTokens:       1800,
+			MaxInputChars:        1000,
+			MaxSummaryChars:      480,
+			MaxCurriculumChars:   1400,
+			MaxTokensStandard:    maxStd,
+			MaxTokensThinking:    maxThink,
+			ThinkingBudgetTokens: thinkBudget,
+			DailyTokenLimit:      25000,
+		},
+		"plus": {
+			Tier:                 "plus",
+			TierLabelFa:          "اشتراک پلاس",
+			DailyLimit:           60,
+			ThinkingDailyLimit:   15,
+			RateLimit:            3 * time.Second,
+			MaxContextMessages:   12,
+			MaxInputTokens:       2600,
+			MaxInputChars:        1500,
+			MaxSummaryChars:      600,
+			MaxCurriculumChars:   1800,
+			MaxTokensStandard:    600,
+			MaxTokensThinking:    750,
+			ThinkingBudgetTokens: 260,
+			DailyTokenLimit:      160000,
+		},
+		"pro": {
+			Tier:                 "pro",
+			TierLabelFa:          "اشتراک حرفه‌ای",
+			DailyLimit:           150,
+			ThinkingDailyLimit:   40,
+			RateLimit:            2 * time.Second,
+			MaxContextMessages:   16,
+			MaxInputTokens:       3600,
+			MaxInputChars:        2000,
+			MaxSummaryChars:      720,
+			MaxCurriculumChars:   2200,
+			MaxTokensStandard:    800,
+			MaxTokensThinking:    1000,
+			ThinkingBudgetTokens: 360,
+			DailyTokenLimit:      450000,
+		},
+	}
+
 	return &CoachService{
-		pool:          pool,
-		httpClient:    client,
-		encKey:        sha256.Sum256([]byte("poland-coach-byok-v1:" + secretMaterial)),
-		defaultAPIKey: strings.TrimSpace(defaultGeminiKey),
-		defaultModel:  strings.TrimSpace(defaultGeminiModel),
+		pool:              pool,
+		httpClient:        client,
+		kayaAPIKey:        strings.TrimSpace(cfg.APIKey),
+		kayaBaseURL:       sanitizeKayaBaseURL(cfg.BaseURL),
+		kayaModel:         model,
+		kayaThinkingModel: thinkingModel,
+		tiers:             tiers,
+		upstreamSem:       make(chan struct{}, maxConcurrent),
+		userStates:        make(map[string]*userRateState),
+		idempotency:       make(map[string]idempotencyEntry),
 	}
 }
 
-func isValidProvider(p string) bool {
-	switch p {
-	case ProviderPolandDefault, ProviderGoogleAIStudio, ProviderOpenRouter, ProviderOpenCode, ProviderClaude, ProviderOpenAI:
-		return true
-	default:
-		return false
-	}
+func utcDayBounds(now time.Time) (dayKey string, startMs int64, resetTime time.Time) {
+	u := now.UTC()
+	start := time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
+	reset := start.Add(24 * time.Hour)
+	return start.Format("2006-01-02"), start.UnixMilli(), reset
 }
 
-func (s *CoachService) encryptSecret(plaintext string) (string, error) {
-	if plaintext == "" {
-		return "", nil
+// estimateTokens uses a conservative Unicode/Persian-aware heuristic so long messages
+// cannot exceed the per-tier input token budget (~1,800 tokens on Free).
+func estimateTokens(text string) int {
+	if text == "" {
+		return 0
 	}
-	block, err := aes.NewCipher(s.encKey[:])
-	if err != nil {
-		return "", err
+	asciiChars := 0
+	nonAsciiChars := 0
+	for _, r := range text {
+		if r <= 127 {
+			asciiChars++
+		} else {
+			nonAsciiChars++
+		}
 	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return "", err
-	}
-	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
-	return base64.StdEncoding.EncodeToString(sealed), nil
+	return int(math.Ceil(float64(asciiChars)/4.0+float64(nonAsciiChars)/2.2)) + 4
 }
 
-func (s *CoachService) decryptSecret(encoded string) (string, error) {
-	if strings.TrimSpace(encoded) == "" {
-		return "", nil
+func trimHistoryDualBudget(raw []ManagedHistoryTurn, maxMessages, maxHistoryTokens int) []ManagedHistoryTurn {
+	if len(raw) == 0 || maxMessages <= 0 {
+		return nil
 	}
-	raw, err := base64.StdEncoding.DecodeString(encoded)
-	if err != nil {
-		return "", err
-	}
-	block, err := aes.NewCipher(s.encKey[:])
-	if err != nil {
-		return "", err
-	}
-	gcm, err := cipher.NewGCM(block)
-	if err != nil {
-		return "", err
-	}
-	ns := gcm.NonceSize()
-	if len(raw) < ns {
-		return "", errors.New("invalid ciphertext")
-	}
-	plain, err := gcm.Open(nil, raw[:ns], raw[ns:], nil)
-	if err != nil {
-		return "", err
-	}
-	return string(plain), nil
-}
-
-func maskKeyHint(key string) string {
-	k := strings.TrimSpace(key)
-	if len(k) <= 8 {
-		return "••••"
-	}
-	return k[:4] + "••••" + k[len(k)-4:]
-}
-
-func (s *CoachService) loadRawSettings(ctx context.Context, userID string) (string, map[string]storedProviderConfig, error) {
-	var active string
-	var rawJSON []byte
-	err := s.pool.QueryRow(ctx,
-		`SELECT active_provider, providers_json FROM coach_user_settings WHERE user_id = $1`,
-		userID,
-	).Scan(&active, &rawJSON)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ProviderPolandDefault, make(map[string]storedProviderConfig), nil
+	cleaned := make([]ManagedHistoryTurn, 0, len(raw))
+	for _, h := range raw {
+		role := strings.TrimSpace(h.Role)
+		if role != "user" && role != "assistant" {
+			continue
 		}
-		return "", nil, err
-	}
-	if !isValidProvider(active) {
-		active = ProviderPolandDefault
-	}
-	providers := make(map[string]storedProviderConfig)
-	if len(rawJSON) > 0 {
-		_ = json.Unmarshal(rawJSON, &providers)
-	}
-	return active, providers, nil
-}
-
-func (s *CoachService) saveRawSettings(ctx context.Context, userID, active string, providers map[string]storedProviderConfig) error {
-	if !isValidProvider(active) {
-		active = ProviderPolandDefault
-	}
-	raw, err := json.Marshal(providers)
-	if err != nil {
-		return err
-	}
-	_, err = s.pool.Exec(ctx, `
-		INSERT INTO coach_user_settings (user_id, active_provider, providers_json, updated_at)
-		VALUES ($1, $2, $3::jsonb, NOW())
-		ON CONFLICT (user_id) DO UPDATE SET
-			active_provider = EXCLUDED.active_provider,
-			providers_json = EXCLUDED.providers_json,
-			updated_at = NOW()
-	`, userID, active, string(raw))
-	return err
-}
-
-func toPublicSettings(active string, providers map[string]storedProviderConfig) CoachUserSettingsDTO {
-	out := CoachUserSettingsDTO{
-		ActiveProvider: active,
-		Providers:      make(map[string]CoachProviderPublicConfig),
-	}
-	allProviders := []string{
-		ProviderPolandDefault,
-		ProviderGoogleAIStudio,
-		ProviderOpenRouter,
-		ProviderOpenCode,
-		ProviderClaude,
-		ProviderOpenAI,
-	}
-	for _, pid := range allProviders {
-		cfg := providers[pid]
-		unavailSet := make(map[string]bool, len(cfg.UnavailableModels))
-		for _, m := range cfg.UnavailableModels {
-			unavailSet[m] = true
-		}
-		models := make([]CoachModelInfo, 0, len(cfg.AvailableModels))
-		for _, m := range cfg.AvailableModels {
-			m.Unavailable = unavailSet[m.ID]
-			models = append(models, m)
-		}
-		unavailList := cfg.UnavailableModels
-		if unavailList == nil {
-			unavailList = []string{}
-		}
-		out.Providers[pid] = CoachProviderPublicConfig{
-			Provider:          pid,
-			HasAPIKey:         cfg.EncryptedKey != "",
-			KeyHint:           cfg.KeyHint,
-			SelectedModel:     cfg.SelectedModel,
-			AvailableModels:   models,
-			UnavailableModels: unavailList,
-			LastAnalyzedAtMs:  cfg.LastAnalyzedAtMs,
+		if c := domain.ClampString(h.Content, coachMaxHistoryChars); c != "" {
+			cleaned = append(cleaned, ManagedHistoryTurn{Role: role, Content: c})
 		}
 	}
-	return out
-}
-
-func (s *CoachService) GetSettings(ctx context.Context, userID string) (CoachUserSettingsDTO, error) {
-	active, providers, err := s.loadRawSettings(ctx, userID)
-	if err != nil {
-		return CoachUserSettingsDTO{}, err
+	if len(cleaned) > maxMessages {
+		cleaned = cleaned[len(cleaned)-maxMessages:]
 	}
-	return toPublicSettings(active, providers), nil
-}
-
-func (s *CoachService) UpdateSettings(ctx context.Context, userID string, in UpdateCoachSettingsInput) (CoachUserSettingsDTO, error) {
-	active, providers, err := s.loadRawSettings(ctx, userID)
-	if err != nil {
-		return CoachUserSettingsDTO{}, err
-	}
-	if in.ActiveProvider != "" {
-		if !isValidProvider(in.ActiveProvider) {
-			return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "سرویس‌دهنده هوش مصنوعی نامعتبر است")
-		}
-		active = in.ActiveProvider
-	}
-	if in.Provider != "" {
-		if !isValidProvider(in.Provider) {
-			return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "سرویس‌دهنده هوش مصنوعی نامعتبر است")
-		}
-		cfg := providers[in.Provider]
-		if in.ClearAPIKey {
-			cfg.EncryptedKey = ""
-			cfg.KeyHint = ""
-			cfg.AvailableModels = nil
-			cfg.UnavailableModels = nil
-			cfg.SelectedModel = ""
-			cfg.LastAnalyzedAtMs = 0
-		} else if trimmedKey := strings.TrimSpace(in.APIKey); trimmedKey != "" {
-			if len(trimmedKey) > 512 {
-				return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "کلید API بیش از حد طولانی است")
-			}
-			enc, err := s.encryptSecret(trimmedKey)
-			if err != nil {
-				return CoachUserSettingsDTO{}, err
-			}
-			cfg.EncryptedKey = enc
-			cfg.KeyHint = maskKeyHint(trimmedKey)
-			cfg.UnavailableModels = nil
-		}
-		if sel := strings.TrimSpace(in.SelectedModel); sel != "" {
-			cfg.SelectedModel = domain.ClampString(sel, 160)
-		}
-		providers[in.Provider] = cfg
-	}
-	if err := s.saveRawSettings(ctx, userID, active, providers); err != nil {
-		return CoachUserSettingsDTO{}, err
-	}
-	return toPublicSettings(active, providers), nil
-}
-
-// AnalyzeProviderModels performs a ONE-TIME discovery against the provider's /models endpoint,
-// saves the encrypted key & discovered models, and clears stale unavailability flags.
-func (s *CoachService) AnalyzeProviderModels(ctx context.Context, userID string, in AnalyzeProviderInput) (CoachUserSettingsDTO, error) {
-	if !isValidProvider(in.Provider) || in.Provider == ProviderPolandDefault {
-		return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "لطفاً یکی از سرویس‌دهنده‌های API مستقل را انتخاب کنید")
-	}
-	active, providers, err := s.loadRawSettings(ctx, userID)
-	if err != nil {
-		return CoachUserSettingsDTO{}, err
-	}
-	cfg := providers[in.Provider]
-
-	apiKey := strings.TrimSpace(in.APIKey)
-	if apiKey != "" {
-		if len(apiKey) > 512 {
-			return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "کلید API نامعتبر است")
-		}
-		enc, err := s.encryptSecret(apiKey)
-		if err != nil {
-			return CoachUserSettingsDTO{}, err
-		}
-		cfg.EncryptedKey = enc
-		cfg.KeyHint = maskKeyHint(apiKey)
-	} else {
-		if cfg.EncryptedKey == "" {
-			return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "ابتدا کلید API خود را وارد کنید")
-		}
-		apiKey, err = s.decryptSecret(cfg.EncryptedKey)
-		if err != nil || apiKey == "" {
-			return CoachUserSettingsDTO{}, NewAppError(ErrInvalidInput, "کلید API ذخیره‌شده قابل خواندن نیست؛ لطفاً دوباره وارد کنید")
-		}
+	if maxHistoryTokens <= 0 || len(cleaned) == 0 {
+		return cleaned
 	}
 
-	models, err := s.discoverModels(ctx, in.Provider, apiKey)
-	if err != nil {
-		return CoachUserSettingsDTO{}, err
-	}
-	cfg.AvailableModels = models
-	cfg.UnavailableModels = []string{}
-	cfg.LastAnalyzedAtMs = time.Now().UTC().UnixMilli()
-
-	// Ensure selectedModel is valid inside discovered models
-	selectedStillPresent := false
-	for _, m := range models {
-		if m.ID == cfg.SelectedModel {
-			selectedStillPresent = true
+	selectedRev := make([]ManagedHistoryTurn, 0, len(cleaned))
+	runningTokens := 0
+	for i := len(cleaned) - 1; i >= 0; i-- {
+		t := cleaned[i]
+		cost := estimateTokens(t.Content)
+		if len(selectedRev) > 0 && runningTokens+cost > maxHistoryTokens {
 			break
 		}
+		selectedRev = append(selectedRev, t)
+		runningTokens += cost
 	}
-	if !selectedStillPresent && len(models) > 0 {
-		cfg.SelectedModel = models[0].ID
+	// Reverse back into chronological order
+	for i, j := 0, len(selectedRev)-1; i < j; i, j = i+1, j-1 {
+		selectedRev[i], selectedRev[j] = selectedRev[j], selectedRev[i]
 	}
-
-	providers[in.Provider] = cfg
-	active = in.Provider
-	if err := s.saveRawSettings(ctx, userID, active, providers); err != nil {
-		return CoachUserSettingsDTO{}, err
-	}
-	return toPublicSettings(active, providers), nil
+	return selectedRev
 }
 
-func (s *CoachService) discoverModels(ctx context.Context, provider, apiKey string) ([]CoachModelInfo, error) {
-	switch provider {
-	case ProviderGoogleAIStudio:
-		reqURL := "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=" + url.QueryEscape(apiKey)
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, reqURL, nil)
-		if err != nil {
-			return nil, err
-		}
-		resp, err := s.httpClient.Do(req)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "اتصال به Google AI Studio برقرار نشد")
-		}
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusBadRequest {
-			return nil, NewAppError(ErrInvalidInput, "کلید Google AI Studio نامعتبر است یا دسترسی ندارد")
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, NewAppError(ErrServiceUnavail, "خطا در دریافت فهرست مدل‌های Google AI Studio")
-		}
-		var parsed struct {
-			Models []struct {
-				Name                       string   `json:"name"`
-				DisplayName                string   `json:"displayName"`
-				SupportedGenerationMethods []string `json:"supportedGenerationMethods"`
-			} `json:"models"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از Google AI Studio")
-		}
-		var out []CoachModelInfo
-		for _, m := range parsed.Models {
-			supportsGen := false
-			for _, method := range m.SupportedGenerationMethods {
-				if method == "generateContent" {
-					supportsGen = true
-					break
+func (s *CoachService) resolveUserTier(ctx context.Context, userID string, now time.Time) SubscriptionTierConfig {
+	tierName := "free"
+	if s.pool != nil && userID != "" {
+		var dbTier string
+		var expiresAt *time.Time
+		err := s.pool.QueryRow(ctx, `
+			SELECT COALESCE(subscription_tier, 'free'), subscription_expires_at
+			FROM users
+			WHERE id = $1
+		`, userID).Scan(&dbTier, &expiresAt)
+		if err == nil {
+			clean := strings.ToLower(strings.TrimSpace(dbTier))
+			if clean == "plus" || clean == "pro" {
+				if expiresAt == nil || expiresAt.After(now) {
+					tierName = clean
 				}
 			}
-			if !supportsGen {
-				continue
-			}
-			id := strings.TrimPrefix(m.Name, "models/")
-			lower := strings.ToLower(id)
-			if strings.Contains(lower, "embedding") || strings.Contains(lower, "aqa") || strings.Contains(lower, "imagen") || strings.Contains(lower, "tts") || strings.Contains(lower, "veo") {
-				continue
-			}
-			label := strings.TrimSpace(m.DisplayName)
-			if label == "" {
-				label = id
-			}
-			out = append(out, CoachModelInfo{ID: id, DisplayName: label})
 		}
-		sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
-		if len(out) == 0 {
-			return nil, NewAppError(ErrNotFound, "هیچ مدل متنی در دسترس برای این کلید Google AI Studio یافت نشد")
-		}
-		return out, nil
-
-	case ProviderOpenRouter:
-		// Validate key first so unauthorized keys fail immediately
-		authReq, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://openrouter.ai/api/v1/auth/key", nil)
-		authReq.Header.Set("Authorization", "Bearer "+apiKey)
-		authResp, err := s.httpClient.Do(authReq)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "اتصال به OpenRouter برقرار نشد")
-		}
-		authResp.Body.Close()
-		if authResp.StatusCode == http.StatusUnauthorized || authResp.StatusCode == http.StatusForbidden {
-			return nil, NewAppError(ErrInvalidInput, "کلید API سرویس OpenRouter نامعتبر است")
-		}
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://openrouter.ai/api/v1/models", nil)
-		req.Header.Set("Authorization", "Bearer "+apiKey)
-		resp, err := s.httpClient.Do(req)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "خطا در دریافت مدل‌های OpenRouter")
-		}
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
-		var parsed struct {
-			Data []struct {
-				ID   string `json:"id"`
-				Name string `json:"name"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از OpenRouter")
-		}
-		var out []CoachModelInfo
-		for _, m := range parsed.Data {
-			if m.ID == "" {
-				continue
-			}
-			label := strings.TrimSpace(m.Name)
-			if label == "" {
-				label = m.ID
-			}
-			out = append(out, CoachModelInfo{ID: m.ID, DisplayName: label})
-			if len(out) >= 120 {
-				break
-			}
-		}
-		return out, nil
-
-	case ProviderOpenCode:
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://opencode.ai/zen/v1/models", nil)
-		req.Header.Set("Authorization", "Bearer "+apiKey)
-		resp, err := s.httpClient.Do(req)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "اتصال به OpenCode برقرار نشد")
-		}
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return nil, NewAppError(ErrInvalidInput, "کلید API سرویس OpenCode نامعتبر است")
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, NewAppError(ErrServiceUnavail, "خطا در دریافت مدل‌های OpenCode")
-		}
-		var parsed struct {
-			Data []struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از OpenCode")
-		}
-		var out []CoachModelInfo
-		for _, m := range parsed.Data {
-			if strings.TrimSpace(m.ID) != "" {
-				out = append(out, CoachModelInfo{ID: m.ID, DisplayName: m.ID})
-			}
-		}
-		if len(out) == 0 {
-			return nil, NewAppError(ErrNotFound, "مدلی برای این کلید OpenCode یافت نشد")
-		}
-		return out, nil
-
-	case ProviderClaude:
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.anthropic.com/v1/models", nil)
-		req.Header.Set("x-api-key", apiKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-		resp, err := s.httpClient.Do(req)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "اتصال به Anthropic Claude برقرار نشد")
-		}
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return nil, NewAppError(ErrInvalidInput, "کلید API کلاد (Anthropic) نامعتبر است")
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, NewAppError(ErrServiceUnavail, "خطا در دریافت مدل‌های کلاد")
-		}
-		var parsed struct {
-			Data []struct {
-				ID          string `json:"id"`
-				DisplayName string `json:"display_name"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از Anthropic")
-		}
-		var out []CoachModelInfo
-		for _, m := range parsed.Data {
-			if m.ID == "" {
-				continue
-			}
-			label := strings.TrimSpace(m.DisplayName)
-			if label == "" {
-				label = m.ID
-			}
-			out = append(out, CoachModelInfo{ID: m.ID, DisplayName: label})
-		}
-		return out, nil
-
-	case ProviderOpenAI:
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.openai.com/v1/models", nil)
-		req.Header.Set("Authorization", "Bearer "+apiKey)
-		resp, err := s.httpClient.Do(req)
-		if err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "اتصال به OpenAI برقرار نشد")
-		}
-		defer resp.Body.Close()
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
-		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			return nil, NewAppError(ErrInvalidInput, "کلید API سرویس OpenAI نامعتبر است")
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, NewAppError(ErrServiceUnavail, "خطا در دریافت مدل‌های OpenAI")
-		}
-		var parsed struct {
-			Data []struct {
-				ID string `json:"id"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil {
-			return nil, NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از OpenAI")
-		}
-		var out []CoachModelInfo
-		for _, m := range parsed.Data {
-			lower := strings.ToLower(m.ID)
-			if !(strings.HasPrefix(lower, "gpt-") || strings.HasPrefix(lower, "o1") || strings.HasPrefix(lower, "o3") || strings.HasPrefix(lower, "o4") || strings.HasPrefix(lower, "chatgpt")) {
-				continue
-			}
-			if strings.Contains(lower, "audio") || strings.Contains(lower, "realtime") || strings.Contains(lower, "transcribe") || strings.Contains(lower, "tts") || strings.Contains(lower, "image") || strings.Contains(lower, "embedding") {
-				continue
-			}
-			out = append(out, CoachModelInfo{ID: m.ID, DisplayName: m.ID})
-		}
-		sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
-		if len(out) == 0 {
-			return nil, NewAppError(ErrNotFound, "هیچ مدل متنی در دسترس برای این کلید OpenAI یافت نشد")
-		}
-		return out, nil
 	}
-	return nil, NewAppError(ErrInvalidInput, "سرویس‌دهنده پشتیبانی نمی‌شود")
+	if cfg, ok := s.tiers[tierName]; ok {
+		return cfg
+	}
+	return s.tiers["free"]
+}
+
+func (s *CoachService) loadPersistedUsageToday(ctx context.Context, userID, dayKey string, dayStartMs int64) (dailyUsageCounts, error) {
+	if s.pool == nil {
+		return dailyUsageCounts{}, nil
+	}
+	// Primary ledger: coach_usage_events (tracks both persisted and managed chats + exact tokens + thinking count)
+	var ledger dailyUsageCounts
+	err := s.pool.QueryRow(ctx, `
+		SELECT COUNT(*),
+		       COALESCE(SUM(CASE WHEN thinking_enabled THEN 1 ELSE 0 END), 0),
+		       COALESCE(SUM(total_tokens), 0)
+		FROM coach_usage_events
+		WHERE user_id = $1 AND day_key = $2
+	`, userID, dayKey).Scan(&ledger.totalMessages, &ledger.thinkingCount, &ledger.totalTokens)
+	if err == nil {
+		return ledger, nil
+	}
+
+	// Fallback if migration hasn't run yet: count coach_messages
+	var fallbackCount int
+	if err2 := s.pool.QueryRow(ctx, `
+		SELECT COUNT(*)
+		FROM coach_messages
+		WHERE user_id = $1 AND role = 'user' AND created_at_ms >= $2
+	`, userID, dayStartMs).Scan(&fallbackCount); err2 != nil {
+		return dailyUsageCounts{}, err2
+	}
+	return dailyUsageCounts{totalMessages: fallbackCount}, nil
+}
+
+func (s *CoachService) recordUsageEvent(
+	ctx context.Context,
+	userID, requestID, dayKey, tier string,
+	thinkingEnabled bool,
+	modelUsed string,
+	usage CoachUsageDTO,
+	createdAtMs int64,
+) {
+	if s.pool == nil || userID == "" || requestID == "" {
+		return
+	}
+	_, _ = s.pool.Exec(ctx, `
+		INSERT INTO coach_usage_events
+			(user_id, request_id, day_key, tier, thinking_enabled, model_used, prompt_tokens, completion_tokens, total_tokens, cached_tokens, created_at_ms)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		ON CONFLICT (user_id, request_id) DO NOTHING
+	`, userID, requestID, dayKey, tier, thinkingEnabled, modelUsed,
+		usage.PromptTokens, usage.CompletionTokens, usage.TotalTokens, usage.CachedTokens, createdAtMs)
+}
+
+func (s *CoachService) getOrInitStateLocked(userID, dayKey string) *userRateState {
+	st, ok := s.userStates[userID]
+	if !ok {
+		st = &userRateState{dayKey: dayKey}
+		s.userStates[userID] = st
+	} else if st.dayKey != dayKey {
+		st.dayKey = dayKey
+		st.ephemeralCount = 0
+		st.ephemeralThinkingCount = 0
+		st.ephemeralTokens = 0
+	}
+	return st
+}
+
+func (s *CoachService) getCachedIdempotency(userID, requestID string, now time.Time) (idempotencyEntry, bool) {
+	if requestID == "" {
+		return idempotencyEntry{}, false
+	}
+	key := userID + "::" + requestID
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ent, ok := s.idempotency[key]
+	if !ok {
+		return idempotencyEntry{}, false
+	}
+	if now.After(ent.expiresAt) {
+		delete(s.idempotency, key)
+		return idempotencyEntry{}, false
+	}
+	return ent, true
+}
+
+func (s *CoachService) saveIdempotency(userID, requestID string, ent idempotencyEntry) {
+	if requestID == "" {
+		return
+	}
+	key := userID + "::" + requestID
+	now := time.Now().UTC()
+	ent.expiresAt = now.Add(60 * time.Second)
+	s.mu.Lock()
+	s.idempotency[key] = ent
+	if len(s.idempotency) > 4000 {
+		for k, v := range s.idempotency {
+			if now.After(v.expiresAt) {
+				delete(s.idempotency, k)
+			}
+		}
+	}
+	s.mu.Unlock()
+}
+
+func (s *CoachService) buildQuotaDTO(
+	tier SubscriptionTierConfig,
+	usedToday, thinkingUsed, tokensUsed int,
+	cooldownRemainingMs int64,
+	resetTime time.Time,
+) CoachQuotaDTO {
+	if usedToday < 0 {
+		usedToday = 0
+	}
+	if thinkingUsed < 0 {
+		thinkingUsed = 0
+	}
+	if tokensUsed < 0 {
+		tokensUsed = 0
+	}
+	remaining := tier.DailyLimit - usedToday
+	if remaining < 0 {
+		remaining = 0
+	}
+	thinkingRem := tier.ThinkingDailyLimit - thinkingUsed
+	if thinkingRem < 0 {
+		thinkingRem = 0
+	}
+	if cooldownRemainingMs < 0 {
+		cooldownRemainingMs = 0
+	}
+	return CoachQuotaDTO{
+		Tier:                   tier.Tier,
+		TierLabelFa:            tier.TierLabelFa,
+		DailyLimit:             tier.DailyLimit,
+		UsedToday:              usedToday,
+		RemainingToday:         remaining,
+		ThinkingDailyLimit:     tier.ThinkingDailyLimit,
+		ThinkingUsedToday:      thinkingUsed,
+		ThinkingRemainingToday: thinkingRem,
+		ThinkingAllowed:        thinkingRem > 0 && remaining > 0,
+		DailyTokenLimit:        tier.DailyTokenLimit,
+		TokensUsedToday:        tokensUsed,
+		CooldownSeconds:        int(tier.RateLimit.Seconds()),
+		CooldownRemainingMs:    cooldownRemainingMs,
+		MaxInputChars:          tier.MaxInputChars,
+		ContextWindowMessages:  tier.MaxContextMessages,
+		MaxTokens:              tier.MaxTokensStandard,
+		MaxTokensThinking:      tier.MaxTokensThinking,
+		Model:                  s.kayaModel,
+		ThinkingModel:          s.kayaThinkingModel,
+		AIReady:                s.kayaAPIKey != "",
+		ResetsAtIso:            resetTime.Format(time.RFC3339),
+		ResetsAtMs:             resetTime.UnixMilli(),
+	}
+}
+
+func (s *CoachService) GetQuota(ctx context.Context, userID string) (CoachQuotaDTO, error) {
+	now := time.Now().UTC()
+	dayKey, dayStartMs, resetTime := utcDayBounds(now)
+	tier := s.resolveUserTier(ctx, userID, now)
+	dbUsage, err := s.loadPersistedUsageToday(ctx, userID, dayKey, dayStartMs)
+	if err != nil {
+		return CoachQuotaDTO{}, err
+	}
+
+	s.mu.Lock()
+	st := s.getOrInitStateLocked(userID, dayKey)
+	totalUsed := dbUsage.totalMessages
+	thinkingUsed := dbUsage.thinkingCount
+	tokensUsed := dbUsage.totalTokens
+	if s.pool == nil {
+		totalUsed += st.ephemeralCount
+		thinkingUsed += st.ephemeralThinkingCount
+		tokensUsed += st.ephemeralTokens
+	}
+	var cooldownRem int64
+	if !st.lastRequestTime.IsZero() {
+		elapsed := now.Sub(st.lastRequestTime)
+		if elapsed < tier.RateLimit {
+			cooldownRem = (tier.RateLimit - elapsed).Milliseconds()
+		}
+	}
+	s.mu.Unlock()
+
+	return s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, cooldownRem, resetTime), nil
+}
+
+// acquireUserSlot enforces per-user single in-flight lock, cooldown, daily messages,
+// separate Thinking daily quota, and daily token safety cap BEFORE calling Kaya AI.
+func (s *CoachService) acquireUserSlot(
+	ctx context.Context,
+	userID, requestID string,
+	thinkingEnabled bool,
+) (tier SubscriptionTierConfig, dayKey string, commitLocal func(tokens int), release func(), err error) {
+	now := time.Now().UTC()
+	dayKey, dayStartMs, resetTime := utcDayBounds(now)
+	tier = s.resolveUserTier(ctx, userID, now)
+	dbUsage, dbErr := s.loadPersistedUsageToday(ctx, userID, dayKey, dayStartMs)
+	if dbErr != nil {
+		return tier, dayKey, nil, nil, dbErr
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	st := s.getOrInitStateLocked(userID, dayKey)
+	totalUsed := dbUsage.totalMessages
+	thinkingUsed := dbUsage.thinkingCount
+	tokensUsed := dbUsage.totalTokens
+	if s.pool == nil {
+		totalUsed += st.ephemeralCount
+		thinkingUsed += st.ephemeralThinkingCount
+		tokensUsed += st.ephemeralTokens
+	}
+
+	var cooldownRem int64
+	if !st.lastRequestTime.IsZero() {
+		elapsed := now.Sub(st.lastRequestTime)
+		if elapsed < tier.RateLimit {
+			cooldownRem = (tier.RateLimit - elapsed).Milliseconds()
+		}
+	}
+
+	if st.inFlight {
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code:              "IN_FLIGHT",
+			RequestID:         requestID,
+			Message:           "پیام قبلی هنوز در حال پردازش است؛ لطفاً چند لحظه صبر کنید.",
+			RetryAfterSeconds: 2,
+			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, cooldownRem, resetTime),
+		}
+	}
+
+	if cooldownRem > 0 {
+		waitSec := int(math.Ceil(float64(cooldownRem) / 1000.0))
+		if waitSec < 1 {
+			waitSec = 1
+		}
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code:              "RATE_LIMITED",
+			RequestID:         requestID,
+			Message:           fmt.Sprintf("برای جلوگیری از ارسال پیاپی، لطفاً %d ثانیه صبر کن و دوباره پیام بفرست.", waitSec),
+			RetryAfterSeconds: waitSec,
+			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, cooldownRem, resetTime),
+		}
+	}
+
+	if totalUsed >= tier.DailyLimit {
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code:              "DAILY_QUOTA_EXCEEDED",
+			RequestID:         requestID,
+			Message:           fmt.Sprintf("سهمیه امروز تو (%d پیام در روز) کامل شده است. فردا دوباره سهمیه‌ات شارژ می‌شود!", tier.DailyLimit),
+			RetryAfterSeconds: 0,
+			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
+		}
+	}
+
+	if thinkingEnabled && thinkingUsed >= tier.ThinkingDailyLimit {
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code:              "THINKING_QUOTA_EXCEEDED",
+			RequestID:         requestID,
+			Message:           fmt.Sprintf("سهمیه «تحلیل عمیق‌تر» امروز تو (%d بار در روز) تمام شده؛ اما همچنان می‌توانی در حالت سریع و عادی گفتگو کنی.", tier.ThinkingDailyLimit),
+			RetryAfterSeconds: 0,
+			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
+		}
+	}
+
+	if tokensUsed >= tier.DailyTokenLimit {
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code:              "DAILY_TOKEN_CAP_EXCEEDED",
+			RequestID:         requestID,
+			Message:           "سقف مصرف هوشمند امروز تو پر شده است. فردا سهمیه جدیدت فعال می‌شود!",
+			RetryAfterSeconds: 0,
+			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
+		}
+	}
+
+	st.inFlight = true
+	st.lastRequestTime = now
+
+	var once sync.Once
+	releaseFn := func() {
+		once.Do(func() {
+			s.mu.Lock()
+			st.inFlight = false
+			s.mu.Unlock()
+		})
+	}
+	commitLocalFn := func(tokens int) {
+		once.Do(func() {
+			s.mu.Lock()
+			if s.pool == nil {
+				st.ephemeralCount++
+				if thinkingEnabled {
+					st.ephemeralThinkingCount++
+				}
+				if tokens > 0 {
+					st.ephemeralTokens += tokens
+				}
+			}
+			st.inFlight = false
+			s.mu.Unlock()
+		})
+	}
+	return tier, dayKey, commitLocalFn, releaseFn, nil
 }
 
 // --- User-Scoped Conversations CRUD ---
@@ -683,7 +773,7 @@ func (s *CoachService) CreateConversation(ctx context.Context, userID string, in
 	nowMs := time.Now().UTC().UnixMilli()
 	title := domain.ClampString(in.Title, 120)
 	if title == "" {
-		title = "گفتگوی جدید با مربی پاندا"
+		title = "گفتگوی جدید با مربی اُرا"
 	}
 	conv := CoachConversationDTO{
 		ID:              "conv_" + domain.RandomHex(10),
@@ -800,13 +890,127 @@ func (s *CoachService) DeleteConversation(ctx context.Context, userID, convID st
 	return nil
 }
 
-// SendMessage persists the user's message, calls the user's selected provider/model directly
-// (WITHOUT re-checking /models beforehand!), handles per-message thinking, marks a model unavailable
-// ONLY if the upstream API returns a model-unavailability error, and persists the assistant reply.
+func normalizeThreeLineSummary(raw string, maxChars int) string {
+	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	clean := make([]string, 0, 3)
+	for _, line := range lines {
+		t := strings.TrimSpace(line)
+		if t == "" {
+			continue
+		}
+		clean = append(clean, t)
+		if len(clean) == 3 {
+			break
+		}
+	}
+	return domain.ClampString(strings.Join(clean, "\n"), maxChars)
+}
+
+func buildOraCoachSystemPrompt(targetLang, learnerSummary, curriculumContext string, tier SubscriptionTierConfig) string {
+	lang := domain.ClampString(targetLang, 64)
+	if lang == "" {
+		lang = "انگلیسی (English)"
+	}
+	var sb strings.Builder
+	// Immutable static prefix FIRST so Kaya / GLM prefix prompt caching hits across users
+	sb.WriteString(staticOraSystemPrefix)
+	sb.WriteString("\n\nTARGET LANGUAGE: ")
+	sb.WriteString(lang)
+	sb.WriteString("\n")
+
+	if summary := normalizeThreeLineSummary(learnerSummary, tier.MaxSummaryChars); summary != "" {
+		sb.WriteString("\nLEARNER SNAPSHOT (3-line memory):\n")
+		sb.WriteString(summary)
+		sb.WriteString("\n")
+	}
+
+	if ctxText := domain.ClampString(curriculumContext, tier.MaxCurriculumChars); ctxText != "" {
+		sb.WriteString("\nACTIVE CURRICULUM FOCUS (user selected):\n")
+		sb.WriteString(ctxText)
+		sb.WriteString("\nStay strictly aligned with this language standard, topic, and unit progress.\n")
+	}
+	return sb.String()
+}
+
+var (
+	coachMistakeTagRegex       = regexp.MustCompile(`(?i)\[\[\s*MISTAKE\s*:\s*([^\]]+?)\s*\]\]`)
+	coachTruncatedMistakeRegex = regexp.MustCompile(`(?is)\[\[\s*MISTAKE\s*:.*$`)
+	coachMistakeArrowRegex     = regexp.MustCompile(`^(.*?)(?:=>|->|→)(.*)$`)
+	coachMultiBlankLineRegex   = regexp.MustCompile(`\n{3,}`)
+)
+
+func stripMistakeQuotes(raw string) string {
+	return strings.TrimSpace(strings.Trim(strings.TrimSpace(raw), "\"'`«»"))
+}
+
+func extractCoachMistakes(raw string) (string, []CoachDetectedMistakeDTO) {
+	if strings.TrimSpace(raw) == "" {
+		return "", nil
+	}
+
+	matches := coachMistakeTagRegex.FindAllStringSubmatch(raw, -1)
+	detected := make([]CoachDetectedMistakeDTO, 0, 2)
+	seen := make(map[string]struct{}, 2)
+
+	for _, m := range matches {
+		if len(detected) >= 2 {
+			break
+		}
+		if len(m) < 2 {
+			continue
+		}
+		body := strings.TrimSpace(m[1])
+		if body == "" {
+			continue
+		}
+		pairPart := body
+		tipPart := ""
+		if idx := strings.Index(body, "|"); idx >= 0 {
+			pairPart = strings.TrimSpace(body[:idx])
+			tipPart = strings.TrimSpace(body[idx+1:])
+		}
+		arrow := coachMistakeArrowRegex.FindStringSubmatch(pairPart)
+		if len(arrow) < 3 {
+			continue
+		}
+		wrong := domain.ClampString(stripMistakeQuotes(arrow[1]), 120)
+		correct := domain.ClampString(stripMistakeQuotes(arrow[2]), 120)
+		tipFa := domain.ClampString(stripMistakeQuotes(tipPart), 160)
+		if wrong == "" || correct == "" || strings.EqualFold(wrong, correct) {
+			continue
+		}
+		key := strings.ToLower(wrong) + "=>" + strings.ToLower(correct)
+		if _, exists := seen[key]; exists {
+			continue
+		}
+		seen[key] = struct{}{}
+		detected = append(detected, CoachDetectedMistakeDTO{
+			Wrong:   wrong,
+			Correct: correct,
+			TipFa:   tipFa,
+		})
+	}
+
+	clean := coachMistakeTagRegex.ReplaceAllString(raw, "")
+	clean = coachTruncatedMistakeRegex.ReplaceAllString(clean, "")
+	clean = coachMultiBlankLineRegex.ReplaceAllString(clean, "\n\n")
+	clean = strings.TrimSpace(clean)
+	return clean, detected
+}
+
+// SendMessage persists user + assistant messages for a saved conversation using Kaya AI
+// with tiered subscription limits, separate Thinking quota, idempotency, and concurrency isolation.
 func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, in SendCoachMessageInput) (SendCoachMessageResult, error) {
-	text := domain.ClampString(in.Content, 4000)
-	if text == "" {
-		return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "متن پیام نمی‌تواند خالی باشد")
+	reqID := domain.ClampString(in.RequestID, 96)
+	if reqID == "" {
+		reqID = "req_" + domain.RandomHex(12)
+	}
+	if cached, ok := s.getCachedIdempotency(userID, reqID, time.Now().UTC()); ok && cached.persisted != nil {
+		return *cached.persisted, nil
+	}
+
+	if s.kayaAPIKey == "" {
+		return SendCoachMessageResult{}, NewAppError(ErrServiceUnavail, "سرویس هوش مصنوعی سرور (KAYA_API_KEY) هنوز تنظیم نشده است.")
 	}
 
 	conv, history, err := s.GetConversationWithMessages(ctx, userID, convID)
@@ -814,35 +1018,57 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 		return SendCoachMessageResult{}, err
 	}
 
-	activeProvider, providers, err := s.loadRawSettings(ctx, userID)
+	tier, dayKey, commitLocal, release, err := s.acquireUserSlot(ctx, userID, reqID, in.ThinkingEnabled)
 	if err != nil {
 		return SendCoachMessageResult{}, err
 	}
+	defer release()
 
-	provider := activeProvider
-	var apiKey, modelID string
-	if provider == ProviderPolandDefault {
-		if s.defaultAPIKey == "" {
-			return SendCoachMessageResult{}, NewAppError(ErrServiceUnavail, "سرویس پیش‌فرض سرور تنظیم نشده است. می‌توانید در تنظیمات مربی کلید API شخصی خود را متصل کنید.")
-		}
-		apiKey = s.defaultAPIKey
-		modelID = s.defaultModel
-	} else {
-		cfg := providers[provider]
-		if cfg.EncryptedKey == "" {
-			return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "برای این سرویس‌دهنده هنوز کلید API ثبت نشده است")
-		}
-		apiKey, err = s.decryptSecret(cfg.EncryptedKey)
-		if err != nil || apiKey == "" {
-			return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "کلید API قابل بازیابی نیست؛ لطفاً دوباره ثبت کنید")
-		}
-		modelID = strings.TrimSpace(cfg.SelectedModel)
-		if modelID == "" && len(cfg.AvailableModels) > 0 {
-			modelID = cfg.AvailableModels[0].ID
-		}
-		if modelID == "" {
-			return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "ابتدا از تنظیمات مربی، مدل‌های در دسترس را آنالیز و یک مدل انتخاب کنید")
-		}
+	text := domain.ClampString(in.Content, tier.MaxInputChars)
+	if text == "" {
+		return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "متن پیام نمی‌تواند خالی باشد")
+	}
+
+	targetLang := domain.ClampString(in.TargetLanguage, 64)
+	if targetLang == "" {
+		targetLang = conv.CourseID
+	}
+	curriculumCtx := ""
+	if conv.ContextEnabled {
+		curriculumCtx = in.ContextPrompt
+	}
+	sysPrompt := buildOraCoachSystemPrompt(targetLang, in.LearnerSummary, curriculumCtx, tier)
+
+	rawTurns := make([]ManagedHistoryTurn, 0, len(history))
+	for _, h := range history {
+		rawTurns = append(rawTurns, ManagedHistoryTurn{Role: h.Role, Content: h.Content})
+	}
+	fixedTokens := estimateTokens(sysPrompt) + estimateTokens(text)
+	historyBudget := tier.MaxInputTokens - fixedTokens
+	if historyBudget < 240 {
+		historyBudget = 240
+	}
+	turns := trimHistoryDualBudget(rawTurns, tier.MaxContextMessages, historyBudget)
+	turns = append(turns, ManagedHistoryTurn{Role: "user", Content: text})
+
+	selectedModel := s.kayaModel
+	if in.ThinkingEnabled {
+		selectedModel = s.kayaThinkingModel
+	}
+
+	rawReplyText, thinkingText, usage, callErr := s.callKayaChat(ctx, reqID, selectedModel, sysPrompt, turns, in.ThinkingEnabled, tier)
+	if callErr != nil {
+		return SendCoachMessageResult{}, callErr
+	}
+	if !in.ThinkingEnabled {
+		thinkingText = ""
+	}
+	replyText, detectedMistakes := extractCoachMistakes(rawReplyText)
+	if replyText == "" {
+		return SendCoachMessageResult{}, NewAppError(ErrServiceUnavail, "پاسخ خالی از مربی هوشمند دریافت شد؛ لطفاً دوباره تلاش کن.")
+	}
+	if usage.TotalTokens <= 0 {
+		usage.TotalTokens = estimateTokens(sysPrompt) + estimateTokens(text) + estimateTokens(rawReplyText)
 	}
 
 	nowMs := time.Now().UTC().UnixMilli()
@@ -854,57 +1080,7 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 		ThinkingEnabled: in.ThinkingEnabled,
 		CreatedAtMs:     nowMs,
 	}
-
-	// Build system instruction — ONLY include curriculum sidebar context if conv.ContextEnabled is true!
-	targetLang := domain.ClampString(in.TargetLanguage, 60)
-	if targetLang == "" {
-		targetLang = conv.CourseID
-	}
-	var sysBuilder strings.Builder
-	sysBuilder.WriteString("You are Poland's friendly, structured language coach helping a Persian-speaking learner practice ")
-	sysBuilder.WriteString(targetLang)
-	sysBuilder.WriteString(".\nRespond naturally in ")
-	sysBuilder.WriteString(targetLang)
-	sysBuilder.WriteString(" with helpful concise Persian explanations/translations when useful. Gently correct grammar mistakes.\n")
-	if conv.ContextEnabled && strings.TrimSpace(in.ContextPrompt) != "" {
-		sysBuilder.WriteString("\n--- ACTIVE CURRICULUM CONTEXT (USER OPTED IN) ---\n")
-		sysBuilder.WriteString(domain.ClampString(in.ContextPrompt, 2400))
-		sysBuilder.WriteString("\nStay strictly aligned with this selected CEFR level, unit, lesson, and learner progress.\n")
-	}
-
-	// Trim history to last 16 messages + new user message
-	recent := history
-	if len(recent) > 16 {
-		recent = recent[len(recent)-16:]
-	}
-	chatTurns := append(append([]CoachMessageDTO{}, recent...), userMsg)
-
-	replyText, thinkingText, callErr := s.callProviderChat(ctx, provider, apiKey, modelID, sysBuilder.String(), chatTurns, in.ThinkingEnabled)
-	if callErr != nil {
-		var unavailErr *ModelUnavailableError
-		if errors.As(callErr, &unavailErr) && provider != ProviderPolandDefault {
-			// Record model unavailability in DB so the user sees it immediately without re-polling /models every turn
-			cfg := providers[provider]
-			already := false
-			for _, u := range cfg.UnavailableModels {
-				if u == modelID {
-					already = true
-					break
-				}
-			}
-			if !already {
-				cfg.UnavailableModels = append(cfg.UnavailableModels, modelID)
-				providers[provider] = cfg
-				_ = s.saveRawSettings(ctx, userID, activeProvider, providers)
-			}
-		}
-		return SendCoachMessageResult{}, callErr
-	}
-
-	replyMs := time.Now().UTC().UnixMilli()
-	if replyMs <= nowMs {
-		replyMs = nowMs + 1
-	}
+	replyMs := nowMs + 1
 	assistantMsg := CoachMessageDTO{
 		ID:              "msg_" + domain.RandomHex(10),
 		ConversationID:  convID,
@@ -912,12 +1088,11 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 		Content:         replyText,
 		ThinkingContent: thinkingText,
 		ThinkingEnabled: in.ThinkingEnabled,
-		ModelUsed:       modelID,
-		ProviderUsed:    provider,
+		ModelUsed:       selectedModel,
+		ProviderUsed:    ProviderKayaManaged,
 		CreatedAtMs:     replyMs,
 	}
 
-	// Persist both messages atomically and auto-title new conversations from first user turn
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return SendCoachMessageResult{}, err
@@ -935,7 +1110,7 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 	}
 
 	newTitle := conv.Title
-	if len(history) == 0 && (conv.Title == "" || conv.Title == "گفتگوی جدید با مربی پاندا") {
+	if len(history) == 0 && (conv.Title == "" || conv.Title == "گفتگوی جدید با مربی اُرا" || conv.Title == "گفتگوی جدید با مربی پاندا") {
 		newTitle = domain.ClampString(text, 48)
 	}
 	_, err = tx.Exec(ctx, `
@@ -948,253 +1123,132 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 		return SendCoachMessageResult{}, err
 	}
 
-	return SendCoachMessageResult{
+	s.recordUsageEvent(ctx, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, replyMs)
+	commitLocal(usage.TotalTokens)
+
+	quota, _ := s.GetQuota(ctx, userID)
+	result := SendCoachMessageResult{
+		RequestID:        reqID,
 		UserMessage:      userMsg,
 		AssistantMessage: assistantMsg,
-	}, nil
+		DetectedMistakes: detectedMistakes,
+		Usage:            usage,
+		Quota:            quota,
+	}
+	if in.RequestID != "" {
+		resCopy := result
+		s.saveIdempotency(userID, reqID, idempotencyEntry{persisted: &resCopy})
+	}
+	return result, nil
 }
 
-func looksLikeModelUnavailable(statusCode int, body string) bool {
-	if statusCode == http.StatusNotFound || statusCode == http.StatusGone {
-		return true
+// SendManagedChat handles stateless / client-synced conversations with identical tiered guardrails & idempotency.
+func (s *CoachService) SendManagedChat(ctx context.Context, userID string, in ManagedChatInput) (ManagedChatResult, error) {
+	reqID := domain.ClampString(in.RequestID, 96)
+	if reqID == "" {
+		reqID = "req_" + domain.RandomHex(12)
 	}
-	if statusCode == http.StatusBadRequest || statusCode == http.StatusForbidden {
-		lower := strings.ToLower(body)
-		markers := []string{
-			"model_not_found",
-			"model not found",
-			"is not found",
-			"does not exist",
-			"not supported for generatecontent",
-			"model is deprecated",
-			"deprecated",
-			"no access to model",
-			"not available for this",
-			"model unavailable",
-		}
-		for _, m := range markers {
-			if strings.Contains(lower, m) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (s *CoachService) callProviderChat(
-	ctx context.Context,
-	provider, apiKey, modelID, systemPrompt string,
-	turns []CoachMessageDTO,
-	thinkingEnabled bool,
-) (string, string, error) {
-	switch provider {
-	case ProviderPolandDefault, ProviderGoogleAIStudio:
-		return s.callGeminiChat(ctx, provider, apiKey, modelID, systemPrompt, turns, thinkingEnabled)
-	case ProviderClaude:
-		return s.callClaudeChat(ctx, apiKey, modelID, systemPrompt, turns, thinkingEnabled)
-	case ProviderOpenRouter:
-		return s.callOpenAICompatChat(ctx, ProviderOpenRouter, "https://openrouter.ai/api/v1/chat/completions", apiKey, modelID, systemPrompt, turns, thinkingEnabled)
-	case ProviderOpenCode:
-		return s.callOpenAICompatChat(ctx, ProviderOpenCode, "https://opencode.ai/zen/v1/chat/completions", apiKey, modelID, systemPrompt, turns, thinkingEnabled)
-	case ProviderOpenAI:
-		return s.callOpenAICompatChat(ctx, ProviderOpenAI, "https://api.openai.com/v1/chat/completions", apiKey, modelID, systemPrompt, turns, thinkingEnabled)
-	default:
-		return "", "", NewAppError(ErrInvalidInput, "سرویس‌دهنده نامعتبر است")
-	}
-}
-
-func (s *CoachService) callGeminiChat(
-	ctx context.Context,
-	provider, apiKey, modelID, systemPrompt string,
-	turns []CoachMessageDTO,
-	thinkingEnabled bool,
-) (string, string, error) {
-	contents := make([]map[string]any, 0, len(turns))
-	for _, t := range turns {
-		role := "user"
-		if t.Role == "assistant" {
-			role = "model"
-		}
-		contents = append(contents, map[string]any{
-			"role":  role,
-			"parts": []map[string]any{{"text": t.Content}},
-		})
+	if cached, ok := s.getCachedIdempotency(userID, reqID, time.Now().UTC()); ok && cached.managed != nil {
+		return *cached.managed, nil
 	}
 
-	genCfg := map[string]any{
-		"temperature": 0.7,
-	}
-	lowerModel := strings.ToLower(modelID)
-	isGemini25 := strings.HasPrefix(lowerModel, "gemini-2.5")
-	isGemini3Or4 := strings.HasPrefix(lowerModel, "gemini-3") || strings.HasPrefix(lowerModel, "gemini-4")
-	if thinkingEnabled {
-		if isGemini25 {
-			genCfg["thinkingConfig"] = map[string]any{
-				"thinkingBudget":  4096,
-				"includeThoughts": true,
-			}
-		} else if isGemini3Or4 {
-			genCfg["thinkingConfig"] = map[string]any{
-				"thinkingLevel":   "HIGH",
-				"includeThoughts": true,
-			}
-		}
-	} else {
-		if isGemini25 {
-			genCfg["thinkingConfig"] = map[string]any{
-				"thinkingBudget": 0,
-			}
-		} else if isGemini3Or4 {
-			genCfg["thinkingConfig"] = map[string]any{
-				"thinkingLevel": "LOW",
-			}
-		}
+	if s.kayaAPIKey == "" {
+		return ManagedChatResult{}, NewAppError(ErrServiceUnavail, "سرویس هوش مصنوعی سرور (KAYA_API_KEY) هنوز تنظیم نشده است.")
 	}
 
-	payload := map[string]any{
-		"systemInstruction": map[string]any{
-			"parts": []map[string]any{{"text": systemPrompt}},
-		},
-		"contents":         contents,
-		"generationConfig": genCfg,
-	}
-	rawBody, _ := json.Marshal(payload)
-
-	endpoint := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", url.PathEscape(modelID))
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(rawBody))
+	tier, dayKey, commitLocal, release, err := s.acquireUserSlot(ctx, userID, reqID, in.ThinkingEnabled)
 	if err != nil {
-		return "", "", err
+		return ManagedChatResult{}, err
 	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", apiKey)
+	defer release()
 
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		return "", "", NewAppError(ErrServiceUnavail, "اتصال به Google AI Studio برقرار نشد")
-	}
-	defer resp.Body.Close()
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
-	bodyStr := string(bodyBytes)
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if looksLikeModelUnavailable(resp.StatusCode, bodyStr) {
-			return "", "", &ModelUnavailableError{
-				Provider: provider,
-				Model:    modelID,
-				Message:  fmt.Sprintf("مدل «%s» دیگر برای این کلید API در دسترس نیست. لطفاً از تنظیمات مربی مدل دیگری انتخاب کنید.", modelID),
-			}
-		}
-		return "", "", NewAppError(ErrServiceUnavail, fmt.Sprintf("خطای Google AI Studio (کد %d)", resp.StatusCode))
+	text := domain.ClampString(in.Message, tier.MaxInputChars)
+	if text == "" {
+		return ManagedChatResult{}, NewAppError(ErrInvalidInput, "متن پیام نمی‌تواند خالی باشد")
 	}
 
-	var parsed struct {
-		Candidates []struct {
-			Content struct {
-				Parts []struct {
-					Text    string `json:"text"`
-					Thought bool   `json:"thought"`
-				} `json:"parts"`
-			} `json:"content"`
-		} `json:"candidates"`
+	sysPrompt := buildOraCoachSystemPrompt(in.TargetLanguage, in.LearnerSummary, in.ContextPrompt, tier)
+
+	fixedTokens := estimateTokens(sysPrompt) + estimateTokens(text)
+	historyBudget := tier.MaxInputTokens - fixedTokens
+	if historyBudget < 240 {
+		historyBudget = 240
 	}
-	if err := json.Unmarshal(bodyBytes, &parsed); err != nil || len(parsed.Candidates) == 0 {
-		return "", "", NewAppError(ErrServiceUnavail, "پاسخ خالی از Google AI Studio دریافت شد")
+	turns := trimHistoryDualBudget(in.History, tier.MaxContextMessages, historyBudget)
+	turns = append(turns, ManagedHistoryTurn{Role: "user", Content: text})
+
+	selectedModel := s.kayaModel
+	if in.ThinkingEnabled {
+		selectedModel = s.kayaThinkingModel
 	}
-	var answerParts, thoughtParts []string
-	for _, p := range parsed.Candidates[0].Content.Parts {
-		if strings.TrimSpace(p.Text) == "" {
-			continue
-		}
-		if p.Thought {
-			thoughtParts = append(thoughtParts, p.Text)
-		} else {
-			answerParts = append(answerParts, p.Text)
-		}
+
+	rawReplyText, thinkingText, usage, callErr := s.callKayaChat(ctx, reqID, selectedModel, sysPrompt, turns, in.ThinkingEnabled, tier)
+	if callErr != nil {
+		return ManagedChatResult{}, callErr
 	}
-	return strings.TrimSpace(strings.Join(answerParts, "\n")), strings.TrimSpace(strings.Join(thoughtParts, "\n")), nil
+	if !in.ThinkingEnabled {
+		thinkingText = ""
+	}
+	replyText, detectedMistakes := extractCoachMistakes(rawReplyText)
+	if replyText == "" {
+		return ManagedChatResult{}, NewAppError(ErrServiceUnavail, "پاسخ خالی از مربی هوشمند دریافت شد؛ لطفاً دوباره تلاش کن.")
+	}
+	if usage.TotalTokens <= 0 {
+		usage.TotalTokens = estimateTokens(sysPrompt) + estimateTokens(text) + estimateTokens(rawReplyText)
+	}
+
+	nowMs := time.Now().UTC().UnixMilli()
+	s.recordUsageEvent(ctx, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, nowMs)
+	commitLocal(usage.TotalTokens)
+
+	quota, _ := s.GetQuota(ctx, userID)
+	result := ManagedChatResult{
+		RequestID:        reqID,
+		Reply:            replyText,
+		DetectedMistakes: detectedMistakes,
+		ThinkingContent:  thinkingText,
+		ThinkingUsed:     in.ThinkingEnabled,
+		ModelUsed:        selectedModel,
+		ProviderUsed:     ProviderKayaManaged,
+		Usage:            usage,
+		Quota:            quota,
+	}
+	if in.RequestID != "" {
+		resCopy := result
+		s.saveIdempotency(userID, reqID, idempotencyEntry{managed: &resCopy})
+	}
+	return result, nil
 }
 
-func (s *CoachService) callClaudeChat(
-	ctx context.Context,
-	apiKey, modelID, systemPrompt string,
-	turns []CoachMessageDTO,
-	thinkingEnabled bool,
-) (string, string, error) {
-	msgs := make([]map[string]any, 0, len(turns))
-	for _, t := range turns {
-		msgs = append(msgs, map[string]any{
-			"role":    t.Role,
-			"content": t.Content,
-		})
-	}
-	payload := map[string]any{
-		"model":      modelID,
-		"max_tokens": 4096,
-		"system":     systemPrompt,
-		"messages":   msgs,
-	}
-	if thinkingEnabled {
-		payload["thinking"] = map[string]any{
-			"type":          "enabled",
-			"budget_tokens": 2048,
+func splitThinkTags(raw string) (answer string, thought string) {
+	lower := strings.ToLower(raw)
+	start := strings.Index(lower, "<think>")
+	end := strings.Index(lower, "</think>")
+	if start >= 0 && end > start {
+		thought = strings.TrimSpace(raw[start+7 : end])
+		cleaned := strings.TrimSpace(raw[:start] + raw[end+8:])
+		if cleaned != "" {
+			return cleaned, thought
 		}
 	}
-	rawBody, _ := json.Marshal(payload)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://api.anthropic.com/v1/messages", bytes.NewReader(rawBody))
-	if err != nil {
-		return "", "", err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", apiKey)
-	req.Header.Set("anthropic-version", "2023-06-01")
-
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		return "", "", NewAppError(ErrServiceUnavail, "اتصال به Claude برقرار نشد")
-	}
-	defer resp.Body.Close()
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
-	bodyStr := string(bodyBytes)
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if looksLikeModelUnavailable(resp.StatusCode, bodyStr) {
-			return "", "", &ModelUnavailableError{
-				Provider: ProviderClaude,
-				Model:    modelID,
-				Message:  fmt.Sprintf("مدل «%s» دیگر برای این کلید API در دسترس نیست. لطفاً از تنظیمات مربی مدل دیگری انتخاب کنید.", modelID),
-			}
-		}
-		return "", "", NewAppError(ErrServiceUnavail, fmt.Sprintf("خطای کلاد (کد %d)", resp.StatusCode))
-	}
-
-	var parsed struct {
-		Content []struct {
-			Type     string `json:"type"`
-			Text     string `json:"text"`
-			Thinking string `json:"thinking"`
-		} `json:"content"`
-	}
-	if err := json.Unmarshal(bodyBytes, &parsed); err != nil {
-		return "", "", NewAppError(ErrServiceUnavail, "پاسخ نامعتبر از Claude")
-	}
-	var answerParts, thoughtParts []string
-	for _, block := range parsed.Content {
-		if block.Type == "thinking" && strings.TrimSpace(block.Thinking) != "" {
-			thoughtParts = append(thoughtParts, block.Thinking)
-		} else if block.Type == "text" && strings.TrimSpace(block.Text) != "" {
-			answerParts = append(answerParts, block.Text)
-		}
-	}
-	return strings.TrimSpace(strings.Join(answerParts, "\n")), strings.TrimSpace(strings.Join(thoughtParts, "\n")), nil
+	return strings.TrimSpace(raw), ""
 }
 
-func (s *CoachService) callOpenAICompatChat(
+func (s *CoachService) callKayaChat(
 	ctx context.Context,
-	provider, endpoint, apiKey, modelID, systemPrompt string,
-	turns []CoachMessageDTO,
+	requestID, model, systemPrompt string,
+	turns []ManagedHistoryTurn,
 	thinkingEnabled bool,
-) (string, string, error) {
+	tier SubscriptionTierConfig,
+) (string, string, CoachUsageDTO, error) {
+	// Acquire global upstream concurrency semaphore with request context cancellation support
+	select {
+	case s.upstreamSem <- struct{}{}:
+		defer func() { <-s.upstreamSem }()
+	case <-ctx.Done():
+		return "", "", CoachUsageDTO{}, NewAppError(ErrServiceUnavail, "درخواست لغو شد یا زمان انتظار به پایان رسید")
+	}
+
 	msgs := make([]map[string]any, 0, len(turns)+1)
 	msgs = append(msgs, map[string]any{
 		"role":    "system",
@@ -1206,56 +1260,53 @@ func (s *CoachService) callOpenAICompatChat(
 			"content": t.Content,
 		})
 	}
-	payload := map[string]any{
-		"model":    modelID,
-		"messages": msgs,
-	}
-	lowerModel := strings.ToLower(modelID)
-	if provider == ProviderOpenRouter {
-		if thinkingEnabled {
-			payload["reasoning"] = map[string]any{"effort": "high"}
-		} else {
-			payload["reasoning"] = map[string]any{"effort": "none"}
-		}
-	} else if provider == ProviderOpenCode {
-		if thinkingEnabled {
-			payload["reasoning_effort"] = "high"
-		}
-	} else if provider == ProviderOpenAI {
-		if thinkingEnabled && (strings.HasPrefix(lowerModel, "o1") || strings.HasPrefix(lowerModel, "o3") || strings.HasPrefix(lowerModel, "o4") || strings.HasPrefix(lowerModel, "gpt-5")) {
-			payload["reasoning_effort"] = "medium"
-		}
-	}
-	rawBody, _ := json.Marshal(payload)
 
+	maxTokens := tier.MaxTokensStandard
+	if thinkingEnabled {
+		maxTokens = tier.MaxTokensThinking
+	}
+	payload := map[string]any{
+		"model":       model,
+		"messages":    msgs,
+		"temperature": 0.65,
+		"max_tokens":  maxTokens,
+	}
+	if thinkingEnabled {
+		// Kaya AI rejects combining `effort` and `max_tokens`; send only `max_tokens` to cap thinking budget cleanly.
+		payload["reasoning"] = map[string]any{
+			"max_tokens": tier.ThinkingBudgetTokens,
+		}
+	} else {
+		// Verified on Kaya AI (`z-ai/glm-5.3-flash`): `effort: "minimal"` returns HTTP 200 with 0 reasoning_tokens.
+		payload["reasoning"] = map[string]any{
+			"effort": "minimal",
+		}
+	}
+
+	rawBody, _ := json.Marshal(payload)
+	endpoint := s.kayaBaseURL + "/chat/completions"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(rawBody))
 	if err != nil {
-		return "", "", err
+		return "", "", CoachUsageDTO{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
-	if provider == ProviderOpenRouter {
-		req.Header.Set("HTTP-Referer", "https://poland.app")
-		req.Header.Set("X-Title", "Poland Language App")
+	req.Header.Set("Authorization", "Bearer "+s.kayaAPIKey)
+	if requestID != "" {
+		req.Header.Set("X-Request-Id", requestID)
 	}
 
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
-		return "", "", NewAppError(ErrServiceUnavail, "اتصال به سرویس هوش مصنوعی برقرار نشد")
+		return "", "", CoachUsageDTO{}, NewAppError(ErrServiceUnavail, "اتصال به سرویس هوش مصنوعی برقرار نشد")
 	}
 	defer resp.Body.Close()
-	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024*1024))
-	bodyStr := string(bodyBytes)
+	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 2*1024*1024))
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		if looksLikeModelUnavailable(resp.StatusCode, bodyStr) {
-			return "", "", &ModelUnavailableError{
-				Provider: provider,
-				Model:    modelID,
-				Message:  fmt.Sprintf("مدل «%s» دیگر برای این کلید API در دسترس نیست. لطفاً از تنظیمات مربی مدل دیگری انتخاب کنید.", modelID),
-			}
+		if resp.StatusCode == http.StatusTooManyRequests {
+			return "", "", CoachUsageDTO{}, NewAppError(ErrServiceUnavail, "سرور هوش مصنوعی لحظه‌ای شلوغ است؛ چند ثانیه بعد دوباره تلاش کن.")
 		}
-		return "", "", NewAppError(ErrServiceUnavail, fmt.Sprintf("خطای سرویس %s (کد %d)", provider, resp.StatusCode))
+		return "", "", CoachUsageDTO{}, NewAppError(ErrServiceUnavail, fmt.Sprintf("خطای سرویس هوش مصنوعی (کد %d)", resp.StatusCode))
 	}
 
 	var parsed struct {
@@ -1266,14 +1317,40 @@ func (s *CoachService) callOpenAICompatChat(
 				ReasoningContent string `json:"reasoning_content"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			PromptTokens        int `json:"prompt_tokens"`
+			CompletionTokens    int `json:"completion_tokens"`
+			TotalTokens         int `json:"total_tokens"`
+			PromptTokensDetails struct {
+				CachedTokens int `json:"cached_tokens"`
+			} `json:"prompt_tokens_details"`
+		} `json:"usage"`
 	}
 	if err := json.Unmarshal(bodyBytes, &parsed); err != nil || len(parsed.Choices) == 0 {
-		return "", "", NewAppError(ErrServiceUnavail, "پاسخ خالی از مدل دریافت شد")
+		return "", "", CoachUsageDTO{}, NewAppError(ErrServiceUnavail, "پاسخ خالی از مدل دریافت شد")
 	}
+
+	usage := CoachUsageDTO{
+		PromptTokens:     parsed.Usage.PromptTokens,
+		CompletionTokens: parsed.Usage.CompletionTokens,
+		TotalTokens:      parsed.Usage.TotalTokens,
+		CachedTokens:     parsed.Usage.PromptTokensDetails.CachedTokens,
+	}
+	if usage.TotalTokens <= 0 {
+		usage.TotalTokens = usage.PromptTokens + usage.CompletionTokens
+	}
+
 	msg := parsed.Choices[0].Message
 	thought := strings.TrimSpace(msg.ReasoningContent)
 	if thought == "" {
 		thought = strings.TrimSpace(msg.Reasoning)
 	}
-	return strings.TrimSpace(msg.Content), thought, nil
+	content := strings.TrimSpace(msg.Content)
+	if thought == "" {
+		content, thought = splitThinkTags(content)
+	}
+	if content == "" {
+		return "", "", usage, NewAppError(ErrServiceUnavail, "پاسخ خالی از مربی هوشمند دریافت شد")
+	}
+	return content, thought, usage, nil
 }

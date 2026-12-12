@@ -43,7 +43,7 @@ class ProfileScreen extends StatelessWidget {
                 displayName: profile.displayName,
                 apiBaseUrl: settings.apiBaseUrl,
                 size: 112,
-                borderColor: PolandColors.duoSkyBlue,
+                borderColor: context.polandColors.border,
                 showEditBadge: true,
                 onTap: () => showProfileAvatarManagerSheet(context),
               ),
@@ -79,8 +79,8 @@ class ProfileScreen extends StatelessWidget {
                       : 'مدیریت عکس پروفایل',
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: PolandColors.duoSkyBlueShadow,
-                  side: const BorderSide(color: PolandColors.duoSkyBlue, width: 1.6),
+                  foregroundColor: context.cs.onSurface,
+                  side: BorderSide(color: context.polandColors.border, width: 1.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                 ),
@@ -118,7 +118,9 @@ class ProfileScreen extends StatelessWidget {
             Expanded(
               child: _StatCard(
                 icon: Icons.workspace_premium_rounded,
-                color: PolandColors.duoGreen,
+                color: context.isDark
+                    ? const Color(0xFFFCD34D)
+                    : const Color(0xFFD97706),
                 value: '$goldenCount طلایی',
                 label: '$completedCount درس تکمیل‌شده',
               ),
@@ -181,9 +183,9 @@ class ProfileScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 side: BorderSide(
                   color: totalDue > 0
-                      ? PolandColors.duoGreen
+                      ? context.cs.primary
                       : context.polandColors.border,
-                  width: totalDue > 0 ? 2 : 1.5,
+                  width: totalDue > 0 ? 1.8 : 1.2,
                 ),
               ),
               child: InkWell(
@@ -203,13 +205,14 @@ class ProfileScreen extends StatelessWidget {
                         width: 46,
                         height: 46,
                         decoration: BoxDecoration(
-                          color: PolandColors.duoGreen.withValues(alpha: 0.14),
+                          color: context.cs.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: context.polandColors.border),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.schedule_rounded,
-                          color: PolandColors.duoGreen,
-                          size: 25,
+                          color: context.cs.onSurface,
+                          size: 24,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -230,7 +233,7 @@ class ProfileScreen extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: context.tt.bodySmall?.copyWith(
                                 color: totalDue > 0
-                                    ? PolandColors.duoGreenShadow
+                                    ? context.cs.onSurface
                                     : context.cs.onSurfaceVariant,
                                 fontWeight: totalDue > 0 ? FontWeight.w700 : FontWeight.w500,
                               ),
@@ -243,13 +246,13 @@ class ProfileScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: PolandColors.duoGreen,
+                            color: context.cs.primary,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             '${toPersianDigits(totalDue)} امروز',
                             style: context.tt.labelSmall?.copyWith(
-                              color: Colors.white,
+                              color: context.cs.onPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -334,13 +337,14 @@ class ProfileScreen extends StatelessWidget {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: PolandColors.duoSkyBlue.withValues(alpha: 0.14),
+                          color: context.cs.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: context.polandColors.border),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.graphic_eq_rounded,
-                          color: PolandColors.duoSkyBlue,
-                          size: 24,
+                          color: context.cs.onSurface,
+                          size: 23,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -422,7 +426,11 @@ class ProfileScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Center(
-                      child: _buildProviderIcon(settings.authProvider, settings.isSignedIn),
+                      child: _buildProviderIcon(
+                        context,
+                        settings.authProvider,
+                        settings.isSignedIn,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -434,7 +442,7 @@ class ProfileScreen extends StatelessWidget {
                           methodLabel,
                           style: context.tt.titleSmall?.copyWith(
                             color: settings.isSignedIn
-                                ? PolandColors.duoGreenShadow
+                                ? context.polandColors.onlineInk
                                 : context.cs.onSurfaceVariant,
                             fontWeight: FontWeight.w800,
                           ),
@@ -466,17 +474,23 @@ class ProfileScreen extends StatelessWidget {
                   icon: const Icon(Icons.logout_rounded, size: 18),
                   label: const Text('خروج از حساب'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: PolandColors.heartRuby,
-                    side: const BorderSide(color: PolandColors.heartRuby, width: 1.6),
+                    foregroundColor: context.polandColors.busyInk,
+                    side: BorderSide(
+                      color: context.polandColors.busyInk.withValues(alpha: 0.6),
+                      width: 1.4,
+                    ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 )
               else
                 TactileButton(
-                  text: 'اتصال حساب (گوگل، ایمیل یا شماره تلفن)',
-                  backgroundColor: PolandColors.duoSkyBlue,
-                  shadowColor: PolandColors.duoSkyBlueShadow,
+                  text: 'ورود / اتصال حساب با شماره موبایل',
+                  backgroundColor: context.cs.primary,
+                  shadowColor: context.isDark
+                      ? const Color(0xFFD4D4D8)
+                      : const Color(0xFF09090B),
+                  textColor: context.cs.onPrimary,
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute<void>(
@@ -492,18 +506,18 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProviderIcon(String provider, bool isSignedIn) {
+  Widget _buildProviderIcon(BuildContext context, String provider, bool isSignedIn) {
     if (!isSignedIn) {
-      return const Icon(Icons.person_outline_rounded, color: Color(0xFF64748B), size: 24);
+      return Icon(Icons.person_outline_rounded, color: context.cs.onSurfaceVariant, size: 24);
     }
     switch (provider.trim().toLowerCase()) {
       case 'google':
-        return const GoogleGLogo(size: 24);
+        return Icon(Icons.verified_user_rounded, color: context.polandColors.onlineInk, size: 24);
       case 'phone':
-        return const Icon(Icons.phone_android_rounded, color: PolandColors.duoGreenShadow, size: 24);
+        return Icon(Icons.phone_android_rounded, color: context.polandColors.onlineInk, size: 24);
       case 'password':
       default:
-        return const Icon(Icons.email_outlined, color: PolandColors.duoGreenShadow, size: 24);
+        return Icon(Icons.email_outlined, color: context.polandColors.onlineInk, size: 24);
     }
   }
 
@@ -633,7 +647,7 @@ class _ProfileAvatarManagerSheetState extends State<ProfileAvatarManagerSheet> {
                           displayName: ctrl.profile.displayName,
                           apiBaseUrl: ctrl.settings.apiBaseUrl,
                           size: 92,
-                          borderColor: hasAvatar ? PolandColors.duoSkyBlue : context.polandColors.border,
+                          borderColor: hasAvatar ? context.cs.primary : context.polandColors.border,
                         ),
                         const SizedBox(height: 10),
                         Text(
@@ -689,11 +703,13 @@ class _ProfileAvatarManagerSheetState extends State<ProfileAvatarManagerSheet> {
                       decoration: BoxDecoration(
                         color: context.polandColors.errorContainer,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: PolandColors.heartRuby),
+                        border: Border.all(
+                          color: context.polandColors.busyInk.withValues(alpha: 0.55),
+                        ),
                       ),
                       child: Text(
                         _localError!,
-                        style: context.tt.bodySmall?.copyWith(color: PolandColors.heartRuby),
+                        style: context.tt.bodySmall?.copyWith(color: context.polandColors.busyInk),
                       ),
                     ),
                   ],
@@ -706,13 +722,19 @@ class _ProfileAvatarManagerSheetState extends State<ProfileAvatarManagerSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       margin: const EdgeInsets.only(bottom: 14),
                       decoration: BoxDecoration(
-                        color: context.polandColors.goldGlow,
+                        color: context.polandColors.idleTint,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: PolandColors.duoGold),
+                        border: Border.all(
+                          color: context.polandColors.idleInk.withValues(alpha: 0.45),
+                        ),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.lock_outline_rounded, color: PolandColors.duoGoldShadow, size: 20),
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: context.polandColors.idleInk,
+                            size: 20,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -728,8 +750,11 @@ class _ProfileAvatarManagerSheetState extends State<ProfileAvatarManagerSheet> {
                   TactileButton(
                     text: 'آپلود عکس از دستگاه (JPG / PNG / WebP)',
                     loading: busy,
-                    backgroundColor: PolandColors.duoSkyBlue,
-                    shadowColor: PolandColors.duoSkyBlueShadow,
+                    backgroundColor: context.cs.primary,
+                    shadowColor: context.isDark
+                        ? const Color(0xFFD4D4D8)
+                        : const Color(0xFF09090B),
+                    textColor: context.cs.onPrimary,
                     onPressed: (hasAvatar || busy) ? null : () => _handleCustomUpload(ctrl),
                   ),
 
@@ -783,7 +808,7 @@ class _ProfileAvatarManagerSheetState extends State<ProfileAvatarManagerSheet> {
                                       avatarUrl: preset.id,
                                       size: 64,
                                       borderColor: selected
-                                          ? PolandColors.duoGreen
+                                          ? context.cs.primary
                                           : context.polandColors.border,
                                     ),
                                   ),

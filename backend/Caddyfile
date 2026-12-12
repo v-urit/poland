@@ -1,13 +1,24 @@
-{$API_DOMAIN:localhost} {
-    encode gzip zstd
-    reverse_proxy poland-api:8080 {
-        header_up X-Real-IP {remote_host}
-        header_up X-Forwarded-For {remote_host}
-    }
-    header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "no-referrer"
-    }
+{$API_DOMAIN::80} {
+	encode zstd gzip
+
+	# Block accidental access to dotfiles or VCS paths at the edge proxy
+	@blocked_sensitive path /.env /.env.* /.git /.git/*
+	respond @blocked_sensitive 404
+
+	reverse_proxy poland-api:8080 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 65s
+		}
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
 }

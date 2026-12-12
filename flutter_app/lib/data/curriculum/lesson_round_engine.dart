@@ -51,7 +51,7 @@ class LessonRoundEngine {
       case 3:
         return 'مرحله ۳ از ۴ • ساخت جمله و نوشتار با راهنما';
       default:
-        return 'مرحله ۴ از ۴ • چالش طلایی 🏆';
+        return 'مرحله ۴ از ۴ · چالش طلایی';
     }
   }
 
@@ -485,7 +485,7 @@ class LessonRoundEngine {
     result.add(
       ListeningExercise(
         id: '${lesson.id}_r4_listen_0',
-        promptFa: 'چالش طلایی: دقیق گوش بده و گزینه درست رو بزن',
+        promptFa: 'خوب گوش بده و گزینه درست رو انتخاب کن',
         targetText: p1.target,
         options: _makeOptions(
           p1.target,
@@ -504,7 +504,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r4_type_1',
-        promptFa: 'چالش طلایی: بدون راهنما ترجمه‌اش رو بنویس',
+        promptFa: 'این بار بدون راهنما ترجمه‌اش رو بنویس',
         targetText: p2.fa,
         acceptedAnswers: [p2.target],
         hintFa: '',
@@ -516,7 +516,7 @@ class LessonRoundEngine {
     result.add(
       MultipleChoiceExercise(
         id: '${lesson.id}_r4_rev_2',
-        promptFa: 'چالش طلایی: معادل درست رو انتخاب کن',
+        promptFa: 'معادل درستش کدومه؟',
         targetText: p3.fa,
         options: _makeOptions(
           p3.target,
@@ -553,7 +553,7 @@ class LessonRoundEngine {
     result.add(
       TypeTranslationExercise(
         id: '${lesson.id}_r4_type_4',
-        promptFa: 'چالش طلایی: این عبارت رو بدون راهنما بنویس',
+        promptFa: 'خودت بدون راهنما بنویسش',
         targetText: p0.fa,
         acceptedAnswers: [p0.target],
         hintFa: '',
@@ -561,11 +561,11 @@ class LessonRoundEngine {
       ),
     );
 
-    // 6. Final Golden Speaking Challenge 🏆
+    // 6. Final Golden Speaking Challenge
     final speaking = raw.whereType<SpeakingExercise>().firstOrNull ??
         SpeakingExercise(
           id: '${lesson.id}_r4_speak_5',
-          promptFa: 'چالش طلایی: حالا با صدای بلند بگو 🏆',
+          promptFa: 'حالا با صدای بلند بگو',
           targetText: p1.target,
           meaningFa: p1.fa,
           grammarTipFa: p1.grammarTipFa,

@@ -189,6 +189,19 @@ class CefrVocabBankRepository {
         .toList();
   }
 
+  /// Returns all vocabulary entries currently cached in memory for [courseId]
+  /// across loaded CEFR levels (used synchronously by AnswerGrader for same-meaning synonyms).
+  static List<CefrVocabEntry> cachedEntriesForCourse(String courseId) {
+    final prefix = '${courseId.trim().toLowerCase()}_';
+    final result = <CefrVocabEntry>[];
+    _cache.forEach((key, entries) {
+      if (key.startsWith(prefix)) {
+        result.addAll(entries);
+      }
+    });
+    return result;
+  }
+
   /// Allows tests to inject a parsed shard without Flutter asset bundle overhead.
   static void seedCacheForTest(String courseId, CourseLevel level, List<CefrVocabEntry> entries) {
     _cache['${courseId}_${levelCodeOf(level)}'] = entries;

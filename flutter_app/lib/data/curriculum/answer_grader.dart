@@ -1,5 +1,6 @@
 import '../../utils/answer_normalizer.dart';
 import '../models/models.dart';
+import 'answer_synonym_matcher.dart';
 import 'distractor_quality_filter.dart';
 
 /// Pedagogical grading verdict returned by [AnswerGrader].
@@ -33,10 +34,12 @@ class PairMatchOutcome {
 /// Smart, learner-friendly answer grading engine across all 9 languages.
 ///
 /// Key pedagogical guarantees:
-/// 1. Any semantically equivalent answer (e.g. `ببخشید` ↔ `متأسفم`, `سلام` ↔ `درود`,
-///    `Sorry` ↔ `Excuse me`, `Thanks` ↔ `Thank you`) is accepted as **CORRECT** instead
+/// 1. Any semantically equivalent answer (e.g. `hi` ↔ `hello`, `bye` ↔ `goodbye`,
+///    `thanks` ↔ `thank you`, `mom` ↔ `mother`, `big` ↔ `large`, `ببخشید` ↔ `متأسفم`,
+///    `سلام` ↔ `درود`, `Sorry` ↔ `Excuse me`) is accepted as **CORRECT** instead
 ///    of punishing or confusing the learner — with an encouraging note showing the lesson's
-///    primary phrasing.
+///    primary phrasing — UNLESS the prompt or source text explicitly specifies which exact
+///    word/register/form is intended (e.g. `سلام (صمیمی)`, `سلام (رسمی)`, `ببخشید (جلب توجه)`).
 /// 2. Contractions and expanded forms (`I'm` ↔ `I am`, `don't` ↔ `do not`, etc.) are
 ///    treated as equal.
 /// 3. Minor single-character typos on non-CJK words (>= 5 chars) are accepted with a
@@ -46,6 +49,7 @@ class AnswerGrader {
   AnswerGrader._();
 
   static final RegExp _cjkRegex = RegExp(r'[\u4E00-\u9FFF]');
+  static final RegExp _guillemetRegex = RegExp(r'«([^»]+)»');
 
   /// Canonical contraction expansions (post-`normalizeAnswer`, where apostrophes are stripped).
   static const Map<String, String> _englishContractions = <String, String>{
@@ -110,6 +114,8 @@ class AnswerGrader {
         correctAnswer: exercise.correctAnswer,
         isPersian: isPersian,
         courseId: courseId,
+        promptFa: exercise.promptFa,
+        sourceText: exercise.targetText,
       );
     }
 
@@ -126,14 +132,33 @@ class AnswerGrader {
         correctAnswer: exercise.correctAnswer,
         isPersian: isPersian,
         courseId: courseId,
+        promptFa: exercise.promptFa,
+        sourceText: exercise.targetText,
       );
     }
 
     if (exercise is FillBlankExercise) {
       final normUser = _canonicalWithContractions(userAnswer);
       final normCorrect = _canonicalWithContractions(exercise.correctAnswer);
+      if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
       if (normUser == normCorrect) {
         return const GradeOutcome(isCorrect: true);
+      }
+      final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
+        promptFa: exercise.promptFa,
+        sourceText: exercise.translationFa,
+      );
+      if (!hasConstraint &&
+          AnswerSynonymMatcher.areTargetClusterSynonyms(
+            userAnswer,
+            exercise.correctAnswer,
+          )) {
+        return GradeOutcome(
+          isCorrect: true,
+          isAcceptedSynonym: true,
+          positiveNoteFa:
+              'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (پاسخ اصلی درس: «${exercise.correctAnswer}»)',
+        );
       }
       return const GradeOutcome(isCorrect: false);
     }
@@ -141,8 +166,33 @@ class AnswerGrader {
     if (exercise is WordBankExercise) {
       final normUser = _canonicalWithContractions(userAnswer);
       final normCorrect = _canonicalWithContractions(exercise.correctAnswer);
+      if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
       if (normUser == normCorrect) {
         return const GradeOutcome(isCorrect: true);
+      }
+      final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
+        promptFa: exercise.promptFa,
+        sourceText: exercise.targetText,
+      );
+      if (!hasConstraint) {
+        final sourceFa = _extractPersianSource(
+          promptFa: exercise.promptFa,
+          sourceText: exercise.targetText,
+          courseId: courseId,
+        );
+        if (AnswerSynonymMatcher.areTargetAnswersEquivalent(
+          userAnswer: userAnswer,
+          acceptedAnswer: exercise.correctAnswer,
+          courseId: courseId,
+          sourceMeaningFa: sourceFa,
+        )) {
+          return GradeOutcome(
+            isCorrect: true,
+            isAcceptedSynonym: true,
+            positiveNoteFa:
+                'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (پاسخ اصلی درس: «${exercise.correctAnswer}»)',
+          );
+        }
       }
       return const GradeOutcome(isCorrect: false);
     }
@@ -152,6 +202,8 @@ class AnswerGrader {
         userAnswer: userAnswer,
         acceptedAnswers: exercise.acceptedAnswers,
         courseId: courseId,
+        promptFa: exercise.promptFa,
+        sourceText: exercise.targetText,
       );
     }
 
@@ -161,12 +213,26 @@ class AnswerGrader {
       if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
       if (normUser == normTarget ||
           (normUser.length >= 3 && normTarget.contains(normUser)) ||
-          _wordOverlapRatio(normUser, normTarget) >= 0.6 ||
-          DistractorQualityFilter.areTargetOptionsConflicting(
-            userAnswer,
-            exercise.targetText,
-          )) {
+          _wordOverlapRatio(normUser, normTarget) >= 0.6) {
         return const GradeOutcome(isCorrect: true);
+      }
+      final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
+        promptFa: exercise.promptFa,
+        sourceText: exercise.meaningFa,
+      );
+      if (!hasConstraint &&
+          AnswerSynonymMatcher.areTargetAnswersEquivalent(
+            userAnswer: userAnswer,
+            acceptedAnswer: exercise.targetText,
+            courseId: courseId,
+            sourceMeaningFa: exercise.meaningFa,
+          )) {
+        return GradeOutcome(
+          isCorrect: true,
+          isAcceptedSynonym: true,
+          positiveNoteFa:
+              'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (عبارت اصلی درس: «${exercise.targetText}»)',
+        );
       }
       return const GradeOutcome(isCorrect: false);
     }
@@ -293,6 +359,8 @@ class AnswerGrader {
     required String correctAnswer,
     required bool isPersian,
     required String courseId,
+    String promptFa = '',
+    String sourceText = '',
   }) {
     final normUser = _canonicalWithContractions(userAnswer);
     final normCorrect = _canonicalWithContractions(correctAnswer);
@@ -301,13 +369,36 @@ class AnswerGrader {
       return const GradeOutcome(isCorrect: true);
     }
 
-    // Semantically equivalent answer (e.g. ببخشید vs متأسفم, ببخشید vs ببخشید (جلب توجه),
-    // سلام vs درود, Sorry vs Excuse me) -> accept as CORRECT with clear positive feedback!
-    final equivalent = DistractorQualityFilter.areOptionsConflicting(
-      userAnswer,
-      correctAnswer,
-      isPersianOptions: isPersian,
+    // Respect explicit disambiguation when prompt/source specifies a particular word/register
+    final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
+      promptFa: promptFa,
+      sourceText: sourceText,
     );
+    if (hasConstraint) {
+      return const GradeOutcome(isCorrect: false);
+    }
+
+    // Semantically equivalent answer (e.g. ببخشید vs متأسفم, ببخشید vs ببخشید (جلب توجه),
+    // سلام vs درود, Sorry vs Excuse me, Hello vs Hi) -> accept as CORRECT!
+    final equivalent = isPersian
+        ? DistractorQualityFilter.arePersianOptionsConflicting(
+            userAnswer,
+            correctAnswer,
+          )
+        : (DistractorQualityFilter.areTargetOptionsConflicting(
+              userAnswer,
+              correctAnswer,
+            ) ||
+            AnswerSynonymMatcher.areTargetAnswersEquivalent(
+              userAnswer: userAnswer,
+              acceptedAnswer: correctAnswer,
+              courseId: courseId,
+              sourceMeaningFa: _extractPersianSource(
+                promptFa: promptFa,
+                sourceText: sourceText,
+                courseId: courseId,
+              ),
+            ));
     if (equivalent) {
       return GradeOutcome(
         isCorrect: true,
@@ -323,6 +414,8 @@ class AnswerGrader {
     required String userAnswer,
     required List<String> acceptedAnswers,
     required String courseId,
+    String promptFa = '',
+    String sourceText = '',
   }) {
     final trimmedUser = userAnswer.trim();
     if (trimmedUser.isEmpty || acceptedAnswers.isEmpty) {
@@ -339,32 +432,69 @@ class AnswerGrader {
       }
     }
 
+    // Check whether the prompt/source explicitly constrains WHICH word/form is intended
+    // (e.g. `سلام (صمیمی)`, `سلام (رسمی)`, `ببخشید (جلب توجه)`, `شروع با حرف H`, `شکل مخفف`)
+    final hasExplicitConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
+      promptFa: promptFa,
+      sourceText: sourceText,
+    );
+    final normPromptAndSource =
+        DistractorQualityFilter.normalizePersianCore('$promptFa $sourceText');
+    final constrainsContractionForm =
+        normPromptAndSource.contains('مخفف') || normPromptAndSource.contains('شکل کامل');
+
     // 2. Contraction / expanded form match (e.g. "I'm fine" <-> "I am fine")
-    for (final accepted in acceptedAnswers) {
-      if (_canonicalWithContractions(accepted) == expandedUser) {
-        return GradeOutcome(
-          isCorrect: true,
-          positiveNoteFa: 'درسته! شکل معادل در این درس: «$accepted»',
-        );
+    if (!constrainsContractionForm) {
+      for (final accepted in acceptedAnswers) {
+        if (_canonicalWithContractions(accepted) == expandedUser) {
+          return GradeOutcome(
+            isCorrect: true,
+            positiveNoteFa: 'درسته! شکل معادل در این درس: «$accepted»',
+          );
+        }
       }
     }
 
-    // 3. Valid semantic synonym match (e.g., typing "Excuse me" for "Sorry" or "Hi" for "Hello")
-    final isPersianExpected =
-        DistractorQualityFilter.looksLikePersianOption(acceptedAnswers.first, courseId) &&
-        courseId != 'ar';
-    for (final accepted in acceptedAnswers) {
-      final isSyn = DistractorQualityFilter.areOptionsConflicting(
-        trimmedUser,
-        accepted,
-        isPersianOptions: isPersianExpected,
+    // 3. Valid semantic synonym match (e.g., typing "hi" or "hey" for "سلام" / "Hello",
+    //    "bye" for "Goodbye", "mom" for "Mother", "big" for "Large", "Hi Ali" for "Hello Ali").
+    //    Disabled ONLY when the prompt/source explicitly specifies a particular word/register/form.
+    if (!hasExplicitConstraint) {
+      final isPersianExpected =
+          DistractorQualityFilter.looksLikePersianOption(acceptedAnswers.first, courseId) &&
+          courseId != 'ar';
+      final sourceFa = _extractPersianSource(
+        promptFa: promptFa,
+        sourceText: sourceText,
+        courseId: courseId,
       );
-      if (isSyn) {
-        return GradeOutcome(
-          isCorrect: true,
-          isAcceptedSynonym: true,
-          positiveNoteFa: 'آفرین! این معادل هم درسته (پاسخ اصلی درس: «$accepted»)',
-        );
+
+      for (final accepted in acceptedAnswers) {
+        final expandedAccepted = _canonicalWithContractions(accepted);
+        final isSyn = isPersianExpected
+            ? DistractorQualityFilter.arePersianOptionsConflicting(
+                trimmedUser,
+                accepted,
+              )
+            : (AnswerSynonymMatcher.areTargetAnswersEquivalent(
+                  userAnswer: trimmedUser,
+                  acceptedAnswer: accepted,
+                  courseId: courseId,
+                  sourceMeaningFa: sourceFa,
+                ) ||
+                AnswerSynonymMatcher.areTargetAnswersEquivalent(
+                  userAnswer: expandedUser,
+                  acceptedAnswer: expandedAccepted,
+                  courseId: courseId,
+                  sourceMeaningFa: sourceFa,
+                ));
+        if (isSyn) {
+          return GradeOutcome(
+            isCorrect: true,
+            isAcceptedSynonym: true,
+            positiveNoteFa:
+                'آفرین! «$trimmedUser» هم هم‌معنی و کاملاً درسته (پاسخ اصلی درس: «$accepted»)',
+          );
+        }
       }
     }
 
@@ -389,6 +519,30 @@ class AnswerGrader {
     }
 
     return const GradeOutcome(isCorrect: false);
+  }
+
+  /// Extracts the Persian meaning shown to the learner from either [sourceText]
+  /// (dynamic/round-engine exercises) or `«...»` inside [promptFa] (static JSON exercises).
+  static String _extractPersianSource({
+    required String promptFa,
+    required String sourceText,
+    required String courseId,
+  }) {
+    final trimmedSource = sourceText.trim();
+    if (trimmedSource.isNotEmpty &&
+        DistractorQualityFilter.looksLikePersianOption(trimmedSource, courseId) &&
+        courseId != 'ar') {
+      return trimmedSource;
+    }
+    final match = _guillemetRegex.firstMatch(promptFa);
+    if (match != null) {
+      final inner = (match.group(1) ?? '').trim();
+      if (inner.isNotEmpty) return inner;
+    }
+    if (courseId == 'ar' && trimmedSource.isNotEmpty) {
+      return trimmedSource;
+    }
+    return '';
   }
 
   static String _canonicalWithContractions(String raw) {
