@@ -6,7 +6,22 @@ services:
     container_name: poland-postgres
     restart: unless-stopped
     init: true
-    shm_size: 256mb
+    shm_size: 128mb
+    mem_limit: 512m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=640MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+      - -c
+      - checkpoint_completion_target=0.9
     security_opt:
       - no-new-privileges:true
     environment:
@@ -27,16 +42,19 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "20m"
-        max-file: "5"
+        max-size: "10m"
+        max-file: "3"
 
   poland-api:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
     container_name: poland-backend
     restart: unless-stopped
     init: true
+    mem_limit: 384m
     stop_grace_period: 15s
     security_opt:
       - no-new-privileges:true
@@ -54,6 +72,7 @@ services:
       ENV: ${ENV:-production}
       PORT: "8080"
       DATA_DIR: /app/data
+      GOMEMLIMIT: 280MiB
       DATABASE_URL: postgres://${POSTGRES_USER:-poland}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in backend/.env}@postgres:5432/${POSTGRES_DB:-poland}?sslmode=disable
     volumes:
       - poland_data:/app/data
@@ -69,14 +88,15 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "20m"
-        max-file: "5"
+        max-size: "10m"
+        max-file: "3"
 
   caddy:
     image: caddy:2-alpine
     container_name: poland-https-proxy
     restart: unless-stopped
     init: true
+    mem_limit: 256m
     security_opt:
       - no-new-privileges:true
     depends_on:
@@ -97,8 +117,8 @@ services:
     logging:
       driver: json-file
       options:
-        max-size: "20m"
-        max-file: "5"
+        max-size: "10m"
+        max-file: "3"
 
 networks:
   mestra_internal:

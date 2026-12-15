@@ -18,7 +18,6 @@ type Config struct {
 	DatabaseURL               string
 	DataDir                   string
 	JWTSecret                 string
-	GoogleClientIDs           []string
 	AllowedOrigins            map[string]bool
 	GeminiAPIKey              string
 	GeminiModel               string
@@ -137,15 +136,6 @@ func Load() (*Config, error) {
 		kayaThinkingModel = kayaModel
 	}
 
-	var googleClientIDs []string
-	if rawIDs := os.Getenv("GOOGLE_WEB_CLIENT_ID"); rawIDs != "" {
-		for _, id := range strings.Split(rawIDs, ",") {
-			if clean := strings.TrimSpace(id); clean != "" {
-				googleClientIDs = append(googleClientIDs, clean)
-			}
-		}
-	}
-
 	allowedOrigins := make(map[string]bool)
 	if rawOrigins := os.Getenv("ALLOWED_ORIGINS"); rawOrigins != "" {
 		for _, o := range strings.Split(rawOrigins, ",") {
@@ -162,7 +152,6 @@ func Load() (*Config, error) {
 		DatabaseURL:               databaseURL,
 		DataDir:                   dataDir,
 		JWTSecret:                 jwtSecret,
-		GoogleClientIDs:           googleClientIDs,
 		AllowedOrigins:            allowedOrigins,
 		GeminiAPIKey:              strings.TrimSpace(os.Getenv("GEMINI_API_KEY")),
 		GeminiModel:               geminiModel,
@@ -180,6 +169,6 @@ func Load() (*Config, error) {
 		MelipayamakAPIKey:         strings.TrimSpace(os.Getenv("MELIPAYAMAK_API_KEY")),
 		MelipayamakUsername:       strings.TrimSpace(os.Getenv("MELIPAYAMAK_USERNAME")),
 		MelipayamakPassword:       strings.TrimSpace(os.Getenv("MELIPAYAMAK_PASSWORD")),
-		MelipayamakBodyID:         envPositiveInt("MELIPAYAMAK_BODY_ID", 0),
+		MelipayamakBodyID:         envPositiveInt("MELIPAYAMAK_BODY_ID", 412225),
 	}, nil
 }

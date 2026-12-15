@@ -12,6 +12,7 @@ import '../../viewmodel/poland_controller.dart';
 import '../theme/poland_colors.dart';
 import '../theme/poland_theme.dart';
 import 'animated_poland_panda.dart';
+import 'halftone_dot_ripple.dart';
 import 'poland_loading_views.dart';
 import 'review_cards_sheet.dart';
 import 'tactile_components.dart';
@@ -107,80 +108,86 @@ class _LanguageReviewCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'مرور زبان ${course.nameFa}، $statusLine',
-      child: Material(
-        color: context.cs.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: hasDueToday ? context.cs.primary : context.polandColors.border,
-            width: hasDueToday ? 1.8 : 1.2,
+      child: HalftoneDotRippleOverlay(
+        triggerKey: hasDueToday,
+        origin: Alignment.centerLeft,
+        borderRadius: BorderRadius.circular(18),
+        palette: HalftoneWavePalette.emeraldConfirm,
+        child: Material(
+          color: context.cs.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(
+              color: hasDueToday ? context.cs.primary : context.polandColors.border,
+              width: hasDueToday ? 1.8 : 1.2,
+            ),
           ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Text(course.flagEmoji, style: const TextStyle(fontSize: 30)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        course.nameFa,
-                        style: context.tt.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: context.cs.onSurface,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Text(course.flagEmoji, style: const TextStyle(fontSize: 30)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          course.nameFa,
+                          style: context.tt.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: context.cs.onSurface,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        statusLine,
-                        style: context.tt.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: hasDueToday
-                              ? context.cs.onSurface
-                              : context.cs.onSurfaceVariant,
+                        const SizedBox(height: 2),
+                        Text(
+                          statusLine,
+                          style: context.tt.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: hasDueToday
+                                ? context.cs.onSurface
+                                : context.cs.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${summary.totalLearnedWords} واژه خوانده‌شده · ${summary.goldenWords} طلایی${mistakesCount > 0 ? ' · $mistakesCount اشتباه اخیر' : ''}',
-                        style: context.tt.labelSmall?.copyWith(
-                          color: context.cs.onSurfaceVariant,
+                        const SizedBox(height: 3),
+                        Text(
+                          '${summary.totalLearnedWords} واژه خوانده‌شده · ${summary.goldenWords} طلایی${mistakesCount > 0 ? ' · $mistakesCount اشتباه اخیر' : ''}',
+                          style: context.tt.labelSmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  constraints: const BoxConstraints(minHeight: 36, minWidth: 68),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: hasDueToday
-                        ? context.cs.primary
-                        : context.cs.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                    border: hasDueToday
-                        ? null
-                        : Border.all(color: context.polandColors.border),
-                  ),
-                  child: Text(
-                    hasDueToday ? 'مرور امروز' : 'مشاهده',
-                    style: context.tt.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: hasDueToday
-                          ? context.cs.onPrimary
-                          : context.cs.onSurface,
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 36, minWidth: 68),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: hasDueToday
+                          ? context.cs.primary
+                          : context.cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                      border: hasDueToday
+                          ? null
+                          : Border.all(color: context.polandColors.border),
+                    ),
+                    child: Text(
+                      hasDueToday ? 'مرور امروز' : 'مشاهده',
+                      style: context.tt.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: hasDueToday
+                            ? context.cs.onPrimary
+                            : context.cs.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -542,95 +549,101 @@ class _LanguageReviewHubScreenState extends State<LanguageReviewHubScreen>
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
       children: [
         // 1. Primary Today Action Card (Single clear CTA — never click words one by one!)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: context.cs.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: dueWords.isNotEmpty
-                  ? context.cs.primary
-                  : context.polandColors.border,
-              width: dueWords.isNotEmpty ? 1.8 : 1.2,
+        HalftoneDotRippleOverlay(
+          triggerKey: dueWords.isEmpty,
+          origin: Alignment.bottomCenter,
+          borderRadius: BorderRadius.circular(20),
+          palette: HalftoneWavePalette.emeraldConfirm,
+          child: Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: context.cs.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: dueWords.isNotEmpty
+                    ? context.cs.primary
+                    : context.polandColors.border,
+                width: dueWords.isNotEmpty ? 1.8 : 1.2,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  AnimatedPolandPanda(
-                    mood: dueWords.isNotEmpty
-                        ? PandaMood.happyJump
-                        : PandaMood.eatingBamboo,
-                    size: 64,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          dueWords.isNotEmpty
-                              ? 'تمرین امروز آماده است!'
-                              : 'مرور امروز کامل شد!',
-                          style: context.tt.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: context.cs.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          dueWords.isNotEmpty
-                              ? '${dueWords.length} واژه از ${dueBatches.length} درس برای تثبیت حافظه امروز صف شده‌اند.'
-                              : (nextDueDay != null
-                                  ? 'تمرین بعدی ${(nextDueDay - today) == 1 ? 'فردا' : '${nextDueDay - today} روز دیگر'} به‌صورت خودکار اینجا ظاهر می‌شود.'
-                                  : (allWords.isEmpty
-                                      ? 'با تکمیل اولین درس، واژه‌ها به‌طور خودکار وارد برنامه ۲ روز بعد می‌شوند.'
-                                      : 'همه واژه‌های خوانده‌شده طلایی شده‌اند و دیگر تکرار نمی‌شوند')),
-                          style: context.tt.bodySmall?.copyWith(
-                            color: context.cs.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    AnimatedPolandPanda(
+                      mood: dueWords.isNotEmpty
+                          ? PandaMood.happyJump
+                          : PandaMood.eatingBamboo,
+                      size: 64,
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            dueWords.isNotEmpty
+                                ? 'تمرین امروز آماده است!'
+                                : 'مرور امروز کامل شد!',
+                            style: context.tt.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: context.cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            dueWords.isNotEmpty
+                                ? '${dueWords.length} واژه از ${dueBatches.length} درس برای تثبیت حافظه امروز صف شده‌اند.'
+                                : (nextDueDay != null
+                                    ? 'تمرین بعدی ${(nextDueDay - today) == 1 ? 'فردا' : '${nextDueDay - today} روز دیگر'} به‌صورت خودکار اینجا ظاهر می‌شود.'
+                                    : (allWords.isEmpty
+                                        ? 'با تکمیل اولین درس، واژه‌ها به‌طور خودکار وارد برنامه ۲ روز بعد می‌شوند.'
+                                        : 'همه واژه‌های خوانده‌شده طلایی شده‌اند و دیگر تکرار نمی‌شوند')),
+                            style: context.tt.bodySmall?.copyWith(
+                              color: context.cs.onSurfaceVariant,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'کل واژگان: ${allWords.length} · در حال تثبیت: $activeCount · طلایی‌شده: $goldenCount',
+                  style: context.tt.labelMedium?.copyWith(
+                    color: context.cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (dueWords.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  TactileButton(
+                    text: 'شروع تمرین امروز (${dueWords.length} واژه)',
+                    height: 52,
+                    backgroundColor: context.cs.primary,
+                    shadowColor: context.isDark
+                        ? const Color(0xFFD4D4D8)
+                        : const Color(0xFF09090B),
+                    textColor: context.cs.onPrimary,
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => TodayReviewSessionScreen(
+                            course: course,
+                            dueWords: dueWords,
+                            distractorPool: allWords,
+                            todayEpochDay: today,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'کل واژگان: ${allWords.length} · در حال تثبیت: $activeCount · طلایی‌شده: $goldenCount',
-                style: context.tt.labelMedium?.copyWith(
-                  color: context.cs.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (dueWords.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                TactileButton(
-                  text: 'شروع تمرین امروز (${dueWords.length} واژه)',
-                  height: 52,
-                  backgroundColor: context.cs.primary,
-                  shadowColor: context.isDark
-                      ? const Color(0xFFD4D4D8)
-                      : const Color(0xFF09090B),
-                  textColor: context.cs.onPrimary,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => TodayReviewSessionScreen(
-                          course: course,
-                          dueWords: dueWords,
-                          distractorPool: allWords,
-                          todayEpochDay: today,
-                        ),
-                      ),
-                    );
-                  },
-                ),
               ],
-            ],
+            ),
           ),
         ),
 
@@ -1566,19 +1579,16 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
     String detail;
     if (fb.wasCorrect && fb.updatedSchedule.isGolden) {
       title = 'طلایی شد!';
-      detail = 'این کلمه بعد از دوره ۲۵۶ روزه برای همیشه تو حافظه‌ات تثبیت شد و دیگه تکرار نمی‌شه.';
+      detail = 'این کلمه برای همیشه تو حافظه‌ات تثبیت شد و دیگه تکرار نمی‌شه.';
     } else if (fb.wasCorrect && !fb.wasPreviouslyMissed) {
-      title = 'عالی! فاصله مرور دو برابر شد';
-      detail =
-          'از دوره ${fb.word.intervalDays} روزه به ${fb.updatedSchedule.intervalDays} روز بعد رفت.';
+      title = 'عالیه!';
+      detail = '';
     } else if (fb.wasCorrect && fb.wasPreviouslyMissed) {
       title = 'تثبیت شد!';
-      detail =
-          'چون تو این جلسه یه بار اشتباه شده بود، ${fb.updatedSchedule.intervalDays} روز دیگه دوباره مرورش می‌کنی.';
+      detail = '';
     } else {
       title = 'پاسخ درست: ${fb.word.meaningFa}';
-      detail =
-          'آخر همین تمرین دوباره پرسیده می‌شه · فاصله مرورش نصف شد (از ${fb.word.intervalDays} به ${fb.updatedSchedule.intervalDays} روز بعد).';
+      detail = 'آخر همین تمرین دوباره پرسیده می‌شه.';
     }
 
     return Container(
@@ -1599,15 +1609,17 @@ class _TodayReviewSessionScreenState extends State<TodayReviewSessionScreen> {
               color: color,
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            detail,
-            style: context.tt.bodySmall?.copyWith(
-              color: context.cs.onSurface,
-              fontWeight: FontWeight.w600,
-              height: 1.4,
+          if (detail.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              style: context.tt.bodySmall?.copyWith(
+                color: context.cs.onSurface,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
             ),
-          ),
+          ],
           if (fb.wasCorrect &&
               _lastPositiveNoteFa != null &&
               _lastPositiveNoteFa!.trim().isNotEmpty) ...[

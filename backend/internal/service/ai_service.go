@@ -109,7 +109,7 @@ func (s *AIService) callModel(ctx context.Context, systemInstruction, userPrompt
 	if s.geminiAPIKey != "" {
 		return s.callGemini(ctx, systemInstruction, userPrompt, jsonMode)
 	}
-	return "", NewAppError(ErrServiceUnavail, "کلید KAYA_API_KEY روی سرور تنظیم نشده است")
+	return "", NewAppError(ErrServiceUnavail, "سرویس هوش مصنوعی موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")
 }
 
 func (s *AIService) callKaya(ctx context.Context, systemInstruction, userPrompt string, jsonMode bool, maxTokens int) (string, error) {

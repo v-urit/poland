@@ -524,7 +524,7 @@ class UnitSectionBanner extends StatelessWidget {
 /// - 4-segment outer progress ring (0/4..4/4)
 /// - Floating bouncing "معرفی / تمرین / تثبیت / چالش طلایی!" speech bubble tooltip with downward arrow
 /// - Squishy 7dp bottom 3D cylinder lip + physical press offset + glossy top specular crescent
-/// - Transforms to Shimmering Legendary Gold with orbiting star glint at 4/4!
+/// - Transforms to crisp Duolingo-style Legendary Gold at 4/4 (clean & static — no orbiting dot)
 /// Exact 1-to-1 Flutter port of TactileComponents.kt -> LessonPathNode.
 class LessonPathNode extends StatefulWidget {
   final String titleFa;
@@ -556,7 +556,6 @@ class _LessonPathNodeState extends State<LessonPathNode>
     with TickerProviderStateMixin {
   bool _pressed = false;
   AnimationController? _bobCtrl;
-  AnimationController? _shimmerCtrl;
 
   bool get _isGolden => widget.completions >= 4;
   bool get _shouldBob => widget.isCurrentNext && widget.unlocked;
@@ -587,22 +586,11 @@ class _LessonPathNodeState extends State<LessonPathNode>
       _bobCtrl?.dispose();
       _bobCtrl = null;
     }
-
-    if (_isGolden) {
-      _shimmerCtrl ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 3400),
-      )..repeat();
-    } else {
-      _shimmerCtrl?.dispose();
-      _shimmerCtrl = null;
-    }
   }
 
   @override
   void dispose() {
     _bobCtrl?.dispose();
-    _shimmerCtrl?.dispose();
     super.dispose();
   }
 
@@ -655,7 +643,7 @@ class _LessonPathNodeState extends State<LessonPathNode>
     final iconColor = !widget.unlocked
         ? (isDark ? const Color(0xFF52525B) : const Color(0xFF71717A))
         : (_isGolden
-            ? const Color(0xFF3C2700)
+            ? Colors.white
             : (faceIsLight ? const Color(0xFF09090B) : Colors.white));
     final ringActiveColor = _isGolden ? PolandColors.duoGold : widget.unitAccentColor;
 
@@ -695,7 +683,7 @@ class _LessonPathNodeState extends State<LessonPathNode>
                     style: context.tt.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       color: _isGolden
-                          ? PolandColors.duoGold
+                          ? (isDark ? PolandColors.duoGold : const Color(0xFFB47800))
                           : context.cs.onSurface,
                     ),
                   ),
@@ -727,30 +715,16 @@ class _LessonPathNodeState extends State<LessonPathNode>
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // 4-segment repetition ring + orbiting gold glint
+                // 4-segment repetition ring (clean & static even when golden)
                 Positioned.fill(
-                  child: _shimmerCtrl != null
-                      ? AnimatedBuilder(
-                          animation: _shimmerCtrl!,
-                          builder: (_, __) => CustomPaint(
-                            painter: _NodeRingPainter(
-                              completions: widget.completions,
-                              activeColor: ringActiveColor,
-                              trackColor: borderColor,
-                              isGolden: _isGolden,
-                              shimmerDeg: _shimmerCtrl!.value * 360.0,
-                            ),
-                          ),
-                        )
-                      : CustomPaint(
-                          painter: _NodeRingPainter(
-                            completions: widget.completions,
-                            activeColor: ringActiveColor,
-                            trackColor: borderColor,
-                            isGolden: _isGolden,
-                            shimmerDeg: 0,
-                          ),
-                        ),
+                  child: CustomPaint(
+                    painter: _NodeRingPainter(
+                      completions: widget.completions,
+                      activeColor: ringActiveColor,
+                      trackColor: borderColor,
+                      isGolden: _isGolden,
+                    ),
+                  ),
                 ),
 
                 // 74x68 3D squishy stepping-stone oval disc
@@ -787,14 +761,14 @@ class _LessonPathNodeState extends State<LessonPathNode>
                             decoration: BoxDecoration(
                               gradient: _isGolden
                                   ? const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
                                       colors: [
-                                        PolandColors.duoGoldHighlight,
+                                        Color(0xFFFFD633),
                                         PolandColors.duoGold,
                                         PolandColors.duoGoldDeep,
                                       ],
-                                      stops: [0.0, 0.52, 1.0],
+                                      stops: [0.0, 0.56, 1.0],
                                     )
                                   : null,
                               color: _isGolden ? null : faceColor,
@@ -803,15 +777,26 @@ class _LessonPathNodeState extends State<LessonPathNode>
                               alignment: Alignment.center,
                               children: [
                                 if (widget.unlocked)
-                                  const Positioned.fill(
+                                  Positioned.fill(
                                     child: CustomPaint(
-                                      painter: _NodeGlossCrescentPainter(),
+                                      painter: _isGolden
+                                          ? const _GoldenDuolingoShinePainter()
+                                          : const _NodeGlossCrescentPainter(),
                                     ),
                                   ),
                                 Icon(
                                   _resolveIcon(),
                                   color: iconColor,
                                   size: 31,
+                                  shadows: _isGolden
+                                      ? const [
+                                          Shadow(
+                                            color: Color(0x66B47200),
+                                            offset: Offset(0, 2),
+                                            blurRadius: 2,
+                                          ),
+                                        ]
+                                      : null,
                                 ),
                               ],
                             ),
@@ -844,7 +829,9 @@ class _LessonPathNodeState extends State<LessonPathNode>
           _isGolden ? 'طلایی · ۴/۴' : '${widget.completions} از ۴',
           style: context.tt.labelSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            color: _isGolden ? context.polandColors.idleInk : context.cs.onSurfaceVariant,
+            color: _isGolden
+                ? (isDark ? PolandColors.duoGold : const Color(0xFFB47800))
+                : context.cs.onSurfaceVariant,
           ),
         ),
       ],
@@ -891,19 +878,61 @@ class _NodeGlossCrescentPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Duolingo's iconic crisp diagonal sunlit sheen bands across Legendary Gold nodes.
+class _GoldenDuolingoShinePainter extends CustomPainter {
+  const _GoldenDuolingoShinePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ribbonPaint = Paint()
+      ..color = const Color(0xFFFFF6A8).withValues(alpha: 0.34)
+      ..style = PaintingStyle.fill;
+
+    // Primary diagonal sheen ribbon
+    final wideRibbon = Path()
+      ..moveTo(size.width * 0.16, -4)
+      ..lineTo(size.width * 0.44, -4)
+      ..lineTo(size.width * 0.14, size.height + 4)
+      ..lineTo(-size.width * 0.12, size.height + 4)
+      ..close();
+    canvas.drawPath(wideRibbon, ribbonPaint);
+
+    // Secondary slender parallel accent sheen
+    final thinRibbon = Path()
+      ..moveTo(size.width * 0.52, -4)
+      ..lineTo(size.width * 0.61, -4)
+      ..lineTo(size.width * 0.31, size.height + 4)
+      ..lineTo(size.width * 0.22, size.height + 4)
+      ..close();
+    canvas.drawPath(thinRibbon, ribbonPaint);
+
+    // Subtle crisp top rim specular highlight
+    canvas.drawOval(
+      Rect.fromLTWH(
+        size.width * 0.22,
+        size.height * 0.06,
+        size.width * 0.56,
+        size.height * 0.18,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.28),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _NodeRingPainter extends CustomPainter {
   final int completions;
   final Color activeColor;
   final Color trackColor;
   final bool isGolden;
-  final double shimmerDeg;
 
   const _NodeRingPainter({
     required this.completions,
     required this.activeColor,
     required this.trackColor,
     required this.isGolden,
-    required this.shimmerDeg,
   });
 
   @override
@@ -930,14 +959,6 @@ class _NodeRingPainter extends CustomPainter {
         paint,
       );
     }
-
-    if (isGolden) {
-      final rad = shimmerDeg * math.pi / 180.0;
-      final r = size.width / 2 - 4.0;
-      final cx = size.width / 2 + r * math.cos(rad);
-      final cy = size.height / 2 + r * math.sin(rad);
-      canvas.drawCircle(Offset(cx, cy), 4.5, Paint()..color = Colors.white);
-    }
   }
 
   @override
@@ -945,8 +966,7 @@ class _NodeRingPainter extends CustomPainter {
       oldDelegate.completions != completions ||
       oldDelegate.activeColor != activeColor ||
       oldDelegate.trackColor != trackColor ||
-      oldDelegate.isGolden != isGolden ||
-      oldDelegate.shimmerDeg != shimmerDeg;
+      oldDelegate.isGolden != isGolden;
 }
 
 /// Interactive Duolingo Path Treasure Chest node placed mid-unit along the winding trail.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,8 @@ import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
+import '../components/halftone_dot_ripple.dart';
+import '../components/myket_review_card.dart';
 import '../components/pronunciation_text.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -115,7 +118,11 @@ class _LessonScreenState extends State<LessonScreen> {
 
     // Terminal overlays: Victory, Timed Out, Out of Hearts
     if (session.finishOutcome != null) {
-      return _VictoryView(session: session, onDone: ctrl.exitSession);
+      return _VictoryView(
+        session: session,
+        onDone: ctrl.exitSession,
+        takeMyketReviewTrigger: ctrl.takePendingMyketReviewPrompt,
+      );
     }
     if (session.timedOut) {
       return _TerminalNoticeView(
@@ -1461,12 +1468,22 @@ class _FeedbackBanner extends StatelessWidget {
   }
 }
 
-class _VictoryView extends StatelessWidget {
+class _VictoryView extends StatefulWidget {
   final ActiveLessonSession session;
   final VoidCallback onDone;
+  final bool Function() takeMyketReviewTrigger;
 
-  const _VictoryView({required this.session, required this.onDone});
+  const _VictoryView({
+    required this.session,
+    required this.onDone,
+    required this.takeMyketReviewTrigger,
+  });
 
+  @override
+  State<_VictoryView> createState() => _VictoryViewState();
+}
+
+class _VictoryViewState extends State<_VictoryView> {
   static const List<String> _regularHeadlines = [
     'دمت گرم! این درس تموم شد',
     'عالی بود! یه قدم دیگه رفتی جلو',
@@ -1480,8 +1497,32 @@ class _VictoryView extends StatelessWidget {
     'عالی جمعش کردی؛ این بخش دیگه کاملاً مال خودته.',
   ];
 
+  Timer? _myketPromptTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.takeMyketReviewTrigger()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _myketPromptTimer = Timer(const Duration(milliseconds: 850), () {
+          if (!mounted) return;
+          showMyketReviewDialog(context);
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _myketPromptTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final session = widget.session;
+    final onDone = widget.onDone;
     final outcome = session.finishOutcome!;
     final isGolden = outcome.justBecameGolden;
     final isDark = context.isDark;
@@ -1509,7 +1550,16 @@ class _VictoryView extends StatelessWidget {
               final horizontalPad = isNarrowWidth ? 16.0 : 24.0;
               final verticalPad = isLandscapeCompact ? 10.0 : (isCompactHeight ? 14.0 : 24.0);
 
-              return Stack(
+              return HalftoneDotRippleOverlay(
+                playOnMount: true,
+                origin: Alignment.bottomCenter,
+                borderRadius: BorderRadius.zero,
+                duration: const Duration(milliseconds: 980),
+                dotSpacing: 11.0,
+                palette: isGolden
+                    ? HalftoneWavePalette.amberVictory
+                    : HalftoneWavePalette.emeraldConfirm,
+                child: Stack(
                 children: [
                   if (isGolden)
                     Positioned.fill(
@@ -1661,6 +1711,7 @@ class _VictoryView extends StatelessWidget {
                     ),
                   ),
                 ],
+                ),
               );
             },
           ),

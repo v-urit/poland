@@ -7,7 +7,7 @@ import 'audio_cache_models.dart';
 
 export 'audio_cache_models.dart';
 
-/// Global 50 MB bounded LRU file cache + disk-persisted resumable `.polpack`
+/// Unlimited persistent offline audio storage + crash-safe resumable `.polpack`
 /// download checkpoints for native platforms (Android/iOS/Desktop).
 class AudioFileCache implements AudioCacheStorage {
   static const String _cacheRootName = 'poland_studio_audio_v6';
@@ -40,8 +40,15 @@ class AudioFileCache implements AudioCacheStorage {
         }
         return _overrideRootDir;
       }
-      final dir = await getTemporaryDirectory();
-      return Directory(p.join(dir.path, _cacheRootName));
+      Directory base;
+      try {
+        // Use persistent ApplicationSupportDirectory so OS cache cleaners
+        // never silently wipe downloaded offline CEFR levels.
+        base = await getApplicationSupportDirectory();
+      } catch (_) {
+        base = await getTemporaryDirectory();
+      }
+      return Directory(p.join(base.path, _cacheRootName));
     } catch (_) {
       return null;
     }
@@ -57,6 +64,38 @@ class AudioFileCache implements AudioCacheStorage {
     final root = await _rootDir();
     if (root == null) return null;
     return Directory(p.join(root.path, '_partials'));
+  }
+
+  Future<File?> _completedPacksFile() async {
+    final dir = await _partialsDir();
+    if (dir == null) return null;
+    return File(p.join(dir.path, '_completed_packs.json'));
+  }
+
+  Future<Map<String, String>> _readCompletedPacksMap() async {
+    final f = await _completedPacksFile();
+    if (f == null || !await f.exists()) return {};
+    try {
+      final decoded = jsonDecode(await f.readAsString());
+      if (decoded is Map) {
+        return {
+          for (final e in decoded.entries) e.key.toString(): (e.value ?? '').toString(),
+        };
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  Future<void> _writeCompletedPacksMap(Map<String, String> map) async {
+    final dir = await _partialsDir();
+    final f = await _completedPacksFile();
+    if (dir == null || f == null) return;
+    try {
+      await dir.create(recursive: true);
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsString(jsonEncode(map), flush: true);
+      await tmp.rename(f.path);
+    } catch (_) {}
   }
 
   Future<File?> _findExistingFile(String languageCode, String key) async {
@@ -75,6 +114,7 @@ class AudioFileCache implements AudioCacheStorage {
     } catch (_) {}
   }
 
+  @override
   Future<Uint8List?> readBytes(String languageCode, String key) async {
     final file = await _findExistingFile(languageCode, key);
     if (file != null) {
@@ -95,10 +135,12 @@ class AudioFileCache implements AudioCacheStorage {
     return null;
   }
 
+  @override
   Future<bool> hasClip(String languageCode, String key) async {
     return (await _findExistingFile(languageCode, key)) != null;
   }
 
+  @override
   Future<Set<String>> listCachedKeys(String languageCode) async {
     final dir = await _langDir(languageCode);
     final keys = <String>{};
@@ -106,6 +148,8 @@ class AudioFileCache implements AudioCacheStorage {
     try {
       await for (final entity in dir.list(followLinks: false)) {
         if (entity is File) {
+          final name = p.basename(entity.path);
+          if (name.endsWith('.tmp')) continue;
           final base = p.basenameWithoutExtension(entity.path);
           if (base.isNotEmpty) keys.add(base);
         }
@@ -114,6 +158,7 @@ class AudioFileCache implements AudioCacheStorage {
     return keys;
   }
 
+  @override
   Future<String?> writeBytes(
     String languageCode,
     String key,
@@ -123,39 +168,44 @@ class AudioFileCache implements AudioCacheStorage {
     final dir = await _langDir(languageCode);
     if (dir == null) return null;
     final cleanExt = ext == 'wav' ? 'wav' : 'mp3';
-    final lang = _sanitizeLang(languageCode);
     final file = File(p.join(dir.path, '$key.$cleanExt'));
+    final tmp = File('${file.path}.tmp');
     try {
       await dir.create(recursive: true);
-      await file.writeAsBytes(bytes, flush: true);
-      await evictGlobalLru(
-        maxBytes: maxTotalBytes,
-        protectedFullKeys: {'$lang:$key'},
-      );
+      await tmp.writeAsBytes(bytes, flush: true);
+      await tmp.rename(file.path);
       return file.path;
     } catch (_) {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (_) {}
       return null;
     }
   }
 
+  @override
   Future<void> writeBatch(String languageCode, Map<String, Uint8List> clips) async {
     if (clips.isEmpty) return;
     final dir = await _langDir(languageCode);
     if (dir == null) return;
-    final lang = _sanitizeLang(languageCode);
     try {
       await dir.create(recursive: true);
       for (final entry in clips.entries) {
         final file = File(p.join(dir.path, '${entry.key}.mp3'));
-        await file.writeAsBytes(entry.value, flush: false);
+        final tmp = File('${file.path}.tmp');
+        try {
+          await tmp.writeAsBytes(entry.value, flush: false);
+          await tmp.rename(file.path);
+        } catch (_) {
+          try {
+            if (await tmp.exists()) await tmp.delete();
+          } catch (_) {}
+        }
       }
-      await evictGlobalLru(
-        maxBytes: maxTotalBytes,
-        protectedFullKeys: {for (final k in clips.keys) '$lang:$k'},
-      );
     } catch (_) {}
   }
 
+  @override
   Future<PartialPackMeta?> getPartialPackMeta(String packId) async {
     final dir = await _partialsDir();
     if (dir == null || !await dir.exists()) return null;
@@ -180,6 +230,7 @@ class AudioFileCache implements AudioCacheStorage {
     }
   }
 
+  @override
   Future<void> appendPartialPackChunk(
     String packId, {
     required int chunkIndex,
@@ -194,8 +245,8 @@ class AudioFileCache implements AudioCacheStorage {
       await dir.create(recursive: true);
       final dataFile = File(p.join(dir.path, '$safe.part'));
       final metaFile = File(p.join(dir.path, '$safe.meta.json'));
-      if (chunkIndex == 0 && await dataFile.exists()) {
-        await dataFile.writeAsBytes(bytes, flush: true);
+      if (chunkIndex == 0) {
+        await dataFile.writeAsBytes(bytes, mode: FileMode.write, flush: true);
       } else {
         await dataFile.writeAsBytes(bytes, mode: FileMode.append, flush: true);
       }
@@ -207,10 +258,13 @@ class AudioFileCache implements AudioCacheStorage {
         chunkCount: chunkIndex + 1,
         etag: etag,
       );
-      await metaFile.writeAsString(jsonEncode(meta.toJson()), flush: true);
+      final tmpMeta = File('${metaFile.path}.tmp');
+      await tmpMeta.writeAsString(jsonEncode(meta.toJson()), flush: true);
+      await tmpMeta.rename(metaFile.path);
     } catch (_) {}
   }
 
+  @override
   Future<Uint8List?> readPartialPackBytes(String packId) async {
     final dir = await _partialsDir();
     if (dir == null) return null;
@@ -224,15 +278,45 @@ class AudioFileCache implements AudioCacheStorage {
     }
   }
 
+  @override
   Future<void> clearPartialPack(String packId) async {
     final dir = await _partialsDir();
     if (dir == null || !await dir.exists()) return;
     final safe = _sanitizePackId(packId);
-    for (final suffix in const ['.part', '.meta.json']) {
+    for (final suffix in const ['.part', '.meta.json', '.meta.json.tmp']) {
       final f = File(p.join(dir.path, '$safe$suffix'));
       try {
         if (await f.exists()) await f.delete();
       } catch (_) {}
+    }
+  }
+
+  @override
+  Future<bool> hasCompletedPack(String packId, {String? expectedSignature}) async {
+    final map = await _readCompletedPacksMap();
+    if (!map.containsKey(packId)) return false;
+    if (expectedSignature != null && expectedSignature.isNotEmpty) {
+      return map[packId] == expectedSignature;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> markCompletedPack(String packId, {String signature = ''}) async {
+    final map = await _readCompletedPacksMap();
+    map[packId] = signature;
+    await _writeCompletedPacksMap(map);
+  }
+
+  @override
+  Future<void> clearCompletedPacksForLang(String languageCode) async {
+    final lang = _sanitizeLang(languageCode);
+    final prefix = '$lang:';
+    final map = await _readCompletedPacksMap();
+    final before = map.length;
+    map.removeWhere((k, _) => k.startsWith(prefix));
+    if (map.length != before) {
+      await _writeCompletedPacksMap(map);
     }
   }
 
@@ -256,7 +340,7 @@ class AudioFileCache implements AudioCacheStorage {
     var clips = 0;
     try {
       await for (final entity in dir.list(followLinks: false)) {
-        if (entity is File) {
+        if (entity is File && !entity.path.endsWith('.tmp')) {
           final stat = await entity.stat();
           bytes += stat.size;
           clips++;
@@ -299,11 +383,13 @@ class AudioFileCache implements AudioCacheStorage {
     );
   }
 
+  /// Explicit manual eviction only (never triggered automatically; no-op if `maxBytes <= 0`).
   @override
   Future<int> evictGlobalLru({
     int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
     Set<String> protectedFullKeys = const {},
   }) async {
+    if (maxBytes <= 0) return 0;
     final root = await _rootDir();
     if (root == null || !await root.exists()) return 0;
     try {
@@ -314,7 +400,7 @@ class AudioFileCache implements AudioCacheStorage {
         final lang = p.basename(langEntity.path);
         if (lang.startsWith('_')) continue;
         await for (final entity in langEntity.list(followLinks: false)) {
-          if (entity is File) {
+          if (entity is File && !entity.path.endsWith('.tmp')) {
             final stat = await entity.stat();
             final stem = p.basenameWithoutExtension(entity.path);
             total += stat.size;
@@ -342,12 +428,29 @@ class AudioFileCache implements AudioCacheStorage {
     }
   }
 
+  @override
   Future<void> clearLanguage(String languageCode) async {
-    final dir = await _langDir(languageCode);
-    if (dir == null || !await dir.exists()) return;
-    try {
-      await dir.delete(recursive: true);
-    } catch (_) {}
+    final lang = _sanitizeLang(languageCode);
+    final dir = await _langDir(lang);
+    if (dir != null && await dir.exists()) {
+      try {
+        await dir.delete(recursive: true);
+      } catch (_) {}
+    }
+    await clearCompletedPacksForLang(lang);
+    final partialsDir = await _partialsDir();
+    if (partialsDir != null && await partialsDir.exists()) {
+      final safePrefix = '${lang}_';
+      try {
+        await for (final entity in partialsDir.list(followLinks: false)) {
+          if (entity is File && p.basename(entity.path).startsWith(safePrefix)) {
+            try {
+              await entity.delete();
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   @override

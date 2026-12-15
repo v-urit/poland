@@ -21,7 +21,7 @@ import (
 
 const (
 	melipayamakConsoleSharedBase = "https://console.melipayamak.com/api/send/shared"
-	melipayamakClassicBaseURL    = "https://rest.payamak-panel.com/api/SendSMS/SendByBaseNumber"
+	melipayamakClassicBaseURL    = "https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber"
 
 	otpCodeLength           = 6
 	otpChallengeTTL         = 120 * time.Second
@@ -190,24 +190,10 @@ func pruneTimes(list []time.Time, cutoff time.Time) []time.Time {
 
 func mapMelipayamakErr(code string) string {
 	switch strings.TrimSpace(code) {
-	case "-1":
-		return "دسترسی وب‌سرویس الگوی خدماتی در پنل ملی‌پیامک فعال نیست."
-	case "-4":
-		return "کد الگو (MELIPAYAMAK_BODY_ID) نامعتبر است یا هنوز توسط ملی‌پیامک تأیید نشده است."
-	case "-5":
-		return "تعداد متغیرهای متن الگو با کد ارسالی مطابقت ندارد (الگو باید یک متغیر {0} داشته باشد)."
-	case "-10":
-		return "در متن الگو نباید لینک وجود داشته باشد."
-	case "-110":
-		return "پنل ملی‌پیامک استفاده از ApiKey به‌جای رمز عبور را الزامی کرده است."
-	case "0":
-		return "نام کاربری یا کلید API ملی‌پیامک نادرست است."
-	case "2":
-		return "اعتبار پیامکی پنل ملی‌پیامک کافی نیست."
 	case "35":
-		return "شماره در لیست سیاه مخابرات است؛ لطفاً از پترن خط خدماتی اشتراکی ملی‌پیامک استفاده کنید."
+		return "امکان ارسال پیامک به این شماره وجود ندارد. لطفاً از فعال بودن دریافت پیامک روی خط خود مطمئن شوید."
 	default:
-		return "ارسال پیامک از طریق ملی‌پیامک با خطا مواجه شد. لطفاً لحظاتی بعد دوباره تلاش کنید."
+		return "ارسال کد تأیید با مشکل مواجه شد. لطفاً لحظاتی بعد دوباره تلاش کنید."
 	}
 }
 
@@ -217,7 +203,7 @@ func (m *MelipayamakOtpManager) SendOTP(ctx context.Context, rawPhone, clientIP 
 		return nil, NewAppError(ErrInvalidInput, "شماره موبایل معتبر وارد کنید (مثلاً 09123456789).")
 	}
 	if !m.Configured() {
-		return nil, NewAppError(ErrServiceUnavail, "سرویس پیامک ملی‌پیامک هنوز روی سرور پیکربندی نشده است. متغیرهای MELIPAYAMAK_API_KEY و MELIPAYAMAK_BODY_ID را تنظیم کنید.")
+		return nil, NewAppError(ErrServiceUnavail, "سرویس ارسال پیامک موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")
 	}
 
 	now := time.Now().UTC()
@@ -352,7 +338,7 @@ func (m *MelipayamakOtpManager) dispatchSMS(ctx context.Context, phone, code str
 		req.Header.Set("Accept", "application/json")
 		resp, err := m.httpClient.Do(req)
 		if err != nil {
-			return NewAppError(ErrServiceUnavail, "ارتباط با سامانه ملی‌پیامک برقرار نشد. لطفاً لحظاتی بعد دوباره تلاش کنید.")
+			return NewAppError(ErrServiceUnavail, "ارتباط با سرویس ارسال پیامک برقرار نشد. لطفاً لحظاتی بعد دوباره تلاش کنید.")
 		}
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
@@ -383,7 +369,7 @@ func (m *MelipayamakOtpManager) dispatchSMS(ctx context.Context, phone, code str
 		req.Header.Set("Accept", "application/json")
 		resp, err := m.httpClient.Do(req)
 		if err != nil {
-			return NewAppError(ErrServiceUnavail, "ارتباط با سامانه ملی‌پیامک برقرار نشد. لطفاً لحظاتی بعد دوباره تلاش کنید.")
+			return NewAppError(ErrServiceUnavail, "ارتباط با سرویس ارسال پیامک برقرار نشد. لطفاً لحظاتی بعد دوباره تلاش کنید.")
 		}
 		defer resp.Body.Close()
 		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8192))
@@ -401,7 +387,7 @@ func (m *MelipayamakOtpManager) dispatchSMS(ctx context.Context, phone, code str
 		return nil
 
 	default:
-		return NewAppError(ErrServiceUnavail, "سرویس پیامک ملی‌پیامک پیکربندی نشده است.")
+		return NewAppError(ErrServiceUnavail, "سرویس ارسال پیامک موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")
 	}
 }
 

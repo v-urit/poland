@@ -12,9 +12,12 @@ class LanguageCacheStat {
   });
 }
 
-/// Global cross-language audio cache usage summary (bounded by 50 MB smart LRU).
+/// Global cross-language offline audio storage summary.
+/// Storage is unlimited by default (`maxBytes == 0`) — downloaded CEFR levels
+/// remain available offline until the learner explicitly clears them.
 class TotalAudioCacheStat {
-  static const int defaultMaxTotalBytes = 50 * 1024 * 1024; // 50 MB global LRU cap
+  /// `0` means unlimited storage (no 50 MB cap, no automatic LRU eviction).
+  static const int defaultMaxTotalBytes = 0;
 
   final int totalBytes;
   final int totalClips;
@@ -28,6 +31,8 @@ class TotalAudioCacheStat {
     this.byLang = const {},
   });
 
+  bool get isUnlimited => maxBytes <= 0;
+
   double get usedRatio =>
       maxBytes > 0 ? (totalBytes / maxBytes).clamp(0.0, 1.0) : 0.0;
 
@@ -40,7 +45,7 @@ class TotalAudioCacheStat {
   }
 
   String get formattedCapFa =>
-      '${(maxBytes / (1024 * 1024)).round()} مگابایت';
+      maxBytes <= 0 ? 'نامحدود' : '${(maxBytes / (1024 * 1024)).round()} مگابایت';
 }
 
 /// Persistent metadata tracking an in-progress / interrupted `.polpack` download
@@ -95,7 +100,10 @@ abstract class AudioCacheStorage {
     int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
     Set<String> protectedFullKeys = const {},
   });
+  Future<void> clearLanguage(String languageCode);
   Future<void> clearAll();
+
+  // Resumable partial `.polpack` download checkpoints
   Future<PartialPackMeta?> getPartialPackMeta(String packId);
   Future<void> appendPartialPackChunk(
     String packId, {
@@ -106,4 +114,9 @@ abstract class AudioCacheStorage {
   });
   Future<Uint8List?> readPartialPackBytes(String packId);
   Future<void> clearPartialPack(String packId);
+
+  // Persistent completed sub-pack markers (enables instant skip on resume/reload)
+  Future<bool> hasCompletedPack(String packId, {String? expectedSignature});
+  Future<void> markCompletedPack(String packId, {String signature = ''});
+  Future<void> clearCompletedPacksForLang(String languageCode);
 }

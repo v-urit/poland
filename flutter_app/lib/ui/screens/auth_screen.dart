@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
+import '../components/halftone_dot_ripple.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 
@@ -298,22 +299,28 @@ class _AuthScreenState extends State<AuthScreen> {
                     ],
 
                     // Primary Hero Card: Iranian Phone Number + Melipayamak SMS OTP
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: context.cs.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: context.polandColors.border,
-                          width: 1.5,
+                    HalftoneDotRippleOverlay(
+                      triggerKey: _step,
+                      origin: Alignment.bottomCenter,
+                      borderRadius: BorderRadius.circular(20),
+                      palette: HalftoneWavePalette.silverMercury,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: context.cs.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: context.polandColors.border,
+                            width: 1.5,
+                          ),
                         ),
-                      ),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: _step == _OtpFlowStep.enterPhone
-                            ? _buildPhoneEntryStep(context, ctrl, phoneValid)
-                            : _buildOtpVerifyStep(context, ctrl, otpValid),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          child: _step == _OtpFlowStep.enterPhone
+                              ? _buildPhoneEntryStep(context, ctrl, phoneValid)
+                              : _buildOtpVerifyStep(context, ctrl, otpValid),
+                        ),
                       ),
                     ),
 

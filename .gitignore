@@ -22,4 +22,12 @@ backend/.env.*
 !backend/.env.example
 backend/backups/
 backend/assets/audio/
+public/audio/
+audio_staging_neural/
 debug.keystore
+*.jks
+*.keystore
+*.p12
+flutter_app/android/key.properties
+flutter_app/android/app/upload-keystore.jks
+flutter_app/android/app/release-keystore.jks

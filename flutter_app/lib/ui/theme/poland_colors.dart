@@ -93,13 +93,13 @@ class PolandColors {
   static const Color duoSkyBlueLightContainer = Color(0xFFEFF6FF);
   static const Color duoSkyBlueDarkContainer = Color(0xFF172033);
 
-  // Mastered Gold / XP — Authentic Brushed Metallic 24K Gold (never muddy orange/brown)
-  static const Color duoGold = Color(0xFFEAB308);
-  static const Color duoGoldHighlight = Color(0xFFFEF08A);
-  static const Color duoGoldDeep = Color(0xFFCA8A04);
-  static const Color duoGoldShadow = Color(0xFFA16207);
-  static const Color duoGoldGlowLight = Color(0xFFFEFCE8);
-  static const Color duoGoldGlowDark = Color(0xFF1F1A09);
+  // Mastered Gold / XP — Authentic Duolingo Legendary Gold (bright sunlit #FFC800, never muddy olive)
+  static const Color duoGold = Color(0xFFFFC800);
+  static const Color duoGoldHighlight = Color(0xFFFFF07A);
+  static const Color duoGoldDeep = Color(0xFFFFB100);
+  static const Color duoGoldShadow = Color(0xFFCC8E00);
+  static const Color duoGoldGlowLight = Color(0xFFFFFBEB);
+  static const Color duoGoldGlowDark = Color(0xFF221A05);
 
   // Streak Flame
   static const Color streakFlame = Color(0xFFEA580C);

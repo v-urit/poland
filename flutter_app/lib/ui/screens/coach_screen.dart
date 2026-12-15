@@ -11,6 +11,7 @@ import '../../viewmodel/coach_controller.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/coach_formatted_text.dart';
+import '../components/halftone_dot_ripple.dart';
 import '../components/poland_loading_views.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
@@ -143,33 +144,40 @@ class _CoachScreenState extends State<CoachScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: context.cs.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: context.polandColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 16,
-                            color: context.cs.primary,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              'معلم هوشمند زبان ${course.nameFa} • آماده گفتگو',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.tt.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: context.cs.onSurface,
+                    child: HalftoneDotRippleOverlay(
+                      triggerKey: '${course.id}_${coachCtrl.conversations.length}',
+                      origin: Alignment.centerRight,
+                      borderRadius: BorderRadius.circular(12),
+                      dotSpacing: 6.5,
+                      palette: HalftoneWavePalette.violetDeploy,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: context.cs.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: context.polandColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 16,
+                              color: context.cs.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'معلم هوشمند زبان ${course.nameFa} • آماده گفتگو',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: context.cs.onSurface,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -471,13 +479,18 @@ class _CoachScreenState extends State<CoachScreen> {
         body: Column(
         children: [
           // Active Chat Top Bar
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-            decoration: BoxDecoration(
-              color: context.cs.surface,
-              border: Border(bottom: BorderSide(color: context.polandColors.border, width: 1.5)),
-            ),
-            child: Column(
+          HalftoneDotRippleOverlay(
+            triggerKey: '${conv.id}_${conv.contextEnabled}_${conv.cefrLevel}_${conv.unitId}',
+            origin: Alignment.topLeft,
+            borderRadius: BorderRadius.zero,
+            palette: HalftoneWavePalette.emeraldConfirm,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+              decoration: BoxDecoration(
+                color: context.cs.surface,
+                border: Border(bottom: BorderSide(color: context.polandColors.border, width: 1.5)),
+              ),
+              child: Column(
               children: [
                 Row(
                   children: [
@@ -575,6 +588,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   ),
                 ],
               ],
+            ),
             ),
           ),
 
@@ -729,53 +743,61 @@ class _CoachScreenState extends State<CoachScreen> {
                 // Per-Message Thinking Toggle (with separate daily quota) + Daily Quota Counter Row
                 Row(
                   children: [
-                    InkWell(
+                    HalftoneDotRippleOverlay(
+                      triggerKey: coachCtrl.thinkingForNextMessage,
+                      origin: Alignment.center,
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () => coachCtrl.toggleThinkingForNextMessage(),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: coachCtrl.thinkingForNextMessage
-                              ? context.cs.primary
-                              : context.cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                      dotSpacing: 6.0,
+                      duration: const Duration(milliseconds: 620),
+                      palette: HalftoneWavePalette.violetDeploy,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => coachCtrl.toggleThinkingForNextMessage(),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
                             color: coachCtrl.thinkingForNextMessage
                                 ? context.cs.primary
-                                : context.polandColors.border,
-                            width: 1.3,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.psychology_alt_rounded,
-                              size: 16,
+                                : context.cs.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
                               color: coachCtrl.thinkingForNextMessage
-                                  ? context.cs.onPrimary
-                                  : quota.isThinkingLimitReached
-                                      ? context.cs.onSurfaceVariant.withValues(alpha: 0.5)
-                                      : context.cs.onSurfaceVariant,
+                                  ? context.cs.primary
+                                  : context.polandColors.border,
+                              width: 1.3,
                             ),
-                            const SizedBox(width: 5),
-                            Text(
-                              quota.isThinkingLimitReached
-                                  ? 'تحلیل عمیق‌تر (۰/${quota.thinkingDailyLimit})'
-                                  : coachCtrl.thinkingForNextMessage
-                                      ? 'تحلیل عمیق‌تر: روشن (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})'
-                                      : 'تحلیل عمیق‌تر (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})',
-                              style: context.tt.labelSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.psychology_alt_rounded,
+                                size: 16,
                                 color: coachCtrl.thinkingForNextMessage
                                     ? context.cs.onPrimary
                                     : quota.isThinkingLimitReached
-                                        ? context.cs.onSurfaceVariant.withValues(alpha: 0.55)
+                                        ? context.cs.onSurfaceVariant.withValues(alpha: 0.5)
                                         : context.cs.onSurfaceVariant,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 5),
+                              Text(
+                                quota.isThinkingLimitReached
+                                    ? 'تحلیل عمیق‌تر (۰/${quota.thinkingDailyLimit})'
+                                    : coachCtrl.thinkingForNextMessage
+                                        ? 'تحلیل عمیق‌تر: روشن (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})'
+                                        : 'تحلیل عمیق‌تر (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})',
+                                style: context.tt.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: coachCtrl.thinkingForNextMessage
+                                      ? context.cs.onPrimary
+                                      : quota.isThinkingLimitReached
+                                          ? context.cs.onSurfaceVariant.withValues(alpha: 0.55)
+                                          : context.cs.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

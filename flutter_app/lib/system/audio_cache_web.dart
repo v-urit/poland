@@ -33,11 +33,14 @@ extension type _JsAudioDb._(JSObject _) implements JSObject {
   );
   external JSPromise<JSUint8Array?> assemblePartialBytes(String packId);
   external JSPromise<JSAny?> clearPartial(String packId);
+  external JSPromise<JSString> getCompletedPack(String packId);
+  external JSPromise<JSBoolean> markCompletedPack(String packId, String signature);
+  external JSPromise<JSAny?> clearCompletedPacksForLang(String lang);
 }
 
-/// Persistent IndexedDB-backed audio cache with global 50 MB LRU auto-eviction
-/// for Flutter Web. Keeps a fast L1 RAM mirror (~12 MB) while IndexedDB stores
-/// rolling lesson clips across sessions and automatically evicts oldest clips.
+/// Unlimited persistent IndexedDB-backed offline audio store for Flutter Web.
+/// Keeps a fast bounded L1 RAM mirror (~16 MB) for instant playback while
+/// IndexedDB holds complete CEFR levels permanently without any 50 MB cap.
 class AudioFileCache implements AudioCacheStorage {
   static const int defaultMaxBytesPerLanguage = TotalAudioCacheStat.defaultMaxTotalBytes;
   static const int defaultMaxTotalBytes = TotalAudioCacheStat.defaultMaxTotalBytes;
@@ -48,9 +51,10 @@ class AudioFileCache implements AudioCacheStorage {
   final LinkedHashMap<String, Uint8List> _memEntries = LinkedHashMap<String, Uint8List>();
   int _memTotalBytes = 0;
 
-  // Fallback in-memory partial store if IndexedDB is blocked in private browsing
+  // Fallback in-memory stores if IndexedDB is blocked in private browsing
   final Map<String, PartialPackMeta> _memPartialMeta = {};
   final Map<String, List<Uint8List>> _memPartialChunks = {};
+  final Map<String, String> _memCompletedPacks = {};
 
   AudioFileCache({
     this.maxBytesPerLanguage = defaultMaxTotalBytes,
@@ -69,8 +73,9 @@ class AudioFileCache implements AudioCacheStorage {
     final prev = _memEntries.remove(fk);
     if (prev != null) _memTotalBytes -= prev.length;
 
-    // Keep L1 RAM mirror capped at 12 MB total while IndexedDB holds up to 50 MB
-    const l1Cap = 12 * 1024 * 1024;
+    // Keep L1 RAM mirror lean (~16 MB) while IndexedDB storage is unlimited
+    const l1Cap = 16 * 1024 * 1024;
+    if (bytes.length > l1Cap) return;
     while (_memEntries.isNotEmpty && _memTotalBytes + bytes.length > l1Cap) {
       final oldestKey = _memEntries.keys.first;
       final removed = _memEntries.remove(oldestKey);
@@ -87,13 +92,6 @@ class AudioFileCache implements AudioCacheStorage {
     final hit = _memEntries.remove(fk);
     if (hit != null) {
       _memEntries[fk] = hit;
-      // Touch LRU timestamp in IndexedDB in background when possible
-      final db = _polandAudioDb;
-      if (db != null) {
-        try {
-          db.readClip(lang, key);
-        } catch (_) {}
-      }
       return hit;
     }
     final db = _polandAudioDb;
@@ -155,7 +153,7 @@ class AudioFileCache implements AudioCacheStorage {
     Uint8List bytes, {
     String ext = 'mp3',
   }) async {
-    if (bytes.length > maxTotalBytes) return null;
+    if (maxTotalBytes > 0 && bytes.length > maxTotalBytes) return null;
     final lang = _sanitizeLang(languageCode);
     _putMem(lang, key, bytes);
     final db = _polandAudioDb;
@@ -184,11 +182,13 @@ class AudioFileCache implements AudioCacheStorage {
     }
   }
 
+  /// Explicit manual eviction only (no-op when `maxBytes <= 0`).
   @override
   Future<int> evictGlobalLru({
     int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
     Set<String> protectedFullKeys = const {},
   }) async {
+    if (maxBytes <= 0) return 0;
     final db = _polandAudioDb;
     if (db != null) {
       try {
@@ -198,7 +198,6 @@ class AudioFileCache implements AudioCacheStorage {
         return count.toDartInt;
       } catch (_) {}
     }
-    // Fallback in-memory LRU eviction
     if (_memTotalBytes <= maxBytes) return 0;
     final target = (maxBytes * 0.85).floor();
     final keys = _memEntries.keys.toList(growable: false);
@@ -284,12 +283,17 @@ class AudioFileCache implements AudioCacheStorage {
       } catch (_) {}
     }
     if (!persisted) {
-      final list = _memPartialChunks.putIfAbsent(packId, () => <Uint8List>[]);
-      if (chunkIndex < list.length) {
-        list[chunkIndex] = bytes;
+      if (chunkIndex == 0) {
+        _memPartialChunks[packId] = <Uint8List>[bytes];
       } else {
-        list.add(bytes);
+        final list = _memPartialChunks.putIfAbsent(packId, () => <Uint8List>[]);
+        if (chunkIndex < list.length) {
+          list[chunkIndex] = bytes;
+        } else {
+          list.add(bytes);
+        }
       }
+      final list = _memPartialChunks[packId]!;
       final downloaded = list.fold<int>(0, (s, c) => s + c.length);
       _memPartialMeta[packId] = PartialPackMeta(
         packId: packId,
@@ -337,6 +341,53 @@ class AudioFileCache implements AudioCacheStorage {
     }
   }
 
+  @override
+  Future<bool> hasCompletedPack(String packId, {String? expectedSignature}) async {
+    final db = _polandAudioDb;
+    if (db != null) {
+      try {
+        final raw = (await db.getCompletedPack(packId).toDart).toDart;
+        if (raw.isNotEmpty) {
+          final parsed = jsonDecode(raw) as Map<String, dynamic>;
+          final sig = (parsed['signature'] as String?) ?? '';
+          if (expectedSignature != null && expectedSignature.isNotEmpty) {
+            return sig == expectedSignature;
+          }
+          return true;
+        }
+      } catch (_) {}
+    }
+    if (!_memCompletedPacks.containsKey(packId)) return false;
+    if (expectedSignature != null && expectedSignature.isNotEmpty) {
+      return _memCompletedPacks[packId] == expectedSignature;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> markCompletedPack(String packId, {String signature = ''}) async {
+    _memCompletedPacks[packId] = signature;
+    final db = _polandAudioDb;
+    if (db != null) {
+      try {
+        await db.markCompletedPack(packId, signature).toDart;
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Future<void> clearCompletedPacksForLang(String languageCode) async {
+    final lang = _sanitizeLang(languageCode);
+    final prefix = '$lang:';
+    _memCompletedPacks.removeWhere((k, _) => k.startsWith(prefix));
+    final db = _polandAudioDb;
+    if (db != null) {
+      try {
+        await db.clearCompletedPacksForLang(lang).toDart;
+      } catch (_) {}
+    }
+  }
+
   Future<String?> cachedFilePath(String languageCode, String key) async => null;
 
   Future<int> languageSizeBytes(String languageCode) async =>
@@ -378,6 +429,7 @@ class AudioFileCache implements AudioCacheStorage {
     return stat.byLang;
   }
 
+  @override
   Future<void> clearLanguage(String languageCode) async {
     final lang = _sanitizeLang(languageCode);
     final prefix = '$lang:';
@@ -386,6 +438,9 @@ class AudioFileCache implements AudioCacheStorage {
       final removed = _memEntries.remove(k);
       if (removed != null) _memTotalBytes -= removed.length;
     }
+    _memPartialMeta.removeWhere((k, _) => k.startsWith(prefix));
+    _memPartialChunks.removeWhere((k, _) => k.startsWith(prefix));
+    _memCompletedPacks.removeWhere((k, _) => k.startsWith(prefix));
     final db = _polandAudioDb;
     if (db != null) {
       try {
@@ -400,6 +455,7 @@ class AudioFileCache implements AudioCacheStorage {
     _memTotalBytes = 0;
     _memPartialMeta.clear();
     _memPartialChunks.clear();
+    _memCompletedPacks.clear();
     final db = _polandAudioDb;
     if (db != null) {
       try {

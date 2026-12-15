@@ -1,15 +1,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.BLUETOOTH" />
+
+    <!-- Android 11+ package visibility for Myket rating/comment intent and browser fallback -->
+    <queries>
+        <package android:name="ir.mservices.market" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="myket" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 
     <application
-        android:label="پولند"
+        android:label="مِسترا"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
 
         <activity
             android:name=".MainActivity"
@@ -31,7 +43,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -44,7 +56,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day2"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -57,7 +69,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day3"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -70,7 +82,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day4"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -83,7 +95,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day5"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -96,7 +108,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day7"
-            android:label="پولند"
+            android:label="مِسترا"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

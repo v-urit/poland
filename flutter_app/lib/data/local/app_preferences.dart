@@ -24,6 +24,8 @@ class AppSettingsSnapshot {
   final Map<String, String> pathUnitAnchors;
   /// Saved active CEFR level badge (lowercase, e.g. `"a1"`) per courseId.
   final Map<String, String> pathLevelByCourse;
+  /// Persisted one-time guard ensuring the Myket rating card is shown at most ONCE per user.
+  final bool myketReviewPromptShown;
 
   const AppSettingsSnapshot({
     this.themeMode = ThemeModeSetting.system,
@@ -45,32 +47,21 @@ class AppSettingsSnapshot {
     this.claimedPathChests = const {},
     this.pathUnitAnchors = const {},
     this.pathLevelByCourse = const {},
+    this.myketReviewPromptShown = false,
   });
 
   bool get isSignedIn => authToken.trim().isNotEmpty;
   bool get isServerConfigured => apiBaseUrl.trim().isNotEmpty;
 
   /// Returns (connectionMethodLabelFa, identifierDisplay) for the Profile connected-account card.
-  /// - Google → user's email
-  /// - Email & Password → user's email (falls back to username if legacy account had no email)
-  /// - Phone Number → user's phone number
-  /// - Guest → empty identifier
   (String, String) get connectedAccountDisplay {
     if (!isSignedIn) {
       return ('حالت مهمان (متصل نیست)', '');
     }
-    switch (authProvider.trim().toLowerCase()) {
-      case 'google':
-        return ('متصل به حساب گوگل', accountEmail.trim().isNotEmpty ? accountEmail.trim() : accountUsername.trim());
-      case 'phone':
-        return ('متصل با شماره تلفن', accountPhone.trim().isNotEmpty ? accountPhone.trim() : accountUsername.trim());
-      case 'password':
-      default:
-        return (
-          'متصل با ایمیل و رمز عبور',
-          accountEmail.trim().isNotEmpty ? accountEmail.trim() : accountUsername.trim(),
-        );
-    }
+    return (
+      'متصل با شماره موبایل',
+      accountPhone.trim().isNotEmpty ? accountPhone.trim() : accountUsername.trim(),
+    );
   }
 
   AppSettingsSnapshot copyWith({
@@ -93,6 +84,7 @@ class AppSettingsSnapshot {
     Set<String>? claimedPathChests,
     Map<String, String>? pathUnitAnchors,
     Map<String, String>? pathLevelByCourse,
+    bool? myketReviewPromptShown,
   }) {
     return AppSettingsSnapshot(
       themeMode: themeMode ?? this.themeMode,
@@ -114,6 +106,7 @@ class AppSettingsSnapshot {
       claimedPathChests: claimedPathChests ?? this.claimedPathChests,
       pathUnitAnchors: pathUnitAnchors ?? this.pathUnitAnchors,
       pathLevelByCourse: pathLevelByCourse ?? this.pathLevelByCourse,
+      myketReviewPromptShown: myketReviewPromptShown ?? this.myketReviewPromptShown,
     );
   }
 }
@@ -123,11 +116,8 @@ class AppPreferences {
 
   static const String _envApiBaseUrl =
       String.fromEnvironment('POLAND_API_BASE_URL', defaultValue: '');
-  static const String _envGoogleWebClientId =
-      String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: '');
 
   static String get defaultConfiguredApiBaseUrl => _envApiBaseUrl.trim();
-  static String get googleWebClientId => _envGoogleWebClientId.trim();
 
   static int currentEpochDay() =>
       DateTime.now().toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
@@ -151,6 +141,7 @@ class AppPreferences {
   static const _kClaimedPathChests = 'claimed_path_chests';
   static const _kPathUnitAnchors = 'path_unit_anchors_v1';
   static const _kPathLevelByCourse = 'path_level_by_course_v1';
+  static const _kMyketReviewPromptShown = 'myket_review_prompt_shown_v1';
 
   SharedPreferences? _prefs;
 
@@ -199,6 +190,7 @@ class AppPreferences {
       claimedPathChests: (p.getStringList(_kClaimedPathChests) ?? const []).toSet(),
       pathUnitAnchors: _decodeStringMap(p.getString(_kPathUnitAnchors)),
       pathLevelByCourse: _decodeStringMap(p.getString(_kPathLevelByCourse)),
+      myketReviewPromptShown: p.getBool(_kMyketReviewPromptShown) ?? false,
     );
   }
 
@@ -322,6 +314,12 @@ class AppPreferences {
   Future<void> setPandaIconStage(PandaIconStage stage) async {
     final p = await _getPrefs();
     await p.setInt(_kPandaStage, stage.stageNumber);
+  }
+
+  /// Permanently marks that the one-time Myket rating prompt has already been shown.
+  Future<void> markMyketReviewPromptShown() async {
+    final p = await _getPrefs();
+    await p.setBool(_kMyketReviewPromptShown, true);
   }
 
   static final AppPreferences instance = AppPreferences._();

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"poland-backend/internal/auth"
 	"poland-backend/internal/config"
 	"poland-backend/internal/db"
 	"poland-backend/internal/db/sqlc"
@@ -52,7 +51,6 @@ func main() {
 
 	queries := sqlc.New(pool)
 	httpClient := &http.Client{Timeout: 60 * time.Second}
-	googleVerifier := auth.NewGoogleTokenVerifier(cfg.GoogleClientIDs, httpClient)
 
 	learningSvc := service.NewLearningService(pool, queries)
 	otpManager := service.NewMelipayamakOtpManager(service.MelipayamakConfig{
@@ -61,7 +59,7 @@ func main() {
 		Password: cfg.MelipayamakPassword,
 		BodyID:   cfg.MelipayamakBodyID,
 	}, cfg.JWTSecret, httpClient)
-	authSvc := service.NewAuthService(queries, cfg.JWTSecret, googleVerifier, otpManager, learningSvc)
+	authSvc := service.NewAuthService(queries, cfg.JWTSecret, otpManager, learningSvc)
 	aiSvc := service.NewAIService(
 		cfg.KayaAPIKey,
 		cfg.KayaBaseURL,
@@ -88,7 +86,7 @@ func main() {
 	app := httptransport.NewRouter(cfg, pool, authSvc, learningSvc, aiSvc, coachSvc)
 
 	go func() {
-		log.Printf("Poland Fiber + PostgreSQL backend listening on :%s (env=%s, smsOtpReady=%v, smsOtpMode=%s, aiReady=%v, kayaModel=%s)",
+		log.Printf("Mestra Fiber + PostgreSQL backend listening on :%s (env=%s, smsOtpReady=%v, smsOtpMode=%s, aiReady=%v, kayaModel=%s)",
 			cfg.Port, cfg.Env, authSvc.SmsOtpConfigured(), authSvc.SmsOtpTransportMode(), aiSvc.Ready(), cfg.KayaModel)
 		if err := app.Listen(":" + cfg.Port); err != nil {
 			log.Fatalf("server error: %v", err)
@@ -99,7 +97,7 @@ func main() {
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 
-	log.Println("Shutting down Poland Fiber backend gracefully...")
+	log.Println("Shutting down Mestra Fiber backend gracefully...")
 	if err := app.ShutdownWithTimeout(10 * time.Second); err != nil {
 		log.Printf("graceful shutdown error: %v", err)
 	}

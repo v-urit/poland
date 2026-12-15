@@ -1,11 +1,21 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
 android {
-    namespace = "com.aistudio.poland.kxrvqm"
+    namespace = "ir.mestra.app"
     compileSdk = flutter.compileSdkVersion
 
     compileOptions {
@@ -18,16 +28,39 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.aistudio.poland.kxrvqm"
+        applicationId = "ir.mestra.app"
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                    ?: error("Missing keyAlias in key.properties")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                    ?: error("Missing keyPassword in key.properties")
+                storeFile = file(
+                    keystoreProperties.getProperty("storeFile")
+                        ?: error("Missing storeFile in key.properties")
+                )
+                storePassword = keystoreProperties.getProperty("storePassword")
+                    ?: error("Missing storePassword in key.properties")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("CI") == "true") {
+                error("Release keystore (android/key.properties) is required for CI release builds.")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -134,7 +134,8 @@ test('MelipayamakOtpService Classic REST fallback calls SendByBaseNumber and map
   const res = await svc.sendOtp({ phone: '09351112233', clientIp: '10.0.0.2' });
   assert.equal(res.ok, false);
   assert.equal(res.status, 502);
-  assert.match(res.error, /MELIPAYAMAK_BODY_ID/);
+  assert.match(res.error, /ارسال کد تأیید با مشکل مواجه شد/);
+  assert.doesNotMatch(res.error, /MELIPAYAMAK|Secrets|API_KEY|BODY_ID/i);
   assert.equal(calls[0].url, MELIPAYAMAK_CLASSIC_BASE_NUMBER_URL);
   assert.deepEqual(calls[0].body, {
     username: 'demo_user',

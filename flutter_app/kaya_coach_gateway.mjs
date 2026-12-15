@@ -749,8 +749,7 @@ export class KayaCoachGateway {
         status: 503,
         code: 'AI_NOT_CONFIGURED',
         requestId: cleanRequestId,
-        error:
-          'کلید KAYA_API_KEY هنوز در تنظیمات سرور (بخش Secrets یا فایل .env سرور) وارد نشده است.',
+        error: 'سرویس مربی هوشمند موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.',
         quota: this.getQuotaSnapshot(userKey, tierCfg.tier),
       };
     }

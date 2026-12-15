@@ -19,7 +19,8 @@ import crypto from 'node:crypto';
 
 export const MELIPAYAMAK_CONSOLE_SHARED_BASE = 'https://console.melipayamak.com/api/send/shared';
 export const MELIPAYAMAK_CLASSIC_BASE_NUMBER_URL =
-  'https://rest.payamak-panel.com/api/SendSMS/SendByBaseNumber';
+  'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber';
+export const DEFAULT_MELIPAYAMAK_BODY_ID = 412225;
 
 export const OTP_DEFAULTS = Object.freeze({
   codeLength: 6,
@@ -88,26 +89,10 @@ export function maskIranPhone(phone) {
 
 export function mapMelipayamakErrorFa(code) {
   switch (String(code ?? '').trim()) {
-    case '-1':
-      return 'دسترسی وب‌سرویس الگوی خدماتی در پنل ملی‌پیامک فعال نیست.';
-    case '-2':
-      return 'محدودیت تعداد شماره گیرنده در درخواست ملی‌پیامک.';
-    case '-4':
-      return 'کد الگو (MELIPAYAMAK_BODY_ID) نامعتبر است یا هنوز توسط ملی‌پیامک تأیید نشده است.';
-    case '-5':
-      return 'تعداد متغیرهای متن الگو با کد ارسالی مطابقت ندارد (الگو باید دقیقاً یک متغیر {0} داشته باشد).';
-    case '-10':
-      return 'در متن الگو نباید لینک وجود داشته باشد.';
-    case '-110':
-      return 'پنل ملی‌پیامک استفاده از ApiKey به‌جای رمز عبور را الزامی کرده است.';
-    case '0':
-      return 'نام کاربری یا رمز عبور / کلید API ملی‌پیامک نادرست است.';
-    case '2':
-      return 'اعتبار پیامکی پنل ملی‌پیامک کافی نیست.';
     case '35':
-      return 'شماره در لیست سیاه مخابرات است؛ لطفاً از پترن خط خدماتی اشتراکی ملی‌پیامک استفاده کنید.';
+      return 'امکان ارسال پیامک به این شماره وجود ندارد. لطفاً از فعال بودن دریافت پیامک روی خط خود مطمئن شوید.';
     default:
-      return 'ارسال پیامک از طریق ملی‌پیامک با خطا مواجه شد. لطفاً لحظاتی بعد دوباره تلاش کنید.';
+      return 'ارسال کد تأیید با مشکل مواجه شد. لطفاً لحظاتی بعد دوباره تلاش کنید.';
   }
 }
 
@@ -127,7 +112,10 @@ export class MelipayamakOtpService {
     this.apiKey = String(options.apiKey ?? process.env.MELIPAYAMAK_API_KEY ?? '').trim();
     this.username = String(options.username ?? process.env.MELIPAYAMAK_USERNAME ?? '').trim();
     this.password = String(options.password ?? process.env.MELIPAYAMAK_PASSWORD ?? '').trim();
-    const rawBodyId = String(options.bodyId ?? process.env.MELIPAYAMAK_BODY_ID ?? '').trim();
+    const rawBodyId =
+      options.bodyId !== undefined
+        ? String(options.bodyId ?? '').trim()
+        : String(process.env.MELIPAYAMAK_BODY_ID || DEFAULT_MELIPAYAMAK_BODY_ID).trim();
     this.bodyId = /^\d+$/.test(rawBodyId) ? Number.parseInt(rawBodyId, 10) : 0;
 
     // Server-only signing secrets (in-memory random fallback in dev/preview if JWT_SECRET unset)
@@ -379,8 +367,7 @@ export class MelipayamakOtpService {
         ok: false,
         status: 503,
         code: 'SMS_NOT_CONFIGURED',
-        error:
-          'سرویس پیامک ملی‌پیامک هنوز روی سرور پیکربندی نشده است. متغیرهای MELIPAYAMAK_API_KEY و MELIPAYAMAK_BODY_ID را در Secrets سرور قرار دهید.',
+        error: 'سرویس ارسال پیامک موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.',
       };
     }
 

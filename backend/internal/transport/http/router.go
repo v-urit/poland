@@ -37,7 +37,7 @@ func NewRouter(
 	coachSvc *service.CoachService,
 ) *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName:      "Poland Language Backend (Fiber + PostgreSQL)",
+		AppName:      "Mestra Language Backend (Fiber + PostgreSQL)",
 		BodyLimit:    3 * 1024 * 1024, // 3 MB max body (supports 1.5 MB base64 profile photos)
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 90 * time.Second,
@@ -90,15 +90,11 @@ func NewRouter(
 
 	v1 := app.Group("/api/v1")
 
-	// Public Auth endpoints
+	// Public Auth endpoints (Phone OTP via Melipayamak only)
 	authGroup := v1.Group("/auth", authLimiter)
 	authGroup.Get("/otp/status", authH.OtpStatus)
 	authGroup.Post("/otp/send", authH.SendPhoneOTP)
 	authGroup.Post("/otp/verify", authH.VerifyPhoneOTP)
-	authGroup.Post("/google", authH.GoogleAuth)
-	authGroup.Post("/register", authH.Register)
-	authGroup.Post("/login", authH.Login)
-	authGroup.Post("/phone", authH.PhoneAuth)
 
 	// Custom uploaded user profile photos (strictly sanitized & confined)
 	v1.Get("/avatars/custom/:filename", learnH.ServeCustomAvatar)

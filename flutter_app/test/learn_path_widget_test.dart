@@ -130,8 +130,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('حافظه صوتی هوشمند'), findsOneWidget);
-    expect(find.text('خالی کردن حافظه صداها'), findsOneWidget);
+    expect(find.text('بسته‌های صوتی آفلاین'), findsOneWidget);
+    expect(find.text('پاک کردن همه بسته‌های صوتی'), findsOneWidget);
   });
 
   testWidgets('Review is removed from LearnPathScreen and accessible per language via ProfileScreen', (tester) async {

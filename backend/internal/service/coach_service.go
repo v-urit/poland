@@ -1010,7 +1010,7 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 	}
 
 	if s.kayaAPIKey == "" {
-		return SendCoachMessageResult{}, NewAppError(ErrServiceUnavail, "سرویس هوش مصنوعی سرور (KAYA_API_KEY) هنوز تنظیم نشده است.")
+		return SendCoachMessageResult{}, NewAppError(ErrServiceUnavail, "سرویس مربی هوشمند موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")
 	}
 
 	conv, history, err := s.GetConversationWithMessages(ctx, userID, convID)
@@ -1153,7 +1153,7 @@ func (s *CoachService) SendManagedChat(ctx context.Context, userID string, in Ma
 	}
 
 	if s.kayaAPIKey == "" {
-		return ManagedChatResult{}, NewAppError(ErrServiceUnavail, "سرویس هوش مصنوعی سرور (KAYA_API_KEY) هنوز تنظیم نشده است.")
+		return ManagedChatResult{}, NewAppError(ErrServiceUnavail, "سرویس مربی هوشمند موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.")
 	}
 
 	tier, dayKey, commitLocal, release, err := s.acquireUserSlot(ctx, userID, reqID, in.ThinkingEnabled)

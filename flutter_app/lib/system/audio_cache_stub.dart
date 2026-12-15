@@ -4,7 +4,7 @@ import 'audio_cache_models.dart';
 
 export 'audio_cache_models.dart';
 
-/// Pure in-memory global 50 MB LRU audio cache & partial-pack checkpoint store
+/// Unlimited in-memory audio cache & resumable partial-pack checkpoint store
 /// (used for unit tests and non-IO / non-Web targets).
 class AudioFileCache implements AudioCacheStorage {
   static const int defaultMaxBytesPerLanguage = TotalAudioCacheStat.defaultMaxTotalBytes;
@@ -13,12 +13,12 @@ class AudioFileCache implements AudioCacheStorage {
   final int maxBytesPerLanguage;
   final int maxTotalBytes;
 
-  // Global LRU map keyed by `"$lang:$key"` (insertion/touch order = LRU order)
   final LinkedHashMap<String, Uint8List> _entries = LinkedHashMap<String, Uint8List>();
   int _totalBytes = 0;
 
   final Map<String, PartialPackMeta> _partialMeta = {};
   final Map<String, List<Uint8List>> _partialChunks = {};
+  final Map<String, String> _completedPacks = {};
 
   AudioFileCache({
     this.maxBytesPerLanguage = defaultMaxTotalBytes,
@@ -65,7 +65,7 @@ class AudioFileCache implements AudioCacheStorage {
     Uint8List bytes, {
     String ext = 'mp3',
   }) async {
-    if (bytes.length > maxTotalBytes) return null;
+    if (maxTotalBytes > 0 && bytes.length > maxTotalBytes) return null;
     final lang = _sanitizeLang(languageCode);
     final fk = _fullKey(lang, key);
     final prev = _entries.remove(fk);
@@ -73,9 +73,6 @@ class AudioFileCache implements AudioCacheStorage {
 
     _entries[fk] = bytes;
     _totalBytes += bytes.length;
-    if (_totalBytes > maxTotalBytes) {
-      await evictGlobalLru(maxBytes: maxTotalBytes, protectedFullKeys: {fk});
-    }
     return null;
   }
 
@@ -91,7 +88,7 @@ class AudioFileCache implements AudioCacheStorage {
     int maxBytes = TotalAudioCacheStat.defaultMaxTotalBytes,
     Set<String> protectedFullKeys = const {},
   }) async {
-    if (_totalBytes <= maxBytes) return 0;
+    if (maxBytes <= 0 || _totalBytes <= maxBytes) return 0;
     final target = (maxBytes * 0.85).floor();
     final candidates = _entries.keys.toList(growable: false);
     var evicted = 0;
@@ -129,12 +126,17 @@ class AudioFileCache implements AudioCacheStorage {
     required int totalBytes,
     String etag = '',
   }) async {
-    final list = _partialChunks.putIfAbsent(packId, () => <Uint8List>[]);
-    if (chunkIndex < list.length) {
-      list[chunkIndex] = bytes;
+    if (chunkIndex == 0) {
+      _partialChunks[packId] = <Uint8List>[bytes];
     } else {
-      list.add(bytes);
+      final list = _partialChunks.putIfAbsent(packId, () => <Uint8List>[]);
+      if (chunkIndex < list.length) {
+        list[chunkIndex] = bytes;
+      } else {
+        list.add(bytes);
+      }
     }
+    final list = _partialChunks[packId]!;
     final downloaded = list.fold<int>(0, (s, c) => s + c.length);
     _partialMeta[packId] = PartialPackMeta(
       packId: packId,
@@ -163,6 +165,26 @@ class AudioFileCache implements AudioCacheStorage {
   Future<void> clearPartialPack(String packId) async {
     _partialMeta.remove(packId);
     _partialChunks.remove(packId);
+  }
+
+  @override
+  Future<bool> hasCompletedPack(String packId, {String? expectedSignature}) async {
+    if (!_completedPacks.containsKey(packId)) return false;
+    if (expectedSignature != null && expectedSignature.isNotEmpty) {
+      return _completedPacks[packId] == expectedSignature;
+    }
+    return true;
+  }
+
+  @override
+  Future<void> markCompletedPack(String packId, {String signature = ''}) async {
+    _completedPacks[packId] = signature;
+  }
+
+  @override
+  Future<void> clearCompletedPacksForLang(String languageCode) async {
+    final prefix = '${_sanitizeLang(languageCode)}:';
+    _completedPacks.removeWhere((k, _) => k.startsWith(prefix));
   }
 
   Future<String?> cachedFilePath(String languageCode, String key) async => null;
@@ -207,6 +229,7 @@ class AudioFileCache implements AudioCacheStorage {
     };
   }
 
+  @override
   Future<void> clearLanguage(String languageCode) async {
     final prefix = '${_sanitizeLang(languageCode)}:';
     final toRemove = _entries.keys.where((k) => k.startsWith(prefix)).toList();
@@ -214,6 +237,9 @@ class AudioFileCache implements AudioCacheStorage {
       final removed = _entries.remove(k);
       if (removed != null) _totalBytes -= removed.length;
     }
+    _partialMeta.removeWhere((k, _) => k.startsWith(prefix));
+    _partialChunks.removeWhere((k, _) => k.startsWith(prefix));
+    _completedPacks.removeWhere((k, _) => k.startsWith(prefix));
   }
 
   @override
@@ -222,5 +248,6 @@ class AudioFileCache implements AudioCacheStorage {
     _totalBytes = 0;
     _partialMeta.clear();
     _partialChunks.clear();
+    _completedPacks.clear();
   }
 }

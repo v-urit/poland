@@ -111,7 +111,9 @@ class AudioFeedbackManager {
 
   static final AudioFeedbackManager instance = AudioFeedbackManager._();
 
-  static const double slowPlaybackRate = 0.72;
+  /// Calibrated pitch-preserved slow playback rate (0.74x makes slow mode clearly
+  /// slower and syllable-distinct on top of our calmer natural-speed studio masters).
+  static const double slowPlaybackRate = 0.74;
 
   static const Map<String, LanguageNarratorProfile> narratorsByLang = {
     'en': LanguageNarratorProfile(
@@ -216,14 +218,13 @@ class AudioFeedbackManager {
   final ValueNotifier<Map<String, LevelPackProgress>> levelPacksNotifier =
       ValueNotifier<Map<String, LevelPackProgress>>({});
 
-  /// Live cross-language global cache footprint (bounded at 50 MB LRU).
+  /// Live cross-language offline audio footprint (unlimited, no automatic eviction).
   final ValueNotifier<TotalAudioCacheStat> globalCacheStatNotifier =
       ValueNotifier<TotalAudioCacheStat>(const TotalAudioCacheStat());
 
   final Set<String> _activePrefetches = {};
-  final Set<String> _activeLevelDownloads = {};
+  final Map<String, PackDownloadCancelToken> _activeLevelCancelTokens = {};
   int _speakToken = 0;
-  int _rollingPrefetchGeneration = 0;
 
   /// Optional UI hook invoked ONLY when manual playback cannot reach any studio voice source.
   void Function(String messageFa)? onStudioAudioUnavailable;
@@ -385,7 +386,8 @@ class AudioFeedbackManager {
     return out;
   }
 
-  /// Returns all expected normal + dedicated slow clip keys for a single CEFR section.
+  /// Returns all expected canonical studio clip keys for a single CEFR section
+  /// (1 natural-speed studio master per phrase; slow mode uses pitch-preserved 0.76x playback).
   static List<String> expectedClipKeysForSection(
     LanguageCourse course,
     CourseSection section,
@@ -394,9 +396,7 @@ class AudioFeedbackManager {
     final phrases = extractSectionPhrases(section);
     final keys = <String>[];
     for (final phrase in phrases) {
-      final id = buildClipId(phrase, course.ttsLanguageTag, narrator.voiceName);
-      keys.add(id);
-      keys.add(buildClipFileKey(id, slow: true));
+      keys.add(buildClipId(phrase, course.ttsLanguageTag, narrator.voiceName));
     }
     return keys;
   }
@@ -578,13 +578,13 @@ class AudioFeedbackManager {
     return next;
   }
 
-  /// Returns true when the language's full audio pack (normal + dedicated slow) is already cached locally.
+  /// Returns true when the language's full studio audio pack is already cached locally.
   Future<bool> isLanguagePackCached(LanguageCourse course) async {
     final lang = course.id.trim().toLowerCase();
     final phrases = extractCoursePhrases(course);
     if (phrases.isEmpty) return true;
     final stat = await _cache.languageStat(lang);
-    return stat.clips >= phrases.length * 2;
+    return stat.clips >= phrases.length;
   }
 
   /// Smart-scans persistent storage to check whether a specific CEFR level (`A1`..`C2`)
@@ -607,13 +607,59 @@ class AudioFeedbackManager {
     levelPacksNotifier.value = updated;
   }
 
-  /// Downloads ONE single resumable `.polpack` bundle for `(course, level)` using HTTP Range (`206`)
-  /// and unpacks all normal + slow MP3 clips locally into persistent IndexedDB / disk cache.
-  /// If previously interrupted, scans saved bytes and resumes cleanly from where it stopped!
-  Future<LevelPackProgress> downloadLevelPack(
+  /// Pauses an active CEFR level download cleanly without discarding saved bytes
+  /// or already-unpacked sub-packs.
+  void pauseLevelPackDownload(String courseId, CourseLevel level) {
+    final packId = '${courseId.trim().toLowerCase()}:${levelToPackCode(level)}';
+    _activeLevelCancelTokens[packId]?.cancel();
+  }
+
+  /// Pauses all active level downloads (e.g. before clearing cache or switching course).
+  void pauseAllLevelDownloads({String? exceptPackId}) {
+    for (final entry in _activeLevelCancelTokens.entries) {
+      if (exceptPackId != null && entry.key == exceptPackId) continue;
+      entry.value.cancel();
+    }
+  }
+
+  /// Inspects local storage for `(course, level)` and publishes its current status
+  /// (`complete`, `paused`, or `idle`) without starting network downloads.
+  Future<LevelPackProgress?> scanLevelPackStatus(
     LanguageCourse course,
     CourseLevel level,
   ) async {
+    if (disableNativeAudioForTest) return null;
+    final lang = course.id.trim().toLowerCase();
+    final levelCode = levelToPackCode(level);
+    final packId = '$lang:$levelCode';
+    if (_activeLevelCancelTokens.containsKey(packId)) {
+      return levelPacksNotifier.value[packId];
+    }
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
+    if (baseUrl.isEmpty) return null;
+    final manifest = await _packDownloader.fetchLevelManifest(
+      baseUrl: baseUrl,
+      courseId: lang,
+      levelCode: levelCode,
+    );
+    final status = await _packDownloader.inspectLocalLevelStatus(manifest: manifest);
+    _emitLevelProgress(status);
+    return status;
+  }
+
+  /// Downloads ALL `.polpack` bundles for an entire CEFR level (`A1`..`C2`) using
+  /// HTTP Range (`206`) resumable chunks and unpacks every normal + slow MP3 locally.
+  ///
+  /// - If already complete on device: returns immediately with 0 HTTP requests.
+  /// - If previously interrupted or paused: skips already-unpacked sub-packs and
+  ///   resumes the interrupted sub-pack from the exact saved byte offset.
+  /// - Never triggers automatic LRU eviction or 50 MB capping.
+  Future<LevelPackProgress> downloadLevelPack(
+    LanguageCourse course,
+    CourseLevel level, {
+    bool cancelOtherLevels = true,
+  }) async {
     final lang = course.id.trim().toLowerCase();
     final levelCode = levelToPackCode(level);
     final packId = '$lang:$levelCode';
@@ -631,12 +677,18 @@ class AudioFeedbackManager {
         phase: PackDownloadPhase.complete,
         unpackedClips: expectedKeys.length,
         totalClips: expectedKeys.length,
+        completedBundles: 1,
+        totalBundles: 1,
       );
       _emitLevelProgress(done);
       return done;
     }
 
-    if (_activeLevelDownloads.contains(packId)) {
+    if (cancelOtherLevels) {
+      pauseAllLevelDownloads(exceptPackId: packId);
+    }
+
+    if (_activeLevelCancelTokens.containsKey(packId)) {
       return levelPacksNotifier.value[packId] ??
           LevelPackProgress(
             courseId: lang,
@@ -660,14 +712,15 @@ class AudioFeedbackManager {
       return err;
     }
 
-    _activeLevelDownloads.add(packId);
+    final cancelToken = PackDownloadCancelToken();
+    _activeLevelCancelTokens[packId] = cancelToken;
     await refreshLanguageStat(lang, totalClips: courseTotalClips, isDownloading: true);
     try {
-      final result = await _packDownloader.downloadAndUnpack(
+      final result = await _packDownloader.downloadLevelBundles(
         baseUrl: baseUrl,
         courseId: lang,
         levelCode: levelCode,
-        expectedClipKeys: expectedKeys,
+        cancelToken: cancelToken,
         onProgress: (p) {
           _emitLevelProgress(p);
         },
@@ -678,14 +731,23 @@ class AudioFeedbackManager {
         isDownloading: false,
         failedClips: result.hasError ? 1 : 0,
       );
+      await refreshGlobalCacheStat();
       return result;
     } finally {
-      _activeLevelDownloads.remove(packId);
+      if (_activeLevelCancelTokens[packId] == cancelToken) {
+        _activeLevelCancelTokens.remove(packId);
+      }
     }
   }
 
   Future<void> clearLanguageCache(String languageCode, {int totalClips = 0}) async {
     final lang = languageCode.trim().toLowerCase().split('-').first;
+    // Cancel any active downloads for this language first so nothing writes back
+    for (final entry in _activeLevelCancelTokens.entries) {
+      if (entry.key.startsWith('$lang:')) {
+        entry.value.cancel();
+      }
+    }
     await _cache.clearLanguage(lang);
     for (final lvl in CourseLevel.values) {
       await _cache.clearPartialPack('$lang:${levelToPackCode(lvl)}');
@@ -703,25 +765,23 @@ class AudioFeedbackManager {
     await refreshGlobalCacheStat();
   }
 
-  /// Refreshes global cross-language 50 MB LRU cache usage for Profile / Settings UI.
+  /// Refreshes global cross-language offline audio storage statistics for Profile UI.
   Future<TotalAudioCacheStat> refreshGlobalCacheStat() async {
     final stat = await _cache.globalStat();
     globalCacheStatNotifier.value = stat;
     return stat;
   }
 
-  /// Clears every cached audio clip across all languages and resets live cache stats.
+  /// Clears every cached audio clip across all languages and resets live stats.
   Future<void> clearAllAudioCache() async {
-    _rollingPrefetchGeneration++;
+    pauseAllLevelDownloads();
     await _cache.clearAll();
     languagePacksNotifier.value = {};
     levelPacksNotifier.value = {};
     await refreshGlobalCacheStat();
   }
 
-  /// Extracts unique speakable phrases for a small rolling window of lessons
-  /// (current lesson + next 2 lessons), supporting both curated core lessons
-  /// and auto-generated CEFR dynamic vocabulary lessons.
+  /// Extracts unique speakable phrases for a list of lessons.
   static List<String> extractPhrasesForLessons({
     required List<LessonItem> lessons,
     UnifiedLevelPath? unifiedPath,
@@ -767,92 +827,16 @@ class AudioFeedbackManager {
     return out;
   }
 
-  /// Duolingo-style silent rolling background prefetcher:
-  /// Fetches ONLY the missing audio clips for `[currentLesson, next1, next2]`,
-  /// cancels any older language/level prefetch immediately via generation token,
-  /// and enforces the global 50 MB LRU cap while protecting the active window.
+  /// Deprecated no-op: per-lesson rolling prefetching has been replaced by full
+  /// resumable CEFR level pack downloads (`downloadLevelPack`).
   Future<void> prefetchRollingLessons({
     required LanguageCourse course,
     required List<LessonItem> windowLessons,
     UnifiedLevelPath? unifiedPath,
     int maxConcurrency = 4,
-  }) async {
-    if (disableNativeAudioForTest || windowLessons.isEmpty) return;
+  }) async {}
 
-    final gen = ++_rollingPrefetchGeneration;
-    final narrator = narratorForLanguage(course.ttsLanguageTag);
-    final langCode = narrator.languageCode;
-    final voiceName = narrator.voiceName;
-
-    final settings = await AppPreferences.instance.load();
-    final baseUrl = resolveStudioBaseUrl(settings.apiBaseUrl);
-    if (baseUrl.isEmpty || gen != _rollingPrefetchGeneration) return;
-
-    final phrases = extractPhrasesForLessons(
-      lessons: windowLessons.take(3).toList(),
-      unifiedPath: unifiedPath,
-    );
-    if (phrases.isEmpty || gen != _rollingPrefetchGeneration) return;
-
-    final clipIds = <String>[];
-    final seenIds = <String>{};
-    for (final phrase in phrases) {
-      final id = buildClipId(phrase, course.ttsLanguageTag, voiceName);
-      if (seenIds.add(id)) clipIds.add(id);
-    }
-
-    final protectedKeys = <String>{
-      for (final id in clipIds) '$langCode:$id',
-      for (final id in clipIds) '$langCode:${id}_slow',
-    };
-
-    final cachedKeys = await _cache.listCachedKeys(langCode);
-    if (gen != _rollingPrefetchGeneration) return;
-
-    final missing = clipIds.where((id) => !cachedKeys.contains(id)).toList();
-    if (missing.isEmpty) {
-      await _cache.evictGlobalLru(
-        maxBytes: TotalAudioCacheStat.defaultMaxTotalBytes,
-        protectedFullKeys: protectedKeys,
-      );
-      await refreshGlobalCacheStat();
-      return;
-    }
-
-    var cursor = 0;
-    final downloaded = <String, Uint8List>{};
-    final workerCount = missing.length < maxConcurrency ? missing.length : maxConcurrency;
-
-    Future<void> worker() async {
-      while (true) {
-        if (gen != _rollingPrefetchGeneration) return;
-        final idx = cursor++;
-        if (idx >= missing.length) return;
-        final id = missing[idx];
-        final bytes = await _fetchStaticMp3(baseUrl, langCode, id);
-        if (gen != _rollingPrefetchGeneration) return;
-        if (bytes != null && bytes.isNotEmpty) {
-          downloaded[id] = bytes;
-        }
-      }
-    }
-
-    await Future.wait(List.generate(workerCount, (_) => worker()));
-    if (gen != _rollingPrefetchGeneration) return;
-
-    if (downloaded.isNotEmpty) {
-      await _cache.writeBatch(langCode, downloaded);
-    }
-    await _cache.evictGlobalLru(
-      maxBytes: TotalAudioCacheStat.defaultMaxTotalBytes,
-      protectedFullKeys: protectedKeys,
-    );
-    await refreshLanguageStat(langCode);
-    await refreshGlobalCacheStat();
-  }
-
-  /// Downloads ALL CEFR level `.polpack` bundles sequentially for the selected language
-  /// (using single-file resumable downloads instead of hundreds of individual MP3 requests!).
+  /// Downloads ALL CEFR level `.polpack` bundles sequentially for the selected language.
   Future<void> prefetchLanguagePack(LanguageCourse course) async {
     if (disableNativeAudioForTest) return;
     final lang = course.id.trim().toLowerCase();
@@ -873,7 +857,11 @@ class AudioFeedbackManager {
 
     try {
       for (final section in course.sections) {
-        final res = await downloadLevelPack(course, section.level);
+        final res = await downloadLevelPack(
+          course,
+          section.level,
+          cancelOtherLevels: false,
+        );
         if (res.hasError) {
           failedCount++;
         }
@@ -1038,14 +1026,26 @@ class AudioFeedbackManager {
         return null;
       }
 
-      // If slow mode requested, prefer dedicated natural slow clip (`<clipId>_slow.mp3`) at 1.0x!
+      // Slow mode: play our crystal-clear studio master at pitch-preserved 0.76x
+      // (zero extra network 404s for legacy `_slow.mp3` when studio single-speed packs are active;
+      // if a legacy `_slow` clip is already in local cache, still allow instant offline reuse).
       if (slow) {
         final slowKey = buildClipFileKey(clipId, slow: true);
-        final slowResult = await tryPlayStaticKey(slowKey, applyTimeStretchSlow: false);
-        if (slowResult != null) return slowResult;
+        final hasCachedNormal =
+            (await _cache.cachedFilePath(langCode, clipId)) != null ||
+            (await _cache.readBytes(langCode, clipId)) != null;
+        if (!hasCachedNormal) {
+          final cachedSlowPath = await _cache.cachedFilePath(langCode, slowKey);
+          final cachedSlowBytes =
+              cachedSlowPath == null ? await _cache.readBytes(langCode, slowKey) : null;
+          if (cachedSlowPath != null || cachedSlowBytes != null) {
+            final slowResult = await tryPlayStaticKey(slowKey, applyTimeStretchSlow: false);
+            if (slowResult != null) return slowResult;
+          }
+        }
       }
 
-      // Normal clip (or fallback for slow when dedicated `_slow.mp3` isn't available yet)
+      // Play natural-speed studio master (at 1.0x for normal, or pitch-preserved 0.76x for slow)
       final normalResult = await tryPlayStaticKey(clipId, applyTimeStretchSlow: slow);
       if (normalResult != null) return normalResult;
 

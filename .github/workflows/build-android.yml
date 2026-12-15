@@ -1,0 +1,158 @@
+name: Build Mestra Android Release APK (Myket)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Production HTTPS Backend URL"
+        required: true
+        default: "https://api.mestra.ir"
+        type: string
+      create_github_release:
+        description: "Publish APK as a GitHub Release (gives direct HTTPS link for Google Play Protect)"
+        required: false
+        default: true
+        type: boolean
+      release_tag:
+        description: "Release version tag (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Test & Build Signed Release APK (ir.mestra.app)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository (Skip 1.9GB public/audio for fast builds)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            flutter_app
+            .github
+          sparse-checkout-cone-mode: true
+
+      - name: Validate Required Signing Secrets
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in KS_B64 KS_PASS KEY_ALIAS KEY_PASS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Secret for ${name}. Run 'Generate Android Release Keystore' first and add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: "stable"
+          cache: true
+
+      - name: Install Flutter Dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Run Flutter Tests
+        working-directory: flutter_app
+        run: flutter test test/myket_review_card_test.dart test/phone_otp_auth_test.dart
+
+      - name: Decode Release Keystore & Write key.properties
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > flutter_app/android/app/release-keystore.jks
+          chmod 600 flutter_app/android/app/release-keystore.jks
+
+          cat > flutter_app/android/key.properties <<EOF
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          storeFile=release-keystore.jks
+          EOF
+          chmod 600 flutter_app/android/key.properties
+
+      - name: Build Signed Release APK (Universal for Myket & Google Play Protect)
+        working-directory: flutter_app
+        env:
+          CI: "true"
+          API_URL: ${{ inputs.api_base_url || vars.POLAND_API_BASE_URL || 'https://api.mestra.ir' }}
+        run: |
+          set -euo pipefail
+          echo "Building Mestra (ir.mestra.app) with API_URL=${API_URL}"
+          flutter build apk --release \
+            --dart-define=POLAND_API_BASE_URL="${API_URL}"
+
+      - name: Verify APK Signature & Print SHA-256 Fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="flutter_app/build/app/outputs/flutter-apk/app-release.apk"
+          mkdir -p release_out
+          cp "$APK_PATH" release_out/mestra-release.apk
+
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          CERT_INFO="$("$APKSIGNER" verify --print-certs release_out/mestra-release.apk)"
+          APK_SIZE="$(du -h release_out/mestra-release.apk | awk '{print $1}')"
+          APK_SHA256="$(sha256sum release_out/mestra-release.apk | awk '{print $1}')"
+
+          {
+            echo "## Mestra Release APK Built Successfully"
+            echo ""
+            echo "- **Package ID:** \`ir.mestra.app\`"
+            echo "- **API URL:** \`${{ inputs.api_base_url || vars.POLAND_API_BASE_URL || 'https://api.mestra.ir' }}\`"
+            echo "- **APK Size:** \`${APK_SIZE}\`"
+            echo "- **APK File SHA-256:** \`${APK_SHA256}\`"
+            echo ""
+            echo "### Signing Certificate (Copy for Myket & Google Play Protect)"
+            echo '```'
+            echo "$CERT_INFO"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Signed APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mestra-android-release-apk
+          path: release_out/mestra-release.apk
+          retention-days: 90
+
+      - name: Publish GitHub Release (Optional)
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.create_github_release == true }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
+          name: "Mestra ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}"
+          files: release_out/mestra-release.apk
+          generate_release_notes: true
+
+      - name: Clean Up Ephemeral Keystore Files
+        if: always()
+        shell: bash
+        run: |
+          rm -f flutter_app/android/app/release-keystore.jks flutter_app/android/key.properties

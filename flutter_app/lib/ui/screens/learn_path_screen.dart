@@ -10,10 +10,13 @@ import '../../data/curriculum/persian_pronunciation_engine.dart';
 import '../../data/models/models.dart';
 import '../../system/audio_cache_models.dart';
 import '../../system/audio_feedback_manager.dart';
+import '../../system/audio_pack_downloader.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/cefr_roadmap_components.dart';
 import '../components/cefr_vocab_bank_screen.dart';
+import '../components/halftone_dot_ripple.dart';
+import '../components/level_audio_pack_banner.dart';
 import '../components/ora/ora_path_choreographer.dart';
 import '../components/poland_loading_views.dart';
 import '../components/tactile_components.dart';
@@ -40,6 +43,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   int _selectedSectionIndex = 0;
   String _lastCourseId = '';
   String _lastRequestedUnifiedKey = '';
+  String _lastRequestedLevelPackKey = '';
   String _lastAutoRestoredAnchorKey = '';
   int? _activeDisplayUnitIndex;
   bool _isJumping = false;
@@ -79,19 +83,19 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                 const Color(0xFF334155),
                 const Color(0xFF1E293B),
               );
-      case 2: // Warm Amber Stone
+      case 2: // Calm Forest Emerald (reserves gold strictly for 4/4 mastered lessons)
         return isDark
             ? (
-                const Color(0xFF2B1F13),
-                const Color(0xFF1C140C),
-                const Color(0xFFF59E0B),
-                const Color(0xFFB45309),
+                const Color(0xFF13261C),
+                const Color(0xFF0B1811),
+                const Color(0xFF34D399),
+                const Color(0xFF059669),
               )
             : (
-                const Color(0xFF9A4D16),
-                const Color(0xFF783A0F),
-                const Color(0xFFB45309),
-                const Color(0xFF92400E),
+                const Color(0xFF15803D),
+                const Color(0xFF166534),
+                const Color(0xFF16A34A),
+                const Color(0xFF15803D),
               );
       default: // Deep Muted Petrol
         return isDark
@@ -151,17 +155,27 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
   void _ensureUnifiedLoaded(PolandController ctrl, String courseId, CourseLevel level) {
     final key = '${courseId}_${level.badge.toLowerCase()}';
-    if (_lastRequestedUnifiedKey == key && ctrl.unifiedPathFor(courseId, level) != null) {
+    final needsUnified = ctrl.unifiedPathFor(courseId, level) == null &&
+        !ctrl.isUnifiedPathLoading(courseId, level);
+    final needsLevelAudio = _lastRequestedLevelPackKey != key;
+
+    if (!needsUnified && !needsLevelAudio && _lastRequestedUnifiedKey == key) {
       return;
     }
     _lastRequestedUnifiedKey = key;
-    if (ctrl.unifiedPathFor(courseId, level) == null &&
-        !ctrl.isUnifiedPathLoading(courseId, level)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(ctrl.ensureUnifiedLevelPath(level, courseId: courseId));
-      });
+    if (needsLevelAudio) {
+      _lastRequestedLevelPackKey = key;
     }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (needsUnified) {
+        unawaited(ctrl.ensureUnifiedLevelPath(level, courseId: courseId));
+      }
+      if (needsLevelAudio) {
+        unawaited(ctrl.ensureLevelAudioPackReady(level));
+      }
+    });
   }
 
   static double _estimateUnitHeight(UnitItem u) {
@@ -215,14 +229,6 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           level: level,
           unitId: destUnit.id,
         ),
-      );
-    }
-
-    // Trigger silent rolling 3-lesson audio prefetch for the destination unit
-    if (destUnit.lessons.isNotEmpty) {
-      ctrl.prefetchWindowAroundLesson(
-        level: level,
-        lessonId: destUnit.lessons.first.id,
       );
     }
 
@@ -480,16 +486,22 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             ),
 
           // 1b. Persistent Sticky Action Bar: stays pinned while scrolling so Topic & Unit Jump never scrolls away!
-          _buildPinnedQuickJumpBar(
-            context: context,
-            ctrl: ctrl,
-            course: course,
-            activeSection: activeSection,
-            unifiedPath: unifiedPath,
-            allUnits: allUnits,
-            completionCounts: completionCounts,
-            anchoredUnitIndex: anchoredUnitIndex,
-            borderColor: borderColor,
+          HalftoneDotRippleOverlay(
+            triggerKey: course.id,
+            origin: Alignment.topRight,
+            borderRadius: BorderRadius.zero,
+            palette: HalftoneWavePalette.forCourse(course.id),
+            child: _buildPinnedQuickJumpBar(
+              context: context,
+              ctrl: ctrl,
+              course: course,
+              activeSection: activeSection,
+              unifiedPath: unifiedPath,
+              allUnits: allUnits,
+              completionCounts: completionCounts,
+              anchoredUnitIndex: anchoredUnitIndex,
+              borderColor: borderColor,
+            ),
           ),
 
           // 2. Virtualized Unified Winding Learning Path (60fps even with 100+ CEFR units)
@@ -591,7 +603,10 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                                     if (_scrollController.hasClients) {
                                       _scrollController.jumpTo(0);
                                     }
+                                    _lastRequestedLevelPackKey =
+                                        '${course.id}_${sec.level.badge.toLowerCase()}';
                                     unawaited(ctrl.ensureUnifiedLevelPath(sec.level));
+                                    unawaited(ctrl.ensureLevelAudioPackReady(sec.level));
                                   },
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -653,6 +668,26 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                               );
                             },
                           ),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // Full-Level Resumable Offline Audio Pack Bar
+                        ValueListenableBuilder<Map<String, LevelPackProgress>>(
+                          valueListenable: AudioFeedbackManager.instance.levelPacksNotifier,
+                          builder: (_, levelPacks, __) {
+                            final packKey =
+                                '${course.id.toLowerCase()}:${AudioFeedbackManager.levelToPackCode(activeSection.level)}';
+                            final progress = levelPacks[packKey];
+                            return LevelAudioPackBanner(
+                              level: activeSection.level,
+                              progress: progress,
+                              onStartOrResume: () => unawaited(
+                                ctrl.resumeLevelAudioDownload(activeSection.level),
+                              ),
+                              onPause: () => ctrl.pauseLevelAudioDownload(activeSection.level),
+                            );
+                          },
                         ),
 
                         const SizedBox(height: 10),
@@ -1343,127 +1378,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) {
-        final completionCounts = ctrl.completionCounts;
-        return DraggableScrollableSheet(
-          initialChildSize: 0.78,
-          minChildSize: 0.5,
-          maxChildSize: 0.92,
-          expand: false,
-          builder: (_, scrollCtrl) => ValueListenableBuilder<TotalAudioCacheStat>(
-            valueListenable: AudioFeedbackManager.instance.globalCacheStatNotifier,
-            builder: (_, globalStat, __) => ListView(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-              children: [
-                Text(
-                  'دوره‌های زبان من (${toPersianDigits(summaries.length)} زبان)',
-                  style: context.tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'هر زبان فقط وقتی انتخابش کنی بارگذاری می‌شه و صدای درس‌های بعدی خودکار ذخیره می‌شه.',
-                  style: context.tt.bodySmall,
-                ),
-                const SizedBox(height: 14),
-                for (final s in summaries) ...[
-                  Builder(builder: (_) {
-                    final selected = s.id == ctrl.activeCourse.id;
-                    final narrator =
-                        AudioFeedbackManager.narratorForLanguage(s.ttsLanguageTag);
-                    final doneCount = completionCounts.entries
-                        .where((e) =>
-                            e.value >= 1 &&
-                            (e.key.startsWith('${s.id}_') ||
-                                e.key.startsWith('dv_${s.id}_')))
-                        .length;
-                    final langStat = globalStat.byLang[s.id];
-
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: Material(
-                        color: selected
-                            ? context.cs.surfaceContainerHighest
-                            : context.cs.surface,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: selected
-                                ? context.cs.primary
-                                : context.polandColors.border,
-                            width: 2,
-                          ),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            Navigator.of(ctx).pop();
-                            unawaited(ctrl.switchCourse(s.id));
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              children: [
-                                Text(s.flagEmoji, style: const TextStyle(fontSize: 30)),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            s.nameFa,
-                                            style: context.tt.titleMedium?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            s.nativeName,
-                                            style: context.tt.labelMedium?.copyWith(
-                                              color: context.cs.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'CEFR ${s.levels.isNotEmpty ? '${s.levels.first.badge} تا ${s.levels.last.badge}' : 'A1 تا C2'} · ${toPersianDigits(doneCount)} درس تکمیل‌شده',
-                                        style: context.tt.bodySmall,
-                                      ),
-                                      Text(
-                                        'گوینده: ${narrator.displayNameFa}${langStat != null && langStat.clips > 0 ? ' · ${toPersianDigits(langStat.clips)} فایل صوتی آماده' : ' · ذخیره خودکار ۳ درس پیش‌رو'}',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.tt.labelSmall?.copyWith(
-                                          color: context.polandColors.onlineInk,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (selected)
-                                  Text(
-                                    'فعال ✓',
-                                    style: context.tt.labelLarge?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      color: context.cs.onSurface,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+      builder: (ctx) => _CourseSwitcherSheetBody(
+        summaries: summaries,
+        activeCourseId: ctrl.activeCourse.id,
+        completionCounts: ctrl.completionCounts,
+        onSelectCourse: (courseId) {
+          Navigator.of(ctx).pop();
+          unawaited(ctrl.switchCourse(courseId));
+        },
+      ),
     );
   }
 
@@ -2470,3 +2393,175 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
     );
   }
 }
+
+class _CourseSwitcherSheetBody extends StatefulWidget {
+  final List<CourseSummary> summaries;
+  final String activeCourseId;
+  final Map<String, int> completionCounts;
+  final ValueChanged<String> onSelectCourse;
+
+  const _CourseSwitcherSheetBody({
+    required this.summaries,
+    required this.activeCourseId,
+    required this.completionCounts,
+    required this.onSelectCourse,
+  });
+
+  @override
+  State<_CourseSwitcherSheetBody> createState() => _CourseSwitcherSheetBodyState();
+}
+
+class _CourseSwitcherSheetBodyState extends State<_CourseSwitcherSheetBody> {
+  String? _pendingCourseId;
+  Timer? _commitTimer;
+
+  @override
+  void dispose() {
+    _commitTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap(String courseId) {
+    if (_pendingCourseId != null) return;
+    if (courseId == widget.activeCourseId) {
+      widget.onSelectCourse(courseId);
+      return;
+    }
+    setState(() => _pendingCourseId = courseId);
+    _commitTimer = Timer(const Duration(milliseconds: 380), () {
+      if (!mounted) return;
+      widget.onSelectCourse(courseId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.78,
+      minChildSize: 0.5,
+      maxChildSize: 0.92,
+      expand: false,
+      builder: (_, scrollCtrl) => ValueListenableBuilder<TotalAudioCacheStat>(
+        valueListenable: AudioFeedbackManager.instance.globalCacheStatNotifier,
+        builder: (_, globalStat, __) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          children: [
+            Text(
+              'دوره‌های زبان من (${toPersianDigits(widget.summaries.length)} زبان)',
+              style: context.tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'هر زبان فقط وقتی انتخابش کنی بارگذاری می‌شه و صدای درس‌های بعدی خودکار ذخیره می‌شه.',
+              style: context.tt.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            for (final s in widget.summaries) ...[
+              Builder(builder: (_) {
+                final isPending = _pendingCourseId == s.id;
+                final selected = isPending ||
+                    (_pendingCourseId == null && s.id == widget.activeCourseId);
+                final narrator =
+                    AudioFeedbackManager.narratorForLanguage(s.ttsLanguageTag);
+                final doneCount = widget.completionCounts.entries
+                    .where((e) =>
+                        e.value >= 1 &&
+                        (e.key.startsWith('${s.id}_') ||
+                            e.key.startsWith('dv_${s.id}_')))
+                    .length;
+                final langStat = globalStat.byLang[s.id];
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: HalftoneDotRippleOverlay(
+                    triggerKey: selected,
+                    origin: Alignment.centerRight,
+                    borderRadius: BorderRadius.circular(16),
+                    palette: HalftoneWavePalette.forCourse(s.id),
+                    duration: const Duration(milliseconds: 760),
+                    child: Material(
+                      color: selected
+                          ? context.cs.surfaceContainerHighest
+                          : context.cs.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: selected
+                              ? context.cs.primary
+                              : context.polandColors.border,
+                          width: 2,
+                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => _handleTap(s.id),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              Text(s.flagEmoji, style: const TextStyle(fontSize: 30)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Text(
+                                          s.nameFa,
+                                          style: context.tt.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          s.nativeName,
+                                          style: context.tt.labelMedium?.copyWith(
+                                            color: context.cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'CEFR ${s.levels.isNotEmpty ? '${s.levels.first.badge} تا ${s.levels.last.badge}' : 'A1 تا C2'} · ${toPersianDigits(doneCount)} درس تکمیل‌شده',
+                                      style: context.tt.bodySmall,
+                                    ),
+                                    Text(
+                                      'گوینده: ${narrator.displayNameFa}${langStat != null && langStat.clips > 0 ? ' · ${toPersianDigits(langStat.clips)} فایل صوتی آماده' : ' · دانلود کامل هر سطح'}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.tt.labelSmall?.copyWith(
+                                        color: context.polandColors.onlineInk,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (selected)
+                                Text(
+                                  isPending ? 'فعال شد ✓' : 'فعال ✓',
+                                  style: context.tt.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: isPending
+                                        ? context.polandColors.onlineInk
+                                        : context.cs.onSurface,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+

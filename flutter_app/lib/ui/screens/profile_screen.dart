@@ -7,6 +7,7 @@ import '../../system/avatar_picker.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/language_review_hub.dart';
 import '../components/league_trophy_badge.dart';
+import '../components/level_audio_pack_banner.dart';
 import '../components/poland_loading_views.dart';
 import '../components/profile_avatar.dart';
 import '../components/tactile_components.dart';
@@ -314,88 +315,17 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
 
-        // Smart Rolling Audio Cache (50 MB LRU Auto-Eviction)
+        // Unlimited Offline Level Audio Packages
         const SizedBox(height: 20),
-        Text('حافظه صوتی هوشمند', style: context.tt.titleLarge),
+        Text('بسته‌های صوتی آفلاین', style: context.tt.titleLarge),
         const SizedBox(height: 10),
         ValueListenableBuilder<TotalAudioCacheStat>(
           valueListenable: AudioFeedbackManager.instance.globalCacheStatNotifier,
           builder: (_, cacheStat, __) {
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: context.cs.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: context.polandColors.border, width: 1.5),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: context.cs.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(13),
-                          border: Border.all(color: context.polandColors.border),
-                        ),
-                        child: Icon(
-                          Icons.graphic_eq_rounded,
-                          color: context.cs.onSurface,
-                          size: 23,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'فضای مصرف‌شده: ${toPersianDigits(cacheStat.formattedSizeFa)} از ${toPersianDigits(cacheStat.formattedCapFa)}',
-                              style: context.tt.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${toPersianDigits(cacheStat.totalClips)} فایل صوتی در حافظه · پیش‌بارگذاری خودکار درس فعلی و ۲ درس بعدی',
-                              style: context.tt.bodySmall?.copyWith(
-                                color: context.cs.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  LtrLinearProgressBar(
-                    value: cacheStat.usedRatio,
-                    height: 9,
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: cacheStat.totalClips > 0 ? ctrl.clearAudioCache : null,
-                    icon: const Icon(Icons.cleaning_services_rounded, size: 18),
-                    label: const Text('خالی کردن حافظه صداها'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: PolandColors.heartRuby,
-                      side: BorderSide(
-                        color: cacheStat.totalClips > 0
-                            ? PolandColors.heartRuby
-                            : context.polandColors.border,
-                        width: 1.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ],
-              ),
+            return OfflineAudioStorageCard(
+              cacheStat: cacheStat,
+              onClearLanguage: ctrl.clearLanguageAudioCache,
+              onClearAll: ctrl.clearAudioCache,
             );
           },
         ),
@@ -510,15 +440,7 @@ class ProfileScreen extends StatelessWidget {
     if (!isSignedIn) {
       return Icon(Icons.person_outline_rounded, color: context.cs.onSurfaceVariant, size: 24);
     }
-    switch (provider.trim().toLowerCase()) {
-      case 'google':
-        return Icon(Icons.verified_user_rounded, color: context.polandColors.onlineInk, size: 24);
-      case 'phone':
-        return Icon(Icons.phone_android_rounded, color: context.polandColors.onlineInk, size: 24);
-      case 'password':
-      default:
-        return Icon(Icons.email_outlined, color: context.polandColors.onlineInk, size: 24);
-    }
+    return Icon(Icons.phone_android_rounded, color: context.polandColors.onlineInk, size: 24);
   }
 
   void _showEditNameDialog(BuildContext context, PolandController ctrl) {

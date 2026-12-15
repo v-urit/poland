@@ -3,6 +3,9 @@
 FROM golang:1.22-alpine AS builder
 WORKDIR /app
 
+ARG GOPROXY=https://proxy.golang.org,direct
+ENV GOPROXY=${GOPROXY}
+
 RUN apk add --no-cache git ca-certificates
 
 COPY go.mod ./

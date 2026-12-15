@@ -45,9 +45,9 @@ cmd_status() {
   curl -fsS --max-time 4 http://127.0.0.1:8080/health || echo "Health check unreachable"
   echo ""
   echo ""
-  echo "=== Disk & Memory ==="
+  echo "=== Disk, RAM & Swap ==="
   df -h / | tail -n 1
-  free -h | head -n 2
+  free -h
 }
 
 cmd_logs() {
@@ -182,14 +182,113 @@ cmd_rotate_kaya_key() {
   curl -fsS --max-time 5 http://127.0.0.1:8080/health && echo ""
 }
 
+cmd_otp_status() {
+  echo "=== Melipayamak SMS OTP Status ==="
+  curl -fsS --max-time 4 http://127.0.0.1:8080/api/v1/auth/otp/status || echo "OTP status endpoint unreachable"
+  echo ""
+}
+
+cmd_audio_status() {
+  local audio_dir="$BACKEND_DIR/assets/audio"
+  echo "=== Static HD Audio Packs ($audio_dir) ==="
+  if [[ ! -d "$audio_dir" ]]; then
+    echo "No audio directory yet. Run: sudo bash $SCRIPT_DIR/generate_hd_audio_vps.sh --priority"
+    return 0
+  fi
+  local total_packs
+  total_packs="$(find "$audio_dir" -type f -name '*.polpack' | wc -l | tr -d ' ')"
+  echo "Total .polpack files: ${total_packs}"
+  du -sh "$audio_dir" 2>/dev/null || true
+  for lang in en es de fr tr ar ru zh hy; do
+    if [[ -d "$audio_dir/$lang/packs" ]]; then
+      local cnt sz
+      cnt="$(find "$audio_dir/$lang/packs" -type f -name '*.polpack' | wc -l | tr -d ' ')"
+      sz="$(du -sh "$audio_dir/$lang" 2>/dev/null | awk '{print $1}')"
+      printf "  %-4s : %3s packs (%s)\n" "$lang" "$cnt" "${sz:-0}"
+    fi
+  done
+}
+
+upsert_env_manage() {
+  local key="$1"
+  local val="$2"
+  local tmp_file
+  tmp_file="$(mktemp)"
+  chmod 600 "$tmp_file"
+  local found=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "${key}="* ]]; then
+      printf '%s=%s\n' "$key" "$val" >> "$tmp_file"
+      found=1
+    else
+      printf '%s\n' "$line" >> "$tmp_file"
+    fi
+  done < "$ENV_FILE"
+  if [[ "$found" -eq 0 ]]; then
+    printf '%s=%s\n' "$key" "$val" >> "$tmp_file"
+  fi
+  mv "$tmp_file" "$ENV_FILE"
+  chmod 600 "$ENV_FILE"
+}
+
+cmd_rotate_melipayamak_key() {
+  if [[ ! -f "$ENV_FILE" ]]; then
+    echo "ERROR: $ENV_FILE not found. Run deploy_vps.sh first." >&2
+    exit 1
+  fi
+  echo "Select Melipayamak authentication mode:"
+  echo "  1) Classic Panel REST (Username + UUID API Key as password)"
+  echo "  2) Console REST API (Console Token)"
+  read -r -p "Choose [1/2] (default 1): " mp_mode
+  mp_mode="${mp_mode:-1}"
+
+  if [[ "$mp_mode" == "2" ]]; then
+    local new_key=""
+    read -r -s -p "Enter new MELIPAYAMAK_API_KEY (hidden): " new_key
+    echo ""
+    if [[ -z "$new_key" ]]; then
+      echo "Empty key; aborted." >&2
+      exit 1
+    fi
+    upsert_env_manage "MELIPAYAMAK_API_KEY" "$new_key"
+    upsert_env_manage "MELIPAYAMAK_USERNAME" ""
+    upsert_env_manage "MELIPAYAMAK_PASSWORD" ""
+  else
+    local new_user="" new_pass=""
+    read -r -p "Enter MELIPAYAMAK_USERNAME (e.g. 917xxxxxxx): " new_user
+    read -r -s -p "Enter Melipayamak UUID API Key (MELIPAYAMAK_PASSWORD, hidden): " new_pass
+    echo ""
+    if [[ -z "$new_user" || -z "$new_pass" ]]; then
+      echo "Username and password/API key are both required; aborted." >&2
+      exit 1
+    fi
+    upsert_env_manage "MELIPAYAMAK_USERNAME" "$new_user"
+    upsert_env_manage "MELIPAYAMAK_PASSWORD" "$new_pass"
+    upsert_env_manage "MELIPAYAMAK_API_KEY" ""
+  fi
+
+  local new_body_id=""
+  read -r -p "Enter MELIPAYAMAK_BODY_ID (press Enter to keep current / default 412225): " new_body_id
+  if [[ -n "$new_body_id" ]]; then
+    upsert_env_manage "MELIPAYAMAK_BODY_ID" "$new_body_id"
+  fi
+
+  echo "Recreating poland-api with updated Melipayamak credentials..."
+  dc up -d --force-recreate poland-api
+  sleep 3
+  curl -fsS --max-time 5 http://127.0.0.1:8080/api/v1/auth/otp/status && echo ""
+}
+
 usage() {
   cat <<'EOF'
-Mestra Backend VPS Management CLI
+Mestra (مسترا) Backend VPS Management CLI
 
 Usage: bash backend/scripts/manage.sh <command> [args]
 
 Commands:
-  status                                    Show container status, health, disk & RAM
+  status                                    Show container status, health, disk, RAM & swap
+  otp-status                                Check Melipayamak SMS OTP readiness
+  audio-status                              Show generated HD audio packs count & disk size
   logs [poland-api|postgres|caddy]          Stream container logs
   update                                    Rebuild Go backend & restart cleanly
   restart                                   Restart all containers
@@ -199,6 +298,7 @@ Commands:
   set-tier <user> <free|plus|pro> [days]    Upgrade/downgrade a user's subscription tier
   usage-today                               Show today's Kaya AI message & token totals
   rotate-kaya-key                           Update KAYA_API_KEY safely & reload API
+  rotate-melipayamak-key                    Update Melipayamak Classic/Console credentials & reload API
 EOF
 }
 
@@ -206,15 +306,18 @@ cmd="${1:-help}"
 shift || true
 
 case "$cmd" in
-  status)          cmd_status "$@" ;;
-  logs)            cmd_logs "$@" ;;
-  update)          cmd_update "$@" ;;
-  restart)         cmd_restart "$@" ;;
-  stop)            cmd_stop "$@" ;;
-  backup)          cmd_backup "$@" ;;
-  restore)         cmd_restore "$@" ;;
-  set-tier)        cmd_set_tier "$@" ;;
-  usage-today)     cmd_usage_today "$@" ;;
-  rotate-kaya-key) cmd_rotate_kaya_key "$@" ;;
-  *)               usage ;;
+  status)                 cmd_status "$@" ;;
+  otp-status)             cmd_otp_status "$@" ;;
+  audio-status)           cmd_audio_status "$@" ;;
+  logs)                   cmd_logs "$@" ;;
+  update)                 cmd_update "$@" ;;
+  restart)                cmd_restart "$@" ;;
+  stop)                   cmd_stop "$@" ;;
+  backup)                 cmd_backup "$@" ;;
+  restore)                cmd_restore "$@" ;;
+  set-tier)               cmd_set_tier "$@" ;;
+  usage-today)            cmd_usage_today "$@" ;;
+  rotate-kaya-key)        cmd_rotate_kaya_key "$@" ;;
+  rotate-melipayamak-key) cmd_rotate_melipayamak_key "$@" ;;
+  *)                      usage ;;
 esac

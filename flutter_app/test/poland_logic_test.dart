@@ -24,7 +24,7 @@ import 'package:poland/system/audio_feedback_manager.dart';
 import 'package:poland/system/audio_pack_codec.dart';
 import 'package:poland/system/audio_pack_downloader.dart';
 import 'package:poland/system/avatar_picker.dart';
-import 'package:poland/system/google_sign_in_manager.dart';
+import 'package:poland/system/myket_review_service.dart';
 import 'package:poland/ui/components/profile_avatar.dart';
 import 'package:poland/utils/answer_normalizer.dart';
 
@@ -351,12 +351,13 @@ void main() {
       expect(normalizeAnswer('Բարև ձեզ, ինչպե՞ս եք։'), 'բարեւ ձեզ ինչպես եք');
     });
 
-    test('normalizes server base URLs and computes 40-char SHA-256 mistake keys', () {
-      expect(PolandApiClient.normalizeBaseUrl('api.poland.ir'), 'https://api.poland.ir/');
-      expect(PolandApiClient.normalizeBaseUrl('https://api.poland.ir///'), 'https://api.poland.ir/');
+    test('normalizes server base URLs, mistake keys, and Myket review intent URIs', () {
+      expect(PolandApiClient.normalizeBaseUrl('api.mestra.ir'), 'https://api.mestra.ir/');
+      expect(PolandApiClient.normalizeBaseUrl('https://api.mestra.ir///'), 'https://api.mestra.ir/');
       final key = PolandRepository.computeMistakeKey('en', 'Hello', 'سلام');
       expect(key.length, 40);
-      expect(GoogleSignInManager.sha256Hex('abc').length, 64);
+      expect(MyketReviewPolicy.buildCommentIntentUri().toString(), 'myket://comment?id=ir.mestra.app');
+      expect(MyketReviewPolicy.buildWebFallbackUri().toString(), 'https://myket.ir/app/ir.mestra.app');
     });
 
     test('vocalized Persian pronunciation engine covers all 9 languages cleanly with zero script leakage or dangling vowels', () {

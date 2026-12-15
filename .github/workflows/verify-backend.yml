@@ -1,0 +1,36 @@
+name: Verify Mestra Go Backend
+
+on:
+  push:
+    paths:
+      - "backend/**"
+      - ".github/workflows/verify-backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+  workflow_dispatch:
+
+jobs:
+  verify-go:
+    name: Go Vet & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Backend Only
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            backend
+          sparse-checkout-cone-mode: true
+
+      - name: Set up Go 1.22
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: backend/go.sum
+
+      - name: Vet & Build Go Backend
+        working-directory: backend
+        run: |
+          go mod tidy
+          go vet ./...
+          go build ./cmd/server

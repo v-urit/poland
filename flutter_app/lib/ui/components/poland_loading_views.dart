@@ -399,6 +399,10 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                 phaseLabelFa = 'بسته صوتی سطح ${level.badge} آماده شد!';
                 phaseIcon = Icons.check_circle_rounded;
                 phaseAccent = PolandColors.duoGreen;
+              case PackDownloadPhase.paused:
+                phaseLabelFa = 'دانلود متوقف شد؛ پیشرفت ذخیره شده و آماده ادامه است.';
+                phaseIcon = Icons.pause_circle_filled_rounded;
+                phaseAccent = PolandColors.duoGoldShadow;
               case PackDownloadPhase.error:
                 phaseLabelFa = pack?.errorMessageFa ??
                     'اینترنت قطع شد؛ پیشرفت ذخیره شده و با تلاش مجدد از ادامه دانلود می‌شود.';

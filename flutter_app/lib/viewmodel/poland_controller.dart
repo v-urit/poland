@@ -20,7 +20,7 @@ import '../data/remote/ai_repository.dart';
 import '../data/remote/poland_api_dtos.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
-import '../system/google_sign_in_manager.dart';
+import '../system/myket_review_service.dart';
 
 class AnswerFeedback {
   final bool isCorrect;
@@ -197,6 +197,7 @@ class PolandController extends ChangeNotifier {
   ActiveLessonSession? activeSession;
   PendingPathScrollTarget? pendingPathScrollTarget;
   String? goldenCelebrationTitle;
+  bool _pendingMyketReviewPrompt = false;
   String? snackbarMessage;
   String? downloadingLanguageCourseId;
   CourseLevel? downloadingLevel;
@@ -359,8 +360,8 @@ class PolandController extends ChangeNotifier {
   }
 
   /// Lazily loads the CEFR vocabulary shard for `(course, level)` and builds
-  /// the unified learning path (Core Grammar + Auto-Generated CEFR Vocab units),
-  /// then silently prefetches audio for ONLY the current + next 2 lessons.
+  /// the unified learning path (Core Grammar + Auto-Generated CEFR Vocab units).
+  /// Audio is downloaded at the full CEFR level granularity — never per-lesson.
   Future<UnifiedLevelPath> ensureUnifiedLevelPath(
     CourseLevel level, {
     String? courseId,
@@ -375,7 +376,6 @@ class PolandController extends ChangeNotifier {
     final key = _unifiedKey(cid, section.level);
     final cached = _unifiedPaths[key];
     if (cached != null) {
-      _prefetchDefaultWindowForPath(course, cached);
       return cached;
     }
 
@@ -414,7 +414,6 @@ class PolandController extends ChangeNotifier {
         levelEntries: entries,
       );
       _unifiedPaths[key] = built;
-      _prefetchDefaultWindowForPath(course, built);
       return built;
     } finally {
       _inFlightUnifiedLoads.remove(key);
@@ -422,92 +421,43 @@ class PolandController extends ChangeNotifier {
     }
   }
 
-  void _prefetchDefaultWindowForPath(LanguageCourse course, UnifiedLevelPath path) {
-    if (AudioFeedbackManager.disableNativeAudioForTest) return;
-    final counts = completionCounts;
-    final anchoredId = focusedUnitIdFor(course.id, path.level);
-    // Prefer the anchored/jumped-to unit first so rolling audio prefetch matches where the user is
-    LessonItem? focusLesson;
-    if (anchoredId != null) {
-      final anchoredUnit = path.findUnit(anchoredId);
-      if (anchoredUnit != null && anchoredUnit.lessons.isNotEmpty) {
-        focusLesson = anchoredUnit.lessons.firstWhere(
-          (l) => (counts[l.id] ?? 0) == 0,
-          orElse: () => anchoredUnit.lessons.first,
-        );
-      }
-    }
-    if (focusLesson == null) {
-      for (var ui = 0; ui < path.allUnits.length; ui++) {
-        final unit = path.allUnits[ui];
-        if (!CurriculumProgression.isUnitUnlockedInList(
-          path.allUnits,
-          ui,
-          counts,
-          anchoredUnitId: anchoredId,
-        )) {
-          continue;
-        }
-        for (var li = 0; li < unit.lessons.length; li++) {
-          final lesson = unit.lessons[li];
-          if ((counts[lesson.id] ?? 0) == 0) {
-            focusLesson = lesson;
-            break;
-          }
-        }
-        if (focusLesson != null) break;
-      }
-    }
-    if (focusLesson == null) {
-      for (final u in path.allUnits) {
-        if (u.lessons.isNotEmpty) {
-          focusLesson = u.lessons.first;
-          break;
-        }
-      }
-    }
-    if (focusLesson == null) return;
-
-    final window = path.rollingWindowFromLesson(focusLesson.id, lookahead: 2);
-    unawaited(
-      AudioFeedbackManager.instance.prefetchRollingLessons(
-        course: course,
-        windowLessons: window,
-        unifiedPath: path,
-      ),
-    );
-  }
-
-  /// Triggers silent rolling prefetch for `[lessonId, next1, next2]` in the given level.
+  /// No-op: per-lesson rolling audio prefetch has been retired in favor of
+  /// full resumable CEFR level packs (`ensureLevelAudioPackReady`).
   void prefetchWindowAroundLesson({
     required CourseLevel level,
     required String lessonId,
-  }) {
+  }) {}
+
+  /// Prepares the active CEFR level path AND downloads/resumes its complete
+  /// offline audio pack (all core, extra, and vocab `.polpack` bundles for that level).
+  /// If already cached locally, finishes immediately with 0 network requests.
+  Future<void> ensureActiveLanguagePackReady({CourseLevel? level}) async {
+    final course = activeCourse;
+    final targetLevel = level ?? _defaultActiveLevelFor(course);
+    await ensureUnifiedLevelPath(targetLevel);
+    await ensureLevelAudioPackReady(targetLevel);
+  }
+
+  /// Starts or resumes downloading the complete CEFR level audio pack for the active course.
+  Future<void> ensureLevelAudioPackReady(CourseLevel level) async {
     if (AudioFeedbackManager.disableNativeAudioForTest) return;
     final course = activeCourse;
-    final path = unifiedPathFor(course.id, level);
-    if (path == null) return;
-    final window = path.rollingWindowFromLesson(lessonId, lookahead: 2);
-    if (window.isEmpty) return;
-    unawaited(
-      AudioFeedbackManager.instance.prefetchRollingLessons(
-        course: course,
-        windowLessons: window,
-        unifiedPath: path,
-      ),
+    await AudioFeedbackManager.instance.downloadLevelPack(
+      course,
+      level,
+      cancelOtherLevels: true,
     );
   }
 
-  /// Duolingo-style non-blocking background preparation:
-  /// Never blocks the learner with a full-level download screen — loads the
-  /// unified CEFR path and silently prefetches ONLY the next 3 lessons' audio.
-  Future<void> ensureActiveLanguagePackReady({CourseLevel? level}) async {
-    final targetLevel = level ?? _defaultActiveLevelFor(activeCourse);
-    await ensureUnifiedLevelPath(targetLevel);
+  /// Pauses the active download for [level] cleanly without discarding saved bytes.
+  void pauseLevelAudioDownload(CourseLevel level) {
+    AudioFeedbackManager.instance.pauseLevelPackDownload(activeCourse.id, level);
   }
 
-  Future<void> ensureLevelAudioPackReady(CourseLevel level) =>
-      ensureActiveLanguagePackReady(level: level);
+  /// Resumes a paused or interrupted full-level audio pack download from exact saved byte.
+  Future<void> resumeLevelAudioDownload(CourseLevel level) async {
+    await ensureLevelAudioPackReady(level);
+  }
 
   CourseLevel _defaultActiveLevelFor(LanguageCourse course) {
     final saved = focusedLevelFor(course.id);
@@ -532,9 +482,15 @@ class PolandController extends ChangeNotifier {
     unawaited(ensureActiveLanguagePackReady(level: downloadingLevel));
   }
 
+  Future<void> clearLanguageAudioCache(String courseId) async {
+    await AudioFeedbackManager.instance.clearLanguageCache(courseId);
+    showBanner('بسته صوتی این زبان پاک شد ✨');
+    notifyListeners();
+  }
+
   Future<void> clearAudioCache() async {
     await AudioFeedbackManager.instance.clearAllAudioCache();
-    showBanner('حافظه صداها خالی شد ✨');
+    showBanner('همه بسته‌های صوتی پاک شدند ✨');
     notifyListeners();
   }
 
@@ -640,7 +596,6 @@ class PolandController extends ChangeNotifier {
           unitId: lesson.unitId,
         ),
       );
-      prefetchWindowAroundLesson(level: targetLevel, lessonId: lesson.id);
 
       _startSession(
         ActiveLessonSession(
@@ -692,7 +647,6 @@ class PolandController extends ChangeNotifier {
         unitId: lesson.unitId,
       ),
     );
-    prefetchWindowAroundLesson(level: targetLevel, lessonId: lesson.id);
 
     _startSession(
       ActiveLessonSession(
@@ -1235,13 +1189,6 @@ class PolandController extends ChangeNotifier {
         );
       }
       await _reloadSnapshot();
-      // Slide the rolling 3-lesson audio prefetch window forward
-      if (s.lessonId != null) {
-        prefetchWindowAroundLesson(
-          level: sessionLevel,
-          lessonId: s.lessonId!,
-        );
-      }
       unawaited(DynamicIconManager.applyStage(PandaIconStage.day1Sleep));
 
       if (outcome.justBecameGolden) {
@@ -1249,6 +1196,16 @@ class PolandController extends ChangeNotifier {
         goldenCelebrationTitle = s.titleFa;
       } else {
         AudioFeedbackManager.instance.playGoldenCelebration();
+      }
+
+      if (MyketReviewPolicy.shouldTriggerAfterLesson(
+        alreadyShown: settings.myketReviewPromptShown,
+        hasFinishOutcome: true,
+        isHeartRecovery: s.isHeartRecovery,
+      )) {
+        await AppPreferences.instance.markMyketReviewPromptShown();
+        settings = settings.copyWith(myketReviewPromptShown: true);
+        _pendingMyketReviewPrompt = true;
       }
 
       activeSession = s.copyWith(
@@ -1268,6 +1225,14 @@ class PolandController extends ChangeNotifier {
       notifyListeners();
       _autoSpeakCurrentExercise();
     }
+  }
+
+  /// Atomically consumes the one-time Myket rating prompt trigger so the card
+  /// is guaranteed to appear at most once per user across all languages/lessons.
+  bool takePendingMyketReviewPrompt() {
+    if (!_pendingMyketReviewPrompt) return false;
+    _pendingMyketReviewPrompt = false;
+    return true;
   }
 
   void exitSession() {
@@ -1480,102 +1445,6 @@ class PolandController extends ChangeNotifier {
     await _reloadSnapshot();
     notifyListeners();
     unawaited(ensureActiveLanguagePackReady());
-  }
-
-  Future<void> signInWithGoogle() async {
-    authBusy = true;
-    authError = null;
-    notifyListeners();
-    try {
-      final payload = await GoogleSignInManager.instance.signIn();
-      final msg = await _repo.signInWithGoogle(
-        idToken: payload.idToken,
-        nonce: payload.rawNonce,
-      );
-      await _reloadSnapshot();
-      showBanner(msg);
-      unawaited(ensureActiveLanguagePackReady());
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      authBusy = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> registerWithPassword({
-    required String username,
-    String email = '',
-    required String password,
-    required String displayName,
-  }) async {
-    authBusy = true;
-    authError = null;
-    notifyListeners();
-    try {
-      final msg = await _repo.registerWithPassword(
-        username: username,
-        email: email,
-        password: password,
-        displayName: displayName,
-      );
-      await _reloadSnapshot();
-      showBanner(msg);
-      unawaited(ensureActiveLanguagePackReady());
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      authBusy = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> loginWithPassword({
-    required String username,
-    required String password,
-  }) async {
-    authBusy = true;
-    authError = null;
-    notifyListeners();
-    try {
-      final msg = await _repo.loginWithPassword(
-        username: username,
-        password: password,
-      );
-      await _reloadSnapshot();
-      showBanner(msg);
-      unawaited(ensureActiveLanguagePackReady());
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      authBusy = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> signInWithPhone({
-    required String phone,
-    required String password,
-    required String displayName,
-  }) async {
-    authBusy = true;
-    authError = null;
-    notifyListeners();
-    try {
-      final msg = await _repo.signInWithPhone(
-        phone: phone,
-        password: password,
-        displayName: displayName,
-      );
-      await _reloadSnapshot();
-      showBanner(msg);
-      unawaited(ensureActiveLanguagePackReady());
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
-    } finally {
-      authBusy = false;
-      notifyListeners();
-    }
   }
 
   void clearAuthError() {

@@ -1,12 +1,86 @@
-// Persistent IndexedDB audio pack & resumable download store for Poland Web.
-// Stores unpacked MP3 clips per language AND chunked partial `.polpack` downloads
-// so closing the tab, refreshing, or losing internet resumes from the exact byte!
+// Persistent IndexedDB audio pack & resumable download store for Mestra Web.
+// Stores unpacked MP3 clips per language (unlimited, no 50 MB eviction),
+// completed sub-pack markers, AND exact byte-accurate chunked partial `.polpack`
+// downloads so closing the tab, refreshing, or losing internet resumes cleanly!
 (function () {
+  // Guard benign browser AbortError / NotAllowedError from interrupted <audio>.play(),
+  // stale service workers, or mid-navigation IndexedDB aborts without hiding real errors.
+  function isBenignAbortError(err) {
+    if (!err) return false;
+    const name = typeof err === 'object' && err !== null ? String(err.name || '') : '';
+    const msg = typeof err === 'object' && err !== null ? String(err.message || '') : String(err);
+    return (
+      name === 'AbortError' ||
+      msg === 'The operation was aborted.' ||
+      msg.includes('The play() request was interrupted')
+    );
+  }
+
+  try {
+    if (
+      typeof HTMLMediaElement !== 'undefined' &&
+      HTMLMediaElement.prototype &&
+      typeof HTMLMediaElement.prototype.play === 'function' &&
+      !HTMLMediaElement.prototype.play.__mestraGuarded
+    ) {
+      const origPlay = HTMLMediaElement.prototype.play;
+      const safePlay = function () {
+        const result = origPlay.apply(this, arguments);
+        if (result && typeof result.catch === 'function') {
+          return result.catch((err) => {
+            const name = err && err.name ? String(err.name) : '';
+            if (isBenignAbortError(err) || name === 'NotAllowedError') {
+              return undefined;
+            }
+            throw err;
+          });
+        }
+        return result;
+      };
+      safePlay.__mestraGuarded = true;
+      HTMLMediaElement.prototype.play = safePlay;
+    }
+  } catch (_) {}
+
+  try {
+    if (
+      typeof URL !== 'undefined' &&
+      typeof URL.revokeObjectURL === 'function' &&
+      !URL.revokeObjectURL.__mestraDeferred
+    ) {
+      const origRevoke = URL.revokeObjectURL.bind(URL);
+      const deferredRevoke = function (url) {
+        if (typeof url === 'string' && url.startsWith('blob:')) {
+          setTimeout(() => {
+            try {
+              origRevoke(url);
+            } catch (_) {}
+          }, 250);
+          return;
+        }
+        return origRevoke(url);
+      };
+      deferredRevoke.__mestraDeferred = true;
+      URL.revokeObjectURL = deferredRevoke;
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('unhandledrejection', (event) => {
+        if (event && isBenignAbortError(event.reason)) {
+          event.preventDefault();
+        }
+      });
+    }
+  } catch (_) {}
+
   const DB_NAME = 'poland_audio_db_v1';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const CLIPS_STORE = 'clips';
   const PARTIAL_META_STORE = 'partialMeta';
   const PARTIAL_CHUNKS_STORE = 'partialChunks';
+  const COMPLETED_PACKS_STORE = 'completedPacks';
 
   let dbPromise = null;
 
@@ -32,10 +106,36 @@
             const cStore = db.createObjectStore(PARTIAL_CHUNKS_STORE, { keyPath: 'id' });
             cStore.createIndex('byPack', 'packId', { unique: false });
           }
+          if (!db.objectStoreNames.contains(COMPLETED_PACKS_STORE)) {
+            db.createObjectStore(COMPLETED_PACKS_STORE, { keyPath: 'packId' });
+          }
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => {
+            try {
+              db.close();
+            } catch (_) {}
+            dbPromise = null;
+          };
+          db.onclose = () => {
+            dbPromise = null;
+          };
+          db.onabort = () => {
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        req.onerror = () => {
+          dbPromise = null;
+          resolve(null);
+        };
+        req.onblocked = () => {
+          dbPromise = null;
+          resolve(null);
+        };
       } catch (_) {
+        dbPromise = null;
         resolve(null);
       }
     });
@@ -45,16 +145,19 @@
   function reqToPromise(req) {
     return new Promise((resolve, reject) => {
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => reject(req.error || new Error('idb_request_error'));
     });
   }
 
   function txDone(tx) {
-    return new Promise((resolve, reject) => {
+    const promise = new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || new Error('idb_tx_error'));
       tx.onabort = () => reject(tx.error || new Error('aborted'));
     });
+    // Prevent unhandled rejection if caller fails before awaiting txDone
+    promise.catch(() => {});
+    return promise;
   }
 
   window.__polandAudioDb = {
@@ -63,15 +166,10 @@
       if (!db) return null;
       try {
         const id = `${lang}:${key}`;
-        const tx = db.transaction(CLIPS_STORE, 'readwrite');
-        const store = tx.objectStore(CLIPS_STORE);
-        const rec = await reqToPromise(store.get(id));
+        const tx = db.transaction(CLIPS_STORE, 'readonly');
+        const rec = await reqToPromise(tx.objectStore(CLIPS_STORE).get(id));
         if (!rec || !rec.bytes) return null;
-        const bytes = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
-        rec.lastAccessedAt = Date.now();
-        store.put(rec);
-        await txDone(tx);
-        return bytes;
+        return rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
       } catch (_) {
         return null;
       }
@@ -91,7 +189,7 @@
 
     async listKeysForLang(lang) {
       const db = await openDb();
-      if (!db) return '[]';
+      if (!db) return JSON.stringify({ keys: [], totalBytes: 0 });
       try {
         const tx = db.transaction(CLIPS_STORE, 'readonly');
         const idx = tx.objectStore(CLIPS_STORE).index('byLang');
@@ -157,11 +255,12 @@
       }
     },
 
+    // Explicit manual eviction only; no-op when maxBytes <= 0 (unlimited default).
     async evictGlobalLru(maxBytes, protectedIdsJson) {
-      const db = await openDb();
-      if (!db) return 0;
       const cap = Number(maxBytes || 0);
       if (cap <= 0) return 0;
+      const db = await openDb();
+      if (!db) return 0;
       let protectedSet = new Set();
       try {
         const parsed = JSON.parse(protectedIdsJson || '[]');
@@ -275,9 +374,15 @@
     async clearLang(lang) {
       const db = await openDb();
       if (!db) return;
+      const prefix = `${lang}:`;
       try {
-        const tx = db.transaction(CLIPS_STORE, 'readwrite');
-        const idx = tx.objectStore(CLIPS_STORE).index('byLang');
+        const tx = db.transaction(
+          [CLIPS_STORE, PARTIAL_META_STORE, PARTIAL_CHUNKS_STORE, COMPLETED_PACKS_STORE],
+          'readwrite',
+        );
+        const done = txDone(tx);
+        const clipStore = tx.objectStore(CLIPS_STORE);
+        const idx = clipStore.index('byLang');
         await new Promise((resolve, reject) => {
           const cursorReq = idx.openKeyCursor(IDBKeyRange.only(lang));
           cursorReq.onsuccess = () => {
@@ -286,12 +391,50 @@
               resolve();
               return;
             }
-            tx.objectStore(CLIPS_STORE).delete(cursor.primaryKey);
+            clipStore.delete(cursor.primaryKey);
             cursor.continue();
           };
           cursorReq.onerror = () => reject(cursorReq.error);
         });
-        await txDone(tx);
+
+        // Also clear completed-pack markers and partial checkpoints for this language
+        for (const storeName of [PARTIAL_META_STORE, COMPLETED_PACKS_STORE]) {
+          const s = tx.objectStore(storeName);
+          await new Promise((resolve, reject) => {
+            const cursorReq = s.openKeyCursor();
+            cursorReq.onsuccess = () => {
+              const cursor = cursorReq.result;
+              if (!cursor) {
+                resolve();
+                return;
+              }
+              if (String(cursor.primaryKey).startsWith(prefix)) {
+                s.delete(cursor.primaryKey);
+              }
+              cursor.continue();
+            };
+            cursorReq.onerror = () => reject(cursorReq.error);
+          });
+        }
+
+        const chunkStore = tx.objectStore(PARTIAL_CHUNKS_STORE);
+        await new Promise((resolve, reject) => {
+          const cursorReq = chunkStore.openKeyCursor();
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) {
+              resolve();
+              return;
+            }
+            if (String(cursor.primaryKey).startsWith(prefix)) {
+              chunkStore.delete(cursor.primaryKey);
+            }
+            cursor.continue();
+          };
+          cursorReq.onerror = () => reject(cursorReq.error);
+        });
+
+        await done;
       } catch (_) {}
     },
 
@@ -300,12 +443,13 @@
       if (!db) return;
       try {
         const tx = db.transaction(
-          [CLIPS_STORE, PARTIAL_META_STORE, PARTIAL_CHUNKS_STORE],
+          [CLIPS_STORE, PARTIAL_META_STORE, PARTIAL_CHUNKS_STORE, COMPLETED_PACKS_STORE],
           'readwrite',
         );
         tx.objectStore(CLIPS_STORE).clear();
         tx.objectStore(PARTIAL_META_STORE).clear();
         tx.objectStore(PARTIAL_CHUNKS_STORE).clear();
+        tx.objectStore(COMPLETED_PACKS_STORE).clear();
         await txDone(tx);
       } catch (_) {}
     },
@@ -322,6 +466,10 @@
       }
     },
 
+    // Exact byte-accurate chunk writer:
+    // - If chunkIndex === 0, clears any prior stale chunks for packId first.
+    // - Always recalculates exact downloadedBytes & chunkCount from stored chunks
+    //   so retries/overwrites can NEVER double-count or drift byte offsets!
     async appendPartialChunk(packId, chunkIndex, chunkBytes, totalBytes, etag) {
       const db = await openDb();
       if (!db) return false;
@@ -330,25 +478,64 @@
           ? new Uint8Array(chunkBytes)
           : new Uint8Array(chunkBytes);
         const tx = db.transaction([PARTIAL_META_STORE, PARTIAL_CHUNKS_STORE], 'readwrite');
+        const done = txDone(tx);
         const metaStore = tx.objectStore(PARTIAL_META_STORE);
-        const prev = await reqToPromise(metaStore.get(packId));
-        const prevDownloaded = prev ? Number(prev.downloadedBytes || 0) : 0;
-        const nextDownloaded = prevDownloaded + u8.byteLength;
-        tx.objectStore(PARTIAL_CHUNKS_STORE).put({
+        const chunkStore = tx.objectStore(PARTIAL_CHUNKS_STORE);
+        const byPack = chunkStore.index('byPack');
+
+        if (chunkIndex === 0) {
+          await new Promise((resolve, reject) => {
+            const cursorReq = byPack.openKeyCursor(IDBKeyRange.only(packId));
+            cursorReq.onsuccess = () => {
+              const cursor = cursorReq.result;
+              if (!cursor) {
+                resolve();
+                return;
+              }
+              chunkStore.delete(cursor.primaryKey);
+              cursor.continue();
+            };
+            cursorReq.onerror = () => reject(cursorReq.error);
+          });
+        }
+
+        chunkStore.put({
           id: `${packId}:${String(chunkIndex).padStart(6, '0')}`,
           packId,
           chunkIndex,
           bytes: u8,
+          size: u8.byteLength,
         });
+
+        let exactDownloaded = 0;
+        let exactCount = 0;
+        await new Promise((resolve, reject) => {
+          const cursorReq = byPack.openCursor(IDBKeyRange.only(packId));
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) {
+              resolve();
+              return;
+            }
+            const val = cursor.value;
+            if (val && val.bytes) {
+              exactDownloaded += Number(val.size || val.bytes.byteLength || 0);
+              exactCount += 1;
+            }
+            cursor.continue();
+          };
+          cursorReq.onerror = () => reject(cursorReq.error);
+        });
+
         metaStore.put({
           packId,
           totalBytes: Number(totalBytes || 0),
-          downloadedBytes: nextDownloaded,
-          chunkCount: chunkIndex + 1,
+          downloadedBytes: exactDownloaded,
+          chunkCount: exactCount,
           etag: String(etag || ''),
           updatedAt: Date.now(),
         });
-        await txDone(tx);
+        await done;
         return true;
       } catch (_) {
         return false;
@@ -399,6 +586,7 @@
       if (!db) return;
       try {
         const tx = db.transaction([PARTIAL_META_STORE, PARTIAL_CHUNKS_STORE], 'readwrite');
+        const done = txDone(tx);
         tx.objectStore(PARTIAL_META_STORE).delete(packId);
         const idx = tx.objectStore(PARTIAL_CHUNKS_STORE).index('byPack');
         await new Promise((resolve, reject) => {
@@ -414,7 +602,64 @@
           };
           cursorReq.onerror = () => reject(cursorReq.error);
         });
-        await txDone(tx);
+        await done;
+      } catch (_) {}
+    },
+
+    async getCompletedPack(packId) {
+      const db = await openDb();
+      if (!db) return '';
+      try {
+        const tx = db.transaction(COMPLETED_PACKS_STORE, 'readonly');
+        const rec = await reqToPromise(tx.objectStore(COMPLETED_PACKS_STORE).get(packId));
+        return rec ? JSON.stringify(rec) : '';
+      } catch (_) {
+        return '';
+      }
+    },
+
+    async markCompletedPack(packId, signature) {
+      const db = await openDb();
+      if (!db) return false;
+      try {
+        const tx = db.transaction(COMPLETED_PACKS_STORE, 'readwrite');
+        const done = txDone(tx);
+        tx.objectStore(COMPLETED_PACKS_STORE).put({
+          packId,
+          signature: String(signature || ''),
+          completedAt: Date.now(),
+        });
+        await done;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
+
+    async clearCompletedPacksForLang(lang) {
+      const db = await openDb();
+      if (!db) return;
+      const prefix = `${lang}:`;
+      try {
+        const tx = db.transaction(COMPLETED_PACKS_STORE, 'readwrite');
+        const done = txDone(tx);
+        const store = tx.objectStore(COMPLETED_PACKS_STORE);
+        await new Promise((resolve, reject) => {
+          const cursorReq = store.openKeyCursor();
+          cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) {
+              resolve();
+              return;
+            }
+            if (String(cursor.primaryKey).startsWith(prefix)) {
+              store.delete(cursor.primaryKey);
+            }
+            cursor.continue();
+          };
+          cursorReq.onerror = () => reject(cursorReq.error);
+        });
+        await done;
       } catch (_) {}
     },
   };
