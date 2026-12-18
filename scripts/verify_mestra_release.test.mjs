@@ -26,17 +26,19 @@ function walkFiles(dir, skipDirs = new Set(['node_modules', '.git', 'build', '.d
 }
 
 test('Security: no hardcoded real API keys or keystore secrets exist in tracked files', () => {
-  const dirs = ['backend', 'flutter_app/lib', 'flutter_app/test', 'flutter_app/android/app', '.github'];
+  const dirs = ['backend', 'flutter_app/lib', 'flutter_app/test', 'flutter_app/android/app', '.github', 'scripts'];
+  // Match credential shapes rather than keeping real values as test fixtures.
   const forbiddenPatterns = [
-    'sk-llm-c358aec5d73443f59ae68bedbdd24909',
-    'b06ef933-c53f-47fa-8890-f8f40a8f9c38',
+    /\bsk-llm-[a-zA-Z0-9]{32,}\b/,
+    /MELIPAYAMAK_API_KEY\s*[:=]\s*['"]?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i,
+    /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/,
   ];
   for (const d of dirs) {
     for (const file of walkFiles(path.join(ROOT, d))) {
       if (/\.(png|jpg|jpeg|webp|ttf|otf|polpack|mp3|jar|so)$/i.test(file)) continue;
       const content = fs.readFileSync(file, 'utf8');
-      for (const secret of forbiddenPatterns) {
-        assert.equal(content.includes(secret), false, `Secret leaked in ${file}`);
+      for (const pattern of forbiddenPatterns) {
+        assert.equal(pattern.test(content), false, `Secret leaked in ${file}`);
       }
     }
   }
@@ -92,7 +94,8 @@ test('Android Mestra branding, HTTPS enforcement, release signing, and Myket int
   assert.match(gradle, /namespace\s*=\s*"ir\.mestra\.app"/);
   assert.match(gradle, /applicationId\s*=\s*"ir\.mestra\.app"/);
   assert.match(gradle, /key\.properties/);
-  assert.match(gradle, /System\.getenv\("CI"\) == "true"/);
+  assert.match(gradle, /check\(hasReleaseKeystore\)/);
+  assert.doesNotMatch(gradle, /signingConfigs\.getByName\("debug"\)/);
 
   const manifest = read('flutter_app/android/app/src/main/AndroidManifest.xml');
   assert.equal(manifest.includes('پولند'), false, 'Old brand پولند must not remain in AndroidManifest.xml');
