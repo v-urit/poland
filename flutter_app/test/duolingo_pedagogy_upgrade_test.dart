@@ -20,10 +20,13 @@ import 'package:poland/ui/screens/lesson_screen.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
 
+import 'support/visual_fonts.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    await loadVisualFonts();
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
     SharedPreferences.setMockInitialValues({});
@@ -103,6 +106,10 @@ void main() {
       final zhTokens = WordHintResolver.tokenize('茶还是咖啡？', courseId: 'zh');
       expect(zhTokens.any((t) => t.display == '茶' && t.hasHint), isTrue);
       expect(zhTokens.any((t) => t.display == '咖啡' && t.hasHint), isTrue);
+      expect(zhTokens.last.display, '？');
+      expect(zhTokens.last.hasHint, isFalse);
+      final mixed = WordHintResolver.tokenize('茶！ 咖啡🍵', courseId: 'zh');
+      expect(mixed.map((t) => t.display), ['茶', '！', ' ', '咖啡', '🍵']);
     });
   });
 
@@ -336,14 +343,18 @@ void main() {
         exercises: [imgEx, chatEx, wbEx],
       );
 
+      final lessonKey = GlobalKey();
       await tester.pumpWidget(
         ChangeNotifierProvider<PolandController>.value(
           value: ctrl,
           child: MaterialApp(
             theme: PolandTheme.light(),
-            home: const Directionality(
-              textDirection: TextDirection.rtl,
-              child: LessonScreen(),
+            home: RepaintBoundary(
+              key: lessonKey,
+              child: const Directionality(
+                textDirection: TextDirection.rtl,
+                child: LessonScreen(),
+              ),
             ),
           ),
         ),
@@ -352,6 +363,9 @@ void main() {
 
       // 1. ImageSelectExercise shows 4 VectorObjectArt illustrations
       expect(find.byType(VectorObjectArt), findsNWidgets(4));
+
+      await tester.pump(const Duration(milliseconds: 320));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_image.png');
 
       // Advance to ChatCompleteExercise
       await tester.tap(find.byKey(const ValueKey('image-coffee')));
@@ -371,6 +385,7 @@ void main() {
 
       // Advance to WordBankExercise with isPreviousMistake + So-Close trigger
       await tester.pump(const Duration(milliseconds: 260));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_dialogue.png');
       await tester.tap(find.text('Tee, bitte!'));
       await tester.pump();
       await tester.tap(find.text('بررسی پاسخ'));
@@ -387,6 +402,8 @@ void main() {
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsOneWidget);
       expect(find.text('تلاش دوباره'), findsOneWidget);
 
+      await tester.pump(const Duration(milliseconds: 320));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_retry.png');
       await tester.tap(find.text('تلاش دوباره'));
       await tester.pump();
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsNothing);

@@ -581,11 +581,13 @@ class _LessonPathNodeState extends State<LessonPathNode>
   AnimationController? _bobCtrl;
 
   bool get _isGolden => widget.completions >= 4;
-  bool get _shouldBob => widget.isCurrentNext && widget.unlocked;
+  bool _reduced = false;
+  bool get _shouldBob => !_reduced && widget.isCurrentNext && widget.unlocked;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.disableAnimationsOf(context);
     _syncAnimations();
   }
 
@@ -1012,14 +1014,16 @@ class TimedBossNode extends StatefulWidget {
 }
 
 class _TimedBossNodeState extends State<TimedBossNode>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   AnimationController? _pulseCtrl;
 
-  bool get _shouldPulse => widget.unlocked && !widget.completed;
+  bool _reduced = false;
+  bool get _shouldPulse => !_reduced && widget.unlocked && !widget.completed;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = MediaQuery.disableAnimationsOf(context);
     _sync();
   }
 

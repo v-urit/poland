@@ -3,10 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/visual_fonts.dart';
 
 import 'package:poland/data/curriculum/curriculum_repository.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
@@ -17,24 +18,6 @@ import 'package:poland/system/audio_feedback_manager.dart';
 import 'package:poland/ui/components/expandable_liquid_tab_bar.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
-
-Future<void> _loadFonts() async {
-  Future<void> load(String family, String path) async {
-    final file = File(path);
-    if (!file.existsSync()) return;
-    final bytes = await file.readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
-    await loader.load();
-  }
-
-  await load('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
-  await load('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  await load('NotoSansArmenian', 'assets/fonts/noto_sans_armenian.ttf');
-  await load(
-    'MaterialIcons',
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
-}
 
 Future<void> _capturePng(
   WidgetTester tester,
@@ -61,7 +44,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
     });
-    await _loadFonts();
+    await loadVisualFonts();
     await CurriculumRepository.ensureLoaded();
     await PersianPronunciationEngine.ensureLoaded();
   });

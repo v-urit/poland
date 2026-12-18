@@ -7,7 +7,7 @@ on:
       - ".github/workflows/**"
       - "package.json"
   push:
-    branches: [main, "codex/**"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
         run: flutter pub get
       - name: Analyze Flutter code
         working-directory: flutter_app
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze --no-fatal-infos
       - name: Run Flutter regression tests
         if: ${{ !cancelled() }}
         working-directory: flutter_app
@@ -55,7 +55,30 @@ jobs:
             test/phone_otp_auth_test.dart test/myket_review_card_test.dart \
             test/streak_system_test.dart test/quests_and_summary_test.dart \
             test/gem_economy_test.dart test/golden_node_and_review_test.dart \
-            test/expandable_liquid_tab_bar_test.dart test/ora_kinematics_and_motion_test.dart
+            test/expandable_liquid_tab_bar_test.dart test/ora_kinematics_and_motion_test.dart \
+            test/answer_grader_test.dart test/duolingo_architecture_test.dart \
+            test/learn_path_widget_test.dart test/path_jump_anchor_test.dart \
+            test/coach_conversation_language_test.dart test/coach_managed_kaya_test.dart \
+            test/golden_victory_responsive_test.dart test/ora_path_choreographer_test.dart
+      - name: Save synthetic UI previews
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mestra-ui
+          include-hidden-files: true
+          retention-days: 3
+          path: |
+            .visual_checks/r4_auth_phone_entry_dark.png
+            .visual_checks/r4_auth_otp_verify_dark.png
+            .visual_checks/lesson_image.png
+            .visual_checks/lesson_dialogue.png
+            .visual_checks/lesson_retry.png
+      - name: Compile Flutter web and verify the preview bundle
+        if: ${{ !cancelled() }}
+        working-directory: flutter_app
+        run: |
+          flutter build web --release --no-web-resources-cdn
+          node web_bundle.mjs
 
   android:
     runs-on: ubuntu-latest

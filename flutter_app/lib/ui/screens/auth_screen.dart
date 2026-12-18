@@ -232,156 +232,156 @@ class _AuthScreenState extends State<AuthScreen> {
         }
       },
       child: Scaffold(
-      appBar: widget.asModal
-          ? AppBar(
-              title: const Text('ورود با شماره موبایل'),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-            )
-          : null,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              context.cs.surfaceContainerHighest.withValues(alpha: 0.7),
-              bg,
-              bg,
-            ],
+        appBar: widget.asModal
+            ? AppBar(
+                title: const Text('ورود با شماره موبایل'),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+              )
+            : null,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                context.cs.surfaceContainerHighest.withValues(alpha: 0.7),
+                bg,
+                bg,
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: compact ? 8 : 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    AnimatedContainer(
-                      duration: transition,
-                      curve: Curves.easeOutCubic,
-                      width: compact ? 68 : 146,
-                      height: compact ? 68 : 146,
-                      child: AnimatedPolandPanda(
-                        mood: _step == _OtpFlowStep.enterPhone
-                            ? PandaMood.eatingBamboo
-                            : PandaMood.peekingCurious,
+          child: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: compact ? 8 : 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: transition,
+                        curve: Curves.easeOutCubic,
+                        width: compact ? 68 : 146,
+                        height: compact ? 68 : 146,
+                        child: AnimatedPolandPanda(
+                          mood: _step == _OtpFlowStep.enterPhone
+                              ? PandaMood.eatingBamboo
+                              : PandaMood.peekingCurious,
+                        ),
                       ),
-                    ),
-                    if (!compact) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.asModal ? 'اتصال حساب کاربری مِسترا' : 'به مِسترا خوش آمدی!',
-                        textAlign: TextAlign.center,
-                        style: context.tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                      if (!compact) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.asModal ? 'اتصال حساب کاربری مِسترا' : 'به مِسترا خوش آمدی!',
+                          textAlign: TextAlign.center,
+                          style: context.tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '۹ زبان، درس‌های کوتاه و تمرین با اُرا',
+                          textAlign: TextAlign.center,
+                          style: context.tt.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Semantics(
+                        label: _step == _OtpFlowStep.enterPhone
+                            ? 'مرحله اول از دو، شماره موبایل'
+                            : 'مرحله دوم از دو، تأیید شماره',
+                        child: SizedBox(
+                          width: 92,
+                          child: DuolingoProgressBar(
+                            progress: _step == _OtpFlowStep.enterPhone ? 0.5 : 1,
+                            height: 5,
+                            color: context.polandColors.onlineInk,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '۹ زبان، درس‌های کوتاه و تمرین با اُرا',
-                        textAlign: TextAlign.center,
-                        style: context.tt.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
+                      const SizedBox(height: 14),
+
+                      if (ctrl.authError != null) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: context.polandColors.errorContainer,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: context.polandColors.busyInk.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              ctrl.authError!,
+                              style: context.tt.bodySmall?.copyWith(
+                                color: context.polandColors.busyInk,
+                                fontWeight: FontWeight.w700,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      AnimatedSize(
+                        alignment: Alignment.topCenter,
+                        duration: transition,
+                        curve: Curves.easeOutCubic,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: context.cs.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: context.polandColors.border,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: AnimatedSwitcher(
+                            duration: transition,
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.topCenter,
+                              children: [
+                                for (final old in previous)
+                                  ExcludeSemantics(child: IgnorePointer(child: old)),
+                                if (current != null) current,
+                              ],
+                            ),
+                            child: _step == _OtpFlowStep.enterPhone
+                                ? _buildPhoneEntryStep(context, ctrl, phoneValid)
+                                : _buildOtpVerifyStep(context, ctrl, otpValid),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () => showPolandPrivacyDialog(context),
+                        child: Text(
+                          'سیاست حریم خصوصی و امنیت داده‌ها',
+                          style: context.tt.labelSmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    Semantics(
-                      label: _step == _OtpFlowStep.enterPhone
-                          ? 'مرحله اول از دو، شماره موبایل'
-                          : 'مرحله دوم از دو، تأیید شماره',
-                      child: SizedBox(
-                        width: 92,
-                        child: DuolingoProgressBar(
-                          progress: _step == _OtpFlowStep.enterPhone ? 0.5 : 1,
-                          height: 5,
-                          color: context.polandColors.onlineInk,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    if (ctrl.authError != null) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: context.polandColors.errorContainer,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: context.polandColors.busyInk.withValues(alpha: 0.55),
-                          ),
-                        ),
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                          ctrl.authError!,
-                          style: context.tt.bodySmall?.copyWith(
-                            color: context.polandColors.busyInk,
-                            fontWeight: FontWeight.w700,
-                            height: 1.5,
-                          ),
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    AnimatedSize(
-                      alignment: Alignment.topCenter,
-                      duration: transition,
-                      curve: Curves.easeOutCubic,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: context.cs.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: context.polandColors.border,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: transition,
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          layoutBuilder: (current, previous) => Stack(
-                            alignment: Alignment.topCenter,
-                            children: [
-                              for (final old in previous)
-                                ExcludeSemantics(child: IgnorePointer(child: old)),
-                              if (current != null) current,
-                            ],
-                          ),
-                          child: _step == _OtpFlowStep.enterPhone
-                              ? _buildPhoneEntryStep(context, ctrl, phoneValid)
-                              : _buildOtpVerifyStep(context, ctrl, otpValid),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => showPolandPrivacyDialog(context),
-                      child: Text(
-                        'سیاست حریم خصوصی و امنیت داده‌ها',
-                        style: context.tt.labelSmall?.copyWith(
-                          color: context.cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

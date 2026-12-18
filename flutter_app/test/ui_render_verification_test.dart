@@ -3,14 +3,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/visual_fonts.dart';
+
 import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
 import 'package:poland/data/curriculum/curriculum_repository.dart';
-import 'package:poland/data/curriculum/exponential_review_engine.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
 import 'package:poland/data/local/app_preferences.dart';
 import 'package:poland/data/local/poland_database.dart';
@@ -27,24 +27,6 @@ import 'package:poland/ui/components/poland_loading_views.dart';
 import 'package:poland/ui/components/profile_avatar.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
-
-Future<void> _loadRealFonts() async {
-  Future<void> loadFont(String family, String path) async {
-    final file = File(path);
-    if (!file.existsSync()) return;
-    final bytes = await file.readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
-    await loader.load();
-  }
-
-  await loadFont('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
-  await loadFont('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  await loadFont('NotoSansArmenian', 'assets/fonts/noto_sans_armenian.ttf');
-  await loadFont(
-    'MaterialIcons',
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
-}
 
 Future<void> _captureBoundary(
   WidgetTester tester,
@@ -69,7 +51,7 @@ void main() {
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
     SharedPreferences.setMockInitialValues({});
-    await _loadRealFonts();
+    await loadVisualFonts();
     await CurriculumRepository.ensureLoaded();
     await PersianPronunciationEngine.ensureLoaded();
   });

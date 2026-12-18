@@ -48,6 +48,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   String _lastAutoRestoredAnchorKey = '';
   int? _activeDisplayUnitIndex;
   bool _isJumping = false;
+  bool _scrollCheckPending = false;
+  List<UnitItem>? _plannedUnits;
+  Map<String, PathRewardChestSpec> _plannedChests = const {};
 
   static const _sCurveOffsets = <double>[0, -60, -28, 42, 58, 0];
 
@@ -130,6 +133,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   }
 
   void _onPathScrolled() {
+    if (_scrollCheckPending || _isJumping) return;
+    _scrollCheckPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollCheckPending = false;
+      _updateVisibleUnit();
+    });
+  }
+
+  void _updateVisibleUnit() {
     if (_isJumping || !mounted || !_scrollController.hasClients) return;
     // Detect which mounted unit banner is currently closest to the top of the viewport
     int? bestIdx;
@@ -215,6 +227,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   }) async {
     if (targetUnitIndex < 0 || targetUnitIndex >= units.length) return;
 
+    if (!mounted) return;
+    animate = animate && !MediaQuery.disableAnimationsOf(context);
     final destUnit = units[targetUnitIndex];
     final anchorKey = '${ctrl.activeCourse.id}_${level.badge.toLowerCase()}_${destUnit.id}';
     _lastAutoRestoredAnchorKey = anchorKey;
@@ -326,10 +340,11 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required PolandController ctrl,
   }) async {
     if (!mounted || !_scrollController.hasClients) return;
+    final animate = !MediaQuery.disableAnimationsOf(context);
     _isJumping = true;
     try {
       // Wait one frame for Offstage -> visible layout to settle
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted || !_scrollController.hasClients) return;
 
       final existingCtx = _lessonNodeKeys[lessonId]?.currentContext;
@@ -340,7 +355,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         await Scrollable.ensureVisible(
           existingCtx,
           alignment: 0.42,
-          duration: const Duration(milliseconds: 480),
+          duration: animate ? const Duration(milliseconds: 380) : Duration.zero,
           curve: Curves.easeOutCubic,
         );
         return;
@@ -355,17 +370,17 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         level: level,
         ctrl: ctrl,
         saveAnchor: false,
-        animate: true,
+        animate: animate,
       );
       if (!mounted || !_scrollController.hasClients) return;
       _isJumping = true;
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await WidgetsBinding.instance.endOfFrame;
       final loadedCtx = _lessonNodeKeys[lessonId]?.currentContext;
       if (loadedCtx != null && loadedCtx.mounted) {
         await Scrollable.ensureVisible(
           loadedCtx,
           alignment: 0.42,
-          duration: const Duration(milliseconds: 360),
+          duration: animate ? const Duration(milliseconds: 280) : Duration.zero,
           curve: Curves.easeOutCubic,
         );
       }
@@ -464,15 +479,19 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     }
 
     final borderColor = context.polandColors.border;
-    final orderedLessonIds = [
-      for (final u in allUnits)
-        for (final l in u.lessons) l.id,
-    ];
-    final pathChests = PathChestPlanner.planForLessonIds(
-      courseId: course.id,
-      levelCode: activeSection.level.badge,
-      orderedLessonIds: orderedLessonIds,
-    );
+    // A scroll or download tick changes the header, not the order of lessons.
+    if (!identical(_plannedUnits, allUnits)) {
+      _plannedUnits = allUnits;
+      _plannedChests = PathChestPlanner.planForLessonIds(
+        courseId: course.id,
+        levelCode: activeSection.level.badge,
+        orderedLessonIds: [
+          for (final unit in allUnits)
+            for (final lesson in unit.lessons) lesson.id,
+        ],
+      );
+    }
+    final pathChests = _plannedChests;
 
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,

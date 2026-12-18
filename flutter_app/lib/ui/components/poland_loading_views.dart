@@ -5,7 +5,6 @@ import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../system/audio_pack_downloader.dart';
 import '../theme/poland_colors.dart';
-import '../theme/poland_theme.dart';
 import 'animated_poland_panda.dart';
 import 'tactile_components.dart';
 
@@ -53,7 +52,17 @@ class _LtrLinearProgressBarState extends State<LtrLinearProgressBar>
     _shimmerCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _shimmerCtrl.value = 0.5;
+    } else if (!_shimmerCtrl.isAnimating) {
+      _shimmerCtrl.repeat();
+    }
   }
 
   @override
@@ -224,7 +233,17 @@ class _PolandSectionLoadingViewState extends State<PolandSectionLoadingView>
   late final AnimationController _pulseCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2000),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulseCtrl.value = 0.5;
+    } else if (!_pulseCtrl.isAnimating) {
+      _pulseCtrl.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -320,10 +339,20 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
   late final AnimationController _waveCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
-  )..repeat();
+  );
 
   Timer? _autoDismissTimer;
   bool _scheduledDismiss = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveCtrl.value = 0.5;
+    } else if (!_waveCtrl.isAnimating) {
+      _waveCtrl.repeat();
+    }
+  }
 
   @override
   void dispose() {

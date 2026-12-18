@@ -286,18 +286,18 @@ class _PolandRootShellState extends State<_PolandRootShell> {
         if (!_splashRemoved && !reduceMotion && !ctrl.startupFailed)
           Positioned.fill(
             child: IgnorePointer(
-            ignoring: !_showSplash,
-            child: AnimatedOpacity(
-              opacity: _showSplash ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOut,
-              onEnd: () {
-                if (!_showSplash && mounted) {
-                  setState(() => _splashRemoved = true);
-                }
-              },
-              child: _SplashOverlay(onTapSkip: _dismissSplash),
-            ),
+              ignoring: !_showSplash,
+              child: AnimatedOpacity(
+                opacity: _showSplash ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOut,
+                onEnd: () {
+                  if (!_showSplash && mounted) {
+                    setState(() => _splashRemoved = true);
+                  }
+                },
+                child: _SplashOverlay(onTapSkip: _dismissSplash),
+              ),
             ),
           ),
       ],
@@ -457,45 +457,45 @@ class _SplashOverlay extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight,
-                  border: Border.all(color: extra.glassBorder, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: extra.glassShadow,
-                      blurRadius: 28,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight,
+                    border: Border.all(color: extra.glassBorder, width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: extra.glassShadow,
+                        blurRadius: 28,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: const AnimatedPolandPanda(
+                    mood: PandaMood.eatingBamboo,
+                    size: 196,
+                  ),
                 ),
-                child: const AnimatedPolandPanda(
-                  mood: PandaMood.eatingBamboo,
-                  size: 196,
+                const SizedBox(height: 22),
+                Text(
+                  'مِسترا',
+                  style: context.tt.displaySmall?.copyWith(
+                    color: context.cs.onSurface,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 38,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'مِسترا',
-                style: context.tt.displaySmall?.copyWith(
-                  color: context.cs.onSurface,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 38,
+                const SizedBox(height: 6),
+                Text(
+                  'همراه هوشمند یادگیری با اُرا ✨',
+                  style: context.tt.titleMedium?.copyWith(
+                    color: extra.onMuted,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'همراه هوشمند یادگیری با اُرا ✨',
-                style: context.tt.titleMedium?.copyWith(
-                  color: extra.onMuted,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+              ],
             ),
           ),
         ),

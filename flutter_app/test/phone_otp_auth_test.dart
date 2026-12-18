@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,19 +17,12 @@ import 'package:poland/viewmodel/poland_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _capturePng(WidgetTester tester, GlobalKey key, String path) async {
-  await tester.runAsync(() async {
-    final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final img = await boundary.toImage(pixelRatio: 2.0);
-    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    final file = File(path);
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-  });
-}
+import 'support/visual_fonts.dart';
 
 void main() {
-  setUpAll(() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await loadVisualFonts();
     PolandDatabase.forceMemoryStore = true;
     SharedPreferences.setMockInitialValues({});
     final coursesJson = File('assets/curriculum/courses.json').readAsStringSync();
@@ -207,7 +198,7 @@ void main() {
     // Step 1: Enter Persian mobile digits and capture dark-mode PNG
     await tester.enterText(find.byKey(const Key('auth_phone_input')), '۰۹۱۲۳۴۵۶۷۸۹');
     await tester.pump();
-    await _capturePng(tester, rootKey, '../.visual_checks/r4_auth_phone_entry_dark.png');
+    await captureVisual(tester, rootKey, '../.visual_checks/r4_auth_phone_entry_dark.png');
 
     await tester.tap(find.byKey(const Key('auth_send_otp_btn')));
     await tester.pump();
@@ -220,9 +211,9 @@ void main() {
     expect(find.textContaining('ارسال مجدد کد تا'), findsOneWidget);
 
     // Step 2: Enter Persian 6-digit OTP and capture dark-mode PNG
-    await tester.enterText(find.byKey(const Key('auth_otp_input')), '۴۸۲۹۱۵');
+    await tester.enterText(find.byKey(const Key('auth_otp_input')), '۴۸۲ ۹۱۵');
     await tester.pump();
-    await _capturePng(tester, rootKey, '../.visual_checks/r4_auth_otp_verify_dark.png');
+    await captureVisual(tester, rootKey, '../.visual_checks/r4_auth_otp_verify_dark.png');
 
     await tester.tap(find.byKey(const Key('auth_verify_otp_btn')));
     await tester.pump();

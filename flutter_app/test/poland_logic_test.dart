@@ -11,7 +11,6 @@ import 'package:poland/data/curriculum/lesson_round_engine.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
 import 'package:poland/data/local/app_preferences.dart';
 import 'package:poland/data/local/poland_database.dart';
-import 'package:poland/data/local/poland_entities.dart';
 import 'package:poland/data/models/coach_models.dart';
 import 'package:poland/data/models/models.dart';
 import 'package:poland/data/poland_repository.dart';

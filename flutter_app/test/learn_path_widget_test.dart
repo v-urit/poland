@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
 import 'package:poland/data/curriculum/curriculum_repository.dart';
-import 'package:poland/data/curriculum/dynamic_vocab_path_builder.dart';
 import 'package:poland/data/local/poland_entities.dart';
 import 'package:poland/data/models/models.dart';
 import 'package:poland/system/audio_feedback_manager.dart';

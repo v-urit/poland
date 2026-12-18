@@ -51,6 +51,8 @@ class _LessonScreenState extends State<LessonScreen> {
   final SpeechToText _stt = SpeechToText();
   bool _sttListening = false;
   String _sttHeard = '';
+  String? _micError;
+  int _speechRequest = 0;
 
   @override
   void dispose() {
@@ -60,6 +62,9 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   void _resetForExercise(Exercise ex) {
+    _speechRequest++;
+    if (_sttListening) unawaited(_stt.cancel());
+    _micError = null;
     _lastExerciseId = ex.id;
     _selectedOption = null;
     _chosenWordBank.clear();
@@ -88,29 +93,46 @@ class _LessonScreenState extends State<LessonScreen> {
   Future<void> _toggleMic(String langTag) async {
     if (_sttListening) {
       await _stt.stop();
-      setState(() => _sttListening = false);
+      if (mounted) setState(() => _sttListening = false);
       return;
     }
+    final request = ++_speechRequest;
+    bool current() => mounted && request == _speechRequest;
+    const unavailable = 'میکروفون در دسترس نیست. دسترسی را بررسی کن یا تمرین را رد کن.';
+    setState(() {
+      _micError = null;
+      _sttHeard = '';
+    });
     try {
-      final ok = await _stt.initialize();
-      if (!ok) {
-        setState(() => _sttHeard = 'میکروفون در دسترس نیست — می‌تونی با دکمه «گفتم!» ادامه بدی.');
-        return;
-      }
-      setState(() {
-        _sttListening = true;
-        _sttHeard = '';
-      });
-      await _stt.listen(
-        localeId: langTag.replaceAll('-', '_'),
-        onResult: (res) {
-          if (mounted) {
-            setState(() => _sttHeard = res.recognizedWords);
+      final ok = await _stt.initialize(
+        onStatus: (status) {
+          if (mounted && _sttListening && (status == 'done' || status == 'notListening')) {
+            setState(() => _sttListening = false);
           }
         },
       );
+      if (!current()) return;
+      if (!ok) {
+        setState(() => _micError = unavailable);
+        return;
+      }
+      setState(() => _sttListening = true);
+      await _stt.listen(
+        localeId: langTag.replaceAll('-', '_'),
+        onResult: (res) {
+          if (!current()) return;
+          setState(() {
+            _sttHeard = res.recognizedWords;
+            if (res.finalResult) _sttListening = false;
+          });
+        },
+      );
     } catch (_) {
-      setState(() => _sttListening = false);
+      if (!current()) return;
+      setState(() {
+        _sttListening = false;
+        _micError = unavailable;
+      });
     }
   }
 
@@ -293,55 +315,65 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
 
                   // Bottom Check Button OR Animated Slide-Up Feedback Banner
-                  if (feedback != null && feedback.isSoClose)
-                    NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
-                  else
-                    AnimatedSwitcher(
-                    duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.bottomCenter,
-                      children: [
-                        for (final old in previous)
-                          ExcludeSemantics(child: IgnorePointer(child: old)),
-                        if (current != null) current,
-                      ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: max(86.0,
+                          (MediaQuery.sizeOf(context).height -
+                              MediaQuery.viewInsetsOf(context).bottom -
+                              MediaQuery.paddingOf(context).vertical) * 0.53),
                     ),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, anim) => SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.35),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
-                    ),
-                    child: feedback != null
-                        ? _FeedbackBanner(
-                            key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
-                            feedback: feedback,
-                            showUserComparison:
-                                ex is TypeTranslationExercise || ex is WordBankExercise,
-                            canSpeakCorrect: ex is! ImageSelectExercise && !feedback.isCorrect &&
-                                PersianPronunciationEngine.looksLikeForeignText(
-                                  feedback.correctAnswer,
-                                  session.courseId,
-                                ),
-                            onSpeakCorrect: () =>
-                                _speak(feedback.correctAnswer, session.ttsLanguageTag),
-                            onAskPanda: ctrl.askAiWhy,
-                            onContinue: () {
-                              if (session.outOfHearts) {
-                                ctrl.exitSession();
-                              } else {
-                                ctrl.advanceExercise();
-                              }
-                            },
-                          )
-                        : Padding(
-                            key: ValueKey('act_${ex.id}'),
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-                            child: _buildPrimaryActionButton(context, session, ex, ctrl),
+                    child: SingleChildScrollView(
+                      primary: false,
+                        child: feedback != null && feedback.isSoClose
+                            ? NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
+                            : AnimatedSwitcher(
+                            duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.bottomCenter,
+                              children: [
+                                for (final old in previous)
+                                  ExcludeSemantics(child: IgnorePointer(child: old)),
+                                if (current != null) current,
+                              ],
+                            ),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, anim) => SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.35),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: FadeTransition(opacity: anim, child: child),
+                            ),
+                            child: feedback != null
+                                ? _FeedbackBanner(
+                                    key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
+                                    feedback: feedback,
+                                    showUserComparison:
+                                        ex is TypeTranslationExercise || ex is WordBankExercise,
+                                    canSpeakCorrect: ex is! ImageSelectExercise && !feedback.isCorrect &&
+                                        PersianPronunciationEngine.looksLikeForeignText(
+                                          feedback.correctAnswer,
+                                          session.courseId,
+                                        ),
+                                    onSpeakCorrect: () =>
+                                        _speak(feedback.correctAnswer, session.ttsLanguageTag),
+                                    onAskPanda: ctrl.askAiWhy,
+                                    onContinue: () {
+                                      if (session.outOfHearts) {
+                                        ctrl.exitSession();
+                                      } else {
+                                        ctrl.advanceExercise();
+                                      }
+                                    },
+                                  )
+                                : Padding(
+                                    key: ValueKey('act_${ex.id}'),
+                                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                                    child: _buildPrimaryActionButton(context, session, ex, ctrl),
+                                  ),
                           ),
+                    ),
                   ),
                 ],
               ),
@@ -1117,6 +1149,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   child: Icon(
                     _sttListening ? Icons.stop_rounded : Icons.mic_rounded,
+                    semanticLabel: _sttListening ? 'پایان ضبط' : 'شروع ضبط تلفظ',
                     color: _sttListening ? Colors.white : context.cs.onPrimary,
                     size: 42,
                   ),
@@ -1127,7 +1160,7 @@ class _LessonScreenState extends State<LessonScreen> {
             Text(
               _sttListening
                   ? 'در حال گوش دادن... با صدای واضح بگو 🎙️'
-                  : (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
+                  : _micError ?? (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium,
             ),
@@ -1228,10 +1261,12 @@ class _LessonScreenState extends State<LessonScreen> {
       case SpeakingExercise():
         return TactileButton(
           text: _sttHeard.trim().isNotEmpty ? 'بررسی تلفظ 🎙️' : 'گفتم! ادامه بده',
-          onPressed: () => ctrl.submitAnswer(
-            _sttHeard.trim().isNotEmpty ? _sttHeard.trim() : ex.targetText,
-            forceCorrect: _sttHeard.trim().isEmpty,
-          ),
+          onPressed: _sttListening
+              ? null
+              : () => ctrl.submitAnswer(
+                    _sttHeard.trim().isNotEmpty ? _sttHeard.trim() : ex.targetText,
+                    forceCorrect: _sttHeard.trim().isEmpty,
+                  ),
         );
       case ImageSelectExercise():
       case ChatCompleteExercise():

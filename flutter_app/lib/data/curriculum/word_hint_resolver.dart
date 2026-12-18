@@ -9,7 +9,9 @@ import 'distractor_quality_filter.dart';
 class WordHintResolver {
   WordHintResolver._();
 
-  static final Map<String, Map<String, List<String>>> _courseTokenCache = {};
+  static final _courseTokenCache =
+      <String, (List<CefrVocabEntry>, LanguageCourse?, Map<String, List<String>>)>{};
+  static final _hanWord = RegExp(r'^[\u3400-\u9fff]+$');
 
   /// Curated high-frequency grammar words, pronouns, connectors, articles & café essentials
   /// across all 9 languages so common words in sentences (like "oder", "mit", "et", "я")
@@ -370,7 +372,7 @@ class WordHintResolver {
   }) {
     if (sentence.isEmpty) return const [];
 
-    if (courseId == 'zh') {
+    if (courseId.trim().toLowerCase() == 'zh') {
       return _tokenizeChinese(sentence, courseId: courseId, localOverrides: localOverrides);
     }
 
@@ -401,10 +403,13 @@ class WordHintResolver {
     final out = <WordTokenPiece>[];
     var i = 0;
     while (i < sentence.length) {
-      final ch = sentence[i];
-      if (ch.trim().isEmpty || RegExp(r'[،؟。！？,.!?\s]').hasMatch(ch)) {
+      final code = sentence.codeUnitAt(i);
+      final isPair = code >= 0xd800 && code <= 0xdbff && i + 1 < sentence.length &&
+          sentence.codeUnitAt(i + 1) >= 0xdc00 && sentence.codeUnitAt(i + 1) <= 0xdfff;
+      final ch = isPair ? sentence.substring(i, i + 2) : sentence[i];
+      if (!_hanWord.hasMatch(ch)) {
         out.add(WordTokenPiece(display: ch, hints: const []));
-        i++;
+        i += ch.length;
         continue;
       }
       // Greedy 2-char / 3-char Hanzi word match first so compounds stay united
@@ -412,8 +417,11 @@ class WordHintResolver {
       for (var len = 3; len >= 1; len--) {
         if (i + len > sentence.length) continue;
         final slice = sentence.substring(i, i + len);
-        final local = localOverrides?[_cleanToken(slice)];
-        if ((local != null && local.isNotEmpty) || index.containsKey(_cleanToken(slice))) {
+        // Normalization strips punctuation. Check the original slice first so
+        // a question mark or space never becomes part of a clickable word.
+        if (!_hanWord.hasMatch(slice)) continue;
+        final local = localOverrides?[slice];
+        if ((local != null && local.isNotEmpty) || index.containsKey(slice)) {
           matchedWord = slice;
           break;
         }
@@ -440,9 +448,9 @@ class WordHintResolver {
     final cached = _courseTokenCache[cid];
     // Refresh dynamically if CEFR cache grew after initial build
     final entries = CefrVocabBankRepository.cachedEntriesForCourse(cid);
-    final expectedKey = '${cid}_${entries.length}_${CurriculumRepository.isLoaded}';
-    if (cached != null && cached['__sig__']?.firstOrNull == expectedKey) {
-      return cached;
+    final course = CurriculumRepository.getCourseIfLoaded(cid);
+    if (cached != null && identical(cached.$1, entries) && identical(cached.$2, course)) {
+      return cached.$3;
     }
 
     final map = <String, List<String>>{};
@@ -487,8 +495,7 @@ class WordHintResolver {
     }
 
     // 3. Loaded curated course exercises
-    if (CurriculumRepository.isLoaded) {
-      final course = CurriculumRepository.getCourse(cid);
+    if (course != null) {
       for (final sec in course.sections) {
         for (final unit in sec.units) {
           for (final lesson in unit.lessons) {
@@ -525,8 +532,7 @@ class WordHintResolver {
       }
     }
 
-    map['__sig__'] = [expectedKey];
-    _courseTokenCache[cid] = map;
+    _courseTokenCache[cid] = (entries, course, map);
     return map;
   }
 
@@ -556,8 +562,4 @@ class WordTokenPiece {
   const WordTokenPiece({required this.display, required this.hints});
 
   bool get hasHint => hints.isNotEmpty;
-}
-
-extension _IterableFirstOrNullGloss<T> on Iterable<T> {
-  T? get firstOrNull => isEmpty ? null : first;
 }
