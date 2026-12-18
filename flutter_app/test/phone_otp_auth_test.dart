@@ -77,6 +77,12 @@ void main() {
 
     expect(ctrl.settings.isSignedIn, isFalse);
     expect(ctrl.shouldShowAuthOnboarding, isTrue);
+    ctrl.enterGuest();
+    expect(ctrl.shouldShowAuthOnboarding, isFalse);
+    expect(ctrl.settings.isSignedIn, isFalse);
+    expect(ctrl.unlimitedHearts, isFalse);
+    ctrl.leaveGuest();
+    expect(ctrl.shouldShowAuthOnboarding, isTrue);
   });
 
   testWidgets('A compact phone respects the server retry delay and keeps edits usable', (tester) async {

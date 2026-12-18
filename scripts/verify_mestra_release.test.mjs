@@ -48,7 +48,7 @@ test('Security: no hardcoded real API keys or keystore secrets exist in tracked 
   assert.match(gitignore, /flutter_app\/android\/key\.properties/);
 });
 
-test('Phone-only auth: Google Sign-In and legacy password routes are completely removed', () => {
+test('Phone auth with a local guest preview: Google Sign-In and legacy password routes are completely removed', () => {
   assert.equal(fs.existsSync(path.join(ROOT, 'backend/internal/auth/google.go')), false);
   assert.equal(fs.existsSync(path.join(ROOT, 'flutter_app/lib/system/google_sign_in_manager.dart')), false);
 
@@ -73,15 +73,15 @@ test('Phone-only auth: Google Sign-In and legacy password routes are completely 
   assert.match(authService, /MST-/);
 
   const authScreen = read('flutter_app/lib/ui/screens/auth_screen.dart');
-  assert.equal(authScreen.includes('continueAsGuest'), false);
+  assert.match(authScreen, /ctrl\.enterGuest/);
   assert.equal(authScreen.includes('شروع سریع به‌صورت مهمان'), false);
 
   const mainDart = read('flutter_app/lib/main.dart');
-  assert.match(mainDart, /else if \(!ctrl\.settings\.isSignedIn\)/);
+  assert.match(mainDart, /else if \(ctrl\.shouldShowAuthOnboarding\)/);
 
   const controller = read('flutter_app/lib/viewmodel/poland_controller.dart');
-  assert.equal(controller.includes('continueAsGuest'), false);
-  assert.match(controller, /bool get shouldShowAuthOnboarding => !settings\.isSignedIn;/);
+  assert.match(controller, /void leaveGuest\(\)/);
+  assert.match(controller, /bool get shouldShowAuthOnboarding => !settings\.isSignedIn && !guestMode;/);
   assert.match(controller, /verifyActiveSessionWithServer/);
 
   const prefs = read('flutter_app/lib/data/local/app_preferences.dart');

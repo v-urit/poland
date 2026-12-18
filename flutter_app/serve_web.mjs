@@ -400,59 +400,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && urlPath === '/api/v1/coach/managed-chat') {
-      if (userKey) return sendJson(res, 403, { code: 'SUBSCRIPTION_REQUIRED', error: 'گفتگو در پیش‌نمایش رایگان فعال نیست.' });
-      let body;
-      try {
-        body = await readJsonBody(req, 32 * 1024);
-      } catch (e) {
-        return sendJson(res, e.statusCode || 400, {
-          error: e.statusCode === 413 ? 'حجم پیام بیش از حد مجاز است.' : 'ساختار درخواست نامعتبر است.',
-        });
-      }
-      const requestId = resolveRequestId(req, typeof body.requestId === 'string' ? body.requestId : '');
-      // Tier is always server-authoritative (free in preview mode; PostgreSQL users.subscription_tier in Go backend)
-      const result = await kayaCoach.sendChat({
-        userKey,
-        tier: 'free',
-        requestId,
-        targetLanguage: body.targetLanguage,
-        message: body.message ?? body.content,
-        history: body.history,
-        learnerSummary: body.learnerSummary,
-        contextPrompt: body.contextPrompt,
-        thinkingEnabled: body.thinkingEnabled === true,
-      });
-      const headers = { 'X-Request-Id': result.requestId || requestId };
-      if (!result.ok) {
-        return sendJson(
-          res,
-          result.status,
-          {
-            error: result.error,
-            code: result.code,
-            requestId: result.requestId || requestId,
-            retryAfterSeconds: result.retryAfterSeconds ?? 0,
-            quota: result.quota,
-          },
-          headers
-        );
-      }
-      return sendJson(
-        res,
-        200,
-        {
-          requestId: result.requestId || requestId,
-          reply: result.reply,
-          detectedMistakes: Array.isArray(result.detectedMistakes) ? result.detectedMistakes : [],
-          thinkingContent: result.thinkingContent,
-          thinkingUsed: result.thinkingUsed === true,
-          modelUsed: result.modelUsed,
-          providerUsed: result.providerUsed,
-          usage: result.usage,
-          quota: result.quota,
-        },
-        headers
-      );
+      return sendJson(res, 403, { code: 'SUBSCRIPTION_REQUIRED', error: 'گفتگو در پیش‌نمایش رایگان فعال نیست.' });
     }
 
     if (req.method === 'POST' && urlPath === '/api/v1/coach/explain') {

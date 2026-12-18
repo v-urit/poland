@@ -41,6 +41,21 @@ Future<void> _capturePng(WidgetTester tester, GlobalKey key, String path) async 
 }
 
 void main() {
+  test('Plus stops at 50 and Pro has no daily or Thinking limit', () {
+    final plus = CoachQuotaStatus.fromJson({
+      'tier': 'plus', 'dailyLimit': 50, 'usedToday': 49, 'thinkingDailyLimit': 0,
+    });
+    expect(plus.remainingToday, 1);
+    expect(plus.isThinkingLimitReached, isTrue);
+    expect(plus.copyWith(usedToday: 50).isDailyLimitReached, isTrue);
+    final pro = CoachQuotaStatus.fromJson({
+      'tier': 'pro', 'dailyLimit': -1, 'thinkingDailyLimit': -1,
+      'usedToday': 500, 'thinkingAllowed': true,
+    });
+    expect(pro.isDailyLimitReached, isFalse);
+    expect(pro.isThinkingLimitReached, isFalse);
+  });
+
   setUpAll(() {
     PolandDatabase.forceMemoryStore = true;
     SharedPreferences.setMockInitialValues({});
@@ -408,6 +423,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'onboarding_done': true,
       'auth_token': 'test_active_session_token',
+      'remote_user_id': 'paid_learner',
       'auth_provider': 'phone',
     });
     final shardRaw = File('assets/vocab/en/a1.json').readAsStringSync();
@@ -422,6 +438,9 @@ void main() {
     mainCtrl.selectTab(2); // Coach tab
     await mainCtrl.ensureUnifiedLevelPath(CourseLevel.basic, courseId: 'en');
     final coachCtrl = CoachController();
+    await coachCtrl.syncAccount(accountKey: mainCtrl.activeAccountKey, appSettings: mainCtrl.settings);
+    coachCtrl.quotaStatus = const CoachQuotaStatus(tier: 'pro');
+    mainCtrl.syncPaidAccount(mainCtrl.activeAccountKey);
     final appKey = GlobalKey();
 
     await tester.pumpWidget(

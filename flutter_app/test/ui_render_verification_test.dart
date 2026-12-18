@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:poland/viewmodel/coach_controller.dart';
+import 'package:poland/data/models/coach_models.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -331,6 +333,10 @@ void main() {
     expect(find.textContaining('آیکون پویا'), findsNothing);
     await _captureBoundary(tester, rootKey, '../.visual_checks/09_profile.png');
 
+    final coach = tester.element(find.byType(PolandApp)).read<CoachController>();
+    coach.quotaStatus = const CoachQuotaStatus(tier: 'pro');
+    ctrl.syncPaidAccount(ctrl.activeAccountKey);
+    await tester.pump();
     // Switch directly to Chat via the Chat orb beside Profile (1 single tap!)
     await tester.tap(find.byKey(const Key('expandable_tab_chat_orb')));
     await tester.pump();
@@ -341,16 +347,16 @@ void main() {
     // Verify BYOK API settings are completely removed and managed daily quota is displayed
     expect(find.text('تنظیمات API و مدل'), findsNothing);
     expect(find.textContaining('کلید API اختصاصی'), findsNothing);
-    expect(find.textContaining('سهمیه امروز: 10 از 10 پیام'), findsOneWidget);
+    expect(find.textContaining('گفتگوی نامحدود'), findsOneWidget);
 
     await tester.tap(find.textContaining('شروع گفتگوی جدید'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('تحلیل عمیق‌تر: خاموش'), findsOneWidget);
-    await tester.tap(find.text('تحلیل عمیق‌تر: خاموش'));
+    expect(find.text('تحلیل عمیق'), findsOneWidget);
+    await tester.tap(find.text('تحلیل عمیق'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('تحلیل عمیق‌تر: روشن'), findsOneWidget);
+    expect(find.text('تحلیل عمیق روشن'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/12_coach_chat.png');
 
     // Open Curriculum Context Sidebar -> verify Select All units + inline Unit 1 lessons tree

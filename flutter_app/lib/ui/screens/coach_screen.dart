@@ -25,6 +25,7 @@ class CoachScreen extends StatefulWidget {
 
 class _CoachScreenState extends State<CoachScreen> {
   final _chatScaffoldKey = GlobalKey<ScaffoldState>();
+  bool _preparing = false;
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
 
@@ -829,7 +830,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputCtrl,
-                        enabled: !coachCtrl.isSending && !quota.isDailyLimitReached,
+                        enabled: !_preparing && !coachCtrl.isSending && !quota.isDailyLimitReached,
                         minLines: 1,
                         maxLines: 3,
                         maxLength: CoachController.maxInputChars,
@@ -868,7 +869,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       tooltip: coachCtrl.cooldownSecondsLeft > 0
                           ? 'لطفاً ${coachCtrl.cooldownSecondsLeft} ثانیه صبر کن'
                           : 'ارسال پیام',
-                      onPressed: coachCtrl.canSendNow
+                      onPressed: !_preparing && coachCtrl.canSendNow
                           ? () => _send(coachCtrl, mainCtrl, convCourse)
                           : null,
                       style: IconButton.styleFrom(
@@ -904,35 +905,42 @@ class _CoachScreenState extends State<CoachScreen> {
     LanguageCourse course,
   ) async {
     final text = _inputCtrl.text.trim();
-    if (text.isEmpty || !coachCtrl.canSendNow) return;
+    if (text.isEmpty || _preparing || !coachCtrl.canSendNow) return;
     if (text.runes.length > CoachController.maxInputChars) {
       mainCtrl.showBanner('حداکثر طول پیام ۱۰۰۰ نویسه است.');
       return;
     }
-    _inputCtrl.clear();
-    _scrollToBottom();
-
-    UnifiedLevelPath? unifiedPath;
-    final conv = coachCtrl.activeConversation;
-    if (conv != null && conv.contextEnabled && conv.cefrLevel.trim().isNotEmpty) {
-      final level = CourseLevel.fromName(conv.cefrLevel);
-      unifiedPath = mainCtrl.unifiedPathFor(course.id, level) ??
-          await mainCtrl.ensureUnifiedLevelPath(level, courseId: course.id);
+    setState(() => _preparing = true);
+    try {
+      final conv = coachCtrl.activeConversation;
+      final account = coachCtrl.accountKey;
+      UnifiedLevelPath? unifiedPath;
+      if (conv != null && conv.contextEnabled && conv.cefrLevel.trim().isNotEmpty) {
+        final level = CourseLevel.fromName(conv.cefrLevel);
+        unifiedPath = mainCtrl.unifiedPathFor(course.id, level) ??
+            await mainCtrl.ensureUnifiedLevelPath(level, courseId: course.id);
+      }
+      if (!mounted || account != coachCtrl.accountKey ||
+          conv?.id != coachCtrl.activeConversation?.id || !coachCtrl.canSendNow) return;
+      _inputCtrl.clear();
+      _scrollToBottom();
+      await coachCtrl.sendMessage(
+        rawText: text,
+        course: course,
+        completionCounts: mainCtrl.completionCounts,
+        mistakes: mainCtrl.mistakes,
+        unifiedPath: unifiedPath,
+        onMistakesDetected: (detected) async {
+          await mainCtrl.recordCoachChatMistakes(
+            courseId: course.id,
+            detectedMistakes: detected,
+          );
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _preparing = false);
     }
-
-    await coachCtrl.sendMessage(
-      rawText: text,
-      course: course,
-      completionCounts: mainCtrl.completionCounts,
-      mistakes: mainCtrl.mistakes,
-      unifiedPath: unifiedPath,
-      onMistakesDetected: (detected) async {
-        await mainCtrl.recordCoachChatMistakes(
-          courseId: course.id,
-          detectedMistakes: detected,
-        );
-      },
-    );
+    if (!mounted) return;
     _scrollToBottom();
   }
 
