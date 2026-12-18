@@ -283,32 +283,39 @@ class _LessonScreenState extends State<LessonScreen> {
 
                   // Exercise Content
                   Expanded(
-                    child: SingleChildScrollView(
-                      key: ValueKey('exercise-${session.currentIndex}-${ex.id}'),
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0.0, end: 1.0),
-                        duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        builder: (_, t, child) => Transform.translate(
-                          offset: Offset(0, 8 * (1 - t)),
-                          child: Opacity(opacity: 0.80 + 0.20 * t, child: child),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (previousMistake)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Chip(
-                                  avatar: Icon(Icons.replay_rounded, color: context.polandColors.idleInk),
-                                  backgroundColor: context.polandColors.idleTint,
-                                  label: const Text('اشتباه قبلی'),
+                    child: Align(
+                      // Use some of the free space on tall screens. Typing and
+                      // word selection stay top-aligned as the answer changes.
+                      alignment: ex is ImageSelectExercise || ex is ChatCompleteExercise
+                          ? const Alignment(0, -0.48)
+                          : Alignment.topCenter,
+                      child: SingleChildScrollView(
+                        key: ValueKey('exercise-${session.currentIndex}-${ex.id}'),
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: 1.0),
+                          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, t, child) => Transform.translate(
+                            offset: Offset(0, 8 * (1 - t)),
+                            child: Opacity(opacity: 0.80 + 0.20 * t, child: child),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (previousMistake)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Chip(
+                                    avatar: Icon(Icons.replay_rounded, color: context.polandColors.idleInk),
+                                    backgroundColor: context.polandColors.idleTint,
+                                    label: const Text('اشتباه قبلی'),
+                                  ),
                                 ),
-                              ),
-                            _buildExerciseBody(context, session, ex, feedback != null, ctrl),
-                          ],
+                              _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -2453,32 +2460,37 @@ class _SpellingTileChip extends StatelessWidget {
         : context.polandColors.borderShadow;
     final bgColor = selected ? context.cs.surfaceContainerHighest : context.cs.surface;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 110),
-        constraints: BoxConstraints(
-          minWidth: compact ? 44 : 56,
-          minHeight: compact ? 44 : 42,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 12 : 14,
-          vertical: compact ? 9 : 9,
-        ),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 2),
-          boxShadow: [
-            BoxShadow(color: shadowColor, offset: const Offset(0, 3)),
-          ],
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: compact
-              ? context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)
-              : context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 110),
+          constraints: BoxConstraints(
+            minWidth: compact ? 44 : 56,
+            minHeight: 46,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor, width: 2),
+            boxShadow: [
+              BoxShadow(color: shadowColor, offset: const Offset(0, 3)),
+            ],
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: compact
+                ? context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)
+                : context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ),
       ),
     );

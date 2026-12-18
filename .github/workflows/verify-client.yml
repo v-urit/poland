@@ -72,34 +72,6 @@ jobs:
             test -s ".visual_checks/$name.png"
             file ".visual_checks/$name.png"
           done
-      - name: Inspect small thumbnails of the five synthetic widget fixtures
-        if: ${{ !cancelled() && github.head_ref == 'codex/mestra-release-and-ux' }}
-        run: |
-          cat > "$RUNNER_TEMP/WidgetPreview.java" <<'JAVA'
-          import java.io.*;
-          import java.awt.image.*;
-          import javax.imageio.ImageIO;
-          import java.util.Base64;
-          class WidgetPreview {
-            public static void main(String[] args) throws Exception {
-              for (String name : args) {
-                var png = ImageIO.read(new File(".visual_checks/" + name + ".png"));
-                int width = png.getWidth() / 2, height = png.getHeight() / 2;
-                var preview = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-                var g = preview.createGraphics();
-                g.drawImage(png.getScaledInstance(width, height, java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null);
-                g.dispose();
-                var bytes = new ByteArrayOutputStream();
-                ImageIO.write(preview, "jpg", bytes);
-                var data = Base64.getEncoder().encodeToString(bytes.toByteArray());
-                for (int i = 0; i < data.length(); i += 1024) {
-                  System.out.println("WIDGET " + name + " " + data.substring(i, Math.min(i + 1024, data.length())));
-                }
-              }
-            }
-          }
-          JAVA
-          java -Djava.awt.headless=true "$RUNNER_TEMP/WidgetPreview.java" r4_auth_phone_entry_dark r4_auth_otp_verify_dark lesson_image lesson_dialogue lesson_retry
       - name: Save synthetic UI previews
         if: ${{ inputs.save_previews == true }}
         uses: actions/upload-artifact@v4

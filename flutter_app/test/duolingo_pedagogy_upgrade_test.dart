@@ -317,11 +317,11 @@ void main() {
       const chatEx = ChatCompleteExercise(
         id: 'ui_chat_1',
         promptFa: 'گفت‌وگو رو کامل کن',
-        speakerLineTarget: 'Tee oder Kaffee?',
+        speakerLineTarget: 'Tea or coffee?',
         speakerLineFa: 'چای یا قهوه؟',
-        options: ['Tee, bitte!', 'Hallo!'],
-        correctAnswer: 'Tee, bitte!',
-        grammarTipFa: 'bitte یعنی لطفاً',
+        options: ['Tea, please!', 'Hello!'],
+        correctAnswer: 'Tea, please!',
+        grammarTipFa: 'please یعنی لطفاً',
         speakerAvatarSeed: 2,
       );
 
@@ -380,13 +380,13 @@ void main() {
 
       // 2. ChatCompleteExercise shows speaker bubble and reply options
       expect(find.text('گفت‌وگو رو کامل کن'), findsOneWidget);
-      expect(find.text('Tee, bitte!'), findsOneWidget);
-      expect(find.text('Hallo!'), findsOneWidget);
+      expect(find.text('Tea, please!'), findsOneWidget);
+      expect(find.text('Hello!'), findsOneWidget);
 
       // Advance to WordBankExercise with isPreviousMistake + So-Close trigger
       await tester.pump(const Duration(milliseconds: 260));
       await captureVisual(tester, lessonKey, '../.visual_checks/lesson_dialogue.png');
-      await tester.tap(find.text('Tee, bitte!'));
+      await tester.tap(find.text('Tea, please!'));
       await tester.pump();
       await tester.tap(find.text('بررسی پاسخ'));
       await tester.pump(const Duration(milliseconds: 260));
@@ -396,7 +396,12 @@ void main() {
       await tester.pump();
 
       expect(find.text('اشتباه قبلی'), findsOneWidget);
-      await ctrl.submitAnswer('Tea coffee');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Tea'));
+      await tester.pump();
+      await tester.tap(find.text('coffee'));
+      await tester.pump();
+      await tester.tap(find.text('بررسی پاسخ'));
       await tester.pump();
 
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsOneWidget);
@@ -407,6 +412,14 @@ void main() {
       await tester.tap(find.text('تلاش دوباره'));
       await tester.pump();
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsNothing);
+      // The selected words survive the retry. Move coffee after the missing "or".
+      for (final word in ['coffee', 'or', 'coffee']) {
+        await tester.tap(find.text(word));
+        await tester.pump();
+      }
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump();
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
     });
   });
 }

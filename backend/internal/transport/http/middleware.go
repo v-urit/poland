@@ -22,10 +22,11 @@ func SecurityHeadersMiddleware(isProd bool, allowedOrigins map[string]bool) fibe
 		}
 
 		origin := strings.TrimSpace(c.Get("Origin"))
+		c.Vary("Origin")
 		if origin != "" && allowedOrigins[origin] {
 			c.Set("Access-Control-Allow-Origin", origin)
-			c.Set("Vary", "Origin")
-			c.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			c.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Coach-User, X-Idempotency-Key, X-Request-Id")
+			c.Set("Access-Control-Expose-Headers", "X-Request-Id, Retry-After")
 			c.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		}
 		if c.Method() == fiber.MethodOptions {

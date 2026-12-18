@@ -158,6 +158,7 @@ class DialoguePrompt extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 180);
+    final awaitingReply = reply == null && exercise.replyPrefixTarget.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -215,11 +216,15 @@ class DialoguePrompt extends StatelessWidget {
               ),
             ),
             child: Text(
-              [exercise.replyPrefixTarget, reply ?? '…'].where((s) => s.isNotEmpty).join(' '),
-              textDirection: courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-              style: context.tt.titleMedium?.copyWith(
-                color: reply == null ? context.cs.onSurfaceVariant : context.cs.onPrimary,
-              ),
+              awaitingReply
+                  ? 'پاسخت را از پایین انتخاب کن'
+                  : [exercise.replyPrefixTarget, reply ?? '…'].where((s) => s.isNotEmpty).join(' '),
+              textDirection: awaitingReply || courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+              style: awaitingReply
+                  ? context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant)
+                  : context.tt.titleMedium?.copyWith(
+                      color: reply == null ? context.cs.onSurfaceVariant : context.cs.onPrimary,
+                    ),
             ),
           ),
         ),

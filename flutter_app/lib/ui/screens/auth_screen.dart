@@ -254,8 +254,10 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
           child: SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
+            child: AnimatedAlign(
+              duration: transition,
+              curve: Curves.easeOutCubic,
+              alignment: compact ? Alignment.topCenter : const Alignment(0, -0.40),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: SingleChildScrollView(
@@ -445,6 +447,7 @@ class _AuthScreenState extends State<AuthScreen> {
           },
           decoration: InputDecoration(
             labelText: 'شماره موبایل',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             errorText: !phoneValid && IranPhoneHelper.normalizeOtpDigits(_phoneCtrl.text).length >= 11
                 ? 'شماره موبایل را بررسی کن'
                 : null,
@@ -581,6 +584,7 @@ class _AuthScreenState extends State<AuthScreen> {
           decoration: InputDecoration(
             counterText: '',
             labelText: 'کد تأیید',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             hintText: List.filled(_codeLength, '•').join(' '),
             hintStyle: TextStyle(
               letterSpacing: 6,

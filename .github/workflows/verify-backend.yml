@@ -8,16 +8,21 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - ".github/workflows/verify-backend.yml"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   verify-go:
-    name: Go Vet & Build
+    name: Go Vet, Test & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Backend Only
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             backend
           sparse-checkout-cone-mode: true
@@ -26,11 +31,12 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.22"
-          cache-dependency-path: backend/go.sum
+          cache-dependency-path: backend/go.mod
 
-      - name: Vet & Build Go Backend
+      - name: Vet, Test & Build Go Backend
         working-directory: backend
         run: |
           go mod tidy
           go vet ./...
+          go test ./...
           go build ./cmd/server
