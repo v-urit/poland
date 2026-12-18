@@ -398,6 +398,12 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
+              if (ctrl.guestMode)
+                FilledButton.icon(
+                  onPressed: ctrl.leaveGuest,
+                  icon: const Icon(Icons.login_rounded),
+                  label: const Text('ورود با شماره موبایل'),
+                ),
               if (settings.isSignedIn)
                 OutlinedButton.icon(
                   onPressed: ctrl.signOut,

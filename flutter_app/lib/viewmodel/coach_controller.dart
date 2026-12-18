@@ -52,6 +52,7 @@ class CoachController extends ChangeNotifier {
   bool isLoadingList = false;
   bool isLoadingMessages = false;
   bool isSending = false;
+  Timer? _quotaTimer;
   bool isGeneratingPractice = false;
 
   /// Per-message thinking toggle inside active chat (server caps thinking to low budget).
@@ -96,6 +97,7 @@ class CoachController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _quotaTimer?.cancel();
     _accountRevision++;
     _cooldownTimer?.cancel();
     super.dispose();
@@ -158,6 +160,12 @@ class CoachController extends ChangeNotifier {
     isLoadingMessages = false;
     isGeneratingPractice = false;
     _accountKey = normalizedKey;
+    _quotaTimer?.cancel();
+    if (_canUseRemoteAccountCoach) {
+      _quotaTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+        if (!isSending) unawaited(refreshQuota());
+      });
+    }
     AudioFeedbackManager.instance.activeAccountKey = normalizedKey;
     _isLoadedForAccount = true;
     activeConversation = null;
@@ -518,10 +526,12 @@ class CoachController extends ChangeNotifier {
     UnifiedLevelPath? unifiedPath,
     Future<void> Function(List<CoachDetectedMistake> detected)? onMistakesDetected,
   }) async {
-    var text = rawText.trim();
+    final text = rawText.trim();
     if (text.isEmpty || isSending) return;
-    if (text.length > maxInputChars) {
-      text = text.substring(0, maxInputChars).trim();
+    if (text.runes.length > maxInputChars) {
+      errorMessage = 'حداکثر طول پیام ۱۰۰۰ نویسه است.';
+      notifyListeners();
+      return;
     }
 
     if (cooldownSecondsLeft > 0) {

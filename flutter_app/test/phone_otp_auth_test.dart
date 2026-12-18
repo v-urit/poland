@@ -232,11 +232,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    // Zero Google, Email/Password, Guest bypass, cloud-save, or 6-digit SMS subtitle on AuthScreen
+    // Zero Google, Email/Password, cloud-save, or 6-digit SMS subtitle on AuthScreen
     expect(find.textContaining('گوگل'), findsNothing);
     expect(find.textContaining('ایمیل'), findsNothing);
     expect(find.textContaining('رمز عبور'), findsNothing);
-    expect(find.textContaining('مهمان'), findsNothing);
+    expect(find.text('ورود به عنوان مهمان'), findsOneWidget);
     expect(find.textContaining('ذخیره ابری'), findsNothing);
     expect(find.textContaining('پیامک می‌شود'), findsNothing);
     expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);

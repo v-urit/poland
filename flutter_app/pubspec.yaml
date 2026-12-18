@@ -43,7 +43,6 @@ flutter:
     - assets/vocab/ru/
     - assets/vocab/zh/
     - assets/vocab/hy/
-    - assets/images/
   fonts:
     - family: Vazirmatn
       fonts:

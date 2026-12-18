@@ -79,9 +79,9 @@ class _QuestBoxBadgeState extends State<QuestBoxBadge>
       child: AnimatedBuilder(
         animation: _pulseCtrl,
         builder: (context, _) {
-          final t = _pulseCtrl.value;
-          final bob = _shouldAnimate ? math.sin(t * math.pi) * -3.5 : 0.0;
-          final tilt = _shouldAnimate ? math.sin(t * math.pi * 2) * 0.035 : 0.0;
+          final t = MediaQuery.disableAnimationsOf(context) ? 0.0 : Curves.easeInOutSine.transform(_pulseCtrl.value);
+          final bob = _shouldAnimate ? math.sin(t * math.pi) * -2.6 : 0.0;
+          final tilt = _shouldAnimate ? math.sin(t * math.pi * 2) * 0.022 : 0.0;
           final scale = _shouldAnimate ? 1.0 + math.sin(t * math.pi) * 0.055 : 1.0;
 
           return Transform.translate(
@@ -465,6 +465,32 @@ class _CleanVectorChestPainter extends CustomPainter {
         Paint()..color = p.trimHighlight,
       );
       _paintCenterClasp(canvas, Offset(w * 0.50, baseTopY + h * 0.005), w * 0.115, p);
+    }
+
+    if (!isLocked) {
+      // A cut gemstone set in the clasp catches the light as the lid lifts.
+      final center = Offset(w * .5, baseTopY + h * .005);
+      final radius = w * .083;
+      final jewel = Path()
+        ..moveTo(center.dx, center.dy - radius)
+        ..lineTo(center.dx + radius * .82, center.dy)
+        ..lineTo(center.dx, center.dy + radius)
+        ..lineTo(center.dx - radius * .82, center.dy)
+        ..close();
+      canvas.drawPath(jewel, Paint()..shader = const LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xffefffff), Color(0xff41e6fa), Color(0xff3151bc)],
+      ).createShader(jewel.getBounds()));
+      canvas.drawPath(jewel, Paint()..style = PaintingStyle.stroke
+        ..strokeWidth = w * .014
+        ..color = p.trimHighlight);
+      if (openT > 0 && openT < 1) {
+        final lift = math.sin(openT * math.pi);
+        for (final side in [-1, 1]) {
+          _drawFourPointStar(canvas, Offset(w * (.5 + side * (.14 + .22 * openT)),
+            h * (.39 - .30 * openT)), w * .073 * lift, Paint()..color = p.trimHighlight);
+        }
+      }
     }
 
     // 5. Crisp 4-point shimmer sparkle when ready to open or Radiant Gold / Monthly Grand

@@ -400,6 +400,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && urlPath === '/api/v1/coach/managed-chat') {
+      if (userKey) return sendJson(res, 403, { code: 'SUBSCRIPTION_REQUIRED', error: 'گفتگو در پیش‌نمایش رایگان فعال نیست.' });
       let body;
       try {
         body = await readJsonBody(req, 32 * 1024);

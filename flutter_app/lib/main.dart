@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'ui/screens/membership.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -45,7 +46,14 @@ class PolandBootstrap extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => PolandController()..init()),
-        ChangeNotifierProvider(create: (_) => CoachController()),
+        ChangeNotifierProvider(create: (context) {
+          final learner = context.read<PolandController>();
+          final coach = CoachController();
+          coach.addListener(() {
+            learner.syncPaidAccount(coach.quotaStatus.isPaid ? coach.accountKey : '');
+          });
+          return coach;
+        }),
       ],
       child: const PolandApp(),
     );
@@ -216,7 +224,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
           subtitleFa: 'در حال بارگذاری دوره‌ها، پیشرفت و تنظیمات شما',
         ),
       );
-    } else if (!ctrl.settings.isSignedIn) {
+    } else if (ctrl.shouldShowAuthOnboarding) {
       content = const AuthScreen();
     } else {
       final hasActiveLesson = ctrl.activeSession != null;
@@ -319,7 +327,7 @@ class _MainTabbedScaffold extends StatelessWidget {
   static const _tabs = <Widget>[
     LearnPathScreen(),
     LeaguesSocialScreen(),
-    CoachScreen(),
+    MembershipGate(child: CoachScreen()),
     QuestsShopScreen(),
     ProfileScreen(),
   ];
@@ -328,7 +336,7 @@ class _MainTabbedScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
     final clampedTab = selectedIndex.clamp(0, _tabs.length - 1);
-    final hasActiveChat = clampedTab == 2 &&
+    final hasActiveChat = clampedTab == 2 && ctrl.unlimitedHearts &&
         context.select<CoachController, bool>((c) => c.activeConversation != null);
 
     final body = Align(

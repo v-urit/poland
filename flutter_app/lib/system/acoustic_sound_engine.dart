@@ -82,27 +82,23 @@ class AcousticSoundEngine {
 
   /// Crisp melodic marimba pop-bloop played as each post-lesson stat card lands.
   static Uint8List buildStatCardPopWav(int step) {
-    const pitches = [1046.50, 1318.51, 1567.98]; // C6 -> E6 -> G6
+    const pitches = [523.25, 659.25, 783.99]; // C5, E5, G5
     final safeStep = step < 0 ? 0 : (step > 2 ? 2 : step);
     final baseFreq = pitches[safeStep];
     return _renderLayeredNotes([
       (freq: baseFreq * 0.5, start: 0.00, dur: 0.14, vol: 0.16, glide: 0.82, shimmer: false),
-      (freq: baseFreq, start: 0.00, dur: 0.20, vol: 0.32, glide: 0.74, shimmer: true),
+      (freq: baseFreq, start: 0.00, dur: 0.20, vol: 0.21, glide: 0.94, shimmer: false),
     ]);
   }
 
   /// Magical chest anticipation ticks + sparkling emerald/gold gem reveal chord.
   static Uint8List buildChestOpenFanfareWav() => _renderLayeredNotes([
-        // Two playful wood-clasp rattle ticks
-        (freq: 440.00, start: 0.00, dur: 0.06, vol: 0.18, glide: 0.88, shimmer: false),
-        (freq: 554.37, start: 0.10, dur: 0.06, vol: 0.20, glide: 0.90, shimmer: false),
-        // Lid bursts open with ascending sparkle arpeggio
-        (freq: 587.33, start: 0.22, dur: 0.20, vol: 0.26, glide: 1.0, shimmer: false), // D5
-        (freq: 783.99, start: 0.29, dur: 0.22, vol: 0.28, glide: 1.0, shimmer: false), // G5
-        (freq: 987.77, start: 0.36, dur: 0.25, vol: 0.28, glide: 1.0, shimmer: true), // B5
-        (freq: 1174.66, start: 0.43, dur: 0.68, vol: 0.30, glide: 0.96, shimmer: true), // D6
-        (freq: 1567.98, start: 0.50, dur: 0.72, vol: 0.24, glide: 1.0, shimmer: true), // G6
-        (freq: 392.00, start: 0.43, dur: 0.74, vol: 0.20, glide: 1.0, shimmer: false), // G4 bloom
+        (freq: 293.66, start: 0.00, dur: 0.12, vol: 0.13, glide: 0.89, shimmer: false),
+        (freq: 392.00, start: 0.12, dur: 0.21, vol: 0.17, glide: 0.97, shimmer: false),
+        (freq: 493.88, start: 0.22, dur: 0.29, vol: 0.18, glide: 1.0, shimmer: false),
+        (freq: 587.33, start: 0.31, dur: 0.42, vol: 0.20, glide: 1.0, shimmer: true),
+        (freq: 783.99, start: 0.42, dur: 0.66, vol: 0.18, glide: 1.0, shimmer: true),
+        (freq: 196.00, start: 0.31, dur: 0.72, vol: 0.14, glide: 1.0, shimmer: false),
       ]);
 
   /// Warm ascending ember ignition chime for Day-1 / Comeback / Freeze streak sparks.
@@ -124,7 +120,7 @@ class AcousticSoundEngine {
       ]);
 
   static Uint8List buildSoftTapWav() => _renderLayeredNotes([
-        (freq: 440.0, start: 0.0, dur: 0.045, vol: 0.18, glide: 0.92, shimmer: false),
+        (freq: 440.0, start: 0.0, dur: 0.075, vol: 0.12, glide: 0.92, shimmer: false),
       ]);
 
   static Uint8List buildTickWarningWav() => _renderLayeredNotes([
@@ -171,7 +167,8 @@ class AcousticSoundEngine {
         if (idx >= numSamples) break;
         final t = i / defaultSampleRate;
         final attack = t < 0.008 ? t / 0.008 : 1.0;
-        final env = attack * exp(-t * (4.4 / n.dur));
+        final release = ((count - i - 1) / (defaultSampleRate * 0.012)).clamp(0.0, 1.0);
+        final env = attack * release * exp(-t * (4.4 / n.dur));
 
         final fMult = (n.glide != 1.0 && t < glideWindow)
             ? n.glide + (1.0 - n.glide) * (t / glideWindow)

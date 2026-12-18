@@ -94,7 +94,11 @@ func writeCoachLimitOrServiceError(c *fiber.Ctx, err error) error {
 		if limitErr.RetryAfterSeconds > 0 {
 			c.Set("Retry-After", strconv.Itoa(limitErr.RetryAfterSeconds))
 		}
-		return c.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+		status := fiber.StatusTooManyRequests
+		if limitErr.Code == "SUBSCRIPTION_REQUIRED" {
+			status = fiber.StatusForbidden
+		}
+		return c.Status(status).JSON(fiber.Map{
 			"error":             limitErr.Message,
 			"code":              limitErr.Code,
 			"requestId":         limitErr.RequestID,
@@ -135,4 +139,20 @@ func (h *CoachHandler) SendManagedChat(c *fiber.Ctx) error {
 		c.Set("X-Request-Id", res.RequestID)
 	}
 	return c.Status(fiber.StatusOK).JSON(res)
+}
+
+// Keep older Android roleplay clients on the same ledger as saved chats.
+func (h *CoachHandler) Roleplay(c *fiber.Ctx) error {
+	var req struct{ TargetLanguage, Scenario, History, Message string }
+	if err := c.BodyParser(&req); err != nil {
+		return c.SendStatus(fiber.StatusBadRequest)
+	}
+	res, err := h.svc.SendManagedChat(c.UserContext(), currentUserID(c), service.ManagedChatInput{
+		RequestID: resolveHeaderRequestID(c, ""), TargetLanguage: req.TargetLanguage,
+		ContextPrompt: req.Scenario + "\n" + req.History, Message: req.Message,
+	})
+	if err != nil {
+		return writeCoachLimitOrServiceError(c, err)
+	}
+	return c.JSON(res)
 }

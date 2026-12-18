@@ -353,8 +353,30 @@ class PolandController extends ChangeNotifier {
 
   LeagueTier get currentLeagueTier => LeagueTier.fromWeeklyXp(profile.weeklyXp);
 
-  /// Strict mandatory phone-auth gate: without an active session, users ONLY see AuthScreen.
-  bool get shouldShowAuthOnboarding => !settings.isSignedIn;
+  bool guestMode = false;
+  String _paidAccount = '';
+  bool get unlimitedHearts => settings.isSignedIn && _paidAccount == activeAccountKey;
+  bool get shouldShowAuthOnboarding => !settings.isSignedIn && !guestMode;
+
+  void syncPaidAccount(String key) {
+    if (_paidAccount == key) return;
+    _paidAccount = key;
+    notifyListeners();
+  }
+
+  void enterGuest() {
+    if (authBusy || settings.isSignedIn) return;
+    guestMode = true;
+    selectedTab = 0;
+    authError = null;
+    notifyListeners();
+  }
+
+  void leaveGuest() {
+    guestMode = false;
+    selectedTab = 0;
+    notifyListeners();
+  }
 
   bool get canUseFreeHeartRecoveryToday => _repo.canUseFreeHeartRecoveryToday(profile);
 
@@ -634,7 +656,7 @@ class PolandController extends ChangeNotifier {
   }
 
   void startLesson(LessonItem lesson, {CourseLevel? level}) {
-    if (profile.hearts <= 0) {
+    if (!unlimitedHearts && profile.hearts <= 0) {
       showBanner('جانت تموم شده! از تمرین رایگان یا فروشگاه الماس جان بگیر ❤️');
       return;
     }
@@ -744,7 +766,7 @@ class PolandController extends ChangeNotifier {
   }
 
   void startTimedBoss(UnitItem unit, {CourseLevel? level}) {
-    if (profile.hearts <= 0) {
+    if (!unlimitedHearts && profile.hearts <= 0) {
       showBanner('برای ورود به چالش زمان‌دار حداقل ۱ جان نیاز داری ❤️');
       return;
     }
@@ -1129,7 +1151,7 @@ class PolandController extends ChangeNotifier {
       notifyListeners();
     } else {
       AudioFeedbackManager.instance.playWrong();
-      if (!s.isHeartRecovery) {
+      if (!s.isHeartRecovery && !unlimitedHearts) {
         await _repo.consumeHeart();
         await _reloadSnapshot();
       }
@@ -1140,7 +1162,7 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
 
-      final ranOut = !s.isHeartRecovery && profile.hearts <= 0;
+      final ranOut = !s.isHeartRecovery && !unlimitedHearts && profile.hearts <= 0;
       if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         wrongCount: s.wrongCount + 1,
@@ -1782,6 +1804,8 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<void> _resetSignedOutState() async {
+    guestMode = false;
+    _paidAccount = '';
     _countdownTimer?.cancel();
     AudioFeedbackManager.instance.stopSpeaking();
     activeSession = null;

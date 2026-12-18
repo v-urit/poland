@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'membership.dart';
 import 'package:provider/provider.dart';
 import '../../data/curriculum/curriculum_repository.dart';
 import '../../data/local/poland_entities.dart';
@@ -106,7 +107,8 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
-    final offers = CurriculumRepository.shopOffers;
+    final offers = CurriculumRepository.shopOffers.where((offer) =>
+        !ctrl.unlimitedHearts || !(offer.id.contains('heart') || offer.id.contains('refill')));
     final monthly = ctrl.monthlyChallenge;
     final difficulty = ctrl.currentQuestDifficulty;
     final hoursLeft = PersianMonthInfo.hoursRemainingToday();
@@ -114,11 +116,13 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 98),
       children: [
+        const MembershipLink(),
+        const SizedBox(height: 14),
         // ── 1. Monthly Ora Challenge Hero Banner ─────────────────────────────
         _MonthlyOraChallengeBanner(
           monthly: monthly,
           gems: ctrl.profile.gems,
-          hearts: ctrl.profile.hearts,
+          hearts: ctrl.unlimitedHearts ? -1 : ctrl.profile.hearts,
           maxHearts: ctrl.profile.maxHearts,
           onOpenGrandBox: () => _handleOpenMonthlyBox(ctrl, monthly),
         ),
@@ -416,7 +420,7 @@ class _MonthlyOraChallengeBanner extends StatelessWidget {
                           text: '$gems 💎',
                         ),
                         _DarkHeroChip(
-                          text: '$hearts/$maxHearts ❤️',
+                          text: hearts < 0 ? '∞ ❤️' : '$hearts/$maxHearts ❤️',
                         ),
                       ],
                     ),

@@ -501,7 +501,14 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             onCourseClick: () => _showCourseSwitcherSheet(context, ctrl),
             onStreakClick: () => _showStreakSheet(context, ctrl),
             onGemsClick: () => ctrl.selectTab(3),
-            onHeartsClick: () => _showHeartsSheet(context, ctrl),
+            unlimitedHearts: ctrl.unlimitedHearts,
+            onHeartsClick: () {
+              if (ctrl.unlimitedHearts) {
+                ctrl.showBanner('قلب نامحدود با اشتراک فعال');
+              } else {
+                _showHeartsSheet(context, ctrl);
+              }
+            },
           ),
 
           if (ctrl.isCourseSwitching)

@@ -244,7 +244,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                   color: PolandColors.heartRuby, size: 22),
                               const SizedBox(width: 4),
                               Text(
-                                '${ctrl.profile.hearts}',
+                                ctrl.unlimitedHearts ? '∞' : '${ctrl.profile.hearts}',
                                 style: context.tt.titleSmall
                                     ?.copyWith(color: PolandColors.heartRuby),
                               ),

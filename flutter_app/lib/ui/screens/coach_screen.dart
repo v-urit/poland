@@ -114,7 +114,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       children: [
                         Text('مربی هوشمند اُرا', style: context.tt.titleLarge),
                         Text(
-                          '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
+                          '${quota.tierLabelFa} • ${quota.usageLabel}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.bodySmall?.copyWith(
@@ -391,7 +391,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${quota.tierLabelFa}: ${quota.remainingToday} از ${quota.dailyLimit} پیام امروز • ${quota.thinkingRemainingToday} از ${quota.thinkingDailyLimit} تحلیل عمیق‌تر',
+                      '${quota.tierLabelFa} • ${quota.usageLabel}',
                       style: context.tt.bodySmall?.copyWith(
                         color: context.cs.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
@@ -510,7 +510,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
+                            '${quota.tierLabelFa} • ${quota.usageLabel}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.tt.labelSmall?.copyWith(
@@ -743,6 +743,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 // Per-Message Thinking Toggle (with separate daily quota) + Daily Quota Counter Row
                 Row(
                   children: [
+                    if (quota.tier != 'plus')
                     HalftoneDotRippleOverlay(
                       triggerKey: coachCtrl.thinkingForNextMessage,
                       origin: Alignment.center,
@@ -782,7 +783,9 @@ class _CoachScreenState extends State<CoachScreen> {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                quota.isThinkingLimitReached
+                                quota.unlimited
+                                    ? (coachCtrl.thinkingForNextMessage ? 'تحلیل عمیق روشن' : 'تحلیل عمیق')
+                                    : quota.isThinkingLimitReached
                                     ? 'تحلیل عمیق‌تر (۰/${quota.thinkingDailyLimit})'
                                     : coachCtrl.thinkingForNextMessage
                                         ? 'تحلیل عمیق‌تر: روشن (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})'
@@ -806,7 +809,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       child: Text(
                         coachCtrl.cooldownSecondsLeft > 0
                             ? 'صبر (${coachCtrl.cooldownSecondsLeft} ثانیه)...'
-                            : '${quota.remainingToday} از ${quota.dailyLimit} پیام امروز',
+                            : quota.unlimited ? 'نامحدود' : '${quota.remainingToday} از ${quota.dailyLimit} پیام امروز',
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -826,7 +829,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputCtrl,
-                        enabled: !quota.isDailyLimitReached,
+                        enabled: !coachCtrl.isSending && !quota.isDailyLimitReached,
                         minLines: 1,
                         maxLines: 3,
                         maxLength: CoachController.maxInputChars,
@@ -902,6 +905,10 @@ class _CoachScreenState extends State<CoachScreen> {
   ) async {
     final text = _inputCtrl.text.trim();
     if (text.isEmpty || !coachCtrl.canSendNow) return;
+    if (text.runes.length > CoachController.maxInputChars) {
+      mainCtrl.showBanner('حداکثر طول پیام ۱۰۰۰ نویسه است.');
+      return;
+    }
     _inputCtrl.clear();
     _scrollToBottom();
 

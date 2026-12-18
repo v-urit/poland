@@ -284,7 +284,7 @@ void main() {
     // 2. Let splash timer (2200ms) + fade (550ms) finish -> Mandatory AuthScreen (no guest bypass)
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 650));
-    expect(find.textContaining('مهمان'), findsNothing);
+    expect(find.text('ورود به عنوان مهمان'), findsOneWidget);
     expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/04_auth.png');
 

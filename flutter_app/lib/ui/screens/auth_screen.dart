@@ -483,6 +483,13 @@ class _AuthScreenState extends State<AuthScreen> {
             );
           },
         ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const Key('guest_entry'),
+          onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
+          icon: const Icon(Icons.person_outline_rounded),
+          label: const Text('ورود به عنوان مهمان'),
+        ),
       ],
     );
   }

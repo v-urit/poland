@@ -266,6 +266,7 @@ class TopHudBar extends StatelessWidget {
   final VoidCallback onStreakClick;
   final VoidCallback onGemsClick;
   final VoidCallback onHeartsClick;
+  final bool unlimitedHearts;
 
   const TopHudBar({
     super.key,
@@ -275,6 +276,7 @@ class TopHudBar extends StatelessWidget {
     required this.onStreakClick,
     required this.onGemsClick,
     required this.onHeartsClick,
+    this.unlimitedHearts = false,
   });
 
   @override
@@ -397,7 +399,7 @@ class TopHudBar extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '${profile.hearts}',
+                          unlimitedHearts ? '∞' : '${profile.hearts}',
                           style: context.tt.titleSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: PolandColors.heartRuby,
