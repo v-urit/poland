@@ -200,6 +200,8 @@ test('Backend legal pages & VPS scripts pass bash syntax check and support Mestr
 test('GitHub Actions workflows exist, skip 1.9GB audio on APK build, and protect keystore secrets', () => {
   const ksWf = read('.github/workflows/generate-keystore.yml');
   assert.match(ksWf, /workflow_dispatch/);
+  assert.doesNotMatch(ksWf, /inputs\.keystore_password/);
+  assert.match(ksWf, /-storepass:env KS_PASS/);
   assert.match(ksWf, /::add-mask::/);
   assert.match(ksWf, /keytool -genkeypair/);
   assert.match(ksWf, /SHA256/);
@@ -207,6 +209,9 @@ test('GitHub Actions workflows exist, skip 1.9GB audio on APK build, and protect
 
   const apkWf = read('.github/workflows/build-android.yml');
   assert.match(apkWf, /sparse-checkout:/);
+  assert.match(apkWf, /permissions:\s+contents: read/);
+  assert.match(apkWf, /publish:\s+needs: build-android-apk/);
+  assert.match(apkWf, /persist-credentials: false/);
   assert.match(apkWf, /https:\/\/api\.mestra\.ir/);
   assert.match(apkWf, /ANDROID_KEYSTORE_BASE64/);
   assert.match(apkWf, /flutter build apk --release/);

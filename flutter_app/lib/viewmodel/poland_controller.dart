@@ -18,6 +18,7 @@ import '../data/models/models.dart';
 import '../data/poland_repository.dart';
 import '../data/remote/ai_repository.dart';
 import '../data/remote/poland_api_dtos.dart';
+import '../data/remote/poland_api_service.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
 import '../system/mestra_widget_service.dart';
@@ -199,6 +200,9 @@ class PolandController extends ChangeNotifier {
   final AiRepository _ai;
 
   bool isReady = false;
+  bool startupFailed = false;
+  bool _initializing = false;
+  int? otpRetryAfterSeconds;
   int selectedTab = 0;
 
   UserProfileEntity profile = const UserProfileEntity();
@@ -379,6 +383,24 @@ class PolandController extends ChangeNotifier {
       settings.isSignedIn && settings.remoteUserId.isNotEmpty ? settings.remoteUserId : 'guest';
 
   Future<void> init() async {
+    if (_initializing) return;
+    _initializing = true;
+    if (startupFailed) {
+      startupFailed = false;
+      notifyListeners();
+    }
+    try {
+      await _initialize();
+    } catch (error, stack) {
+      startupFailed = true;
+      if (kDebugMode) debugPrint('Startup failed (${error.runtimeType})\n$stack');
+      notifyListeners();
+    } finally {
+      _initializing = false;
+    }
+  }
+
+  Future<void> _initialize() async {
     // Duolingo-style lightweight startup:
     // 1. Load tiny 7 KB manifest + pronunciation rules + local user snapshot first.
     await Future.wait([
@@ -411,9 +433,7 @@ class PolandController extends ChangeNotifier {
   Future<void> _verifySessionInBackground() async {
     final stillValid = await _repo.verifyActiveSessionWithServer();
     if (!stillValid) {
-      activeSession = null;
-      selectedTab = 0;
-      await _reloadSnapshot();
+      await _resetSignedOutState();
       showBanner('نشست کاربری شما منقضی شده است؛ لطفاً دوباره با شماره موبایل وارد شوید.');
     }
   }
@@ -1030,7 +1050,19 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _grading = false;
+
   Future<void> submitAnswer(String userAnswer, {bool forceCorrect = false}) async {
+    if (_grading) return;
+    _grading = true;
+    try {
+      await _gradeAnswer(userAnswer, forceCorrect: forceCorrect);
+    } finally {
+      _grading = false;
+    }
+  }
+
+  Future<void> _gradeAnswer(String userAnswer, {required bool forceCorrect}) async {
     final s = activeSession;
     final ex = s?.currentExercise;
     if (s == null || ex == null || s.feedback != null) return;
@@ -1042,6 +1074,15 @@ class PolandController extends ChangeNotifier {
       forceCorrect: forceCorrect,
     );
     final isCorrect = verdict.isCorrect;
+
+    String displayAnswer(String answer) {
+      if (ex is ImageSelectExercise) {
+        for (final option in ex.options) {
+          if (option.conceptKey == answer && option.labelFa.isNotEmpty) return option.labelFa;
+        }
+      }
+      return answer;
+    }
 
     if (ex is VocabIntroExercise) {
       // Flashcard intro immediately advances without banner
@@ -1057,12 +1098,13 @@ class PolandController extends ChangeNotifier {
         await _repo.removeMistake(key);
         await _reloadSnapshot();
       }
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         correctCount: s.correctCount + 1,
         feedback: AnswerFeedback(
           isCorrect: true,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
           positiveNoteFa: verdict.positiveNoteFa,
         ),
@@ -1071,14 +1113,15 @@ class PolandController extends ChangeNotifier {
     } else if (verdict.isSoClose && s.soCloseRetriesForCurrent < 2) {
       // Duolingo-style orange "So close!" partial answer prompt: 0 heart penalty, immediate retry!
       AudioFeedbackManager.instance.playSoftTap();
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         soCloseRetriesForCurrent: s.soCloseRetriesForCurrent + 1,
         feedback: AnswerFeedback(
           isCorrect: false,
           isSoClose: true,
           missingTokens: verdict.missingTokens,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
           positiveNoteFa: verdict.positiveNoteFa,
         ),
@@ -1098,14 +1141,15 @@ class PolandController extends ChangeNotifier {
       await _reloadSnapshot();
 
       final ranOut = !s.isHeartRecovery && profile.hearts <= 0;
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         wrongCount: s.wrongCount + 1,
         outOfHearts: ranOut,
         victoryPoseSeed: ranOut ? _nextDefeatSeed() : s.victoryPoseSeed,
         feedback: AnswerFeedback(
           isCorrect: false,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
         ),
       );
@@ -1149,7 +1193,7 @@ class PolandController extends ChangeNotifier {
     );
 
     final latest = activeSession;
-    if (latest != null && latest.feedback != null) {
+    if (latest != null && latest.currentExercise == ex && latest.feedback?.isLoadingAi == true) {
       activeSession = latest.copyWith(
         feedback: latest.feedback!.copyWith(
           aiExplanation: reply.text,
@@ -1160,7 +1204,19 @@ class PolandController extends ChangeNotifier {
     }
   }
 
+  bool _advancing = false;
+
   Future<void> advanceExercise({bool countAsCorrect = false}) async {
+    if (_advancing || activeSession?.feedback?.isSoClose == true) return;
+    _advancing = true;
+    try {
+      await _advanceExercise(countAsCorrect: countAsCorrect);
+    } finally {
+      _advancing = false;
+    }
+  }
+
+  Future<void> _advanceExercise({required bool countAsCorrect}) async {
     final s = activeSession;
     if (s == null) return;
     final nextIdx = s.currentIndex + 1;
@@ -1369,9 +1425,9 @@ class PolandController extends ChangeNotifier {
     final completedToday = settings.streakActiveEpochDays.contains(today) ||
         (profile.lastActiveEpochDay >= today && profile.streakDays > 0);
     await MestraWidgetService.syncStreakWidget(
-      streakDays: profile.streakDays,
-      completedToday: completedToday,
-      streakFreezes: profile.streakFreezes,
+      streakDays: settings.isSignedIn ? profile.streakDays : 0,
+      completedToday: settings.isSignedIn && completedToday,
+      streakFreezes: settings.isSignedIn ? profile.streakFreezes : 0,
       isComeback: isComeback,
     );
   }
@@ -1656,14 +1712,24 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<OtpSendResponseDto?> sendPhoneOtp({required String phone}) async {
+    if (authBusy) return null;
+    otpRetryAfterSeconds = null;
     authBusy = true;
     authError = null;
     notifyListeners();
     try {
       final res = await _repo.sendPhoneOtp(phone: phone);
+      if (!res.sent) {
+        authError = 'پیامک ارسال نشد. دوباره تلاش کن.';
+        return null;
+      }
       return res;
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
+    } on PolandApiException catch (e) {
+      otpRetryAfterSeconds = e.retryAfterSeconds;
+      authError = e.message;
+      return null;
+    } catch (_) {
+      authError = 'ارسال پیامک ممکن نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
       return null;
     } finally {
       authBusy = false;
@@ -1676,6 +1742,7 @@ class PolandController extends ChangeNotifier {
     required String code,
     String? displayName,
   }) async {
+    if (authBusy) return false;
     authBusy = true;
     authError = null;
     notifyListeners();
@@ -1686,11 +1753,12 @@ class PolandController extends ChangeNotifier {
         displayName: displayName ?? profile.displayName,
       );
       await _reloadSnapshot();
+      unawaited(_syncHomeScreenWidget());
       showBanner(msg);
       unawaited(ensureActiveLanguagePackReady());
       return true;
     } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
+      authError = e is PolandApiException ? e.message : 'ورود کامل نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
       return false;
     } finally {
       authBusy = false;
@@ -1713,11 +1781,25 @@ class PolandController extends ChangeNotifier {
     }
   }
 
-  Future<void> signOut() async {
+  Future<void> _resetSignedOutState() async {
+    _countdownTimer?.cancel();
+    AudioFeedbackManager.instance.stopSpeaking();
     activeSession = null;
     selectedTab = 0;
-    await _repo.signOut();
+    pendingPathScrollTarget = null;
+    goldenCelebrationTitle = null;
+    pendingStreakCelebration = null;
+    pendingQuestProgress = null;
+    showWidgetPromoOverlay = false;
+    _pendingMyketReviewPrompt = false;
+    authError = null;
     await _reloadSnapshot();
+    unawaited(_syncHomeScreenWidget());
+  }
+
+  Future<void> signOut() async {
+    await _repo.signOut();
+    await _resetSignedOutState();
     showBanner('از حساب کاربری خارج شدی. برای ادامه دوباره با شماره موبایل وارد شو.');
   }
 
@@ -1726,9 +1808,7 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
     try {
       await _repo.deleteAccountPermanently();
-      activeSession = null;
-      await _reloadSnapshot();
-      selectedTab = 0;
+      await _resetSignedOutState();
       showBanner('حساب کاربری و داده‌ها برای همیشه حذف شدند.');
     } catch (e) {
       showBanner('خطا در حذف حساب: ${e.toString()}');

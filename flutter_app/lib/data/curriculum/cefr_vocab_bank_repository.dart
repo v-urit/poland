@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import '../models/models.dart';
 
@@ -69,6 +70,7 @@ class CefrVocabBankRepository {
   CefrVocabBankRepository._();
 
   static final Map<String, List<CefrVocabEntry>> _cache = {};
+  static final _requests = <String, Future<List<CefrVocabEntry>>>{};
 
   static const Map<String, Map<String, CefrVocabTarget>> officialTargets = {
     'en': {
@@ -157,19 +159,31 @@ class CefrVocabBankRepository {
     CourseLevel level,
   ) async {
     final code = levelCodeOf(level);
-    final cacheKey = '${courseId}_$code';
+    final id = courseId.trim().toLowerCase();
+    final cacheKey = '${id}_$code';
     final cached = _cache[cacheKey];
     if (cached != null) return cached;
+    return _requests.putIfAbsent(
+      cacheKey,
+      () => _readLevel(id, code, cacheKey).whenComplete(() {
+        _requests.remove(cacheKey);
+      }),
+    );
+  }
 
+  static Future<List<CefrVocabEntry>> _readLevel(String id, String code, String cacheKey) async {
     try {
-      final raw = await rootBundle.loadString('assets/vocab/$courseId/$code.json');
-      final list = parseShardJson(raw, courseId: courseId, levelCode: code);
+      final raw = await rootBundle.loadString('assets/vocab/$id/$code.json', cache: false);
+      final list = await compute(_parseLevel, (raw, id, code), debugLabel: 'vocab-$cacheKey');
       _cache[cacheKey] = list;
       return list;
     } catch (_) {
       return const [];
     }
   }
+
+  static List<CefrVocabEntry> _parseLevel((String, String, String) input) =>
+      parseShardJson(input.$1, courseId: input.$2, levelCode: input.$3);
 
   /// Pure JSON parser (used both by [loadLevelVocab] and deterministic unit tests).
   static List<CefrVocabEntry> parseShardJson(

@@ -1044,6 +1044,10 @@ class PolandRepository {
           : (localProfile?.displayName ?? 'فراگیر مِسترا'),
       activeCourseId: localProfile?.activeCourseId ?? 'en',
     );
+    if (res.profile.id.trim().isEmpty || !AppPreferences.isSessionTokenActive(res.token)) {
+      throw const PolandApiException(0, 'ورود کامل نشد. دوباره کد تأیید بگیر.');
+    }
+    await CurriculumRepository.ensureCourseLoaded(res.profile.activeCourseId);
     await _applyAuthResult(res);
     try {
       await syncNow();
@@ -1334,6 +1338,14 @@ class PolandRepository {
     return fallback;
   }
 
+  Future<bool> _stillSignedInAs(AppSettingsSnapshot expected) async {
+    final current = await _prefs.load();
+    return current.hasActiveSession &&
+        current.authToken == expected.authToken &&
+        current.remoteUserId == expected.remoteUserId &&
+        current.apiBaseUrl == expected.apiBaseUrl;
+  }
+
   Future<String> syncNow() async {
     final s = await _prefs.load();
     final baseUrl = _resolveAuthBaseUrl(s);
@@ -1341,6 +1353,7 @@ class PolandRepository {
       return 'حالت آفلاین فعال است (برای همگام‌سازی ابری وارد حساب شوید).';
     }
     final snap = await loadSnapshot();
+    if (snap.settings.authToken != s.authToken) return 'حساب تغییر کرد.';
     final payload = {
       'displayName': snap.profile.displayName,
       'activeCourseId': snap.profile.activeCourseId,
@@ -1382,8 +1395,10 @@ class PolandRepository {
     };
 
     final remote = await _api.syncProfile(baseUrl, s.authToken, payload);
+    if (!await _stillSignedInAs(s)) return 'حساب تغییر کرد.';
     await _mergeRemoteProfileIntoLocal(remote);
     await refreshLeaderboardFromServer();
+    if (!await _stillSignedInAs(s)) return 'حساب تغییر کرد.';
     await _prefs.markSyncedNow();
     return 'همگام‌سازی با سرور مِسترا با موفقیت انجام شد ☁️✨';
   }
@@ -1393,7 +1408,7 @@ class PolandRepository {
     if (!s.isSignedIn || !s.isServerConfigured) return;
     try {
       final entries = await _api.getWeeklyLeaderboard(s.apiBaseUrl, s.authToken);
-      if (entries.isEmpty) return;
+      if (entries.isEmpty || !await _stillSignedInAs(s)) return;
       const palette = [
         0xFF58CC02, 0xFF1CB0F6, 0xFFFF9600, 0xFFCE82FF, 0xFF00CD9C, 0xFFFF4B4B, 0xFFFFC800
       ];
@@ -1428,10 +1443,11 @@ class PolandRepository {
     if (baseUrl.isEmpty) return true;
     try {
       final remote = await _api.getProfile(baseUrl, s.authToken);
+      if (!await _stillSignedInAs(s)) return true;
       await _mergeRemoteProfileIntoLocal(remote);
       return true;
     } on PolandApiException catch (e) {
-      if (e.statusCode == 401) {
+      if (e.statusCode == 401 && await _stillSignedInAs(s)) {
         await signOut();
         return false;
       }
@@ -1445,7 +1461,6 @@ class PolandRepository {
   /// so no private progress or data remains exposed to a subsequent user on this device.
   Future<void> signOut() async {
     await _prefs.clearAuthSession(resetOnboarding: true);
-    await _prefs.clearPathAnchors();
     await _db.clearActiveAccountLearningData();
     await ensureSeeded();
   }
@@ -1456,6 +1471,7 @@ class PolandRepository {
     if (s.isSignedIn && s.isServerConfigured) {
       await _api.deleteAccount(s.apiBaseUrl, s.authToken);
     }
+    await _prefs.clearLearnerPreferences();
     await _db.clearCoachDataForAccount(accountKey);
     await _db.clearActiveAccountLearningData();
     await _prefs.clearAuthSession(resetOnboarding: true);

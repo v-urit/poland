@@ -50,99 +50,108 @@ class _TactileButtonState extends State<TactileButton> {
     final effectiveBg = _enabled ? (widget.backgroundColor ?? defaultBg) : cs.surfaceContainerHighest;
     final effectiveShadow = _enabled ? (widget.shadowColor ?? defaultShadow) : cs.outline;
     final effectiveFg = _enabled ? (widget.textColor ?? defaultFg) : cs.onSurfaceVariant;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pressOffset = (_pressed && _enabled) ? lipHeight : 0.0;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final hasBoundedWidth = constraints.hasBoundedWidth;
-        final labelContent = Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            widthFactor: hasBoundedWidth ? null : 1.0,
-            child: widget.loading
-                ? SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.6,
-                      valueColor: AlwaysStoppedAnimation(effectiveFg),
-                    ),
-                  )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (widget.icon != null) ...[
-                        Icon(widget.icon, color: effectiveFg, size: 20),
-                        const SizedBox(width: 8),
-                      ],
-                      Flexible(
-                        child: Text(
-                          widget.text,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.labelLarge?.copyWith(
-                            color: effectiveFg,
-                            fontWeight: FontWeight.w800,
+    return Semantics(
+      button: true,
+      enabled: _enabled,
+      liveRegion: widget.loading,
+      label: widget.loading ? 'در حال انجام، ${widget.text}' : null,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final hasBoundedWidth = constraints.hasBoundedWidth;
+          final labelContent = Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Center(
+              widthFactor: hasBoundedWidth ? null : 1.0,
+              child: widget.loading
+                  ? SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.6,
+                        valueColor: AlwaysStoppedAnimation(effectiveFg),
+                      ),
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (widget.icon != null) ...[
+                          Icon(widget.icon, color: effectiveFg, size: 20),
+                          const SizedBox(width: 8),
+                        ],
+                        Flexible(
+                          child: Text(
+                            widget.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.labelLarge?.copyWith(
+                              color: effectiveFg,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-
-        return GestureDetector(
-          onTapDown: _enabled ? (_) => setState(() => _pressed = true) : null,
-          onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
-          onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
-          onTap: _enabled
-              ? () {
-                  HapticFeedback.selectionClick();
-                  widget.onPressed?.call();
-                }
-              : null,
-          child: SizedBox(
-            height: widget.height,
-            width: hasBoundedWidth ? double.infinity : null,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // Bottom 3D lip
-                Positioned.fill(
-                  top: lipHeight,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: effectiveShadow,
-                      borderRadius: BorderRadius.circular(16),
+                      ],
                     ),
-                  ),
-                ),
-                // Depressing top button face (non-positioned so intrinsic width works in Rows!)
-                AnimatedPadding(
-                  duration: const Duration(milliseconds: 70),
-                  curve: Curves.easeOutCubic,
-                  padding: EdgeInsets.only(
-                    top: pressOffset,
-                    bottom: lipHeight - pressOffset,
-                  ),
-                  child: SizedBox(
-                    height: widget.height - lipHeight,
-                    width: hasBoundedWidth ? double.infinity : null,
+            ),
+          );
+
+          return GestureDetector(
+            onTapDown: _enabled ? (_) => setState(() => _pressed = true) : null,
+            onTapUp: _enabled ? (_) => setState(() => _pressed = false) : null,
+            onTapCancel: _enabled ? () => setState(() => _pressed = false) : null,
+            onTap: _enabled
+                ? () {
+                    HapticFeedback.selectionClick();
+                    widget.onPressed?.call();
+                  }
+                : null,
+            child: SizedBox(
+              height: widget.height,
+              width: hasBoundedWidth ? double.infinity : null,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Bottom 3D lip
+                  Positioned.fill(
+                    top: lipHeight,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: effectiveBg,
+                        color: effectiveShadow,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: labelContent,
                     ),
                   ),
-                ),
-              ],
+                  // Depressing top button face (non-positioned so intrinsic width works in Rows!)
+                  AnimatedPadding(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : Duration(milliseconds: _pressed ? 65 : 145),
+                    curve: Curves.easeOutCubic,
+                    padding: EdgeInsets.only(
+                      top: pressOffset,
+                      bottom: lipHeight - pressOffset,
+                    ),
+                    child: SizedBox(
+                      height: widget.height - lipHeight,
+                      width: hasBoundedWidth ? double.infinity : null,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: effectiveBg,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: labelContent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -186,7 +195,7 @@ class DuolingoProgressBar extends StatelessWidget {
           ),
         );
 
-    if (!animate) return buildBar(target);
+    if (!animate || MediaQuery.disableAnimationsOf(context)) return buildBar(target);
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: target),

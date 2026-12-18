@@ -197,21 +197,36 @@ void main() {
     });
 
     test('DynamicSessionEngine injects ImageSelect, ChatComplete, and isPreviousMistake reviews cleanly', () {
-      const pool = [
-        CefrVocabEntry(word: 'coffee', meaningFa: 'قهوه', topicId: 'food', exampleTarget: 'Coffee with milk, please.', exampleFa: 'قهوه با شیر، لطفاً.'),
-        CefrVocabEntry(word: 'tea', meaningFa: 'چای', topicId: 'food', exampleTarget: 'Tea or coffee?', exampleFa: 'چای یا قهوه؟'),
-        CefrVocabEntry(word: 'water', meaningFa: 'آب', topicId: 'food', exampleTarget: 'I want cold water.', exampleFa: 'آب سرد می‌خواهم.'),
-        CefrVocabEntry(word: 'milk', meaningFa: 'شیر', topicId: 'food', exampleTarget: 'Milk and sugar.', exampleFa: 'شیر و شکر.'),
-        CefrVocabEntry(word: 'sugar', meaningFa: 'شکر', topicId: 'food', exampleTarget: 'Tea with sugar.', exampleFa: 'چای با شکر.'),
-        CefrVocabEntry(word: 'bread', meaningFa: 'نان', topicId: 'food', exampleTarget: 'Fresh warm bread.', exampleFa: 'نان گرم تازه.'),
-        CefrVocabEntry(word: 'apple', meaningFa: 'سیب', topicId: 'food', exampleTarget: 'A red apple.', exampleFa: 'یک سیب قرمز.'),
-        CefrVocabEntry(word: 'book', meaningFa: 'کتاب', topicId: 'school', exampleTarget: 'Read a good book.', exampleFa: 'یک کتاب خوب بخوان.'),
+      CefrVocabEntry entry(String word, String meaning, String example, String translation) =>
+          CefrVocabEntry(
+            id: 'en_a1_$word',
+            word: word,
+            courseId: 'en',
+            levelCode: 'a1',
+            meaningFa: meaning,
+            posFa: 'اسم',
+            topicFa: word == 'book' ? 'مدرسه' : 'خوراکی‌ها',
+            pronunciationFa: '',
+            exampleTarget: example,
+            exampleFa: translation,
+          );
+      final pool = [
+        entry('coffee', 'قهوه', 'Coffee with milk, please.', 'قهوه با شیر، لطفاً.'),
+        entry('tea', 'چای', 'Tea or coffee?', 'چای یا قهوه؟'),
+        entry('water', 'آب', 'I want cold water.', 'آب سرد می‌خواهم.'),
+        entry('milk', 'شیر', 'Milk and sugar.', 'شیر و شکر.'),
+        entry('sugar', 'شکر', 'Tea with sugar.', 'چای با شکر.'),
+        entry('bread', 'نان', 'Fresh warm bread.', 'نان گرم تازه.'),
+        entry('apple', 'سیب', 'A red apple.', 'یک سیب قرمز.'),
+        entry('book', 'کتاب', 'Read a good book.', 'یک کتاب خوب بخوان.'),
       ];
       const lesson = LessonItem(
         id: 'dyn_en_u1_l1',
         unitId: 'dyn_en_u1',
         titleFa: 'کافه و نوشیدنی',
-        xpReward: 15,
+        orderIndex: 1,
+        topicFa: 'خوراکی‌ها',
+        iconType: LessonIconType.book,
         exercises: [],
         isDynamicVocab: true,
         cefrLevelCode: 'a1',
@@ -339,7 +354,11 @@ void main() {
       expect(find.byType(VectorObjectArt), findsNWidgets(4));
 
       // Advance to ChatCompleteExercise
-      await ctrl.submitAnswer('coffee');
+      await tester.tap(find.byKey(const ValueKey('image-coffee')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
       await tester.pump();
       expect(find.text('ادامه'), findsOneWidget);
       await ctrl.advanceExercise();
@@ -351,7 +370,12 @@ void main() {
       expect(find.text('Hallo!'), findsOneWidget);
 
       // Advance to WordBankExercise with isPreviousMistake + So-Close trigger
-      await ctrl.submitAnswer('Tee, bitte!');
+      await tester.pump(const Duration(milliseconds: 260));
+      await tester.tap(find.text('Tee, bitte!'));
+      await tester.pump();
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
       await tester.pump();
       await ctrl.advanceExercise();
       await tester.pump();

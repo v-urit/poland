@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'ora/ora_liquid_field.dart';
 import 'ora/ora_orb_renderer.dart';
 import 'panda/panda_mood_renderers.dart';
@@ -144,131 +145,126 @@ class AnimatedPolandPanda extends StatefulWidget {
 }
 
 class _AnimatedPolandPandaState extends State<AnimatedPolandPanda>
-    with TickerProviderStateMixin {
-  late final AnimationController _breatheCtrl;
-  late AnimationController _actionCtrl;
-  late final AnimationController _secondaryCtrl;
-  late final AnimationController _blinkCtrl;
-  late final AnimationController _particleCtrl;
-  late final Animation<double> _blinkAnim;
-
-  void _startActionForMood(PandaMood mood) {
-    _actionCtrl.duration = Duration(milliseconds: mood.actionDurationMs);
-    if (mood.isOneShotReaction) {
-      // Natural living reaction: perform the gesture ONCE, then rest calmly breathing!
-      _actionCtrl.forward(from: 0.0);
-    } else {
-      // Ambient ongoing states (speaking, listening, thinking, breathing, sleeping)
-      _actionCtrl
-        ..reset()
-        ..repeat();
-    }
-  }
-
-  void _replayReaction() {
-    if (!widget.mood.isOneShotReaction) return;
-    _actionCtrl.forward(from: 0.0);
-  }
+    with SingleTickerProviderStateMixin {
+  final _time = ValueNotifier<Duration>(Duration.zero);
+  late final Ticker _ticker;
+  Duration _resumeAt = Duration.zero;
+  Duration _actionStart = Duration.zero;
+  bool _reduceMotion = false;
 
   @override
   void initState() {
     super.initState();
-    _breatheCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 5400),
-    )..repeat();
+    _ticker = createTicker((elapsed) => _time.value = _resumeAt + elapsed);
+  }
 
-    _actionCtrl = AnimationController(
-      vsync: this,
-      duration: Duration(milliseconds: widget.mood.actionDurationMs),
-    );
-    _startActionForMood(widget.mood);
-
-    _secondaryCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 8400),
-    )..repeat();
-
-    _blinkCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 4800),
-    )..repeat();
-
-    _blinkAnim = TweenSequence<double>([
-      TweenSequenceItem(tween: ConstantTween(0.0), weight: 4120),
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 115),
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 145),
-      TweenSequenceItem(tween: ConstantTween(0.0), weight: 420),
-    ]).animate(_blinkCtrl);
-
-    _particleCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 4200),
-    )..repeat();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final visible = TickerMode.of(context);
+    if (_reduceMotion || !visible) {
+      _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _resumeAt = _time.value;
+      _ticker.start();
+    }
   }
 
   @override
   void didUpdateWidget(covariant AnimatedPolandPanda oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.mood != widget.mood) {
-      _startActionForMood(widget.mood);
-    }
+    if (oldWidget.mood != widget.mood) _actionStart = _time.value;
   }
 
   @override
   void dispose() {
-    _breatheCtrl.dispose();
-    _actionCtrl.dispose();
-    _secondaryCtrl.dispose();
-    _blinkCtrl.dispose();
-    _particleCtrl.dispose();
+    _ticker.dispose();
+    _time.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = widget.forceDarkSurface ?? (Theme.of(context).brightness == Brightness.dark);
+    final isDark = widget.forceDarkSurface ?? Theme.of(context).brightness == Brightness.dark;
     final orb = Semantics(
       label: widget.mood.descriptionFa,
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([
-            _breatheCtrl,
-            _actionCtrl,
-            _secondaryCtrl,
-            _blinkCtrl,
-            _particleCtrl,
-          ]),
-          builder: (_, __) {
-            final rig = PandaRigState(
-              breathe: _breatheCtrl.value,
-              action: _actionCtrl.value,
-              secondary: _secondaryCtrl.value,
-              blink: _blinkAnim.value,
-              particle: _particleCtrl.value,
-            );
-            return CustomPaint(
-              painter: OraOrbPainter(
-                mood: widget.mood,
-                rig: rig,
-                isDark: isDark,
-                voiceDrive: widget.voiceDrive,
-              ),
-            );
-          },
+      image: true,
+      child: RepaintBoundary(
+        child: SizedBox.square(
+          dimension: widget.size,
+          child: CustomPaint(
+            painter: _LiveOraPainter(
+              clock: _time,
+              mood: widget.mood,
+              actionStart: _actionStart,
+              reduced: _reduceMotion,
+              isDark: isDark,
+              voiceDrive: widget.voiceDrive,
+            ),
+          ),
         ),
       ),
     );
-
-    if (widget.mood.isOneShotReaction) {
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: _replayReaction,
-        child: orb,
-      );
-    }
-    return orb;
+    if (!widget.mood.isOneShotReaction || _reduceMotion) return orb;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => setState(() => _actionStart = _time.value),
+      child: orb,
+    );
   }
+}
+
+/// One frame clock feeds all motion channels directly into paint. Breathing,
+/// blinking and glints keep their phase when a new reaction begins.
+class _LiveOraPainter extends CustomPainter {
+  final ValueNotifier<Duration> clock;
+  final Duration actionStart;
+  final PandaMood mood;
+  final bool reduced;
+  final bool isDark;
+  final OraVoiceDrive? voiceDrive;
+
+  _LiveOraPainter({
+    required this.clock,
+    required this.actionStart,
+    required this.mood,
+    required this.reduced,
+    required this.isDark,
+    required this.voiceDrive,
+  }) : super(repaint: clock);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ms = clock.value.inMicroseconds / 1000.0;
+    final actionMs = (clock.value - actionStart).inMicroseconds / 1000.0;
+    double phase(int period) => (ms % period) / period;
+    final blinkMs = ms % 4800;
+    final blink = blinkMs < 4120 || blinkMs >= 4380
+        ? 0.0
+        : blinkMs < 4235
+            ? (blinkMs - 4120) / 115
+            : (4380 - blinkMs) / 145;
+    final gesture = actionMs / mood.actionDurationMs;
+    final rig = reduced
+        ? const PandaRigState(breathe: 0, action: 1, secondary: 0, blink: 0, particle: 0)
+        : PandaRigState(
+            breathe: phase(5400),
+            action: mood.isOneShotReaction ? gesture.clamp(0.0, 1.0) : gesture % 1.0,
+            secondary: phase(8400),
+            blink: blink,
+            particle: phase(4200),
+          );
+    OraOrbPainter(mood: mood, rig: rig, isDark: isDark, voiceDrive: voiceDrive)
+        .paint(canvas, size);
+  }
+
+  @override
+  bool shouldRepaint(_LiveOraPainter oldDelegate) =>
+      oldDelegate.clock != clock ||
+      oldDelegate.mood != mood ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.actionStart != actionStart ||
+      oldDelegate.reduced != reduced ||
+      oldDelegate.voiceDrive != voiceDrive;
 }

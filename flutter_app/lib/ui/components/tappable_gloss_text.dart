@@ -46,7 +46,8 @@ class _TappableGlossTextState extends State<TappableGlossText> {
 
   @override
   void dispose() {
-    _dismissPopover();
+    _activeOverlay?.remove();
+    _activeOverlay = null;
     super.dispose();
   }
 

@@ -163,6 +163,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
   _AccessoryFocus _focus = _AccessoryFocus.collapsed;
   bool _themeMenuOpen = false;
+  bool _reduceMotion = false;
   int _highlightedMenuRow = -1;
   int _lastPrimaryTabIndex = 0;
 
@@ -189,6 +190,17 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
       value: _focus == _AccessoryFocus.profile ? 1.0 : 0.0,
     );
     _menuCtrl = AnimationController.unbounded(vsync: this, value: 0.0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _expansionCtrl.value = _isCollapsed ? 0.0 : 1.0;
+      _focusCtrl.value = _focus == _AccessoryFocus.profile ? 1.0 : 0.0;
+      _menuCtrl.value = _themeMenuOpen ? 1.0 : 0.0;
+    }
   }
 
   @override
@@ -233,7 +245,12 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
     double target,
     SpringDescription spring,
   ) {
-    final sim = SpringSimulation(spring, ctrl.value, target, 0.0);
+    if (_reduceMotion || (ctrl.value - target).abs() < 0.001) {
+      ctrl.value = target;
+      return;
+    }
+    // Preserve velocity when reversing an in-flight transition.
+    final sim = ScrollSpringSimulation(spring, ctrl.value, target, ctrl.velocity);
     ctrl.animateWith(sim);
   }
 
@@ -381,7 +398,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
               behavior: HitTestBehavior.translucent,
               onTap: _closeMenu,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: _reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
                 color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.10),
               ),
             ),

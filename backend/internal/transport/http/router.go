@@ -126,9 +126,9 @@ func NewRouter(
 	protected.Post("/coach/conversations/:id/messages", aiLimiter, coachH.SendMessage)
 
 	// Auxiliary Coach helpers (also routed via Kaya GLM 5.3 Flash)
-	v1.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
-	v1.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
-	v1.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)
+	protected.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
+	protected.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
+	protected.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)
 
 	return app
 }

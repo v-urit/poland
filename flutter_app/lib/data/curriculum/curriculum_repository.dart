@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import '../models/models.dart';
 import 'distractor_quality_filter.dart';
@@ -16,6 +17,8 @@ class CurriculumRepository {
   static List<CoachScenario> _coachScenarios = const [];
   static List<ShopOffer> _shopOffers = const [];
   static bool _manifestLoaded = false;
+  static Future<void>? _manifestRequest;
+  static final _courseRequests = <String, Future<LanguageCourse>>{};
 
   static bool get isLoaded => _manifestLoaded && _loadedCourses.isNotEmpty;
   static bool get isManifestLoaded => _manifestLoaded;
@@ -65,6 +68,10 @@ class CurriculumRepository {
 
   static Future<void> ensureManifestLoaded() async {
     if (_manifestLoaded) return;
+    await (_manifestRequest ??= _readManifest().whenComplete(() => _manifestRequest = null));
+  }
+
+  static Future<void> _readManifest() async {
     try {
       final raw = await rootBundle.loadString('assets/curriculum/manifest.json');
       loadManifestFromJsonString(raw);
@@ -102,13 +109,24 @@ class CurriculumRepository {
     final cached = _loadedCourses[targetId];
     if (cached != null) return cached;
 
-    final raw = await rootBundle.loadString('assets/curriculum/courses/$targetId.json');
-    final course = DistractorQualityFilter.sanitizeCourse(
-      LanguageCourse.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+    return _courseRequests.putIfAbsent(
+      targetId,
+      () => _readCourse(targetId).whenComplete(() {
+        _courseRequests.remove(targetId);
+      }),
     );
+  }
+
+  static Future<LanguageCourse> _readCourse(String id) async {
+    final raw = await rootBundle.loadString('assets/curriculum/courses/$id.json', cache: false);
+    final course = await compute(_parseCourse, raw, debugLabel: 'course-$id');
     _loadedCourses[course.id] = course;
     return course;
   }
+
+  static LanguageCourse _parseCourse(String raw) => DistractorQualityFilter.sanitizeCourse(
+        LanguageCourse.fromJson(jsonDecode(raw) as Map<String, dynamic>),
+      );
 
   /// Legacy / unit-test loader accepting a full monolithic `courses.json` string.
   static void loadFromJsonString(String rawJson) {
@@ -208,6 +226,12 @@ class CurriculumRepository {
       for (final lesson in unit.lessons) {
         for (final ex in lesson.exercises) {
           switch (ex) {
+            case ChatCompleteExercise():
+              addPhrase(ex.speakerLineTarget);
+              for (final option in ex.options) {
+                addPhrase(option);
+              }
+            case ImageSelectExercise():
             case VocabIntroExercise():
               addPhrase(ex.targetText);
             case MultipleChoiceExercise():

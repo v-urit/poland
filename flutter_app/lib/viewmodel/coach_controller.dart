@@ -66,6 +66,15 @@ class CoachController extends ChangeNotifier {
       _appSettings.isServerConfigured &&
       _appSettings.authToken.trim().isNotEmpty;
 
+  String? get _managedCoachToken {
+    if (!_appSettings.isSignedIn) return null;
+    final trustedOrigin = _appSettings.isServerConfigured
+        ? _appSettings.apiBaseUrl.trim()
+        : (kIsWeb ? Uri.base.origin : '');
+    if (trustedOrigin.isEmpty || _resolvedCoachBaseUrl != trustedOrigin) return null;
+    return _appSettings.authToken;
+  }
+
   String get _resolvedCoachBaseUrl {
     final override = (_overrideCoachBaseUrl ?? '').trim();
     if (override.isNotEmpty) return override;
@@ -176,7 +185,7 @@ class CoachController extends ChangeNotifier {
     try {
       final raw = await _api.getCoachQuota(
         baseUrl,
-        token: _canUseRemoteAccountCoach ? _appSettings.authToken : null,
+        token: _managedCoachToken,
         accountKey: accountKey,
       );
       _applyQuotaMap(raw);
@@ -641,7 +650,7 @@ class CoachController extends ChangeNotifier {
         );
         final res = await _api.sendManagedCoachChat(
           baseUrl,
-          token: _canUseRemoteAccountCoach ? _appSettings.authToken : null,
+          token: _managedCoachToken,
           accountKey: accountKey,
           idempotencyKey: requestId,
           payload: {

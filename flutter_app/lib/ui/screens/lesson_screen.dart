@@ -6,17 +6,20 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum/answer_grader.dart';
 import '../../data/curriculum/persian_pronunciation_engine.dart';
+import '../../data/curriculum/visual_concept_catalog.dart';
 import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/halftone_dot_ripple.dart';
+import '../components/lesson_prompts.dart';
 import '../components/myket_review_card.dart';
+import '../components/vector_object_art.dart';
 import '../components/pronunciation_text.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 
-/// Full-screen interactive Lesson Player supporting all 8 Exercise types,
+/// Full-screen interactive Lesson Player supporting all 10 exercise types,
 /// live speech recognition, AI mistake explanation, timed countdown, and victory celebration.
 class LessonScreen extends StatefulWidget {
   const LessonScreen({super.key});
@@ -156,6 +159,13 @@ class _LessonScreenState extends State<LessonScreen> {
     }
 
     final feedback = session.feedback;
+    final previousMistake = switch (ex) {
+      MultipleChoiceExercise() => ex.isPreviousMistake,
+      WordBankExercise() => ex.isPreviousMistake,
+      TypeTranslationExercise() => ex.isPreviousMistake,
+      _ => false,
+    };
+    final reduced = MediaQuery.disableAnimationsOf(context);
 
     return PopScope(
       canPop: false,
@@ -252,14 +262,50 @@ class _LessonScreenState extends State<LessonScreen> {
                   // Exercise Content
                   Expanded(
                     child: SingleChildScrollView(
+                      key: ValueKey('exercise-${session.currentIndex}-${ex.id}'),
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                      child: _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0.0, end: 1.0),
+                        duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, t, child) => Transform.translate(
+                          offset: Offset(0, 8 * (1 - t)),
+                          child: Opacity(opacity: 0.80 + 0.20 * t, child: child),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (previousMistake)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Chip(
+                                  avatar: Icon(Icons.replay_rounded, color: context.polandColors.idleInk),
+                                  backgroundColor: context.polandColors.idleTint,
+                                  label: const Text('اشتباه قبلی'),
+                                ),
+                              ),
+                            _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
 
                   // Bottom Check Button OR Animated Slide-Up Feedback Banner
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
+                  if (feedback != null && feedback.isSoClose)
+                    NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
+                  else
+                    AnimatedSwitcher(
+                    duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        for (final old in previous)
+                          ExcludeSemantics(child: IgnorePointer(child: old)),
+                        if (current != null) current,
+                      ],
+                    ),
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
                     transitionBuilder: (child, anim) => SlideTransition(
@@ -275,7 +321,7 @@ class _LessonScreenState extends State<LessonScreen> {
                             feedback: feedback,
                             showUserComparison:
                                 ex is TypeTranslationExercise || ex is WordBankExercise,
-                            canSpeakCorrect: !feedback.isCorrect &&
+                            canSpeakCorrect: ex is! ImageSelectExercise && !feedback.isCorrect &&
                                 PersianPronunciationEngine.looksLikeForeignText(
                                   feedback.correctAnswer,
                                   session.courseId,
@@ -314,7 +360,49 @@ class _LessonScreenState extends State<LessonScreen> {
     PolandController ctrl,
   ) {
     switch (ex) {
+      case ImageSelectExercise():
+        return ImageSelectionPrompt(
+          exercise: ex,
+          courseId: session.courseId,
+          selected: _selectedOption,
+          onListen: () => _speak(ex.targetText, session.ttsLanguageTag),
+          onSelect: locked
+              ? null
+              : (key) {
+                  AudioFeedbackManager.instance.playSoftTap();
+                  setState(() => _selectedOption = key);
+                },
+        );
+      case ChatCompleteExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DialoguePrompt(
+              exercise: ex,
+              courseId: session.courseId,
+              reply: _selectedOption,
+              onListen: () => _speak(ex.speakerLineTarget, session.ttsLanguageTag),
+            ),
+            for (final option in ex.options) ...[
+              _OptionTile(
+                text: option,
+                courseId: session.courseId,
+                showForeignPron: true,
+                selected: option == _selectedOption,
+                revealState: _optionRevealState(session, ex, option),
+                onTap: locked
+                    ? null
+                    : () {
+                        AudioFeedbackManager.instance.playSoftTap();
+                        setState(() => _selectedOption = option);
+                      },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
       case VocabIntroExercise():
+        final concept = VisualConceptCatalog.fromKey(ex.visualConceptKey);
         return Column(
           children: [
             if (ex.indexLabelFa.isNotEmpty)
@@ -346,6 +434,10 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  if (concept != null) ...[
+                    VectorObjectArt(concept: concept, size: 106),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -562,6 +654,7 @@ class _LessonScreenState extends State<LessonScreen> {
         );
 
       case FillBlankExercise():
+        final concept = VisualConceptCatalog.fromKey(ex.visualConceptKey);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -576,6 +669,10 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  if (concept != null) ...[
+                    VectorObjectArt(concept: concept),
+                    const SizedBox(height: 10),
+                  ],
                   PronunciationText(
                     text: ex.sentenceWithBlank.replaceAll('___', _selectedOption ?? '_____'),
                     courseId: session.courseId,
@@ -663,7 +760,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      displayPromptTarget,
+                      ex.isListeningWordBank ? 'برای شنیدن دوباره بزن' : displayPromptTarget,
                       style: context.tt.titleLarge,
                       textAlign: TextAlign.start,
                     ),
@@ -1136,6 +1233,8 @@ class _LessonScreenState extends State<LessonScreen> {
             forceCorrect: _sttHeard.trim().isEmpty,
           ),
         );
+      case ImageSelectExercise():
+      case ChatCompleteExercise():
       case MultipleChoiceExercise():
       case ListeningExercise():
       case FillBlankExercise():
@@ -1235,7 +1334,10 @@ class _OptionTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: bg,

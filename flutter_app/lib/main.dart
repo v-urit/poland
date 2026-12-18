@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'data/curriculum/curriculum_repository.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'data/models/models.dart';
 import 'system/audio_feedback_manager.dart';
 import 'ui/components/animated_poland_panda.dart';
@@ -31,7 +31,7 @@ final GlobalKey<ScaffoldMessengerState> _polandMessengerKey =
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint('Poland async error guarded: $error');
+    if (kDebugMode) debugPrint('Mestra async error (${error.runtimeType})\n$stack');
     return true;
   };
   runApp(const PolandBootstrap());
@@ -57,7 +57,7 @@ class PolandApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = context.watch<PolandController>();
+    final theme = context.select<PolandController, ThemeModeSetting>((c) => c.settings.themeMode);
 
     return MaterialApp(
       scaffoldMessengerKey: _polandMessengerKey,
@@ -72,7 +72,7 @@ class PolandApp extends StatelessWidget {
       ],
       theme: PolandTheme.light(),
       darkTheme: PolandTheme.dark(),
-      themeMode: ctrl.settings.themeMode.toFlutterThemeMode(),
+      themeMode: theme.toFlutterThemeMode(),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
@@ -93,6 +93,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   bool _showSplash = true;
   bool _splashRemoved = false;
   Timer? _splashTimer;
+  Object? _lastCoachSettings;
 
   static const _primaryTabs = <LiquidTabDestination>[
     LiquidTabDestination(
@@ -118,7 +119,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   @override
   void initState() {
     super.initState();
-    _splashTimer = Timer(const Duration(milliseconds: 2200), _dismissSplash);
+    _splashTimer = Timer(const Duration(milliseconds: 850), _dismissSplash);
     AudioFeedbackManager.instance.onStudioAudioUnavailable = _showStudioAudioNotice;
   }
 
@@ -153,7 +154,9 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
 
-    if (ctrl.isReady) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (ctrl.isReady && !identical(_lastCoachSettings, ctrl.settings)) {
+      _lastCoachSettings = ctrl.settings;
       final coachCtrl = context.read<CoachController>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -183,7 +186,30 @@ class _PolandRootShellState extends State<_PolandRootShell> {
     }
 
     Widget content;
-    if (!ctrl.isReady) {
+    if (ctrl.startupFailed) {
+      content = Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.refresh_rounded, size: 44),
+                  const SizedBox(height: 16),
+                  Text('بارگذاری درس‌ها کامل نشد', style: context.tt.titleLarge),
+                  const SizedBox(height: 12),
+                  const Text('دوباره تلاش کن. اگر مشکل ادامه داشت، برنامه را ببند و باز کن.',
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  FilledButton(onPressed: ctrl.init, child: const Text('تلاش دوباره')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (!ctrl.isReady) {
       content = const Scaffold(
         body: PolandSectionLoadingView(
           titleFa: 'در حال آماده‌سازی مسیر یادگیری...',
@@ -215,7 +241,13 @@ class _PolandRootShellState extends State<_PolandRootShell> {
 
     return Stack(
       children: [
-        content,
+        ExcludeSemantics(
+          excluding: !reduceMotion && _showSplash && !ctrl.startupFailed,
+          child: TickerMode(
+            enabled: reduceMotion || !_showSplash || ctrl.startupFailed,
+            child: content,
+          ),
+        ),
         if (ctrl.goldenCelebrationTitle != null && ctrl.activeSession == null)
           GoldenCelebrationOverlay(
             lessonTitleFa: ctrl.goldenCelebrationTitle!,
@@ -251,12 +283,13 @@ class _PolandRootShellState extends State<_PolandRootShell> {
             onDismiss: ctrl.dismissStreakWidgetPromo,
             onResultMessage: ctrl.showBanner,
           ),
-        if (!_splashRemoved)
-          IgnorePointer(
+        if (!_splashRemoved && !reduceMotion && !ctrl.startupFailed)
+          Positioned.fill(
+            child: IgnorePointer(
             ignoring: !_showSplash,
             child: AnimatedOpacity(
               opacity: _showSplash ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 380),
+              duration: const Duration(milliseconds: 240),
               curve: Curves.easeOut,
               onEnd: () {
                 if (!_showSplash && mounted) {
@@ -264,6 +297,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
                 }
               },
               child: _SplashOverlay(onTapSkip: _dismissSplash),
+            ),
             ),
           ),
       ],
@@ -305,10 +339,7 @@ class _MainTabbedScaffold extends StatelessWidget {
           index: clampedTab,
           children: [
             for (var i = 0; i < _tabs.length; i++)
-              TickerMode(
-                enabled: clampedTab == i,
-                child: _tabs[i],
-              ),
+              _RetainedTab(selected: clampedTab == i, child: _tabs[i]),
           ],
         ),
       ),
@@ -341,6 +372,72 @@ class _MainTabbedScaffold extends StatelessWidget {
   }
 }
 
+/// Mount a tab on first visit, then keep its scroll position and form state.
+/// Only the incoming page animates, so rapid taps cannot stack transitions.
+class _RetainedTab extends StatefulWidget {
+  final bool selected;
+  final Widget child;
+  const _RetainedTab({required this.selected, required this.child});
+
+  @override
+  State<_RetainedTab> createState() => _RetainedTabState();
+}
+
+class _RetainedTabState extends State<_RetainedTab> with SingleTickerProviderStateMixin {
+  late final AnimationController _enter;
+  late bool _visited;
+
+  @override
+  void initState() {
+    super.initState();
+    _visited = widget.selected;
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 210),
+      value: 1.0,
+    );
+  }
+
+  @override
+  void didUpdateWidget(_RetainedTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected == oldWidget.selected) return;
+    if (widget.selected) {
+      _visited = true;
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _enter.forward(from: 0);
+        return;
+      }
+    }
+    _enter.value = 1;
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visited) return const SizedBox.shrink();
+    final eased = _enter.drive(CurveTween(curve: Curves.easeOutCubic));
+    return TickerMode(
+      enabled: widget.selected,
+      child: ExcludeFocus(
+        excluding: !widget.selected,
+        child: FadeTransition(
+          opacity: eased.drive(Tween<double>(begin: 0.78, end: 1)),
+          child: SlideTransition(
+            position: eased.drive(Tween<Offset>(begin: const Offset(0, 0.012), end: Offset.zero)),
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SplashOverlay extends StatelessWidget {
   final VoidCallback onTapSkip;
 
@@ -353,10 +450,13 @@ class _SplashOverlay extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTapSkip,
+      behavior: HitTestBehavior.opaque,
       child: Material(
         color: isDark ? PolandColors.bgDark : PolandColors.bgLight,
         child: Center(
-          child: Column(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -396,6 +496,7 @@ class _SplashOverlay extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

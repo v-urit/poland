@@ -324,6 +324,7 @@ class PolandApiClient {
   // --- AI & Neural TTS Endpoints ---
   Future<String> explainMistake(
     String baseUrl, {
+    required String token,
     required String targetLanguage,
     required String question,
     required String userAnswer,
@@ -332,7 +333,7 @@ class PolandApiClient {
     final res = await _client
         .post(
           _uri(baseUrl, 'api/v1/coach/explain'),
-          headers: _headers(),
+          headers: _headers(token: token),
           body: jsonEncode({
             'targetLanguage': targetLanguage,
             'question': question,
@@ -347,6 +348,7 @@ class PolandApiClient {
 
   Future<String> roleplayChat(
     String baseUrl, {
+    required String token,
     required String targetLanguage,
     required String scenario,
     required String history,
@@ -355,7 +357,7 @@ class PolandApiClient {
     final res = await _client
         .post(
           _uri(baseUrl, 'api/v1/coach/chat'),
-          headers: _headers(),
+          headers: _headers(token: token),
           body: jsonEncode({
             'targetLanguage': targetLanguage,
             'scenario': scenario,
@@ -370,6 +372,7 @@ class PolandApiClient {
 
   Future<List<Map<String, dynamic>>> generatePractice(
     String baseUrl, {
+    required String token,
     required String targetLanguage,
     required String topic,
     required String level,
@@ -377,7 +380,7 @@ class PolandApiClient {
     final res = await _client
         .post(
           _uri(baseUrl, 'api/v1/coach/practice'),
-          headers: _headers(),
+          headers: _headers(token: token),
           body: jsonEncode({
             'targetLanguage': targetLanguage,
             'topic': topic,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../local/app_preferences.dart';
 import '../curriculum/distractor_quality_filter.dart';
 import '../models/models.dart';
@@ -17,9 +18,12 @@ class AiRepository {
 
   final PolandApiClient _api;
 
-  Future<String> _resolveBaseUrl() async {
-    final snap = await AppPreferences.instance.load();
-    return PolandApiClient.normalizeBaseUrl(snap.apiBaseUrl);
+  String _resolveBaseUrl(AppSettingsSnapshot settings) {
+    if (!settings.isSignedIn) return '';
+    if (settings.isServerConfigured) {
+      return PolandApiClient.normalizeBaseUrl(settings.apiBaseUrl);
+    }
+    return kIsWeb ? Uri.base.origin : '';
   }
 
   Future<AiReply> explainMistake({
@@ -29,11 +33,13 @@ class AiRepository {
     required String correctAnswer,
     String fallbackTip = '',
   }) async {
-    final baseUrl = await _resolveBaseUrl();
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = _resolveBaseUrl(settings);
     if (baseUrl.isNotEmpty) {
       try {
         final reply = await _api.explainMistake(
           baseUrl,
+          token: settings.authToken,
           targetLanguage: targetLanguageNameFa,
           question: question,
           userAnswer: userAnswer,
@@ -62,7 +68,8 @@ class AiRepository {
     required List<CoachMessage> history,
     required String userMessage,
   }) async {
-    final baseUrl = await _resolveBaseUrl();
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = _resolveBaseUrl(settings);
     if (baseUrl.isNotEmpty) {
       try {
         final recent = history.length > 6 ? history.sublist(history.length - 6) : history;
@@ -71,6 +78,7 @@ class AiRepository {
             .join('\n');
         final reply = await _api.roleplayChat(
           baseUrl,
+          token: settings.authToken,
           targetLanguage: targetLanguageNameFa,
           scenario: '${scenario.titleFa} (${scenario.subtitleFa})',
           history: historyText,
@@ -92,11 +100,13 @@ class AiRepository {
     required String topic,
     required String level,
   }) async {
-    final baseUrl = await _resolveBaseUrl();
+    final settings = await AppPreferences.instance.load();
+    final baseUrl = _resolveBaseUrl(settings);
     if (baseUrl.isNotEmpty) {
       try {
         final rows = await _api.generatePractice(
           baseUrl,
+          token: settings.authToken,
           targetLanguage: targetLanguageNameFa,
           topic: topic,
           level: level,
