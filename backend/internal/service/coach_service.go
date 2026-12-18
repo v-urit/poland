@@ -683,7 +683,7 @@ func (s *CoachService) acquireUserSlot(
 		return tier, dayKey, nil, nil, &CoachLimitError{
 			Code:              "THINKING_QUOTA_EXCEEDED",
 			RequestID:         requestID,
-			Message:           fmt.Sprintf("سهمیه «تحلیل عمیق‌تر» امروز تو (%d بار در روز) تمام شده؛ اما همچنان می‌توانی در حالت سریع و عادی گفتگو کنی.", tier.ThinkingDailyLimit),
+			Message:           "حالت تحلیل عمیق فقط با اشتراک حرفه‌ای فعال است.",
 			RetryAfterSeconds: 0,
 			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
 		}

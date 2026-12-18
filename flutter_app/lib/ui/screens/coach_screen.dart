@@ -337,7 +337,6 @@ class _CoachScreenState extends State<CoachScreen> {
     CoachController coachCtrl,
     LanguageCourse course,
   ) {
-    final quota = coachCtrl.quotaStatus;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
@@ -392,7 +391,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${quota.tierLabelFa} • ${quota.usageLabel}',
+                      'هر پیام تا ۱۰۰۰ نویسه جا دارد. بعد از دریافت پاسخ می‌توانی پیام بعدی را بفرستی.',
                       style: context.tt.bodySmall?.copyWith(
                         color: context.cs.onSurfaceVariant,
                         fontWeight: FontWeight.w600,

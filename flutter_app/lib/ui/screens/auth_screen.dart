@@ -119,7 +119,7 @@ Future<void> showPolandPrivacyDialog(BuildContext context) {
 
 enum _OtpFlowStep { enterPhone, enterCode }
 
-/// Mandatory Phone OTP Authentication Screen (powered by Melipayamak SMS).
+/// Phone authentication and local guest entry.
 class AuthScreen extends StatefulWidget {
   final bool asModal;
   const AuthScreen({super.key, this.asModal = false});
@@ -483,13 +483,15 @@ class _AuthScreenState extends State<AuthScreen> {
             );
           },
         ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const Key('guest_entry'),
-          onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
-          icon: const Icon(Icons.person_outline_rounded),
-          label: const Text('ورود به عنوان مهمان'),
-        ),
+        if (!widget.asModal) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('guest_entry'),
+            onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
+            icon: const Icon(Icons.person_outline_rounded),
+            label: const Text('ورود به عنوان مهمان'),
+          ),
+        ],
       ],
     );
   }

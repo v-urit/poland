@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../data/models/membership_plan.dart';
 import '../../viewmodel/coach_controller.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
@@ -59,7 +60,7 @@ class _Plans extends StatelessWidget {
         children: [
           if (!pushed) Text('گفتگو با اُرا', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 12),
-          for (final pro in [false, true])
+          for (final plan in MembershipPlan.values)
             Container(
               margin: const EdgeInsets.only(bottom: 14),
               padding: const EdgeInsets.all(20),
@@ -68,7 +69,7 @@ class _Plans extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
-                  colors: pro
+                  colors: plan == MembershipPlan.pro
                       ? const [Color(0xff21173f), Color(0xff6542b5)]
                       : const [Color(0xff083c42), Color(0xff086960)],
                 ),
@@ -78,13 +79,13 @@ class _Plans extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(pro ? 'حرفه‌ای' : 'پلاس',
+                      Text(plan.title,
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 23)),
-                      Text(pro ? '۱٬۵۰۰٬۰۰۰ تومان' : '۷۵۰٬۰۰۰ تومان',
+                      Text(plan.priceFa,
                           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     ])),
                     AnimatedOraCompanion(
-                      mood: pro ? OraMood.thinking : OraMood.happyNod,
+                      mood: plan == MembershipPlan.pro ? OraMood.thinking : OraMood.happyNod,
                       size: 78,
                       forceDarkSurface: false,
                     ),
@@ -92,15 +93,15 @@ class _Plans extends StatelessWidget {
                   const Divider(color: Colors.white30, height: 24),
                   for (final line in [
                     'قلب نامحدود برای تمرین',
-                    pro ? 'گفتگوی نامحدود با اُرا' : 'روزانه ۵۰ پیام به اُرا',
-                    if (pro) 'حالت تحلیل عمیق (Thinking)',
+                    plan == MembershipPlan.pro ? 'گفتگوی نامحدود با اُرا' : 'روزانه ۵۰ پیام به اُرا',
+                    if (plan == MembershipPlan.pro) 'حالت تحلیل عمیق (Thinking)',
                   ])
                     Row(children: [
                       const Icon(Icons.check_rounded, color: Colors.white, size: 18),
                       const SizedBox(width: 8),
                       Expanded(child: Text(line)),
                     ]),
-                  if (tier == (pro ? 'pro' : 'plus'))
+                  if (tier == plan.tier)
                     const Padding(padding: EdgeInsets.only(top: 12), child: Text('اشتراک فعلی شما')),
                 ]),
               ),

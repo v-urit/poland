@@ -30,6 +30,12 @@ android {
     defaultConfig {
         applicationId = "ir.mestra.app"
         minSdk = 24
+        // Myket billing manifest placeholders for the ir.mestra.app distribution.
+        manifestPlaceholders.putAll(mapOf(
+            "marketApplicationId" to "ir.mservices.market",
+            "marketBindAddress" to "ir.mservices.market.InAppBillingService.BIND",
+            "marketPermission" to "ir.mservices.market.BILLING"
+        ))
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

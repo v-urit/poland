@@ -537,10 +537,9 @@ class _CleanVectorChestPainter extends CustomPainter {
     final lidTop = h * 0.17;
     final lidPath = Path()
       ..moveTo(w * 0.11, seamY)
-      ..lineTo(w * 0.11, lidTop + h * 0.12)
-      ..quadraticBezierTo(w * 0.12, lidTop, w * 0.26, lidTop)
-      ..lineTo(w * 0.74, lidTop)
-      ..quadraticBezierTo(w * 0.88, lidTop, w * 0.89, lidTop + h * 0.12)
+      ..lineTo(w * .11, lidTop + h * .18)
+      ..cubicTo(w * .11, lidTop + h * .04, w * .27, lidTop - h * .025, w * .5, lidTop - h * .025)
+      ..cubicTo(w * .73, lidTop - h * .025, w * .89, lidTop + h * .04, w * .89, lidTop + h * .18)
       ..lineTo(w * 0.89, seamY)
       ..close();
 
@@ -558,10 +557,17 @@ class _CleanVectorChestPainter extends CustomPainter {
         ).createShader(Rect.fromLTWH(0, lidTop, w, seamY - lidTop)),
     );
 
+    canvas.drawPath(lidPath, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w * .018
+      ..color = p.trimHighlight.withValues(alpha: alpha * .75));
+
     // Clean diagonal glossy reflection on lid
     if (!isLocked) {
       canvas.save();
       canvas.clipPath(lidPath);
+      final sweep = .09 * math.sin(shimmerPhase * math.pi * 2);
+      canvas.translate(w * sweep, 0);
       final shine = Path()
         ..moveTo(w * 0.34, lidTop)
         ..lineTo(w * 0.56, lidTop)
@@ -815,15 +821,27 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
 
     _openCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1850),
+      duration: const Duration(milliseconds: 1450),
     )
       ..addListener(() {
         if (!_hapticFired && _openCtrl.value >= 0.32) {
           _hapticFired = true;
-          HapticFeedback.heavyImpact();
+          HapticFeedback.mediumImpact();
         }
       })
       ..forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _hapticFired = true;
+      _ambientCtrl.stop();
+      _openCtrl.value = 1;
+    } else if (!_ambientCtrl.isAnimating) {
+      _ambientCtrl.repeat(reverse: true);
+    }
   }
 
   @override
@@ -916,7 +934,7 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
             // Beat 1 (0.00..0.30): Squash & excited anticipation shake
             final chargeT = _interval(v, 0.00, 0.30);
             // Beat 2 (0.30..0.56): Lid springs wide open + burst rays & diamond fountain
-            final openT = Curves.easeOutBack.transform(_interval(v, 0.30, 0.56));
+            final openT = Curves.easeOutCubic.transform(_interval(v, 0.30, 0.56));
             final burstT = _interval(v, 0.30, 0.92);
             // Beat 3 (0.50..0.82): Glowing reward pill + title pop up cleanly
             final revealT = Curves.easeOutBack.transform(_interval(v, 0.48, 0.76));
@@ -930,7 +948,7 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
             if (v < 0.30) {
               // Anticipation squash + playful rattle
               final wobble = math.sin(chargeT * math.pi * 6);
-              rotZ = wobble * 0.10 * chargeT;
+              rotZ = wobble * 0.055 * math.sin(math.pi * chargeT);
               scaleX = 1.0 + 0.10 * math.sin(chargeT * math.pi);
               scaleY = 1.0 - 0.08 * math.sin(chargeT * math.pi);
               offsetY = 6.0 * math.sin(chargeT * math.pi);

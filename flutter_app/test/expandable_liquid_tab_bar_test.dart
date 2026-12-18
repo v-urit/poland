@@ -135,6 +135,10 @@ void main() {
     expect(ctrl.selectedTab, 2);
     expect(find.text('چت'), findsOneWidget);
     expect(find.text('گفتگو و تمرین'), findsOneWidget);
+    expect(find.text('گفتگو با اُرا'), findsOneWidget);
+    expect(find.text('۷۵۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.text('۱٬۵۰۰٬۰۰۰ تومان'), findsOneWidget);
+    expect(find.textContaining('شروع گفتگوی جدید'), findsNothing);
 
     await _capturePng(tester, rootKey, '../.visual_checks/chat_orb_02_dark_chat_expanded.png');
 

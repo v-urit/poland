@@ -1775,6 +1775,7 @@ class PolandController extends ChangeNotifier {
         displayName: displayName ?? profile.displayName,
       );
       await _reloadSnapshot();
+      guestMode = false;
       unawaited(_syncHomeScreenWidget());
       showBanner(msg);
       unawaited(ensureActiveLanguagePackReady());
