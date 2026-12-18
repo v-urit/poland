@@ -1,6 +1,7 @@
 import '../models/models.dart';
 import 'curriculum_repository.dart';
 import 'distractor_quality_filter.dart';
+import 'visual_concept_catalog.dart';
 
 extension _IterableFirstOrNull<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;
@@ -159,6 +160,10 @@ class LessonRoundEngine {
 
     for (var idx = 0; idx < teachItems.length; idx++) {
       final p = teachItems[idx];
+      final visual = VisualConceptCatalog.match(
+        targetText: p.target,
+        meaningFa: p.fa,
+      );
       result.add(
         VocabIntroExercise(
           id: '${lesson.id}_r1_intro_$idx',
@@ -169,6 +174,7 @@ class LessonRoundEngine {
               ? p.grammarTipFa
               : 'با دقت به تلفظ گوش بده و معنی فارسی آن را به خاطر بسپار.',
           indexLabelFa: 'کارت ${idx + 1} از $teachCount',
+          visualConceptKey: visual?.name,
         ),
       );
       result.add(
@@ -189,6 +195,15 @@ class LessonRoundEngine {
           isReverseFaToEn: false,
         ),
       );
+    }
+
+    final imgSelect = _buildImageSelectFromPairs(
+      id: '${lesson.id}_r1_img',
+      pairs: pairs,
+      courseId: courseId,
+    );
+    if (imgSelect != null) {
+      result.add(imgSelect);
     }
 
     final matchPairs = pairs.take(4).map((p) => (p.target, p.fa)).toList();
@@ -325,7 +340,7 @@ class LessonRoundEngine {
     // 6. Context check: Fill-in-the-blank OR Word Bank phrase (sanitized so no spoiler)
     final fill = raw.whereType<FillBlankExercise>().firstOrNull;
     if (fill != null) {
-      result.add(fill);
+      result.add(_attachVisualToFillBlank(fill));
     } else {
       final rawWb = raw.whereType<WordBankExercise>().firstOrNull;
       if (rawWb != null) {
@@ -341,6 +356,17 @@ class LessonRoundEngine {
           ),
         );
       }
+    }
+
+    // 7. Contextual 2-bubble Dialogue Check (Duolingo "Complete the chat")
+    final chatEx = _buildChatCompleteFromPairs(
+      id: '${lesson.id}_r2_chat',
+      pairs: pairs,
+      courseId: courseId,
+      seed: lesson.id.hashCode + 29,
+    );
+    if (chatEx != null) {
+      result.add(chatEx);
     }
 
     return result;
@@ -372,7 +398,7 @@ class LessonRoundEngine {
     // 1. Fill-in-the-Blank or Word Bank sentence
     final fill = raw.whereType<FillBlankExercise>().firstOrNull;
     if (fill != null) {
-      result.add(fill);
+      result.add(_attachVisualToFillBlank(fill));
     } else {
       final rawWb = raw.whereType<WordBankExercise>().firstOrNull;
       result.add(
@@ -415,12 +441,23 @@ class LessonRoundEngine {
       ),
     );
 
-    // 4. Word Bank sentence production
-    final rawWb = raw.whereType<WordBankExercise>().firstOrNull;
-    if (rawWb != null && !result.any((e) => e.id == rawWb.id)) {
-      result.add(_sanitizeWordBank(rawWb, pairs, courseId));
+    // 4. Listening Word Bank OR standard Word Bank sentence production
+    final listenWb = _buildListeningWordBankFromPair(
+      '${lesson.id}_r3_lwb_3',
+      p1,
+      pairs,
+      targetPool,
+      courseId,
+    );
+    if (listenWb != null) {
+      result.add(listenWb);
     } else {
-      result.add(_buildWordBankFromPair('${lesson.id}_r3_wb_3', p1, pairs, targetPool));
+      final rawWb = raw.whereType<WordBankExercise>().firstOrNull;
+      if (rawWb != null && !result.any((e) => e.id == rawWb.id)) {
+        result.add(_sanitizeWordBank(rawWb, pairs, courseId));
+      } else {
+        result.add(_buildWordBankFromPair('${lesson.id}_r3_wb_3', p1, pairs, targetPool));
+      }
     }
 
     // 5. Guided Keyboard Typing #2 (WITH spelling hint)
@@ -536,7 +573,7 @@ class LessonRoundEngine {
     // 4. Context Production: Fill-in-the-blank OR Tile Spelling
     final fill = raw.whereType<FillBlankExercise>().firstOrNull;
     if (fill != null) {
-      result.add(fill);
+      result.add(_attachVisualToFillBlank(fill));
     } else {
       result.add(
         _buildTileSpellingExercise(
@@ -635,6 +672,9 @@ class LessonRoundEngine {
           if (ex.translationFa.trim().isNotEmpty) {
             addPair(ex.targetText, ex.translationFa, tip: ex.grammarTipFa);
           }
+        case ImageSelectExercise():
+        case ChatCompleteExercise():
+          break;
       }
     }
     return out;
@@ -1070,4 +1110,290 @@ class LessonRoundEngine {
       return '${units.first}${'_' * (units.length - 1)}';
     }).join(' ');
   }
+
+  static FillBlankExercise _attachVisualToFillBlank(FillBlankExercise fill) {
+    if (fill.visualConceptKey != null && fill.visualConceptKey!.isNotEmpty) {
+      return fill;
+    }
+    final concept = VisualConceptCatalog.matchForBlank(
+      correctAnswer: fill.correctAnswer,
+      sentenceWithBlank: fill.sentenceWithBlank,
+      translationFa: fill.translationFa,
+    );
+    if (concept == null) return fill;
+    return FillBlankExercise(
+      id: fill.id,
+      promptFa: fill.promptFa,
+      sentenceWithBlank: fill.sentenceWithBlank,
+      translationFa: fill.translationFa,
+      options: fill.options,
+      correctAnswer: fill.correctAnswer,
+      grammarTipFa: fill.grammarTipFa,
+      visualConceptKey: concept.name,
+    );
+  }
+
+  static ImageSelectExercise? _buildImageSelectFromPairs({
+    required String id,
+    required List<_TeachPair> pairs,
+    required String courseId,
+  }) {
+    final matched = <(_TeachPair pair, VisualConceptId concept)>[];
+    for (final p in pairs) {
+      final c = VisualConceptCatalog.match(targetText: p.target, meaningFa: p.fa);
+      if (c != null) {
+        matched.add((p, c));
+      }
+    }
+    if (matched.isEmpty) return null;
+
+    final picked = matched[id.hashCode.abs() % matched.length];
+    final correctConcept = picked.$2;
+    final distractors = VisualConceptCatalog.distractorConceptsFor(
+      correct: correctConcept,
+      preferredPool: matched.map((m) => m.$2).toList(growable: false),
+      count: 3,
+      seed: id.hashCode,
+    );
+
+    final options = <ImageChoiceOption>[
+      ImageChoiceOption(
+        conceptKey: correctConcept.name,
+        labelTarget: picked.$1.target,
+        labelFa: picked.$1.fa,
+      ),
+      for (final d in distractors)
+        ImageChoiceOption(
+          conceptKey: d.name,
+          labelTarget: '',
+          labelFa: d.defaultLabelFa,
+        ),
+    ];
+
+    // Deterministic rotation
+    final rot = (id.hashCode.abs() + courseId.hashCode.abs()) % options.length;
+    final rotated = <ImageChoiceOption>[
+      for (var i = 0; i < options.length; i++) options[(i + rot) % options.length],
+    ];
+
+    return ImageSelectExercise(
+      id: id,
+      promptFa: 'کدام تصویر این عبارت را نشان می‌دهد؟',
+      targetText: picked.$1.target,
+      correctConceptKey: correctConcept.name,
+      options: rotated,
+      grammarTipFa: picked.$1.grammarTipFa.isNotEmpty
+          ? picked.$1.grammarTipFa
+          : '«${picked.$1.target}» به معنی «${picked.$1.fa}» است.',
+    );
+  }
+
+  static WordBankExercise? _buildListeningWordBankFromPair(
+    String id,
+    _TeachPair pair,
+    List<_TeachPair> allPairs,
+    List<String> targetPool,
+    String courseId,
+  ) {
+    final cleaned = pair.target.replaceAll(_stripOuterPunct, '').trim();
+    final tokens = cleaned.split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    if (tokens.length < 2 || courseId == 'zh') return null;
+
+    final base = _buildWordBankFromPair(id, pair, allPairs, targetPool);
+    return WordBankExercise(
+      id: id,
+      promptFa: 'گوش بده و کلمه‌هایی که می‌شنوی رو بچین',
+      targetText: pair.target,
+      orderedTokens: base.orderedTokens,
+      distractors: base.distractors,
+      grammarTipFa: '${pair.target} — ${pair.fa}',
+      isLetterSpelling: false,
+      isListeningWordBank: true,
+    );
+  }
+
+  static const Map<String, List<_ChatTemplate>> _chatTemplatesByCourse = {
+    'en': [
+      _ChatTemplate(
+        speakerLine: 'Tea or coffee?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Tea, please.',
+        distractor: 'Hello!',
+        tipFa: 'در پاسخ به پیشنهاد نوشیدنی معمولاً با «please» مؤدبانه پاسخ می‌دهیم.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'How are you?',
+        speakerFa: 'حالت چطوره؟',
+        reply: 'I am fine, thank you!',
+        distractor: 'Goodbye!',
+        tipFa: 'برای پاسخ محترمانه به احوال‌پرسی از «thank you» استفاده کن.',
+      ),
+    ],
+    'de': [
+      _ChatTemplate(
+        speakerLine: 'Tee oder Kaffee?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Tee, bitte!',
+        distractor: 'Hallo!',
+        tipFa: '«bitte» یعنی لطفاً؛ برای سفارش در کافه بسیار پرکاربرد است.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'Mit Zucker oder Milch?',
+        speakerFa: 'با شکر یا شیر؟',
+        reply: 'Mit Milch, bitte.',
+        distractor: 'Tschüss!',
+        tipFa: 'حرف اضافه «mit» همیشه به معنی «با» به کار می‌رود.',
+      ),
+    ],
+    'es': [
+      _ChatTemplate(
+        speakerLine: '¿Té o café?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Té, por favor.',
+        distractor: '¡Hola!',
+        tipFa: 'عبارت «por favor» به معنی «لطفاً» است.',
+      ),
+      _ChatTemplate(
+        speakerLine: '¿Cómo estás?',
+        speakerFa: 'حالت چطوره؟',
+        reply: 'Bien, gracias.',
+        distractor: 'Adiós.',
+        tipFa: '«gracias» برای تشکر کوتاه به کار می‌رود.',
+      ),
+    ],
+    'fr': [
+      _ChatTemplate(
+        speakerLine: 'Thé ou café ?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: "Thé, s'il vous plaît.",
+        distractor: 'Bonjour !',
+        tipFa: "«s'il vous plaît» حالت مؤدبانه «لطفاً» در فرانسوی است.",
+      ),
+      _ChatTemplate(
+        speakerLine: 'Avec du lait ?',
+        speakerFa: 'با شیر؟',
+        reply: 'Oui, merci.',
+        distractor: 'Au revoir !',
+        tipFa: '«Oui, merci» کوتاه‌ترین پاسخ محترمانه برای قبول پیشنهاد است.',
+      ),
+    ],
+    'tr': [
+      _ChatTemplate(
+        speakerLine: 'Çay mı kahve mi?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Çay, lütfen.',
+        distractor: 'Merhaba!',
+        tipFa: 'در ترکی پسوند سؤالی «mı / mi» بعد از هر گزینه می‌آید.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'Nasılsın?',
+        speakerFa: 'حالت چطوره؟',
+        reply: 'İyiyim, teşekkürler.',
+        distractor: 'Güle güle!',
+        tipFa: '«İyiyim» یعنی «خوب هستم».',
+      ),
+    ],
+    'ar': [
+      _ChatTemplate(
+        speakerLine: 'شاي أم قهوة؟',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'شاي، من فضلك.',
+        distractor: 'مرحباً!',
+        tipFa: '«من فضلك» یعنی لطفاً؛ پس از انتخاب نوشیدنی عالی است.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'كيف حالك؟',
+        speakerFa: 'حالت چطوره؟',
+        reply: 'بخير، شكراً.',
+        distractor: 'مع السلامة!',
+        tipFa: 'پاسخ رایج و صمیمی احوال‌پرسی در عربی «بخير، شكراً» است.',
+      ),
+    ],
+    'ru': [
+      _ChatTemplate(
+        speakerLine: 'Чай или кофе?',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Чай, пожалуйста.',
+        distractor: 'Привет!',
+        tipFa: '«пожалуйста» هم به معنی «لطفاً» و هم «خواهش می‌کنم» است.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'Как дела?',
+        speakerFa: 'اوضاع چطوره؟',
+        reply: 'Хорошо, спасибо!',
+        distractor: 'Пока!',
+        tipFa: 'پاسخ پرکاربرد احوال‌پرسی در روسی «Хорошо, спасибо!» است.',
+      ),
+    ],
+    'zh': [
+      _ChatTemplate(
+        speakerLine: '茶还是咖啡？',
+        speakerFa: 'چای یا قهوه؟',
+        reply: '请给我茶。',
+        distractor: '你好！',
+        tipFa: '«还是» برای پرسیدن «یا» در جمله‌های سؤالی به کار می‌رود.',
+      ),
+      _ChatTemplate(
+        speakerLine: '你好吗？',
+        speakerFa: 'حالت چطوره؟',
+        reply: '我很好，谢谢！',
+        distractor: '再见！',
+        tipFa: '«谢谢» یعنی ممنون و «再见» یعنی خداحافظ.',
+      ),
+    ],
+    'hy': [
+      _ChatTemplate(
+        speakerLine: 'Թե՞յ, թե՞ սուրճ։',
+        speakerFa: 'چای یا قهوه؟',
+        reply: 'Թեյ, խնդրում եմ։',
+        distractor: 'Բարև։',
+        tipFa: '«խնդրում եմ» به معنی «لطفاً / خواهش می‌کنم» است.',
+      ),
+      _ChatTemplate(
+        speakerLine: 'Ինչպե՞ս ես։',
+        speakerFa: 'حالت چطوره؟',
+        reply: 'Լավ եմ, շնորհակալություն։',
+        distractor: 'Ցտեսություն։',
+        tipFa: '«Լավ եմ» یعنی «خوبم».',
+      ),
+    ],
+  };
+
+  static ChatCompleteExercise? _buildChatCompleteFromPairs({
+    required String id,
+    required List<_TeachPair> pairs,
+    required String courseId,
+    required int seed,
+  }) {
+    final templates = _chatTemplatesByCourse[courseId] ?? _chatTemplatesByCourse['en']!;
+    final tpl = templates[seed.abs() % templates.length];
+    final options = seed.isEven ? [tpl.reply, tpl.distractor] : [tpl.distractor, tpl.reply];
+
+    return ChatCompleteExercise(
+      id: id,
+      promptFa: 'گفت‌وگو رو کامل کن',
+      speakerLineTarget: tpl.speakerLine,
+      speakerLineFa: tpl.speakerFa,
+      options: options,
+      correctAnswer: tpl.reply,
+      grammarTipFa: tpl.tipFa,
+      speakerAvatarSeed: (seed.abs() % 6) + 1,
+    );
+  }
+}
+
+class _ChatTemplate {
+  final String speakerLine;
+  final String speakerFa;
+  final String reply;
+  final String distractor;
+  final String tipFa;
+
+  const _ChatTemplate({
+    required this.speakerLine,
+    required this.speakerFa,
+    required this.reply,
+    required this.distractor,
+    required this.tipFa,
+  });
 }

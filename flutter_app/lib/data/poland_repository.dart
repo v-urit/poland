@@ -112,8 +112,8 @@ class PolandRepository {
         totalXp: 0,
         weeklyXp: 0,
         leagueTier: LeagueTier.bronze.name.toUpperCase(),
-        streakDays: 1,
-        lastActiveEpochDay: today,
+        streakDays: 0,
+        lastActiveEpochDay: 0,
         hearts: 5,
         maxHearts: 5,
         gems: 150,
@@ -124,7 +124,15 @@ class PolandRepository {
 
     final existingQuests = await _db.getQuestsForDay(today);
     if (existingQuests.isEmpty) {
-      await _db.upsertQuests(_defaultDailyQuests(today));
+      final settings = await _prefs.load();
+      await _db.upsertQuests(
+        ProgressiveQuestGenerator.generateDailyQuests(
+          todayEpochDay: today,
+          activeDaysCount: settings.streakActiveEpochDays.length,
+          streakDays: profile.streakDays,
+          totalXp: profile.totalXp,
+        ),
+      );
     }
 
     final social = await _db.getAllSocialMembers();
@@ -132,39 +140,6 @@ class PolandRepository {
       await _db.replaceSocialMembers(_seedLeagueMembers(profile));
     }
   }
-
-  List<DailyQuestEntity> _defaultDailyQuests(int today) => [
-        DailyQuestEntity(
-          id: 'quest_xp_$today',
-          titleFa: 'کسب ۵۰ امتیاز XP امروز',
-          subtitleFa: 'با تکمیل درس‌ها امتیاز روزانه‌ات رو پر کن',
-          targetCount: 50,
-          currentCount: 0,
-          rewardGems: 25,
-          claimed: false,
-          dateEpochDay: today,
-        ),
-        DailyQuestEntity(
-          id: 'quest_lessons_$today',
-          titleFa: 'تکمیل ۲ درس یا تمرین',
-          subtitleFa: 'دو مرحله از مسیر یادگیری رو کامل کن',
-          targetCount: 2,
-          currentCount: 0,
-          rewardGems: 35,
-          claimed: false,
-          dateEpochDay: today,
-        ),
-        DailyQuestEntity(
-          id: 'quest_perfect_$today',
-          titleFa: 'پاسخ درست به ۱۰ سوال',
-          subtitleFa: 'دقت و تمرکز خودت رو بالا نگه دار',
-          targetCount: 10,
-          currentCount: 0,
-          rewardGems: 40,
-          claimed: false,
-          dateEpochDay: today,
-        ),
-      ];
 
   List<SocialMemberEntity> _seedLeagueMembers(UserProfileEntity me) => [
         SocialMemberEntity(
@@ -310,7 +285,10 @@ class PolandRepository {
     required Exercise exercise,
     required String userWrongAnswer,
   }) async {
-    if (exercise is MatchingPairsExercise || exercise is VocabIntroExercise) {
+    if (exercise is MatchingPairsExercise ||
+        exercise is VocabIntroExercise ||
+        exercise is ImageSelectExercise ||
+        exercise is ChatCompleteExercise) {
       return;
     }
     if (!DistractorQualityFilter.isCleanOptionText(exercise.targetText) ||
@@ -432,6 +410,8 @@ class PolandRepository {
     String? unitIdForTimedBoss,
     required int baseXp,
     required int correctCount,
+    int wrongCount = 0,
+    int elapsedSeconds = 60,
     int timedSecondsLeft = 0,
     bool isHeartRecovery = false,
     List<String> precedingLessonIdsToAutoComplete = const [],
@@ -439,25 +419,30 @@ class PolandRepository {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final today = AppPreferences.currentEpochDay();
     var profile = (await _db.getProfile()) ?? UserProfileEntity(lastActiveEpochDay: today);
+    final accuracyPercent = LessonPerformanceFormatter.computeAccuracyPercent(
+      correctCount: correctCount,
+      wrongCount: wrongCount,
+    );
+    final clampedElapsedSeconds = elapsedSeconds.clamp(1, 5999);
 
     // Double XP boost check
     final hasDoubleXp = profile.doubleXpUntilMillis > nowMs;
     final earnedXp = hasDoubleXp ? baseXp * 2 : baseXp;
-    var earnedGems = unitIdForTimedBoss != null ? 25 : (isHeartRecovery ? 10 : 15);
+    const earnedGems = 0;
 
-    // Streak calculation
-    var newStreak = profile.streakDays;
-    final dayDiff = today - profile.lastActiveEpochDay;
-    if (dayDiff == 1) {
-      newStreak += 1;
-    } else if (dayDiff > 1) {
-      if (profile.streakFreezes > 0 && dayDiff == 2) {
-        profile = profile.copyWith(streakFreezes: profile.streakFreezes - 1);
-      } else {
-        newStreak = 1;
-      }
-    } else if (newStreak <= 0) {
-      newStreak = 1;
+    // Streak calculation + rich Day 1 / Comeback / Freeze / Milestone transition event
+    final currentSettings = await _prefs.load();
+    final streakTransition = StreakTransitionCalculator.compute(
+      previousStreak: profile.streakDays,
+      previousLastActiveEpochDay: profile.lastActiveEpochDay,
+      todayEpochDay: today,
+      previousStreakFreezes: profile.streakFreezes,
+      alreadyCelebratedToday: currentSettings.lastStreakCelebrationEpochDay >= today,
+      existingActiveEpochDays: currentSettings.streakActiveEpochDays,
+    );
+    final newStreak = streakTransition.newStreak;
+    if (streakTransition.newStreakFreezes != profile.streakFreezes) {
+      profile = profile.copyWith(streakFreezes: streakTransition.newStreakFreezes);
     }
 
     var newCompletions = 0;
@@ -470,9 +455,6 @@ class PolandRepository {
       newCompletions = prev + 1;
       final isNowGolden = newCompletions >= 4;
       justBecameGolden = prev < 4 && isNowGolden;
-      if (justBecameGolden) {
-        earnedGems += 40;
-      }
       await _db.upsertLessonProgress(
         LessonProgressEntity(
           lessonId: lessonId,
@@ -548,13 +530,22 @@ class PolandRepository {
       streakDays: newStreak,
       lastActiveEpochDay: today,
       hearts: newHearts,
-      gems: profile.gems + earnedGems,
+      gems: profile.gems,
       lastFreeHeartRecoveryDay: newFreeHeartDay,
     );
     await _db.upsertProfile(updatedProfile);
     await _syncCurrentUserInSocial(updatedProfile);
-    await _incrementDailyQuests(today, xpDelta: earnedXp, lessonsDelta: 1, correctDelta: correctCount);
+    final questUpdate = await _incrementDailyQuests(
+      today,
+      xpDelta: earnedXp,
+      lessonsDelta: 1,
+      correctDelta: correctCount,
+      accuracyPercent: accuracyPercent,
+    );
     await _prefs.recordLessonActivityToday();
+    if (streakTransition.celebration != null) {
+      await _prefs.markStreakCelebratedToday(today);
+    }
 
     // Push to Go backend if signed in
     final s = await _prefs.load();
@@ -566,7 +557,6 @@ class PolandRepository {
           lessonId: lessonId ?? (unitIdForTimedBoss ?? 'practice'),
           courseId: courseId,
           earnedXp: earnedXp,
-          earnedGems: earnedGems,
           isTimedBoss: unitIdForTimedBoss != null,
           unitId: unitIdForTimedBoss ?? '',
           secondsLeft: timedSecondsLeft,
@@ -582,6 +572,10 @@ class PolandRepository {
       justBecameGolden: justBecameGolden,
       streakDays: newStreak,
       isTimedNewRecord: isTimedNewRecord,
+      accuracyPercent: accuracyPercent,
+      elapsedSeconds: clampedElapsedSeconds,
+      streakCelebration: streakTransition.celebration,
+      questUpdate: questUpdate,
     );
   }
 
@@ -732,32 +726,75 @@ class PolandRepository {
     );
   }
 
-  Future<void> _incrementDailyQuests(
+  Future<LessonQuestUpdateEvent?> _incrementDailyQuests(
     int today, {
     required int xpDelta,
     required int lessonsDelta,
     required int correctDelta,
+    required int accuracyPercent,
   }) async {
-    final quests = await _db.getQuestsForDay(today);
-    if (quests.isEmpty) return;
-    final updated = quests.map((q) {
-      var add = 0;
-      if (q.id.startsWith('quest_xp_')) add = xpDelta;
-      if (q.id.startsWith('quest_lessons_')) add = lessonsDelta;
-      if (q.id.startsWith('quest_perfect_')) add = correctDelta;
-      return q.copyWith(currentCount: min(q.targetCount, q.currentCount + add));
-    }).toList();
-    await _db.upsertQuests(updated);
+    var quests = await _db.getQuestsForDay(today);
+    if (quests.isEmpty) {
+      await ensureSeeded();
+      quests = await _db.getQuestsForDay(today);
+    }
+    if (quests.isEmpty) return null;
+
+    final monthInfo = PersianMonthInfo.fromDateTime(DateTime.now());
+    final settings = await _prefs.load();
+    final monthlyBefore = settings.monthlyQuestKey == monthInfo.monthKey
+        ? settings.monthlyQuestPoints
+        : 0;
+
+    final eval = ProgressiveQuestGenerator.evaluateLessonProgress(
+      currentQuests: quests,
+      xpDelta: xpDelta,
+      lessonsDelta: lessonsDelta,
+      correctDelta: correctDelta,
+      accuracyPercent: accuracyPercent,
+      monthlyPointsBefore: monthlyBefore,
+      monthInfo: monthInfo,
+    );
+
+    await _db.upsertQuests(eval.updatedQuests);
+    if (eval.pointsEarnedThisLesson > 0) {
+      await _prefs.addMonthlyQuestPoints(
+        monthKey: monthInfo.monthKey,
+        deltaPoints: eval.pointsEarnedThisLesson,
+      );
+    }
+    return eval.overlayEvent;
   }
 
-  Future<String> claimQuestReward(String questId) async {
+  Future<({bool claimed, int rewardGems, QuestBoxTier tier, String messageFa})>
+      claimQuestRewardWithDetails(String questId) async {
     final today = AppPreferences.currentEpochDay();
     final quests = await _db.getQuestsForDay(today);
     final target = quests.where((q) => q.id == questId).firstOrNull;
-    if (target == null) return 'ماموریت پیدا نشد.';
-    if (target.claimed) return 'پاداش این ماموریت قبلاً دریافت شده است.';
+    if (target == null) {
+      return (
+        claimed: false,
+        rewardGems: 0,
+        tier: QuestBoxTier.sapphire,
+        messageFa: 'ماموریت پیدا نشد.',
+      );
+    }
+    final tier = QuestBoxTier.fromQuest(target);
+    if (target.claimed) {
+      return (
+        claimed: false,
+        rewardGems: 0,
+        tier: tier,
+        messageFa: 'پاداش این ماموریت قبلاً دریافت شده است.',
+      );
+    }
     if (target.currentCount < target.targetCount) {
-      return 'ابتدا هدف ماموریت را کامل کن!';
+      return (
+        claimed: false,
+        rewardGems: 0,
+        tier: tier,
+        messageFa: 'ابتدا هدف ماموریت را کامل کن!',
+      );
     }
     await _db.upsertQuests([target.copyWith(claimed: true)]);
     final p = await _db.getProfile();
@@ -765,29 +802,94 @@ class PolandRepository {
       await _db.upsertProfile(p.copyWith(gems: p.gems + target.rewardGems));
     }
     _syncInBackground();
-    return '+${target.rewardGems} الماس به حساب تو اضافه شد! 💎';
+    return (
+      claimed: true,
+      rewardGems: target.rewardGems,
+      tier: tier,
+      messageFa: '+${target.rewardGems} الماس از ${tier.titleFa} دریافت شد! 💎',
+    );
   }
 
-  Future<String?> claimPathChest(String unitId) async {
-    final marked = await _prefs.markPathChestClaimed(unitId);
-    if (!marked) return null;
+  Future<String> claimQuestReward(String questId) async {
+    final res = await claimQuestRewardWithDetails(questId);
+    return res.messageFa;
+  }
+
+  Future<({bool claimed, int rewardGems, String messageFa})>
+      claimMonthlyChallengeGrandBox() async {
+    final monthInfo = PersianMonthInfo.fromDateTime(DateTime.now());
+    final settings = await _prefs.load();
+    final earned = settings.monthlyQuestKey == monthInfo.monthKey
+        ? settings.monthlyQuestPoints
+        : 0;
+    final alreadyClaimed = settings.monthlyQuestKey == monthInfo.monthKey &&
+        settings.monthlyGrandBoxClaimed;
+    if (alreadyClaimed) {
+      return (
+        claimed: false,
+        rewardGems: 0,
+        messageFa: 'جعبه بزرگ این ماه قبلاً باز شده است.',
+      );
+    }
+    if (earned < MonthlyChallengeSnapshot.defaultTargetPoints) {
+      return (
+        claimed: false,
+        rewardGems: 0,
+        messageFa: 'برای باز کردن جعبه بزرگ ماهانه باید به ۳۰ امتیاز مأموریت برسی!',
+      );
+    }
+    final reward = QuestBoxTier.monthlyGrand.rewardGems;
+    await _prefs.markMonthlyGrandBoxClaimed(monthInfo.monthKey);
     final p = await _db.getProfile();
     if (p != null) {
-      await _db.upsertProfile(p.copyWith(gems: p.gems + 25));
+      await _db.upsertProfile(p.copyWith(gems: p.gems + reward));
     }
     _syncInBackground();
-    return 'صندوقچه مسیر باز شد! +۲۵ الماس هدیه گرفتی 💎✨';
+    return (
+      claimed: true,
+      rewardGems: reward,
+      messageFa: '+$reward الماس از جعبه بزرگ ماهانه اُرا دریافت شد! 💎',
+    );
   }
+
+  /// Claims a tiered reward chest along the winding learning path (once per chest ID).
+  Future<({bool claimed, int rewardGems, String messageFa})> claimPathRewardBox(
+    PathRewardChestSpec chest,
+  ) async {
+    final settings = await _prefs.load();
+    if (settings.claimedPathRewardBoxIds.contains(chest.id)) {
+      return (
+        claimed: false,
+        rewardGems: 0,
+        messageFa: 'این جعبه قبلاً باز شده است.',
+      );
+    }
+    await _prefs.markPathRewardBoxClaimed(chest.id);
+    final p = await _db.getProfile();
+    if (p != null) {
+      await _db.upsertProfile(p.copyWith(gems: p.gems + chest.rewardGems));
+    }
+    _syncInBackground();
+    return (
+      claimed: true,
+      rewardGems: chest.rewardGems,
+      messageFa: '+${chest.rewardGems} الماس از ${chest.tier.titleFa} دریافت شد! 💎',
+    );
+  }
+
+  static const int heartRefillCostGems = 150;
 
   Future<String> buyShopOffer(ShopOffer offer) async {
     final p = await _db.getProfile();
     if (p == null) return 'پروفایل یافت نشد.';
-    if (p.gems < offer.costGems) {
-      return 'الماس کافی نداری! با تکمیل درس‌ها و ماموریت‌ها الماس بیشتری بگیر.';
+    final isHeartRefill = offer.id.contains('heart') || offer.id.contains('refill');
+    final effectiveCost = isHeartRefill ? heartRefillCostGems : offer.costGems;
+    if (p.gems < effectiveCost) {
+      return 'الماس کافی نداری! با تکمیل ماموریت‌های روزانه الماس بیشتری بگیر.';
     }
-    UserProfileEntity updated = p.copyWith(gems: p.gems - offer.costGems);
+    UserProfileEntity updated = p.copyWith(gems: p.gems - effectiveCost);
     String msg;
-    if (offer.id.contains('heart') || offer.id.contains('refill')) {
+    if (isHeartRefill) {
       if (p.hearts >= p.maxHearts) {
         return 'همه جان‌هات همین الان پرن ❤️';
       }
@@ -1064,7 +1166,6 @@ class PolandRepository {
   /// Hydrates the local DB strictly from the authenticated user's remote record
   /// (used on login / reinstall / account switch so the account restores exact state).
   Future<void> _applyRemoteProfileAuthoritatively(RemoteProfileDto remote) async {
-    final today = AppPreferences.currentEpochDay();
     final authoritative = UserProfileEntity(
       id: 1,
       displayName: remote.displayName.isNotEmpty ? remote.displayName : 'فراگیر مِسترا',
@@ -1073,8 +1174,8 @@ class PolandRepository {
       totalXp: remote.totalXp,
       weeklyXp: remote.weeklyXp,
       leagueTier: LeagueTier.fromWeeklyXp(remote.weeklyXp).name.toUpperCase(),
-      streakDays: remote.streakDays > 0 ? remote.streakDays : 1,
-      lastActiveEpochDay: remote.lastActiveDay > 0 ? remote.lastActiveDay : today,
+      streakDays: remote.streakDays >= 0 ? remote.streakDays : 0,
+      lastActiveEpochDay: remote.lastActiveDay > 0 ? remote.lastActiveDay : 0,
       hearts: remote.hearts.clamp(0, 5),
       maxHearts: 5,
       gems: remote.gems,
@@ -1161,8 +1262,8 @@ class PolandRepository {
       leagueTier: LeagueTier.fromWeeklyXp(max(remote.weeklyXp, local?.weeklyXp ?? 0))
           .name
           .toUpperCase(),
-      streakDays: max(remote.streakDays, local?.streakDays ?? 1),
-      lastActiveEpochDay: max(remote.lastActiveDay, local?.lastActiveEpochDay ?? AppPreferences.currentEpochDay()),
+      streakDays: max(remote.streakDays, local?.streakDays ?? 0),
+      lastActiveEpochDay: max(remote.lastActiveDay, local?.lastActiveEpochDay ?? 0),
       hearts: remote.hearts.clamp(0, 5),
       maxHearts: 5,
       gems: max(remote.gems, local?.gems ?? 0),
@@ -1316,10 +1417,34 @@ class PolandRepository {
     } catch (_) {}
   }
 
+  /// Checks whether the active session is still accepted by the server.
+  /// Returns `false` ONLY when the server explicitly rejects the session with HTTP 401
+  /// (expired/revoked token or deleted account), or when no local active token exists.
+  /// Offline / transient network errors keep the valid local session active (`true`).
+  Future<bool> verifyActiveSessionWithServer() async {
+    final s = await _prefs.load();
+    if (!s.hasActiveSession) return false;
+    final baseUrl = _resolveAuthBaseUrl(s);
+    if (baseUrl.isEmpty) return true;
+    try {
+      final remote = await _api.getProfile(baseUrl, s.authToken);
+      await _mergeRemoteProfileIntoLocal(remote);
+      return true;
+    } on PolandApiException catch (e) {
+      if (e.statusCode == 401) {
+        await signOut();
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Signs out cleanly and clears active-account learning tables from the local device
   /// so no private progress or data remains exposed to a subsequent user on this device.
   Future<void> signOut() async {
-    await _prefs.clearAuthSession(resetOnboarding: false);
+    await _prefs.clearAuthSession(resetOnboarding: true);
     await _prefs.clearPathAnchors();
     await _db.clearActiveAccountLearningData();
     await ensureSeeded();

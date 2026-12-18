@@ -387,9 +387,6 @@ func (s *LearningService) CompleteLesson(ctx context.Context, userID string, req
 	if req.EarnedXP < 0 || req.EarnedXP > 500 {
 		req.EarnedXP = 25
 	}
-	if req.EarnedGems < 0 || req.EarnedGems > 200 {
-		req.EarnedGems = 15
-	}
 	if req.SecondsLeft < 0 || req.SecondsLeft > 600 {
 		req.SecondsLeft = 0
 	}
@@ -423,7 +420,6 @@ func (s *LearningService) CompleteLesson(ctx context.Context, userID string, req
 	}
 	totalXP := int(u.TotalXp) + req.EarnedXP
 	weeklyXP := int(u.WeeklyXp) + req.EarnedXP
-	gems := int(u.Gems) + req.EarnedGems
 	leagueTier := domain.ComputeLeagueTier(weeklyXP)
 
 	courseID := u.ActiveCourseID
@@ -441,7 +437,7 @@ func (s *LearningService) CompleteLesson(ctx context.Context, userID string, req
 		StreakDays:      int32(streakDays),
 		LastActiveDay:   todayEpoch,
 		Hearts:          u.Hearts,
-		Gems:            int32(gems),
+		Gems:            u.Gems,
 		StreakFreezes:   int32(streakFreezes),
 		DoubleXpUntilMs: u.DoubleXpUntilMs,
 	})

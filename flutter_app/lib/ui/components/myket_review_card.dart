@@ -65,7 +65,7 @@ class _MyketReviewCardDialogState extends State<MyketReviewCardDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               const AnimatedPolandPanda(
-                mood: PandaMood.happy,
+                mood: PandaMood.happyJump,
                 size: 96,
               ),
               const SizedBox(height: 10),

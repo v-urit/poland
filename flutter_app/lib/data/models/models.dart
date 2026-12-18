@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'quest_models.dart';
+import 'streak_models.dart';
+export 'quest_models.dart';
+export 'streak_models.dart';
 
 enum ThemeModeSetting {
   system('مطابق سیستم'),
@@ -460,6 +464,7 @@ sealed class Exercise {
           meaningFa: json['meaningFa'] as String,
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
           indexLabelFa: (json['indexLabelFa'] as String?) ?? '',
+          visualConceptKey: json['visualConceptKey'] as String?,
         );
       case 'multiple_choice':
         return MultipleChoiceExercise(
@@ -471,6 +476,7 @@ sealed class Exercise {
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
           speakTarget: (json['speakTarget'] as bool?) ?? true,
           isReverseFaToEn: (json['isReverseFaToEn'] as bool?) ?? false,
+          isPreviousMistake: (json['isPreviousMistake'] as bool?) ?? false,
         );
       case 'word_bank':
         return WordBankExercise(
@@ -481,6 +487,8 @@ sealed class Exercise {
           distractors: ((json['distractors'] as List<dynamic>?) ?? const []).map((e) => e.toString()).toList(growable: false),
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
           isLetterSpelling: (json['isLetterSpelling'] as bool?) ?? false,
+          isListeningWordBank: (json['isListeningWordBank'] as bool?) ?? false,
+          isPreviousMistake: (json['isPreviousMistake'] as bool?) ?? false,
         );
       case 'matching_pairs':
         return MatchingPairsExercise(
@@ -512,6 +520,7 @@ sealed class Exercise {
           options: (json['options'] as List<dynamic>).map((e) => e.toString()).toList(growable: false),
           correctAnswer: json['correctAnswer'] as String,
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
+          visualConceptKey: json['visualConceptKey'] as String?,
         );
       case 'type_translation':
         return TypeTranslationExercise(
@@ -521,6 +530,7 @@ sealed class Exercise {
           acceptedAnswers: (json['acceptedAnswers'] as List<dynamic>).map((e) => e.toString()).toList(growable: false),
           hintFa: (json['hintFa'] as String?) ?? '',
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
+          isPreviousMistake: (json['isPreviousMistake'] as bool?) ?? false,
         );
       case 'speaking':
         return SpeakingExercise(
@@ -529,6 +539,29 @@ sealed class Exercise {
           targetText: json['targetText'] as String,
           meaningFa: json['meaningFa'] as String,
           grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
+        );
+      case 'image_select':
+        return ImageSelectExercise(
+          id: json['id'] as String,
+          promptFa: json['promptFa'] as String,
+          targetText: json['targetText'] as String,
+          correctConceptKey: json['correctConceptKey'] as String,
+          options: (json['options'] as List<dynamic>)
+              .map((o) => ImageChoiceOption.fromJson(Map<String, dynamic>.from(o as Map)))
+              .toList(growable: false),
+          grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
+        );
+      case 'chat_complete':
+        return ChatCompleteExercise(
+          id: json['id'] as String,
+          promptFa: json['promptFa'] as String,
+          speakerLineTarget: json['speakerLineTarget'] as String,
+          speakerLineFa: (json['speakerLineFa'] as String?) ?? '',
+          replyPrefixTarget: (json['replyPrefixTarget'] as String?) ?? '',
+          options: (json['options'] as List<dynamic>).map((e) => e.toString()).toList(growable: false),
+          correctAnswer: json['correctAnswer'] as String,
+          grammarTipFa: (json['grammarTipFa'] as String?) ?? '',
+          speakerAvatarSeed: (json['speakerAvatarSeed'] as num?)?.toInt() ?? 1,
         );
       default:
         throw FormatException('Unknown Exercise type: $type');
@@ -547,6 +580,7 @@ class VocabIntroExercise extends Exercise {
   @override
   final String grammarTipFa;
   final String indexLabelFa;
+  final String? visualConceptKey;
 
   const VocabIntroExercise({
     required this.id,
@@ -555,6 +589,7 @@ class VocabIntroExercise extends Exercise {
     required this.meaningFa,
     required this.grammarTipFa,
     this.indexLabelFa = '',
+    this.visualConceptKey,
   });
 
   @override
@@ -575,6 +610,7 @@ class MultipleChoiceExercise extends Exercise {
   final String grammarTipFa;
   final bool speakTarget;
   final bool isReverseFaToEn;
+  final bool isPreviousMistake;
 
   const MultipleChoiceExercise({
     required this.id,
@@ -585,6 +621,7 @@ class MultipleChoiceExercise extends Exercise {
     required this.grammarTipFa,
     this.speakTarget = true,
     this.isReverseFaToEn = false,
+    this.isPreviousMistake = false,
   });
 }
 
@@ -600,6 +637,8 @@ class WordBankExercise extends Exercise {
   @override
   final String grammarTipFa;
   final bool isLetterSpelling;
+  final bool isListeningWordBank;
+  final bool isPreviousMistake;
 
   const WordBankExercise({
     required this.id,
@@ -609,6 +648,8 @@ class WordBankExercise extends Exercise {
     required this.distractors,
     required this.grammarTipFa,
     this.isLetterSpelling = false,
+    this.isListeningWordBank = false,
+    this.isPreviousMistake = false,
   });
 
   @override
@@ -673,6 +714,7 @@ class FillBlankExercise extends Exercise {
   final String correctAnswer;
   @override
   final String grammarTipFa;
+  final String? visualConceptKey;
 
   const FillBlankExercise({
     required this.id,
@@ -682,6 +724,7 @@ class FillBlankExercise extends Exercise {
     required this.options,
     required this.correctAnswer,
     required this.grammarTipFa,
+    this.visualConceptKey,
   });
 
   @override
@@ -699,6 +742,7 @@ class TypeTranslationExercise extends Exercise {
   final String hintFa;
   @override
   final String grammarTipFa;
+  final bool isPreviousMistake;
 
   const TypeTranslationExercise({
     required this.id,
@@ -707,6 +751,7 @@ class TypeTranslationExercise extends Exercise {
     required this.acceptedAnswers,
     required this.hintFa,
     required this.grammarTipFa,
+    this.isPreviousMistake = false,
   });
 
   @override
@@ -734,6 +779,82 @@ class SpeakingExercise extends Exercise {
 
   @override
   String get correctAnswer => targetText;
+}
+
+class ImageChoiceOption {
+  final String conceptKey;
+  final String labelTarget;
+  final String labelFa;
+
+  const ImageChoiceOption({
+    required this.conceptKey,
+    this.labelTarget = '',
+    this.labelFa = '',
+  });
+
+  factory ImageChoiceOption.fromJson(Map<String, dynamic> j) => ImageChoiceOption(
+        conceptKey: (j['conceptKey'] as String?) ?? '',
+        labelTarget: (j['labelTarget'] as String?) ?? '',
+        labelFa: (j['labelFa'] as String?) ?? '',
+      );
+}
+
+/// Duolingo-style "Select the correct image" 2x2 visual association challenge.
+class ImageSelectExercise extends Exercise {
+  @override
+  final String id;
+  @override
+  final String promptFa;
+  @override
+  final String targetText;
+  final String correctConceptKey;
+  final List<ImageChoiceOption> options;
+  @override
+  final String grammarTipFa;
+
+  const ImageSelectExercise({
+    required this.id,
+    required this.promptFa,
+    required this.targetText,
+    required this.correctConceptKey,
+    required this.options,
+    required this.grammarTipFa,
+  });
+
+  @override
+  String get correctAnswer => correctConceptKey;
+}
+
+/// Duolingo-style "Complete the chat" two-bubble contextual dialogue challenge.
+class ChatCompleteExercise extends Exercise {
+  @override
+  final String id;
+  @override
+  final String promptFa;
+  final String speakerLineTarget;
+  final String speakerLineFa;
+  final String replyPrefixTarget;
+  final List<String> options;
+  @override
+  final String correctAnswer;
+  @override
+  final String grammarTipFa;
+  final int speakerAvatarSeed;
+
+  const ChatCompleteExercise({
+    required this.id,
+    required this.promptFa,
+    required this.speakerLineTarget,
+    this.speakerLineFa = '',
+    this.replyPrefixTarget = '',
+    required this.options,
+    required this.correctAnswer,
+    required this.grammarTipFa,
+    this.speakerAvatarSeed = 1,
+  });
+
+  @override
+  String get targetText => speakerLineTarget;
 }
 
 class CoachScenario {
@@ -811,6 +932,10 @@ class LessonFinishOutcome {
   final bool justBecameGolden;
   final int streakDays;
   final bool isTimedNewRecord;
+  final int accuracyPercent;
+  final int elapsedSeconds;
+  final StreakCelebrationEvent? streakCelebration;
+  final LessonQuestUpdateEvent? questUpdate;
 
   const LessonFinishOutcome({
     required this.xpEarned,
@@ -819,5 +944,9 @@ class LessonFinishOutcome {
     required this.justBecameGolden,
     required this.streakDays,
     this.isTimedNewRecord = false,
+    this.accuracyPercent = 100,
+    this.elapsedSeconds = 60,
+    this.streakCelebration,
+    this.questUpdate,
   });
 }

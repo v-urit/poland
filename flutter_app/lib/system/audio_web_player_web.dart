@@ -48,8 +48,10 @@ class WebNativeAudioPlayer {
   _JsAudio? _voiceAudio;
   String? _voiceBlobUrl;
 
-  _JsAudio? _sfxAudio;
-  String? _sfxBlobUrl;
+  static const int _sfxPoolSize = 4;
+  final List<_JsAudio?> _sfxPool = List<_JsAudio?>.filled(_sfxPoolSize, null);
+  final List<String?> _sfxBlobUrls = List<String?>.filled(_sfxPoolSize, null);
+  int _sfxSlot = 0;
 
   void _applyNaturalPlaybackRate(_JsAudio audio, double playbackRate) {
     final safeRate = playbackRate.clamp(0.5, 2.0);
@@ -70,9 +72,9 @@ class WebNativeAudioPlayer {
     } catch (_) {}
   }
 
-  void _revokeBlobLater(String? url) {
+  void _revokeBlobLater(String? url, {Duration delay = const Duration(milliseconds: 3500)}) {
     if (url == null || url.isEmpty) return;
-    Future<void>.delayed(const Duration(milliseconds: 250), () {
+    Future<void>.delayed(delay, () {
       try {
         _revokeObjectUrl(url);
       } catch (_) {}
@@ -90,7 +92,7 @@ class WebNativeAudioPlayer {
     _voiceAudio = null;
     final oldUrl = _voiceBlobUrl;
     _voiceBlobUrl = null;
-    _revokeBlobLater(oldUrl);
+    _revokeBlobLater(oldUrl, delay: const Duration(milliseconds: 350));
   }
 
   Future<bool> playVoiceUrl(String url, {double playbackRate = 1.0}) async {
@@ -141,22 +143,26 @@ class WebNativeAudioPlayer {
     Uint8List bytes, {
     required String mimeType,
   }) async {
+    final slot = _sfxSlot;
+    _sfxSlot = (_sfxSlot + 1) % _sfxPoolSize;
+
     try {
-      _sfxAudio?.pause();
+      _sfxPool[slot]?.pause();
     } catch (_) {}
-    final oldUrl = _sfxBlobUrl;
-    _sfxBlobUrl = null;
-    _revokeBlobLater(oldUrl);
+    final oldUrl = _sfxBlobUrls[slot];
+    _sfxBlobUrls[slot] = null;
+    _revokeBlobLater(oldUrl, delay: const Duration(milliseconds: 350));
+
     try {
       final blob = _JsBlob(
         <JSAny>[bytes.toJS].toJS,
         _JsBlobOptions(type: mimeType),
       );
       final blobUrl = _createObjectUrl(blob);
-      _sfxBlobUrl = blobUrl;
+      _sfxBlobUrls[slot] = blobUrl;
       final audio = _JsAudio(blobUrl);
       audio.preload = 'auto';
-      _sfxAudio = audio;
+      _sfxPool[slot] = audio;
       await audio.play().toDart;
       return true;
     } catch (_) {

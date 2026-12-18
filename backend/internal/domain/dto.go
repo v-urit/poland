@@ -79,7 +79,6 @@ type LessonCompleteInput struct {
 	LessonID    string `json:"lessonId"`
 	CourseID    string `json:"courseId"`
 	EarnedXP    int    `json:"earnedXp"`
-	EarnedGems  int    `json:"earnedGems"`
 	IsTimedBoss bool   `json:"isTimedBoss"`
 	UnitID      string `json:"unitId"`
 	SecondsLeft int    `json:"secondsLeft"`

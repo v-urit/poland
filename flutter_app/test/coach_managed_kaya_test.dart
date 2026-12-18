@@ -360,7 +360,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({'onboarding_done': true});
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'auth_token': 'test_active_session_token',
+      'auth_provider': 'phone',
+    });
     final shardRaw = File('assets/vocab/en/a1.json').readAsStringSync();
     CefrVocabBankRepository.seedCacheForTest(
       'en',
@@ -370,7 +374,6 @@ void main() {
 
     final mainCtrl = PolandController();
     await mainCtrl.init();
-    await mainCtrl.continueAsGuest();
     mainCtrl.selectTab(2); // Coach tab
     await mainCtrl.ensureUnifiedLevelPath(CourseLevel.basic, courseId: 'en');
     final coachCtrl = CoachController();

@@ -9,12 +9,16 @@ class GradeOutcome {
   final String? positiveNoteFa;
   final bool isAcceptedSynonym;
   final bool isAcceptedTypo;
+  final bool isSoClose;
+  final List<String> missingTokens;
 
   const GradeOutcome({
     required this.isCorrect,
     this.positiveNoteFa,
     this.isAcceptedSynonym = false,
     this.isAcceptedTypo = false,
+    this.isSoClose = false,
+    this.missingTokens = const [],
   });
 }
 
@@ -32,19 +36,6 @@ class PairMatchOutcome {
 }
 
 /// Smart, learner-friendly answer grading engine across all 9 languages.
-///
-/// Key pedagogical guarantees:
-/// 1. Any semantically equivalent answer (e.g. `hi` ↔ `hello`, `bye` ↔ `goodbye`,
-///    `thanks` ↔ `thank you`, `mom` ↔ `mother`, `big` ↔ `large`, `ببخشید` ↔ `متأسفم`,
-///    `سلام` ↔ `درود`, `Sorry` ↔ `Excuse me`) is accepted as **CORRECT** instead
-///    of punishing or confusing the learner — with an encouraging note showing the lesson's
-///    primary phrasing — UNLESS the prompt or source text explicitly specifies which exact
-///    word/register/form is intended (e.g. `سلام (صمیمی)`, `سلام (رسمی)`, `ببخشید (جلب توجه)`).
-/// 2. Contractions and expanded forms (`I'm` ↔ `I am`, `don't` ↔ `do not`, etc.) are
-///    treated as equal.
-/// 3. Minor single-character typos on non-CJK words (>= 5 chars) are accepted with a
-///    gentle spelling reminder instead of costing a heart.
-/// 4. Matching Pairs accepts valid synonymous pairings without deadlocking remaining cards.
 class AnswerGrader {
   AnswerGrader._();
 
@@ -105,6 +96,18 @@ class AnswerGrader {
         exercise is VocabIntroExercise ||
         exercise is MatchingPairsExercise) {
       return const GradeOutcome(isCorrect: true);
+    }
+
+    if (exercise is ImageSelectExercise) {
+      final normUser = userAnswer.trim().toLowerCase();
+      final normCorrect = exercise.correctConceptKey.trim().toLowerCase();
+      return GradeOutcome(isCorrect: normUser.isNotEmpty && normUser == normCorrect);
+    }
+
+    if (exercise is ChatCompleteExercise) {
+      final normUser = _canonicalWithContractions(userAnswer);
+      final normCorrect = _canonicalWithContractions(exercise.correctAnswer);
+      return GradeOutcome(isCorrect: normUser.isNotEmpty && normUser == normCorrect);
     }
 
     if (exercise is MultipleChoiceExercise) {
@@ -193,6 +196,15 @@ class AnswerGrader {
                 'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (پاسخ اصلی درس: «${exercise.correctAnswer}»)',
           );
         }
+      }
+
+      if (!exercise.isLetterSpelling && exercise.orderedTokens.length >= 2) {
+        final soClose = _detectSoCloseTokens(
+          userAnswer: userAnswer,
+          expectedTokens: exercise.orderedTokens,
+          courseId: courseId,
+        );
+        if (soClose != null) return soClose;
       }
       return const GradeOutcome(isCorrect: false);
     }
@@ -518,7 +530,95 @@ class AnswerGrader {
       }
     }
 
+    // 5. Duolingo-style "So close!" partial-correct / forgotten-word retry (no heart lost)
+    for (final accepted in acceptedAnswers) {
+      final normAcc = _canonicalWithContractions(accepted);
+      if (expandedUser.replaceAll(' ', '') == normAcc.replaceAll(' ', '') &&
+          expandedUser != normAcc) {
+        return const GradeOutcome(
+          isCorrect: false,
+          isSoClose: true,
+          positiveNoteFa: 'نزدیک بود! فاصله بین کلمات رو اصلاح کن و دوباره بزن.',
+        );
+      }
+      final accTokens = normAcc.split(' ').where((t) => t.isNotEmpty).toList();
+      if (accTokens.length >= 2) {
+        final soClose = _detectSoCloseTokens(
+          userAnswer: trimmedUser,
+          expectedTokens: accepted.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList(),
+          courseId: courseId,
+        );
+        if (soClose != null) return soClose;
+      }
+    }
+
     return const GradeOutcome(isCorrect: false);
+  }
+
+  static GradeOutcome? _detectSoCloseTokens({
+    required String userAnswer,
+    required List<String> expectedTokens,
+    required String courseId,
+  }) {
+    if (expectedTokens.length < 2) return null;
+    final cleanExpected = expectedTokens
+        .map((t) => _canonicalWithContractions(t))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (cleanExpected.length < 2) return null;
+
+    final userWordsRaw = userAnswer.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final cleanUser = userWordsRaw.map(_canonicalWithContractions).where((t) => t.isNotEmpty).toList();
+    if (cleanUser.isEmpty || cleanUser.length > cleanExpected.length + 1) {
+      return null;
+    }
+
+    final matchedExpectedIndices = <int>{};
+    for (var i = 0; i < cleanExpected.length; i++) {
+      final expTok = cleanExpected[i];
+      final hit = cleanUser.any((uTok) =>
+          uTok == expTok ||
+          AnswerSynonymMatcher.areTargetClusterSynonyms(uTok, expTok));
+      if (hit) matchedExpectedIndices.add(i);
+    }
+
+    final ratio = matchedExpectedIndices.length / cleanExpected.length;
+    if (matchedExpectedIndices.isEmpty || ratio < 0.5) {
+      return null;
+    }
+
+    final missing = <String>[];
+    for (var i = 0; i < expectedTokens.length; i++) {
+      if (!matchedExpectedIndices.contains(i)) {
+        final display = expectedTokens[i].replaceAll(RegExp(r'^[.,!?;:،؟]+|[.,!?;:،؟]+$'), '');
+        if (display.isNotEmpty) missing.add(display);
+      }
+    }
+
+    if (missing.isEmpty && cleanUser.length == cleanExpected.length) {
+      return const GradeOutcome(
+        isCorrect: false,
+        isSoClose: true,
+        missingTokens: [],
+        positiveNoteFa: 'نزدیک بود! کلمات درسته، فقط ترتیبشون رو اصلاح کن و دوباره بزن.',
+      );
+    }
+
+    if (missing.isNotEmpty) {
+      final missedDisplay = missing.take(2).join(' ');
+      return GradeOutcome(
+        isCorrect: false,
+        isSoClose: true,
+        missingTokens: missing,
+        positiveNoteFa: 'نزدیک بود! «$missedDisplay» رو جا انداختی — دوباره امتحان کن!',
+      );
+    }
+
+    return const GradeOutcome(
+      isCorrect: false,
+      isSoClose: true,
+      positiveNoteFa: 'نزدیک بود! یه کلمه اضافه‌تر گذاشتی — دوباره امتحان کن!',
+    );
   }
 
   /// Extracts the Persian meaning shown to the learner from either [sourceText]

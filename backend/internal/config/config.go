@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -38,6 +39,55 @@ type Config struct {
 	MelipayamakBodyID         int
 }
 
+func setEnvIfMissing(key, val string) {
+	key = strings.TrimSpace(key)
+	val = strings.TrimSpace(val)
+	if key == "" || val == "" {
+		return
+	}
+	if existing, exists := os.LookupEnv(key); !exists || strings.TrimSpace(existing) == "" {
+		_ = os.Setenv(key, val)
+	}
+}
+
+// loadCombinedSecretsEnv unpacks an optional single-slot secret bundle (JSON object or
+// semicolon/newline-separated KEY=VALUE pairs) without overriding explicit env vars.
+func loadCombinedSecretsEnv(varName string) {
+	raw := strings.TrimSpace(os.Getenv(varName))
+	if raw == "" {
+		return
+	}
+	if strings.HasPrefix(raw, "{") {
+		var obj map[string]any
+		if err := json.Unmarshal([]byte(raw), &obj); err == nil {
+			for k, v := range obj {
+				if v == nil {
+					continue
+				}
+				setEnvIfMissing(k, fmt.Sprint(v))
+			}
+			return
+		}
+	}
+	replacer := strings.NewReplacer("\r\n", "\n", ";", "\n")
+	for _, rawLine := range strings.Split(replacer.Replace(raw), "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		eq := strings.IndexByte(line, '=')
+		if eq <= 0 {
+			continue
+		}
+		key := strings.TrimSpace(line[:eq])
+		val := strings.TrimSpace(line[eq+1:])
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
+			val = strings.TrimSpace(val[1 : len(val)-1])
+		}
+		setEnvIfMissing(key, val)
+	}
+}
+
 // loadDotEnvIfPresent loads server-only `.env` files if present on disk without
 // ever overriding already-set OS/Docker environment variables or logging values.
 func loadDotEnvIfPresent(paths ...string) {
@@ -61,12 +111,7 @@ func loadDotEnvIfPresent(paths ...string) {
 			if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
 				val = strings.TrimSpace(val[1 : len(val)-1])
 			}
-			if key == "" || val == "" {
-				continue
-			}
-			if _, exists := os.LookupEnv(key); !exists {
-				_ = os.Setenv(key, val)
-			}
+			setEnvIfMissing(key, val)
 		}
 		_ = f.Close()
 	}
@@ -84,7 +129,33 @@ func envPositiveInt(key string, fallback int) int {
 	return v
 }
 
+func loadCombinedJSONAliasSlots(slotNames ...string) {
+	for _, slot := range slotNames {
+		raw := strings.TrimSpace(os.Getenv(slot))
+		if !strings.HasPrefix(raw, "{") {
+			continue
+		}
+		var obj map[string]any
+		if err := json.Unmarshal([]byte(raw), &obj); err != nil || len(obj) == 0 {
+			continue
+		}
+		if replacement, ok := obj[slot]; ok && replacement != nil && strings.TrimSpace(fmt.Sprint(replacement)) != "" {
+			_ = os.Setenv(slot, strings.TrimSpace(fmt.Sprint(replacement)))
+		} else {
+			_ = os.Unsetenv(slot)
+		}
+		for k, v := range obj {
+			if k == slot || v == nil {
+				continue
+			}
+			setEnvIfMissing(k, fmt.Sprint(v))
+		}
+	}
+}
+
 func Load() (*Config, error) {
+	loadCombinedSecretsEnv("MESTRA_SECRETS")
+	loadCombinedJSONAliasSlots("MELIPAYAMAK_API_KEY", "MELIPAYAMAK_USERNAME", "MELIPAYAMAK_PASSWORD", "MELIPAYAMAK_BODY_ID")
 	loadDotEnvIfPresent(".env", "../.env")
 
 	port := strings.TrimSpace(os.Getenv("PORT"))

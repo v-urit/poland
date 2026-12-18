@@ -105,6 +105,11 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    SharedPreferences.setMockInitialValues({
+      'auth_token': 'test_active_session_token',
+      'auth_provider': 'phone',
+      'onboarding_done': true,
+    });
     final rootKey = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -115,8 +120,6 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 650));
-    await tester.tap(find.textContaining('شروع سریع به‌صورت مهمان'));
-    await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
 
     final ctrl = tester.element(find.byType(PolandApp)).read<PolandController>();

@@ -120,7 +120,7 @@ Future<void> showPolandPrivacyDialog(BuildContext context) {
 
 enum _OtpFlowStep { enterPhone, enterCode }
 
-/// Primary Phone OTP Authentication Screen (powered by Melipayamak SMS) + Guest start.
+/// Mandatory Phone OTP Authentication Screen (powered by Melipayamak SMS).
 class AuthScreen extends StatefulWidget {
   final bool asModal;
   const AuthScreen({super.key, this.asModal = false});
@@ -324,35 +324,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
 
-                    if (!widget.asModal) ...[
-                      const SizedBox(height: 18),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: double.infinity,
-                          minHeight: 48,
-                        ),
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                          ),
-                          onPressed: ctrl.continueAsGuest,
-                          child: Text(
-                            'شروع سریع به‌صورت مهمان',
-                            textAlign: TextAlign.center,
-                            style: context.tt.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: context.cs.onSurface,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 12),
                     TextButton(
                       onPressed: () => showPolandPrivacyDialog(context),
                       child: Text(

@@ -69,6 +69,22 @@ test('Phone-only auth: Google Sign-In and legacy password routes are completely 
   assert.match(authService, /func \(s \*AuthService\) SendPhoneOTP/);
   assert.match(authService, /func \(s \*AuthService\) VerifyPhoneOTP/);
   assert.match(authService, /MST-/);
+
+  const authScreen = read('flutter_app/lib/ui/screens/auth_screen.dart');
+  assert.equal(authScreen.includes('continueAsGuest'), false);
+  assert.equal(authScreen.includes('شروع سریع به‌صورت مهمان'), false);
+
+  const mainDart = read('flutter_app/lib/main.dart');
+  assert.match(mainDart, /else if \(!ctrl\.settings\.isSignedIn\)/);
+
+  const controller = read('flutter_app/lib/viewmodel/poland_controller.dart');
+  assert.equal(controller.includes('continueAsGuest'), false);
+  assert.match(controller, /bool get shouldShowAuthOnboarding => !settings\.isSignedIn;/);
+  assert.match(controller, /verifyActiveSessionWithServer/);
+
+  const prefs = read('flutter_app/lib/data/local/app_preferences.dart');
+  assert.match(prefs, /isSessionTokenActive/);
+  assert.match(prefs, /bool get hasActiveSession => AppPreferences\.isSessionTokenActive\(authToken\);/);
 });
 
 test('Android Mestra branding, HTTPS enforcement, release signing, and Myket intent', () => {
@@ -198,3 +214,53 @@ test('GitHub Actions workflows exist, skip 1.9GB audio on APK build, and protect
   assert.match(goWf, /go vet \.\//);
   assert.match(goWf, /go build \.\/cmd\/server/);
 });
+
+test('Gem economy & Shop rules: zero lesson gems, tiered pseudo-random path chests, pure diamonds (no bamboo), 150-gem heart refill', () => {
+  const goDto = read('backend/internal/domain/dto.go');
+  assert.equal(goDto.includes('EarnedGems'), false, 'Go LessonCompleteInput must not accept EarnedGems');
+
+  const goLearning = read('backend/internal/service/learning_service.go');
+  assert.equal(goLearning.includes('EarnedGems'), false, 'Go CompleteLesson must not award gems');
+
+  const apiSvc = read('flutter_app/lib/data/remote/poland_api_service.dart');
+  assert.equal(apiSvc.includes('earnedGems'), false, 'Flutter API completeLesson must not send earnedGems');
+
+  const repo = read('flutter_app/lib/data/poland_repository.dart');
+  assert.match(repo, /const earnedGems = 0;/);
+  assert.match(repo, /static const int heartRefillCostGems = 150;/);
+  assert.match(repo, /claimPathRewardBox/);
+
+  const ctrl = read('flutter_app/lib/viewmodel/poland_controller.dart');
+  assert.match(ctrl, /claimPathRewardBox/);
+
+  const prefs = read('flutter_app/lib/data/local/app_preferences.dart');
+  assert.match(prefs, /claimedPathRewardBoxIds/);
+
+  const learnPath = read('flutter_app/lib/ui/screens/learn_path_screen.dart');
+  assert.match(learnPath, /PathChestPlanner\.planForLessonIds/);
+  assert.match(learnPath, /PathRewardChestNode/);
+
+  const tactile = read('flutter_app/lib/ui/components/tactile_components.dart');
+  assert.equal(tactile.includes('PathTreasureChestNode'), false, 'Legacy PathTreasureChestNode widget must stay deleted');
+  assert.equal(tactile.includes('۴۵ الماس'), false, 'Golden celebration must not claim 45 gems');
+
+  const lessonScreen = read('flutter_app/lib/ui/screens/lesson_screen.dart');
+  assert.equal(lessonScreen.includes("label: 'الماس'"), false, 'Lesson complete screen must not render a gem reward box');
+
+  const shopScreen = read('flutter_app/lib/ui/screens/quests_shop_screen.dart');
+  assert.equal(shopScreen.includes('🎋'), false, 'QuestsShopScreen must not show bamboo emoji');
+  assert.equal(shopScreen.includes('eatingBamboo'), false, 'QuestsShopScreen must not use eatingBamboo mood');
+  assert.equal(shopScreen.includes('صندوقچه'), false, 'QuestsShopScreen must not reference legacy chest wording');
+  assert.match(shopScreen, /💎/);
+
+  const manifest = JSON.parse(read('flutter_app/assets/curriculum/manifest.json'));
+  const manifestHeart = manifest.shopOffers.find((o) => o.id === 'heart_refill');
+  assert.equal(manifestHeart?.costGems, 150, 'manifest.json heart_refill costGems must be 150');
+
+  const coursesJson = read('flutter_app/assets/curriculum/courses.json');
+  assert.match(coursesJson, /"id":\s*"heart_refill"[\s\S]{0,220}"costGems":\s*150/);
+
+  const apkWf = read('.github/workflows/build-android.yml');
+  assert.match(apkWf, /test\/gem_economy_test\.dart/);
+});
+

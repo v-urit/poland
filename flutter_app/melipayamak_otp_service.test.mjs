@@ -8,6 +8,7 @@ import {
   MELIPAYAMAK_CONSOLE_SHARED_BASE,
   MELIPAYAMAK_CLASSIC_BASE_NUMBER_URL,
 } from './melipayamak_otp_service.mjs';
+import { loadServerEnv, parseCombinedSecrets } from './env_loader.mjs';
 
 test('normalizeIranPhone handles Persian/Arabic digits, +98, 0098, 98, and rejects invalid numbers', () => {
   assert.equal(normalizeIranPhone('09123456789'), '09123456789');
@@ -182,3 +183,42 @@ test('MelipayamakOtpService locks challenge after 5 wrong guesses and rejects ex
   assert.equal(expired.ok, false);
   assert.equal(expired.code, 'OTP_EXPIRED');
 });
+
+test('loadServerEnv unpacks single-slot MESTRA_SECRETS JSON and KEY=VALUE without overwriting explicit vars', () => {
+  const jsonEnv = {
+    MESTRA_SECRETS: JSON.stringify({
+      MELIPAYAMAK_USERNAME: 'demo_user',
+      MELIPAYAMAK_PASSWORD: 'demo_password',
+      MELIPAYAMAK_BODY_ID: 412225,
+      KAYA_API_KEY: 'demo_kaya_key',
+    }),
+    MELIPAYAMAK_BODY_ID: '999999',
+  };
+  loadServerEnv({ targetEnv: jsonEnv });
+  assert.equal(jsonEnv.MELIPAYAMAK_USERNAME, 'demo_user');
+  assert.equal(jsonEnv.MELIPAYAMAK_PASSWORD, 'demo_password');
+  assert.equal(jsonEnv.KAYA_API_KEY, 'demo_kaya_key');
+  assert.equal(jsonEnv.MELIPAYAMAK_BODY_ID, '999999');
+
+  const kvParsed = parseCombinedSecrets('MELIPAYAMAK_USERNAME=u1;MELIPAYAMAK_PASSWORD=p1\nKAYA_API_KEY="k1"');
+  assert.deepEqual(kvParsed, {
+    MELIPAYAMAK_USERNAME: 'u1',
+    MELIPAYAMAK_PASSWORD: 'p1',
+    KAYA_API_KEY: 'k1',
+  });
+
+  // Also works cleanly if user pasted the JSON bundle into MELIPAYAMAK_API_KEY slot
+  const aliasEnv = {
+    MELIPAYAMAK_API_KEY: JSON.stringify({
+      MELIPAYAMAK_USERNAME: 'u2',
+      MELIPAYAMAK_PASSWORD: 'p2',
+      MELIPAYAMAK_BODY_ID: '412225',
+    }),
+  };
+  loadServerEnv({ targetEnv: aliasEnv });
+  assert.equal(aliasEnv.MELIPAYAMAK_API_KEY, undefined);
+  assert.equal(aliasEnv.MELIPAYAMAK_USERNAME, 'u2');
+  assert.equal(aliasEnv.MELIPAYAMAK_PASSWORD, 'p2');
+  assert.equal(aliasEnv.MELIPAYAMAK_BODY_ID, '412225');
+});
+

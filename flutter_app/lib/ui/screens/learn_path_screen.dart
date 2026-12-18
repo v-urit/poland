@@ -19,6 +19,7 @@ import '../components/halftone_dot_ripple.dart';
 import '../components/level_audio_pack_banner.dart';
 import '../components/ora/ora_path_choreographer.dart';
 import '../components/poland_loading_views.dart';
+import '../components/quest_reward_box.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 import '../theme/poland_theme.dart';
@@ -378,7 +379,6 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     final ctrl = context.watch<PolandController>();
     final course = ctrl.activeCourse;
     final completionCounts = ctrl.completionCounts;
-    final claimedPathChests = ctrl.settings.claimedPathChests;
 
     if (_lastCourseId != course.id) {
       _lastCourseId = course.id;
@@ -464,6 +464,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     }
 
     final borderColor = context.polandColors.border;
+    final orderedLessonIds = [
+      for (final u in allUnits)
+        for (final l in u.lessons) l.id,
+    ];
+    final pathChests = PathChestPlanner.planForLessonIds(
+      courseId: course.id,
+      levelCode: activeSection.level.badge,
+      orderedLessonIds: orderedLessonIds,
+    );
 
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -774,8 +783,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                             unit: unit,
                             unifiedPath: unifiedPath,
                             completionCounts: completionCounts,
-                            claimedPathChests: claimedPathChests,
                             anchoredUnitId: anchoredUnitId,
+                            pathChests: pathChests,
                           ),
                         ],
                       ),
@@ -1103,8 +1112,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required UnitItem unit,
     required UnifiedLevelPath? unifiedPath,
     required Map<String, int> completionCounts,
-    required Set<String> claimedPathChests,
     required String? anchoredUnitId,
+    required Map<String, PathRewardChestSpec> pathChests,
   }) {
     final (unitColor, unitShadow, nodeFace, nodeLip) =
         _unitPaletteFor(unitIdx, context.isDark);
@@ -1267,36 +1276,41 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         ),
       );
 
-      if (idx == 1 && unit.lessons.length >= 3) {
-        final chestUnlocked =
-            unitUnlocked && (completionCounts[unit.lessons[0].id] ?? 0) >= 1;
-        final chestClaimed = claimedPathChests.contains(unit.id);
-        final chestOraMood = oraChoreo.chestSideMood;
+      final pathChest = pathChests[lesson.id];
+      if (pathChest != null) {
+        final chestUnlocked = unlocked && completions >= 1;
+        final chestOpened = ctrl.settings.claimedPathRewardBoxIds.contains(pathChest.id);
+        final chestShift = _sCurveOffsets[(idx + 1) % _sCurveOffsets.length] * 0.78;
         widgets.add(
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: SizedBox(
-              width: double.infinity,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (chestOraMood != null)
-                    PositionedDirectional(
-                      end: 20,
-                      child: AnimatedPolandPanda(
-                        mood: chestOraMood,
-                        size: 74,
-                      ),
-                    ),
-                  Transform.translate(
-                    offset: const Offset(42, 0),
-                    child: PathTreasureChestNode(
-                      unlocked: chestUnlocked,
-                      claimed: chestClaimed,
-                      onTap: () => ctrl.claimPathChest(unit.id),
-                    ),
-                  ),
-                ],
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Center(
+              child: Transform.translate(
+                offset: Offset(chestShift, 0),
+                child: PathRewardChestNode(
+                  chest: pathChest,
+                  isUnlocked: chestUnlocked,
+                  isOpened: chestOpened,
+                  onTap: () async {
+                    if (!chestUnlocked && !chestOpened) {
+                      ctrl.showBanner('اول درس قبلی رو تموم کن تا این جعبه باز شه!');
+                      return;
+                    }
+                    if (chestOpened) {
+                      ctrl.showBanner('این جعبه قبلاً باز شده است!');
+                      return;
+                    }
+                    final earned = await ctrl.claimPathRewardBox(pathChest);
+                    if (earned > 0 && context.mounted) {
+                      await showQuestRewardBoxDialog(
+                        context,
+                        tier: pathChest.tier,
+                        rewardGems: earned,
+                        questTitleFa: pathChest.titleFa,
+                      );
+                    }
+                  },
+                ),
               ),
             ),
           ),
@@ -1581,10 +1595,13 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     );
   }
 
-  // --- Streak Popover Bottom Sheet (7-day Persian weekday circles) ---
+  // --- Streak Popover Bottom Sheet (7-day Persian weekday circles + Widget & Flame actions) ---
   void _showStreakSheet(BuildContext context, PolandController ctrl) {
-    const days = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
-    final activeCount = ctrl.profile.streakDays.clamp(0, 7);
+    final weekSlots = StreakTransitionCalculator.buildPersianWeekSlots(
+      todayEpochDay: ctrl.todayEpochDay,
+      activeEpochDays: ctrl.settings.streakActiveEpochDays,
+      currentStreak: ctrl.profile.streakDays,
+    );
 
     showModalBottomSheet<void>(
       context: context,
@@ -1618,49 +1635,89 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  for (var idx = 0; idx < days.length; idx++)
+                  for (final slot in weekSlots)
                     Column(
                       children: [
+                        Text(
+                          slot.labelFa,
+                          style: context.tt.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: slot.isToday
+                                ? PolandColors.streakFlame
+                                : context.cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         Container(
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: idx < activeCount
+                            color: slot.isCompleted
                                 ? PolandColors.streakFlame
                                 : context.cs.surfaceContainerHighest,
+                            border: slot.isToday && !slot.isCompleted
+                                ? Border.all(
+                                    color: PolandColors.streakFlame,
+                                    width: 2,
+                                  )
+                                : null,
                           ),
                           alignment: Alignment.center,
-                          child: Text(
-                            idx < activeCount ? '🔥' : '•',
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: idx < activeCount
-                                  ? Colors.white
-                                  : context.cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          days[idx],
-                          style: context.tt.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          child: slot.isCompleted
+                              ? const Icon(
+                                  Icons.check_rounded,
+                                  color: Colors.white,
+                                  size: 20,
+                                )
+                              : Text(
+                                  '•',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    color: context.cs.onSurfaceVariant,
+                                  ),
+                                ),
                         ),
                       ],
                     ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
                 child: TactileButton(
-                  text: 'ادامه تمرین',
-                  backgroundColor: PolandColors.streakFlame,
-                  shadowColor: PolandColors.streakFlameShadow,
-                  onPressed: () => Navigator.of(ctx).pop(),
+                  text: 'افزودن ویجت روزشمار به صفحه اصلی',
+                  icon: Icons.widgets_rounded,
+                  backgroundColor: PolandColors.duoSkyBlue,
+                  shadowColor: PolandColors.duoSkyBlueShadow,
+                  textColor: Colors.white,
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    ctrl.openStreakWidgetPromo();
+                  },
                 ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        ctrl.openStreakCelebrationPreview();
+                      },
+                      icon: const Icon(Icons.local_fire_department_rounded, size: 18),
+                      label: const Text('انیمیشن شعله'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('بستن'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

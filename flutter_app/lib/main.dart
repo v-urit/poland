@@ -9,6 +9,9 @@ import 'system/audio_feedback_manager.dart';
 import 'ui/components/animated_poland_panda.dart';
 import 'ui/components/expandable_liquid_tab_bar.dart';
 import 'ui/components/poland_loading_views.dart';
+import 'ui/components/quest_progress_overlay.dart';
+import 'ui/components/streak_celebration_overlay.dart';
+import 'ui/components/streak_widget_promo_dialog.dart';
 import 'ui/components/tactile_components.dart';
 import 'ui/screens/auth_screen.dart';
 import 'ui/screens/coach_screen.dart';
@@ -187,7 +190,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
           subtitleFa: 'در حال بارگذاری دوره‌ها، پیشرفت و تنظیمات شما',
         ),
       );
-    } else if (ctrl.shouldShowAuthOnboarding && ctrl.activeSession == null) {
+    } else if (!ctrl.settings.isSignedIn) {
       content = const AuthScreen();
     } else {
       final hasActiveLesson = ctrl.activeSession != null;
@@ -217,6 +220,36 @@ class _PolandRootShellState extends State<_PolandRootShell> {
           GoldenCelebrationOverlay(
             lessonTitleFa: ctrl.goldenCelebrationTitle!,
             onDismiss: ctrl.dismissGoldenCelebration,
+          ),
+        if (ctrl.pendingStreakCelebration != null &&
+            ctrl.activeSession == null &&
+            ctrl.goldenCelebrationTitle == null)
+          StreakCelebrationOverlay(
+            event: ctrl.pendingStreakCelebration!,
+            onDismiss: ctrl.dismissStreakCelebration,
+            onOpenWidgetPromo: ctrl.openStreakWidgetPromo,
+          ),
+        if (ctrl.pendingQuestProgress != null &&
+            ctrl.activeSession == null &&
+            ctrl.goldenCelebrationTitle == null &&
+            ctrl.pendingStreakCelebration == null)
+          QuestProgressOverlay(
+            event: ctrl.pendingQuestProgress!,
+            onClaimQuest: (questId) => ctrl.claimQuest(questId, showSnackbar: false),
+            onContinue: ctrl.dismissQuestProgressOverlay,
+          ),
+        if (ctrl.showWidgetPromoOverlay &&
+            ctrl.activeSession == null &&
+            ctrl.goldenCelebrationTitle == null &&
+            ctrl.pendingStreakCelebration == null &&
+            ctrl.pendingQuestProgress == null)
+          StreakWidgetPromoDialog(
+            streakDays: ctrl.profile.streakDays,
+            completedToday: ctrl.settings.streakActiveEpochDays.contains(ctrl.todayEpochDay) ||
+                ctrl.profile.lastActiveEpochDay >= ctrl.todayEpochDay,
+            streakFreezes: ctrl.profile.streakFreezes,
+            onDismiss: ctrl.dismissStreakWidgetPromo,
+            onResultMessage: ctrl.showBanner,
           ),
         if (!_splashRemoved)
           IgnorePointer(

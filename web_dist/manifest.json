@@ -1,0 +1,10 @@
+{
+  "name": "Mestra • مِسترا",
+  "short_name": "مِسترا",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#18181B",
+  "description": "مِسترا (Mestra) — پلتفرم هوشمند یادگیری مهارت‌ها همراه با اُرا",
+  "orientation": "portrait-primary"
+}

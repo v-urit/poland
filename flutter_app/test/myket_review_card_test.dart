@@ -88,13 +88,15 @@ void main() {
     );
 
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byKey(const Key('myket_review_dialog')), findsOneWidget);
     expect(find.text('ثبت نظر و امتیاز در مایکت'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('myket_review_submit_btn')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(launched, isTrue);
     expect(find.byKey(const Key('myket_review_dialog')), findsNothing);

@@ -56,6 +56,38 @@ void main() {
     expect(IranPhoneHelper.formatDisplay('09123456789'), '0912 345 6789');
   });
 
+  test('AppPreferences.isSessionTokenActive enforces non-empty and non-expired JWT sessions', () {
+    final now = DateTime.utc(2026, 12, 15, 12, 0, 0);
+    String buildJwt(Map<String, dynamic> payload) {
+      final h = base64Url.encode(utf8.encode('{"alg":"HS256","typ":"JWT"}')).replaceAll('=', '');
+      final p = base64Url.encode(utf8.encode(jsonEncode(payload))).replaceAll('=', '');
+      return '$h.$p.sig';
+    }
+
+    final futureExp = now.add(const Duration(days: 7)).millisecondsSinceEpoch ~/ 1000;
+    final pastExp = now.subtract(const Duration(minutes: 5)).millisecondsSinceEpoch ~/ 1000;
+
+    expect(AppPreferences.isSessionTokenActive('', now: now), isFalse);
+    expect(AppPreferences.isSessionTokenActive('   ', now: now), isFalse);
+    expect(AppPreferences.isSessionTokenActive('a.not-valid-base64!.c', now: now), isFalse);
+    expect(AppPreferences.isSessionTokenActive(buildJwt({'sub': 'u1', 'exp': pastExp}), now: now), isFalse);
+    expect(AppPreferences.isSessionTokenActive(buildJwt({'sub': 'u1', 'exp': futureExp}), now: now), isTrue);
+  });
+
+  test('PolandController strictly requires an active session even when onboarding_done was set', () async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'auth_token': '',
+      'api_base_url': 'https://mestra-otp-test.local',
+    });
+    final repo = PolandRepository(api: PolandApiClient(client: MockClient((_) async => http.Response('{}', 200))));
+    final ctrl = PolandController(repository: repo);
+    await ctrl.init();
+
+    expect(ctrl.settings.isSignedIn, isFalse);
+    expect(ctrl.shouldShowAuthOnboarding, isTrue);
+  });
+
   testWidgets('AuthScreen replaces Google login with 2-step Melipayamak Phone OTP and signs user in cleanly', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
@@ -162,10 +194,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    // Zero Google, Email/Password, cloud-save, or 6-digit SMS subtitle on AuthScreen
+    // Zero Google, Email/Password, Guest bypass, cloud-save, or 6-digit SMS subtitle on AuthScreen
     expect(find.textContaining('گوگل'), findsNothing);
     expect(find.textContaining('ایمیل'), findsNothing);
     expect(find.textContaining('رمز عبور'), findsNothing);
+    expect(find.textContaining('مهمان'), findsNothing);
     expect(find.textContaining('ذخیره ابری'), findsNothing);
     expect(find.textContaining('پیامک می‌شود'), findsNothing);
     expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);
@@ -200,6 +233,11 @@ void main() {
     expect(ctrl.settings.isSignedIn, isTrue);
     expect(ctrl.settings.authProvider, 'phone');
     expect(ctrl.settings.accountPhone, '09123456789');
+
+    // Signing out must immediately lock the app back to the phone-number screen
+    await ctrl.signOut();
+    expect(ctrl.settings.isSignedIn, isFalse);
+    expect(ctrl.shouldShowAuthOnboarding, isTrue);
 
     // Cleanly pump past countdown timer or dispose widget tree before test exit
     await tester.pumpWidget(const SizedBox.shrink());

@@ -154,6 +154,7 @@ class DuolingoProgressBar extends StatelessWidget {
   final Color? color;
   final Color? trackColor;
   final double height;
+  final bool animate;
 
   const DuolingoProgressBar({
     super.key,
@@ -161,34 +162,37 @@ class DuolingoProgressBar extends StatelessWidget {
     this.color,
     this.trackColor,
     this.height = 16,
+    this.animate = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final effectiveColor = color ?? context.cs.primary;
     final effectiveTrack = trackColor ?? context.cs.surfaceContainerHighest;
-    final target = progress.clamp(0.06, 1.0);
+    final target = progress.clamp(0.0, 1.0);
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(end: target),
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      builder: (_, animValue, __) {
-        return ClipRRect(
+    Widget buildBar(double val) => ClipRRect(
           borderRadius: BorderRadius.circular(height / 2),
           child: SizedBox(
             height: height,
             width: double.infinity,
             child: CustomPaint(
               painter: _GlossyProgressBarPainter(
-                progress: animValue,
+                progress: val,
                 color: effectiveColor,
                 trackColor: effectiveTrack,
               ),
             ),
           ),
         );
-      },
+
+    if (!animate) return buildBar(target);
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: target),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      builder: (_, animValue, __) => buildBar(animValue),
     );
   }
 }
@@ -214,6 +218,8 @@ class _GlossyProgressBarPainter extends CustomPainter {
       Paint()..color = trackColor,
     );
 
+    if (progress <= 0.001) return;
+
     // Active bar
     final fillW = math.max(size.width * progress, size.height).clamp(0.0, size.width);
     canvas.drawRRect(
@@ -221,7 +227,7 @@ class _GlossyProgressBarPainter extends CustomPainter {
       Paint()..color = color,
     );
 
-    // Signature Duolingo glossy inner highlight stripe
+    // Signature glossy inner highlight stripe
     final glossInsetX = size.height * 0.45;
     final glossW = math.max(fillW - glossInsetX * 2, 0.0);
     if (glossW > 4) {
@@ -521,12 +527,20 @@ class UnitSectionBanner extends StatelessWidget {
 }
 
 /// Authentic Duolingo 3D circular/oval stepping-stone lesson node:
-/// - 4-segment outer progress ring (0/4..4/4)
-/// - Floating bouncing "معرفی / تمرین / تثبیت / چالش طلایی!" speech bubble tooltip with downward arrow
-/// - Squishy 7dp bottom 3D cylinder lip + physical press offset + glossy top specular crescent
-/// - Transforms to crisp Duolingo-style Legendary Gold at 4/4 (clean & static — no orbiting dot)
-/// Exact 1-to-1 Flutter port of TactileComponents.kt -> LessonPathNode.
+/// - 4-segment outer progress ring ONLY while in progress (0/4..3/4) — disappears cleanly at 4/4 golden!
+/// - Floating bouncing "معرفی / تمرین / تثبیت / دور طلایی" speech bubble tooltip with downward arrow
+/// - Duolingo-matched 70x64 3D oval disc (7.5dp bottom lip) with bold centered icon (38dp star / 32dp activity)
+/// - Transforms to clean Duolingo Legendary Gold at 4/4 (diagonal sunlit sheen, zero outer ring)
 class LessonPathNode extends StatefulWidget {
+  /// Exact Duolingo mobile path node proportions (dp).
+  static const double discWidth = 72.0;
+  static const double discHeight = 64.0;
+  static const double lipHeight = 8.0;
+  static const double ringContainerWidth = 94.0;
+  static const double ringContainerHeight = 84.0;
+  static const double starIconSize = 38.0;
+  static const double standardIconSize = 32.0;
+
   final String titleFa;
   final LessonIconType iconType;
   final int completions;
@@ -596,7 +610,6 @@ class _LessonPathNodeState extends State<LessonPathNode>
 
   IconData _resolveIcon() {
     if (!widget.unlocked) return Icons.lock_rounded;
-    if (_isGolden) return Icons.auto_awesome_rounded;
     switch (widget.iconType) {
       case LessonIconType.book:
         return Icons.menu_book_rounded;
@@ -611,6 +624,13 @@ class _LessonPathNodeState extends State<LessonPathNode>
       case LessonIconType.star:
         return Icons.star_rounded;
     }
+  }
+
+  double _resolveIconSize() {
+    if (!widget.unlocked) return 28.0;
+    return widget.iconType == LessonIconType.star
+        ? LessonPathNode.starIconSize
+        : LessonPathNode.standardIconSize;
   }
 
   String _tooltipLabel() {
@@ -638,17 +658,94 @@ class _LessonPathNodeState extends State<LessonPathNode>
         : (_isGolden ? PolandColors.duoGold : widget.unitAccentColor);
     final lipColor = !widget.unlocked
         ? (isDark ? const Color(0xFF141417) : const Color(0xFFD4D4D8))
-        : (_isGolden ? PolandColors.duoGoldShadow : widget.unitAccentShadow);
+        : (_isGolden ? const Color(0xFFD19000) : widget.unitAccentShadow);
     final faceIsLight = ThemeData.estimateBrightnessForColor(faceColor) == Brightness.light;
+    final isGoldenStar = _isGolden && widget.iconType == LessonIconType.star;
     final iconColor = !widget.unlocked
         ? (isDark ? const Color(0xFF52525B) : const Color(0xFF71717A))
         : (_isGolden
-            ? Colors.white
+            ? (isGoldenStar ? const Color(0xFFC27800) : const Color(0xFFFFF6D1))
             : (faceIsLight ? const Color(0xFF09090B) : Colors.white));
-    final ringActiveColor = _isGolden ? PolandColors.duoGold : widget.unitAccentColor;
+    final ringActiveColor = widget.unitAccentColor;
 
-    const lipDp = 7.0;
+    const lipDp = LessonPathNode.lipHeight;
     final pressOffset = (_pressed && widget.unlocked) ? 5.0 : 0.0;
+
+    final discWidget = SizedBox(
+      key: const Key('lesson_node_disc'),
+      width: LessonPathNode.discWidth,
+      height: LessonPathNode.discHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Bottom 3D oval cylinder lip
+          Positioned(
+            left: 0,
+            right: 0,
+            top: lipDp,
+            bottom: 0,
+            child: ClipOval(
+              child: ColoredBox(color: lipColor),
+            ),
+          ),
+          // Top smooth oval button face
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 70),
+            curve: Curves.easeOutCubic,
+            left: 0,
+            right: 0,
+            top: pressOffset,
+            bottom: lipDp - pressOffset,
+            child: ClipOval(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: _isGolden
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFFFDA1F),
+                            PolandColors.duoGold,
+                            Color(0xFFFFBF00),
+                          ],
+                          stops: [0.0, 0.58, 1.0],
+                        )
+                      : null,
+                  color: _isGolden ? null : faceColor,
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (widget.unlocked)
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _isGolden
+                              ? const _GoldenDuolingoShinePainter()
+                              : const _NodeGlossCrescentPainter(),
+                        ),
+                      ),
+                    Icon(
+                      _resolveIcon(),
+                      color: iconColor,
+                      size: _resolveIconSize(),
+                      shadows: _isGolden && !isGoldenStar
+                          ? const [
+                              Shadow(
+                                color: Color(0xCCBD7700),
+                                offset: Offset(0, 2),
+                                blurRadius: 0,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -698,7 +795,9 @@ class _LessonPathNodeState extends State<LessonPathNode>
           const SizedBox(height: 4),
         ],
 
-        // 100dp ring + 3D squishy stepping-stone disc
+        // Clean Duolingo stepping-stone disc:
+        // - While in progress (0/4..3/4): sleek 4-segment elliptical ring evenly frames the 72x64 oval disc.
+        // - Once golden (4/4): outer 4-segment ring is completely removed for a clean golden coin!
         GestureDetector(
           onTapDown: widget.unlocked ? (_) => setState(() => _pressed = true) : null,
           onTapUp: widget.unlocked ? (_) => setState(() => _pressed = false) : null,
@@ -709,111 +808,36 @@ class _LessonPathNodeState extends State<LessonPathNode>
                   widget.onTap();
                 }
               : null,
-          child: SizedBox(
-            width: 100,
-            height: 100,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // 4-segment repetition ring (clean & static even when golden)
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _NodeRingPainter(
-                      completions: widget.completions,
-                      activeColor: ringActiveColor,
-                      trackColor: borderColor,
-                      isGolden: _isGolden,
-                    ),
-                  ),
-                ),
-
-                // 74x68 3D squishy stepping-stone oval disc
-                SizedBox(
-                  width: 74,
-                  height: 68,
+          child: _isGolden
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: discWidget,
+                )
+              : SizedBox(
+                  width: LessonPathNode.ringContainerWidth,
+                  height: LessonPathNode.ringContainerHeight,
                   child: Stack(
-                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
                     children: [
-                      // Bottom 3D lip
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: lipDp,
-                        bottom: 0,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: lipColor,
-                            borderRadius: BorderRadius.circular(999),
+                      Positioned.fill(
+                        child: CustomPaint(
+                          key: const Key('lesson_node_progress_ring'),
+                          painter: _NodeRingPainter(
+                            completions: widget.completions,
+                            activeColor: ringActiveColor,
+                            trackColor: borderColor,
                           ),
                         ),
                       ),
-                      // Top button face
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 70),
-                        curve: Curves.easeOutCubic,
-                        left: 0,
-                        right: 0,
-                        top: pressOffset,
-                        bottom: lipDp - pressOffset,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: _isGolden
-                                  ? const LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        Color(0xFFFFD633),
-                                        PolandColors.duoGold,
-                                        PolandColors.duoGoldDeep,
-                                      ],
-                                      stops: [0.0, 0.56, 1.0],
-                                    )
-                                  : null,
-                              color: _isGolden ? null : faceColor,
-                            ),
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                if (widget.unlocked)
-                                  Positioned.fill(
-                                    child: CustomPaint(
-                                      painter: _isGolden
-                                          ? const _GoldenDuolingoShinePainter()
-                                          : const _NodeGlossCrescentPainter(),
-                                    ),
-                                  ),
-                                Icon(
-                                  _resolveIcon(),
-                                  color: iconColor,
-                                  size: 31,
-                                  shadows: _isGolden
-                                      ? const [
-                                          Shadow(
-                                            color: Color(0x66B47200),
-                                            offset: Offset(0, 2),
-                                            blurRadius: 2,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                      discWidget,
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
         ),
 
-        const SizedBox(height: 3),
+        const SizedBox(height: 4),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 160),
+          constraints: const BoxConstraints(maxWidth: 152),
           child: Text(
             widget.titleFa,
             textAlign: TextAlign.center,
@@ -825,15 +849,14 @@ class _LessonPathNodeState extends State<LessonPathNode>
             ),
           ),
         ),
-        Text(
-          _isGolden ? 'طلایی · ۴/۴' : '${widget.completions} از ۴',
-          style: context.tt.labelSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: _isGolden
-                ? (isDark ? PolandColors.duoGold : const Color(0xFFB47800))
-                : context.cs.onSurfaceVariant,
+        if (!_isGolden)
+          Text(
+            '${widget.completions} از ۴',
+            style: context.tt.labelSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: context.cs.onSurfaceVariant,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -868,7 +891,7 @@ class _NodeGlossCrescentPainter extends CustomPainter {
         size.width * 0.20,
         size.height * 0.08,
         size.width * 0.60,
-        size.height * 0.28,
+        size.height * 0.26,
       ),
       Paint()..color = Colors.white.withValues(alpha: 0.22),
     );
@@ -878,44 +901,33 @@ class _NodeGlossCrescentPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Duolingo's iconic crisp diagonal sunlit sheen bands across Legendary Gold nodes.
+/// Duolingo's crisp sunlit diagonal sheen bands across Legendary Gold nodes.
 class _GoldenDuolingoShinePainter extends CustomPainter {
   const _GoldenDuolingoShinePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final ribbonPaint = Paint()
-      ..color = const Color(0xFFFFF6A8).withValues(alpha: 0.34)
+      ..color = const Color(0xFFFFF499).withValues(alpha: 0.44)
       ..style = PaintingStyle.fill;
 
-    // Primary diagonal sheen ribbon
+    // Primary crisp diagonal sheen band (bottom-left to top-right, matching Duolingo)
     final wideRibbon = Path()
-      ..moveTo(size.width * 0.16, -4)
-      ..lineTo(size.width * 0.44, -4)
-      ..lineTo(size.width * 0.14, size.height + 4)
-      ..lineTo(-size.width * 0.12, size.height + 4)
+      ..moveTo(size.width * 0.22, -4)
+      ..lineTo(size.width * 0.52, -4)
+      ..lineTo(size.width * 0.22, size.height + 4)
+      ..lineTo(-size.width * 0.08, size.height + 4)
       ..close();
     canvas.drawPath(wideRibbon, ribbonPaint);
 
     // Secondary slender parallel accent sheen
     final thinRibbon = Path()
-      ..moveTo(size.width * 0.52, -4)
-      ..lineTo(size.width * 0.61, -4)
-      ..lineTo(size.width * 0.31, size.height + 4)
-      ..lineTo(size.width * 0.22, size.height + 4)
+      ..moveTo(size.width * 0.62, -4)
+      ..lineTo(size.width * 0.72, -4)
+      ..lineTo(size.width * 0.42, size.height + 4)
+      ..lineTo(size.width * 0.32, size.height + 4)
       ..close();
     canvas.drawPath(thinRibbon, ribbonPaint);
-
-    // Subtle crisp top rim specular highlight
-    canvas.drawOval(
-      Rect.fromLTWH(
-        size.width * 0.22,
-        size.height * 0.06,
-        size.width * 0.56,
-        size.height * 0.18,
-      ),
-      Paint()..color = Colors.white.withValues(alpha: 0.28),
-    );
   }
 
   @override
@@ -926,19 +938,17 @@ class _NodeRingPainter extends CustomPainter {
   final int completions;
   final Color activeColor;
   final Color trackColor;
-  final bool isGolden;
 
   const _NodeRingPainter({
     required this.completions,
     required this.activeColor,
     required this.trackColor,
-    required this.isGolden,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const strokeWidth = 8.0;
-    const pad = strokeWidth / 2 + 2.0;
+    const strokeWidth = 6.5;
+    const pad = strokeWidth / 2 + 1.5;
     final rect = Rect.fromLTWH(pad, pad, size.width - pad * 2, size.height - pad * 2);
     const gapDeg = 14.0;
     const sweepDeg = (360.0 - gapDeg * 4) / 4.0;
@@ -965,150 +975,7 @@ class _NodeRingPainter extends CustomPainter {
   bool shouldRepaint(covariant _NodeRingPainter oldDelegate) =>
       oldDelegate.completions != completions ||
       oldDelegate.activeColor != activeColor ||
-      oldDelegate.trackColor != trackColor ||
-      oldDelegate.isGolden != isGolden;
-}
-
-/// Interactive Duolingo Path Treasure Chest node placed mid-unit along the winding trail.
-/// Exact 1-to-1 Flutter port of TactileComponents.kt -> PathTreasureChestNode.
-class PathTreasureChestNode extends StatefulWidget {
-  final bool unlocked;
-  final bool claimed;
-  final VoidCallback onTap;
-
-  const PathTreasureChestNode({
-    super.key,
-    required this.unlocked,
-    required this.claimed,
-    required this.onTap,
-  });
-
-  @override
-  State<PathTreasureChestNode> createState() => _PathTreasureChestNodeState();
-}
-
-class _PathTreasureChestNodeState extends State<PathTreasureChestNode>
-    with SingleTickerProviderStateMixin {
-  AnimationController? _wiggleCtrl;
-
-  bool get _shouldWiggle => widget.unlocked && !widget.claimed;
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant PathTreasureChestNode oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.unlocked != widget.unlocked || oldWidget.claimed != widget.claimed) {
-      _sync();
-    }
-  }
-
-  void _sync() {
-    if (_shouldWiggle) {
-      _wiggleCtrl ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 680),
-      )..repeat(reverse: true);
-    } else {
-      _wiggleCtrl?.dispose();
-      _wiggleCtrl = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _wiggleCtrl?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final bg = widget.claimed
-        ? context.cs.surfaceContainerHighest
-        : (widget.unlocked
-            ? PolandColors.duoGold
-            : (isDark ? const Color(0xFF2A2A2E) : const Color(0xFFE5E5EA)));
-    final lip = widget.claimed
-        ? context.polandColors.border
-        : (widget.unlocked
-            ? PolandColors.duoGoldShadow
-            : (isDark ? const Color(0xFF1C1C20) : const Color(0xFFC7C7CC)));
-
-    final box = GestureDetector(
-      onTap: _shouldWiggle ? widget.onTap : null,
-      child: SizedBox(
-        width: 66,
-        height: 66,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              top: 6,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: lip,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              bottom: 6,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Center(
-                  child: Icon(
-                    widget.claimed ? Icons.check_rounded : Icons.card_giftcard_rounded,
-                    size: 30,
-                    color: widget.claimed
-                        ? PolandColors.duoGreen
-                        : (widget.unlocked
-                            ? const Color(0xFF5A3700)
-                            : context.cs.onSurfaceVariant),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (_wiggleCtrl != null)
-          AnimatedBuilder(
-            animation: _wiggleCtrl!,
-            builder: (_, child) {
-              final s = 1.0 + 0.08 * Curves.easeInOut.transform(_wiggleCtrl!.value);
-              return Transform.scale(scale: s, child: child);
-            },
-            child: box,
-          )
-        else
-          box,
-        const SizedBox(height: 3),
-        Text(
-          widget.claimed
-              ? 'باز شد ✓'
-              : (widget.unlocked ? 'جایزه +۲۵ 💎' : 'صندوقچه مسیر'),
-          style: context.tt.labelSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: _shouldWiggle
-                ? context.polandColors.idleInk
-                : context.cs.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
+      oldDelegate.trackColor != trackColor;
 }
 
 /// Dramatic End-of-Unit Timed Boss Challenge node styled like Duolingo's Unit Trophy Gate.
@@ -1465,7 +1332,7 @@ class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'هر ۴ دورِ «${widget.lessonTitleFa}» رو عالی رد کردی و ۴۵ الماس گرفتی. دیگه این بخش کامل تو ذهنت مونده.',
+                                    'هر ۴ دورِ «${widget.lessonTitleFa}» رو عالی رد کردی. دیگه این بخش کامل تو ذهنت مونده.',
                                     textAlign: TextAlign.center,
                                     style: context.tt.bodyMedium?.copyWith(
                                       color: context.cs.onSurfaceVariant,

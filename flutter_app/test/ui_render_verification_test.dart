@@ -299,14 +299,23 @@ void main() {
     expect(find.text('مِسترا'), findsWidgets);
     await _captureBoundary(tester, rootKey, '../.visual_checks/03_splash.png');
 
-    // 2. Let splash timer (2200ms) + fade (550ms) finish -> AuthScreen
+    // 2. Let splash timer (2200ms) + fade (550ms) finish -> Mandatory AuthScreen (no guest bypass)
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 650));
-    expect(find.textContaining('مهمان'), findsOneWidget);
+    expect(find.textContaining('مهمان'), findsNothing);
+    expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/04_auth.png');
 
-    // 3. Tap Guest button -> LearnPathScreen
-    await tester.tap(find.textContaining('شروع سریع به‌صورت مهمان'));
+    // 3. Activate authenticated session -> LearnPathScreen
+    await AppPreferences.instance.saveAuthSession(
+      token: 'test_active_session_token',
+      username: 'u_demo',
+      userId: 'u_demo',
+      phone: '09123456789',
+      authProvider: 'phone',
+    );
+    final authCtrl = tester.element(find.byType(PolandApp)).read<PolandController>();
+    await authCtrl.init();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('یادگیری'), findsWidgets);

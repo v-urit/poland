@@ -75,7 +75,7 @@ jobs:
 
       - name: Run Flutter Tests
         working-directory: flutter_app
-        run: flutter test test/myket_review_card_test.dart test/phone_otp_auth_test.dart
+        run: flutter test test/myket_review_card_test.dart test/phone_otp_auth_test.dart test/gem_economy_test.dart test/golden_node_and_review_test.dart test/streak_system_test.dart test/quests_and_summary_test.dart
 
       - name: Decode Release Keystore & Write key.properties
         shell: bash

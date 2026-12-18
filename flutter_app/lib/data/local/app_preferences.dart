@@ -19,13 +19,26 @@ class AppSettingsSnapshot {
   final int lastLessonEpochDay;
   final PandaIconStage currentPandaIconStage;
   final String avatarPoseId;
-  final Set<String> claimedPathChests;
   /// Saved active unit ID per `"<courseId>_<levelCode>"` key (e.g. `"en_a1": "dv_en_a1_t5_p1"`).
   final Map<String, String> pathUnitAnchors;
   /// Saved active CEFR level badge (lowercase, e.g. `"a1"`) per courseId.
   final Map<String, String> pathLevelByCourse;
   /// Persisted one-time guard ensuring the Myket rating card is shown at most ONCE per user.
   final bool myketReviewPromptShown;
+  /// Recent UTC epoch days on which the learner completed a lesson (for 7-day streak calendar strip).
+  final Set<int> streakActiveEpochDays;
+  /// Last UTC epoch day on which the Streak Celebration overlay was shown (max once per calendar day).
+  final int lastStreakCelebrationEpochDay;
+  /// Whether the Duolingo-style Home Screen Streak Widget promo modal has been shown once.
+  final bool streakWidgetPromoShown;
+  /// Current Persian month key (e.g. "j1405-09") for the Monthly Ora Challenge.
+  final String monthlyQuestKey;
+  /// Accumulated Quest Points (0..30) earned in the current Persian month.
+  final int monthlyQuestPoints;
+  /// Whether the Monthly Grand Gem Box (150 💎) has been claimed for [monthlyQuestKey].
+  final bool monthlyGrandBoxClaimed;
+  /// Set of claimed learning-path reward box IDs (prevents double-claiming path chests).
+  final Set<String> claimedPathRewardBoxIds;
 
   const AppSettingsSnapshot({
     this.themeMode = ThemeModeSetting.system,
@@ -44,13 +57,20 @@ class AppSettingsSnapshot {
     this.lastLessonEpochDay = 0,
     this.currentPandaIconStage = PandaIconStage.day1Sleep,
     this.avatarPoseId = 'bamboo',
-    this.claimedPathChests = const {},
     this.pathUnitAnchors = const {},
     this.pathLevelByCourse = const {},
     this.myketReviewPromptShown = false,
+    this.streakActiveEpochDays = const {},
+    this.lastStreakCelebrationEpochDay = 0,
+    this.streakWidgetPromoShown = false,
+    this.monthlyQuestKey = '',
+    this.monthlyQuestPoints = 0,
+    this.monthlyGrandBoxClaimed = false,
+    this.claimedPathRewardBoxIds = const {},
   });
 
-  bool get isSignedIn => authToken.trim().isNotEmpty;
+  bool get hasActiveSession => AppPreferences.isSessionTokenActive(authToken);
+  bool get isSignedIn => hasActiveSession;
   bool get isServerConfigured => apiBaseUrl.trim().isNotEmpty;
 
   /// Returns (connectionMethodLabelFa, identifierDisplay) for the Profile connected-account card.
@@ -81,10 +101,16 @@ class AppSettingsSnapshot {
     int? lastLessonEpochDay,
     PandaIconStage? currentPandaIconStage,
     String? avatarPoseId,
-    Set<String>? claimedPathChests,
     Map<String, String>? pathUnitAnchors,
     Map<String, String>? pathLevelByCourse,
     bool? myketReviewPromptShown,
+    Set<int>? streakActiveEpochDays,
+    int? lastStreakCelebrationEpochDay,
+    bool? streakWidgetPromoShown,
+    String? monthlyQuestKey,
+    int? monthlyQuestPoints,
+    bool? monthlyGrandBoxClaimed,
+    Set<String>? claimedPathRewardBoxIds,
   }) {
     return AppSettingsSnapshot(
       themeMode: themeMode ?? this.themeMode,
@@ -103,10 +129,17 @@ class AppSettingsSnapshot {
       lastLessonEpochDay: lastLessonEpochDay ?? this.lastLessonEpochDay,
       currentPandaIconStage: currentPandaIconStage ?? this.currentPandaIconStage,
       avatarPoseId: avatarPoseId ?? this.avatarPoseId,
-      claimedPathChests: claimedPathChests ?? this.claimedPathChests,
       pathUnitAnchors: pathUnitAnchors ?? this.pathUnitAnchors,
       pathLevelByCourse: pathLevelByCourse ?? this.pathLevelByCourse,
       myketReviewPromptShown: myketReviewPromptShown ?? this.myketReviewPromptShown,
+      streakActiveEpochDays: streakActiveEpochDays ?? this.streakActiveEpochDays,
+      lastStreakCelebrationEpochDay:
+          lastStreakCelebrationEpochDay ?? this.lastStreakCelebrationEpochDay,
+      streakWidgetPromoShown: streakWidgetPromoShown ?? this.streakWidgetPromoShown,
+      monthlyQuestKey: monthlyQuestKey ?? this.monthlyQuestKey,
+      monthlyQuestPoints: monthlyQuestPoints ?? this.monthlyQuestPoints,
+      monthlyGrandBoxClaimed: monthlyGrandBoxClaimed ?? this.monthlyGrandBoxClaimed,
+      claimedPathRewardBoxIds: claimedPathRewardBoxIds ?? this.claimedPathRewardBoxIds,
     );
   }
 }
@@ -121,6 +154,31 @@ class AppPreferences {
 
   static int currentEpochDay() =>
       DateTime.now().toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+
+  /// Validates that a stored session token is non-empty and, if it is a 3-segment
+  /// JWT, has a valid JSON payload whose `exp` claim (if present) is still in the future.
+  static bool isSessionTokenActive(String rawToken, {DateTime? now}) {
+    final token = rawToken.trim();
+    if (token.isEmpty) return false;
+    final parts = token.split('.');
+    if (parts.length != 3) {
+      // Non-JWT opaque tokens (used in unit tests) remain valid as long as non-empty.
+      return true;
+    }
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final decoded = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      if (decoded is! Map) return false;
+      final exp = decoded['exp'];
+      if (exp is num) {
+        final nowMs = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+        return exp.toDouble() * 1000 > nowMs;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   static const _kThemeMode = 'theme_mode';
   static const _kSound = 'sound_effects';
@@ -138,16 +196,50 @@ class AppPreferences {
   static const _kLastLessonDay = 'last_lesson_epoch_day';
   static const _kPandaStage = 'panda_icon_stage';
   static const _kAvatarPose = 'avatar_pose_id';
-  static const _kClaimedPathChests = 'claimed_path_chests';
   static const _kPathUnitAnchors = 'path_unit_anchors_v1';
   static const _kPathLevelByCourse = 'path_level_by_course_v1';
   static const _kMyketReviewPromptShown = 'myket_review_prompt_shown_v1';
+  static const _kStreakActiveDays = 'streak_active_epoch_days_v1';
+  static const _kLastStreakCelebrationDay = 'last_streak_celebration_epoch_day_v1';
+  static const _kStreakWidgetPromoShown = 'streak_widget_promo_shown_v1';
+  static const _kMonthlyQuestKey = 'monthly_quest_key_v1';
+  static const _kMonthlyQuestPoints = 'monthly_quest_points_v1';
+  static const _kMonthlyGrandBoxClaimed = 'monthly_grand_box_claimed_v1';
+  static const _kClaimedPathRewardBoxes = 'claimed_path_reward_boxes_v1';
 
   SharedPreferences? _prefs;
 
   Future<SharedPreferences> _getPrefs() async {
     _prefs ??= await SharedPreferences.getInstance();
     return _prefs!;
+  }
+
+  Set<int> _decodeIntSet(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return {
+          for (final item in decoded)
+            if (item is num) item.toInt(),
+        };
+      }
+    } catch (_) {}
+    return const {};
+  }
+
+  Set<String> _decodeStringSet(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return {
+          for (final item in decoded)
+            if (item != null && item.toString().trim().isNotEmpty) item.toString().trim(),
+        };
+      }
+    } catch (_) {}
+    return const {};
   }
 
   Map<String, String> _decodeStringMap(String? raw) {
@@ -187,10 +279,16 @@ class AppPreferences {
       lastLessonEpochDay: p.getInt(_kLastLessonDay) ?? currentEpochDay(),
       currentPandaIconStage: PandaIconStage.fromStageNumber(p.getInt(_kPandaStage) ?? 1),
       avatarPoseId: p.getString(_kAvatarPose) ?? 'bamboo',
-      claimedPathChests: (p.getStringList(_kClaimedPathChests) ?? const []).toSet(),
       pathUnitAnchors: _decodeStringMap(p.getString(_kPathUnitAnchors)),
       pathLevelByCourse: _decodeStringMap(p.getString(_kPathLevelByCourse)),
       myketReviewPromptShown: p.getBool(_kMyketReviewPromptShown) ?? false,
+      streakActiveEpochDays: _decodeIntSet(p.getString(_kStreakActiveDays)),
+      lastStreakCelebrationEpochDay: p.getInt(_kLastStreakCelebrationDay) ?? 0,
+      streakWidgetPromoShown: p.getBool(_kStreakWidgetPromoShown) ?? false,
+      monthlyQuestKey: p.getString(_kMonthlyQuestKey) ?? '',
+      monthlyQuestPoints: p.getInt(_kMonthlyQuestPoints) ?? 0,
+      monthlyGrandBoxClaimed: p.getBool(_kMonthlyGrandBoxClaimed) ?? false,
+      claimedPathRewardBoxIds: _decodeStringSet(p.getString(_kClaimedPathRewardBoxes)),
     );
   }
 
@@ -219,14 +317,6 @@ class AppPreferences {
     final p = await _getPrefs();
     await p.remove(_kPathUnitAnchors);
     await p.remove(_kPathLevelByCourse);
-  }
-
-  Future<bool> markPathChestClaimed(String unitId) async {
-    final p = await _getPrefs();
-    final current = (p.getStringList(_kClaimedPathChests) ?? const []).toSet();
-    if (!current.add(unitId)) return false;
-    await p.setStringList(_kClaimedPathChests, current.toList());
-    return true;
   }
 
   Future<void> setThemeMode(ThemeModeSetting mode) async {
@@ -307,8 +397,59 @@ class AppPreferences {
 
   Future<void> recordLessonActivityToday() async {
     final p = await _getPrefs();
-    await p.setInt(_kLastLessonDay, currentEpochDay());
+    final today = currentEpochDay();
+    await p.setInt(_kLastLessonDay, today);
     await p.setInt(_kPandaStage, PandaIconStage.day1Sleep.stageNumber);
+    final days = Set<int>.from(_decodeIntSet(p.getString(_kStreakActiveDays)))..add(today);
+    // Keep only the most recent 21 days to keep preferences tiny
+    final trimmed = days.where((d) => today - d <= 21).toList()..sort();
+    await p.setString(_kStreakActiveDays, jsonEncode(trimmed));
+  }
+
+  Future<void> markStreakCelebratedToday([int? epochDay]) async {
+    final p = await _getPrefs();
+    await p.setInt(_kLastStreakCelebrationDay, epochDay ?? currentEpochDay());
+  }
+
+  Future<void> markStreakWidgetPromoShown() async {
+    final p = await _getPrefs();
+    await p.setBool(_kStreakWidgetPromoShown, true);
+  }
+
+  /// Adds quest points toward the active Persian month's 30-point challenge.
+  /// Automatically resets to 0 when a new Persian month starts.
+  Future<int> addMonthlyQuestPoints({
+    required String monthKey,
+    required int deltaPoints,
+  }) async {
+    final p = await _getPrefs();
+    final savedKey = p.getString(_kMonthlyQuestKey) ?? '';
+    var currentPoints = savedKey == monthKey ? (p.getInt(_kMonthlyQuestPoints) ?? 0) : 0;
+    if (savedKey != monthKey) {
+      await p.setString(_kMonthlyQuestKey, monthKey);
+      await p.setBool(_kMonthlyGrandBoxClaimed, false);
+    }
+    if (deltaPoints > 0) {
+      currentPoints = (currentPoints + deltaPoints)
+          .clamp(0, MonthlyChallengeSnapshot.defaultTargetPoints);
+      await p.setInt(_kMonthlyQuestPoints, currentPoints);
+    }
+    return currentPoints;
+  }
+
+  Future<void> markMonthlyGrandBoxClaimed(String monthKey) async {
+    final p = await _getPrefs();
+    await p.setString(_kMonthlyQuestKey, monthKey);
+    await p.setBool(_kMonthlyGrandBoxClaimed, true);
+  }
+
+  Future<void> markPathRewardBoxClaimed(String boxId) async {
+    final clean = boxId.trim();
+    if (clean.isEmpty) return;
+    final p = await _getPrefs();
+    final ids = Set<String>.from(_decodeStringSet(p.getString(_kClaimedPathRewardBoxes)))
+      ..add(clean);
+    await p.setString(_kClaimedPathRewardBoxes, jsonEncode(ids.toList()..sort()));
   }
 
   Future<void> setPandaIconStage(PandaIconStage stage) async {

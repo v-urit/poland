@@ -4,6 +4,7 @@ import '../models/models.dart';
 import 'cefr_vocab_bank_repository.dart';
 import 'distractor_quality_filter.dart';
 import 'lesson_round_engine.dart';
+import 'visual_concept_catalog.dart';
 
 /// Weak or spaced-repetition word candidate interleaved into dynamic sessions (Duolingo Birdbrain style).
 class WeakWordCandidate {
@@ -249,6 +250,8 @@ class DynamicSessionEngine {
         case WordBankExercise():
         case FillBlankExercise():
         case TypeTranslationExercise():
+        case ImageSelectExercise():
+        case ChatCompleteExercise():
           break;
       }
     }
@@ -276,6 +279,7 @@ class DynamicSessionEngine {
         correctAnswer: w.meaningFa,
         grammarTipFa: w.grammarTipFa,
         speakTarget: true,
+        isPreviousMistake: true,
       );
       final insertPos = (out.length - 1).clamp(1, out.length);
       out.insert(insertPos, mc);
@@ -317,12 +321,13 @@ class DynamicSessionEngine {
       );
     }
 
-    // Wave 2: introduce remaining words -> immediate check -> matching pairs
+    // Wave 2: introduce remaining words -> image select (or MC) -> matching pairs
     if (wave2.isNotEmpty) {
       for (var i = 0; i < wave2.length; i++) {
         out.add(_makeIntro('${lesson.id}_r1_intro_${split + i}', wave2[i], split + i + 1, entries.length));
       }
-      out.add(_makeForwardMc('${lesson.id}_r1_mc_1', wave2.first, faPool, courseId, rng));
+      final imgEx = _makeImageSelect('${lesson.id}_r1_img_1', entries, courseId, rng);
+      out.add(imgEx ?? _makeForwardMc('${lesson.id}_r1_mc_1', wave2.first, faPool, courseId, rng));
       if (wave2.length >= 2) {
         out.add(
           MatchingPairsExercise(
@@ -389,10 +394,11 @@ class DynamicSessionEngine {
       );
     }
 
-    // 2. Reverse Persian -> Target MC (3 items)
-    for (var i = 0; i < entries.length && i < 3; i++) {
+    // 2. Reverse Persian -> Target MC (2 items) + 1 contextual Chat Complete
+    for (var i = 0; i < entries.length && i < 2; i++) {
       out.add(_makeReverseMc('${lesson.id}_r2_rev_$i', entries[i], targetPool, targetToFaMap, courseId, rng));
     }
+    out.add(_makeChatComplete('${lesson.id}_r2_chat_0', courseId, rng));
 
     // 3. Listening drills (3 items)
     for (var i = 0; i < 3; i++) {
@@ -640,6 +646,10 @@ class DynamicSessionEngine {
     if (e.exampleTarget.isNotEmpty) {
       tipParts.add('مثال: ${e.exampleTarget}${e.exampleFa.isNotEmpty ? ' — ${e.exampleFa}' : ''}');
     }
+    final visual = VisualConceptCatalog.match(
+      targetText: e.word,
+      meaningFa: e.meaningFa,
+    );
     return VocabIntroExercise(
       id: id,
       promptFa: 'کلمه جدید رو ببین و به تلفظش گوش بده:',
@@ -647,6 +657,7 @@ class DynamicSessionEngine {
       meaningFa: e.meaningFa,
       grammarTipFa: tipParts.join('\n'),
       indexLabelFa: 'واژه $num از $total',
+      visualConceptKey: visual?.name,
     );
   }
 
@@ -747,6 +758,11 @@ class DynamicSessionEngine {
     final blanked = idx >= 0
         ? '${ex.substring(0, idx)}___${ex.substring(idx + w.length)}'
         : '$ex ___';
+    final visual = VisualConceptCatalog.matchForBlank(
+      correctAnswer: matched,
+      sentenceWithBlank: blanked,
+      translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
+    );
     return FillBlankExercise(
       id: id,
       promptFa: 'جای خالی جمله را با واژه مناسب کامل کن:',
@@ -762,6 +778,7 @@ class DynamicSessionEngine {
       ),
       correctAnswer: matched,
       grammarTipFa: _buildTip(e),
+      visualConceptKey: visual?.name,
     );
   }
 
@@ -803,14 +820,20 @@ class DynamicSessionEngine {
             dist.add(cand);
           }
         }
+        final isListening = ex.isNotEmpty && rng.nextBool();
         return WordBankExercise(
           id: id,
-          promptFa: 'جمله زیر را با واژه‌ها بساز:',
-          targetText: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
+          promptFa: isListening
+              ? 'گوش بده و جمله‌ای که می‌شنوی رو بساز:'
+              : 'جمله زیر را با واژه‌ها بساز:',
+          targetText: isListening
+              ? ex
+              : (e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa),
           orderedTokens: words,
           distractors: dist,
           grammarTipFa: _buildTip(e),
           isLetterSpelling: false,
+          isListeningWordBank: isListening,
         );
       }
     }
@@ -877,9 +900,86 @@ class DynamicSessionEngine {
           grammarTipFa: w.grammarTipFa,
           speakTarget: true,
           isReverseFaToEn: false,
+          isPreviousMistake: true,
         ),
       );
     }
+  }
+
+  static ImageSelectExercise? _makeImageSelect(
+    String id,
+    List<CefrVocabEntry> entries,
+    String courseId,
+    Random rng,
+  ) {
+    final matched = <(CefrVocabEntry entry, VisualConceptId concept)>[];
+    for (final e in entries) {
+      final c = VisualConceptCatalog.match(targetText: e.word, meaningFa: e.meaningFa);
+      if (c != null) matched.add((e, c));
+    }
+    if (matched.isEmpty) return null;
+
+    final picked = matched[rng.nextInt(matched.length)];
+    final correctConcept = picked.$2;
+    final distractors = VisualConceptCatalog.distractorConceptsFor(
+      correct: correctConcept,
+      preferredPool: matched.map((m) => m.$2).toList(growable: false),
+      count: 3,
+      seed: id.hashCode + courseId.hashCode,
+    );
+
+    final options = <ImageChoiceOption>[
+      ImageChoiceOption(
+        conceptKey: correctConcept.name,
+        labelTarget: picked.$1.word,
+        labelFa: picked.$1.meaningFa,
+      ),
+      for (final d in distractors)
+        ImageChoiceOption(
+          conceptKey: d.name,
+          labelTarget: '',
+          labelFa: d.defaultLabelFa,
+        ),
+    ]..shuffle(rng);
+
+    return ImageSelectExercise(
+      id: id,
+      promptFa: 'کدام تصویر این واژه را نشان می‌دهد؟',
+      targetText: picked.$1.word,
+      correctConceptKey: correctConcept.name,
+      options: options,
+      grammarTipFa: _buildTip(picked.$1),
+    );
+  }
+
+  static ChatCompleteExercise _makeChatComplete(
+    String id,
+    String courseId,
+    Random rng,
+  ) {
+    const dialogues = <String, (String q, String qFa, String ans, String dist, String tip)>{
+      'en': ('Tea or coffee?', 'چای یا قهوه؟', 'Tea, please.', 'Hello!', '«please» برای درخواست مؤدبانه استفاده می‌شود.'),
+      'de': ('Tee oder Kaffee?', 'چای یا قهوه؟', 'Tee, bitte!', 'Hallo!', '«bitte» یعنی لطفاً.'),
+      'es': ('¿Té o café?', 'چای یا قهوه؟', 'Té, por favor.', '¡Hola!', '«por favor» یعنی لطفاً.'),
+      'fr': ('Thé ou café ?', 'چای یا قهوه؟', "Thé, s'il vous plaît.", 'Bonjour !', "«s'il vous plaît» یعنی لطفاً."),
+      'tr': ('Çay mı kahve mi?', 'چای یا قهوه؟', 'Çay, lütfen.', 'Merhaba!', '«lütfen» یعنی لطفاً.'),
+      'ar': ('شاي أم قهوة؟', 'چای یا قهوه؟', 'شاي، من فضلك.', 'مرحباً!', '«من فضلك» یعنی لطفاً.'),
+      'ru': ('Чай или кофе?', 'چای یا قهوه؟', 'Чай, пожалуйста.', 'Привет!', '«пожалуйста» یعنی لطفاً.'),
+      'zh': ('茶还是咖啡？', 'چای یا قهوه؟', '请给我茶。', '你好！', '«还是» برای پرسیدن «یا» به کار می‌رود.'),
+      'hy': ('Թե՞յ, թե՞ սուրճ։', 'چای یا قهوه؟', 'Թեյ, խնդրում եմ։', 'Բարև։', '«խնդրում եմ» یعنی لطفاً.'),
+    };
+    final d = dialogues[courseId] ?? dialogues['en']!;
+    final opts = [d.$3, d.$4]..shuffle(rng);
+    return ChatCompleteExercise(
+      id: id,
+      promptFa: 'گفت‌وگو رو کامل کن',
+      speakerLineTarget: d.$1,
+      speakerLineFa: d.$2,
+      options: opts,
+      correctAnswer: d.$3,
+      grammarTipFa: d.$5,
+      speakerAvatarSeed: 1 + rng.nextInt(5),
+    );
   }
 
   static String _buildTip(CefrVocabEntry e) {

@@ -89,6 +89,7 @@ secrets {
   ignoreList.add("MELIPAYAMAK_BODY_ID")
   ignoreList.add("MELIPAYAMAK_USERNAME")
   ignoreList.add("MELIPAYAMAK_PASSWORD")
+  ignoreList.add("MESTRA_SECRETS")
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }

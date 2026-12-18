@@ -30,10 +30,10 @@ Future<void> _loadFonts() async {
 
   await loadFont('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
   await loadFont('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  await loadFont(
-    'MaterialIcons',
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
+  final matFontPath = File('/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').existsSync()
+      ? '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
+      : '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
+  await loadFont('MaterialIcons', matFontPath);
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String outPath) async {
@@ -248,6 +248,72 @@ void main() {
 
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
+    },
+  );
+
+  testWidgets(
+    'Victory view animates confetti burst and rolls stat counters cleanly from 0 to final values',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await PolandDatabase.instance.wipeAllUserData();
+
+      final ctrl = PolandController();
+      await ctrl.init();
+      addTearDown(ctrl.dispose);
+
+      ctrl.activeSession = const ActiveLessonSession(
+        titleFa: 'خرید و رستوران',
+        subtitleFa: 'مرحله ۱ از ۴',
+        courseId: 'en',
+        ttsLanguageTag: 'en-US',
+        lessonId: 'en_u2_l1',
+        roundNumber: 1,
+        exercises: [],
+        currentIndex: 6,
+        correctCount: 9,
+        wrongCount: 1,
+        victoryPoseSeed: 3,
+        finishOutcome: LessonFinishOutcome(
+          xpEarned: 40,
+          gemsEarned: 0,
+          newCompletionCount: 1,
+          justBecameGolden: false,
+          streakDays: 2,
+          accuracyPercent: 90,
+          elapsedSeconds: 125,
+        ),
+      );
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<PolandController>.value(
+          value: ctrl,
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: PolandTheme.dark(),
+            home: const LessonScreen(),
+          ),
+        ),
+      );
+
+      // Early beat: Ora & confetti stage mounted, stat cards haven't reached final totals yet
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(find.byKey(const Key('victory_confetti_canvas')), findsOneWidget);
+      expect(find.text('90٪'), findsNothing);
+      expect(find.text('2:05'), findsNothing);
+
+      // Completed entrance beat: all 3 stat cards reach exact final numbers smoothly
+      await tester.pump(const Duration(milliseconds: 980));
+      expect(find.text('\u200E+40'), findsOneWidget);
+      expect(find.text('90٪'), findsOneWidget);
+      expect(find.text('2:05'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

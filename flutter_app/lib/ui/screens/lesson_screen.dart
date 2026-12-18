@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum/answer_grader.dart';
@@ -1483,7 +1484,8 @@ class _VictoryView extends StatefulWidget {
   State<_VictoryView> createState() => _VictoryViewState();
 }
 
-class _VictoryViewState extends State<_VictoryView> {
+class _VictoryViewState extends State<_VictoryView>
+    with TickerProviderStateMixin {
   static const List<String> _regularHeadlines = [
     'دمت گرم! این درس تموم شد',
     'عالی بود! یه قدم دیگه رفتی جلو',
@@ -1497,15 +1499,47 @@ class _VictoryViewState extends State<_VictoryView> {
     'عالی جمعش کردی؛ این بخش دیگه کاملاً مال خودته.',
   ];
 
+  late final AnimationController _enterCtrl;
+  late final AnimationController _ambientCtrl;
+  final List<bool> _cardPopFired = [false, false, false];
   Timer? _myketPromptTimer;
 
   @override
   void initState() {
     super.initState();
+    _enterCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1120),
+    )..addListener(_onEntranceTick);
+
+    _ambientCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat();
+
+    _enterCtrl.forward();
+    _scheduleMyketIfNeeded();
+  }
+
+  @override
+  void didUpdateWidget(covariant _VictoryView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldOutcome = oldWidget.session.finishOutcome;
+    final newOutcome = widget.session.finishOutcome;
+    if (oldWidget.session.lessonId != widget.session.lessonId ||
+        oldWidget.session.victoryPoseSeed != widget.session.victoryPoseSeed ||
+        oldOutcome?.justBecameGolden != newOutcome?.justBecameGolden ||
+        oldOutcome?.xpEarned != newOutcome?.xpEarned) {
+      _cardPopFired.fillRange(0, _cardPopFired.length, false);
+      _enterCtrl.forward(from: 0.0);
+    }
+  }
+
+  void _scheduleMyketIfNeeded() {
     if (widget.takeMyketReviewTrigger()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _myketPromptTimer = Timer(const Duration(milliseconds: 850), () {
+        _myketPromptTimer = Timer(const Duration(milliseconds: 1150), () {
           if (!mounted) return;
           showMyketReviewDialog(context);
         });
@@ -1513,9 +1547,30 @@ class _VictoryViewState extends State<_VictoryView> {
     }
   }
 
+  void _onEntranceTick() {
+    final v = _enterCtrl.value;
+    const triggers = [0.27, 0.43, 0.59];
+    for (var i = 0; i < triggers.length; i++) {
+      if (!_cardPopFired[i] && v >= triggers[i]) {
+        _cardPopFired[i] = true;
+        HapticFeedback.selectionClick();
+        AudioFeedbackManager.instance.playStatCardPop(i);
+      }
+    }
+  }
+
+  double _interval(double value, double begin, double end) {
+    if (value <= begin) return 0.0;
+    if (value >= end) return 1.0;
+    return ((value - begin) / (end - begin)).clamp(0.0, 1.0);
+  }
+
   @override
   void dispose() {
     _myketPromptTimer?.cancel();
+    _enterCtrl.removeListener(_onEntranceTick);
+    _enterCtrl.dispose();
+    _ambientCtrl.dispose();
     super.dispose();
   }
 
@@ -1548,7 +1603,8 @@ class _VictoryViewState extends State<_VictoryView> {
                   ? (constraints.maxHeight * 0.22).clamp(72.0, 96.0)
                   : (constraints.maxHeight * 0.26).clamp(116.0, 184.0);
               final horizontalPad = isNarrowWidth ? 16.0 : 24.0;
-              final verticalPad = isLandscapeCompact ? 10.0 : (isCompactHeight ? 14.0 : 24.0);
+              final verticalPad =
+                  isLandscapeCompact ? 10.0 : (isCompactHeight ? 14.0 : 24.0);
 
               return HalftoneDotRippleOverlay(
                 playOnMount: true,
@@ -1559,158 +1615,329 @@ class _VictoryViewState extends State<_VictoryView> {
                 palette: isGolden
                     ? HalftoneWavePalette.amberVictory
                     : HalftoneWavePalette.emeraldConfirm,
-                child: Stack(
-                children: [
-                  if (isGolden)
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: RadialGradient(
-                              center: const Alignment(0, -0.35),
-                              radius: 0.95,
-                              colors: [
-                                PolandColors.duoGoldHighlight.withValues(
-                                  alpha: isDark ? 0.14 : 0.24,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_enterCtrl, _ambientCtrl]),
+                  builder: (context, _) {
+                    final v = _enterCtrl.value;
+                    final ambient = _ambientCtrl.value;
+
+                    // Beat 1 (0.00..0.30): Badge + Ora spring + Confetti burst
+                    final badgeT = Curves.easeOutBack.transform(
+                      _interval(v, 0.00, 0.24),
+                    );
+                    final oraT = Curves.easeOutBack.transform(
+                      _interval(v, 0.00, 0.28),
+                    );
+                    final burstT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.04, 0.88),
+                    );
+                    final ambientPulse = sin(ambient * 2 * pi);
+
+                    // Beat 2 (0.10..0.30): Headline & subtitle settled cleanly by <= 340ms
+                    final headlineT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.10, 0.30),
+                    );
+                    final subtitleT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.15, 0.34),
+                    );
+
+                    // Beat 3 (0.26..0.86): Staggered stat cards + rolling integers
+                    final card1Spring = Curves.easeOutBack.transform(
+                      _interval(v, 0.26, 0.48),
+                    );
+                    final card1CountT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.28, 0.56),
+                    );
+
+                    final card2Spring = Curves.easeOutBack.transform(
+                      _interval(v, 0.42, 0.64),
+                    );
+                    final card2CountT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.44, 0.72),
+                    );
+
+                    final card3Spring = Curves.easeOutBack.transform(
+                      _interval(v, 0.58, 0.80),
+                    );
+                    final card3CountT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.60, 0.88),
+                    );
+
+                    // Beat 4 (0.18..0.38): CTA button settles cleanly into crisp full opacity
+                    final ctaT = Curves.easeOutCubic.transform(
+                      _interval(v, 0.18, 0.38),
+                    );
+
+                    final displayXp = (outcome.xpEarned * card1CountT).round();
+                    final displayAcc =
+                        (outcome.accuracyPercent * card2CountT).round();
+                    final displaySec =
+                        (outcome.elapsedSeconds * card3CountT).round();
+
+                    return Stack(
+                      children: [
+                        if (isGolden)
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(
+                                    center: const Alignment(0, -0.35),
+                                    radius: 0.95 + 0.04 * ambientPulse,
+                                    colors: [
+                                      PolandColors.duoGoldHighlight.withValues(
+                                        alpha: isDark ? 0.15 : 0.25,
+                                      ),
+                                      PolandColors.duoGold.withValues(
+                                        alpha: isDark ? 0.05 : 0.06,
+                                      ),
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0.0, 0.45, 1.0],
+                                  ),
                                 ),
-                                PolandColors.duoGold.withValues(
-                                  alpha: isDark ? 0.05 : 0.06,
+                              ),
+                            ),
+                          ),
+                        SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPad,
+                            vertical: verticalPad,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: max(
+                                0.0,
+                                constraints.maxHeight - verticalPad * 2,
+                              ),
+                            ),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 460),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (isGolden) ...[
+                                      Opacity(
+                                        opacity: badgeT.clamp(0.0, 1.0),
+                                        child: Transform.scale(
+                                          scale: (0.72 + 0.28 * badgeT).clamp(0.5, 1.12),
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: isLandscapeCompact ? 4 : 6,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: context.polandColors.goldGlow,
+                                              borderRadius: BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: PolandColors.duoGold.withValues(
+                                                  alpha: 0.55,
+                                                ),
+                                                width: 1.4,
+                                              ),
+                                            ),
+                                            child: Text(
+                                              'تسلط کامل (۴ از ۴)',
+                                              style: context.tt.labelMedium?.copyWith(
+                                                color: context.polandColors.idleInk,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        height: isLandscapeCompact
+                                            ? 6
+                                            : (isCompactHeight ? 10 : 14),
+                                      ),
+                                    ],
+
+                                    // Ora celebration stage with bursting confetti ribbons & sparkles
+                                    SizedBox(
+                                      width: (orbSize * 1.95).clamp(160.0, 320.0),
+                                      height: orbSize * 1.18,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        clipBehavior: Clip.none,
+                                        children: [
+                                          Positioned.fill(
+                                            child: IgnorePointer(
+                                              child: CustomPaint(
+                                                key: const Key('victory_confetti_canvas'),
+                                                painter: _VictoryConfettiPainter(
+                                                  burstProgress: burstT,
+                                                  ambientPhase: ambient,
+                                                  isGolden: isGolden,
+                                                  isDark: isDark,
+                                                  seed: seed,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          Transform.translate(
+                                            offset: Offset(
+                                              0,
+                                              (1 - oraT.clamp(0.0, 1.2)) * 18 -
+                                                  ambientPulse * 2.5,
+                                            ),
+                                            child: Transform.scale(
+                                              scale: (0.62 +
+                                                      0.38 * oraT +
+                                                      0.018 * ambientPulse)
+                                                  .clamp(0.5, 1.14),
+                                              child: AnimatedPolandPanda(
+                                                mood: PandaMood.pickCelebrationMood(
+                                                  seed,
+                                                ),
+                                                size: orbSize,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    SizedBox(
+                                      height: isLandscapeCompact
+                                          ? 6
+                                          : (isCompactHeight ? 8 : 12),
+                                    ),
+                                    Opacity(
+                                      opacity: headlineT.clamp(0.0, 1.0),
+                                      child: Transform.translate(
+                                        offset: Offset(0, 14 * (1 - headlineT)),
+                                        child: Text(
+                                          headline,
+                                          style: ((isNarrowWidth ||
+                                                      isLandscapeCompact)
+                                                  ? context.tt.headlineSmall
+                                                  : context.tt.displaySmall)
+                                              ?.copyWith(
+                                            color: isGolden
+                                                ? context.polandColors.idleInk
+                                                : context.cs.onSurface,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(height: isLandscapeCompact ? 4 : 8),
+                                    Opacity(
+                                      opacity: subtitleT.clamp(0.0, 1.0),
+                                      child: Transform.translate(
+                                        offset: Offset(0, 10 * (1 - subtitleT)),
+                                        child: Text(
+                                          subtitle,
+                                          style: context.tt.bodyMedium?.copyWith(
+                                            color: context.cs.onSurfaceVariant,
+                                            height: 1.45,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      height: isLandscapeCompact
+                                          ? 10
+                                          : (isCompactHeight ? 18 : 26),
+                                    ),
+
+                                    // Staggered trio of stat cards with spring pop + live counter roll-up
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _AnimatedStatReveal(
+                                            springT: card1Spring,
+                                            child: _LessonStatCard(
+                                              headerLabel: 'امتیاز کل',
+                                              icon: Icons.bolt_rounded,
+                                              value: '\u200E+$displayXp',
+                                              accentColor: const Color(0xFFA855F7),
+                                              compact: isNarrowWidth ||
+                                                  isLandscapeCompact,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: isNarrowWidth ? 7 : 10),
+                                        Expanded(
+                                          child: _AnimatedStatReveal(
+                                            springT: card2Spring,
+                                            child: _LessonStatCard(
+                                              headerLabel: LessonPerformanceFormatter
+                                                  .accuracyLabelFa(
+                                                outcome.accuracyPercent,
+                                              ),
+                                              icon: Icons.track_changes_rounded,
+                                              value: '$displayAcc٪',
+                                              accentColor: PolandColors.duoGreen,
+                                              compact: isNarrowWidth ||
+                                                  isLandscapeCompact,
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: isNarrowWidth ? 7 : 10),
+                                        Expanded(
+                                          child: _AnimatedStatReveal(
+                                            springT: card3Spring,
+                                            child: _LessonStatCard(
+                                              headerLabel: LessonPerformanceFormatter
+                                                  .speedLabelFa(
+                                                outcome.elapsedSeconds,
+                                              ),
+                                              icon: Icons.timer_rounded,
+                                              value: LessonPerformanceFormatter
+                                                  .formatDurationMmSs(
+                                                displaySec,
+                                              ),
+                                              accentColor: const Color(0xFF0EA5E9),
+                                              compact: isNarrowWidth ||
+                                                  isLandscapeCompact,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(
+                                      height: isLandscapeCompact
+                                          ? 12
+                                          : (isCompactHeight ? 20 : 28),
+                                    ),
+                                    Opacity(
+                                      opacity: ctaT.clamp(0.0, 1.0),
+                                      child: Transform.translate(
+                                        offset: Offset(0, 14 * (1 - ctaT)),
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          child: TactileButton(
+                                            text: 'برگشت به مسیر',
+                                            backgroundColor: isGolden
+                                                ? PolandColors.duoGold
+                                                : null,
+                                            shadowColor: isGolden
+                                                ? PolandColors.duoGoldShadow
+                                                : null,
+                                            textColor: isGolden
+                                                ? const Color(0xFF2B1D00)
+                                                : null,
+                                            onPressed: onDone,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Colors.transparent,
-                              ],
-                              stops: const [0.0, 0.45, 1.0],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: horizontalPad,
-                      vertical: verticalPad,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: max(0.0, constraints.maxHeight - verticalPad * 2),
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 460),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (isGolden) ...[
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: isLandscapeCompact ? 4 : 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: context.polandColors.goldGlow,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: PolandColors.duoGold.withValues(alpha: 0.55),
-                                      width: 1.4,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'تسلط کامل (۴ از ۴)',
-                                    style: context.tt.labelMedium?.copyWith(
-                                      color: context.polandColors.idleInk,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: isLandscapeCompact ? 6 : (isCompactHeight ? 10 : 14)),
-                              ],
-                              // Randomly pick one of Ora's 7 joyful celebration moods per lesson!
-                              AnimatedPolandPanda(
-                                mood: PandaMood.pickCelebrationMood(seed),
-                                size: orbSize,
-                              ),
-                              SizedBox(height: isLandscapeCompact ? 6 : (isCompactHeight ? 10 : 16)),
-                              Text(
-                                headline,
-                                style: ((isNarrowWidth || isLandscapeCompact)
-                                        ? context.tt.headlineSmall
-                                        : context.tt.displaySmall)
-                                    ?.copyWith(
-                                  color: isGolden
-                                      ? context.polandColors.idleInk
-                                      : context.cs.onSurface,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              SizedBox(height: isLandscapeCompact ? 4 : 8),
-                              Text(
-                                subtitle,
-                                style: context.tt.bodyMedium?.copyWith(
-                                  color: context.cs.onSurfaceVariant,
-                                  height: 1.45,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              SizedBox(height: isLandscapeCompact ? 10 : (isCompactHeight ? 18 : 26)),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _RewardBox(
-                                      icon: Icons.bolt_rounded,
-                                      label: 'امتیاز',
-                                      value: '\u200E+${outcome.xpEarned}',
-                                      color: context.polandColors.idleInk,
-                                      compact: isNarrowWidth || isLandscapeCompact,
-                                    ),
-                                  ),
-                                  SizedBox(width: isNarrowWidth ? 8 : 12),
-                                  Expanded(
-                                    child: _RewardBox(
-                                      icon: Icons.diamond_rounded,
-                                      label: 'الماس',
-                                      value: '\u200E+${outcome.gemsEarned}',
-                                      color: PolandColors.duoSkyBlue,
-                                      compact: isNarrowWidth || isLandscapeCompact,
-                                    ),
-                                  ),
-                                  SizedBox(width: isNarrowWidth ? 8 : 12),
-                                  Expanded(
-                                    child: _RewardBox(
-                                      icon: Icons.local_fire_department_rounded,
-                                      label: 'زنجیره',
-                                      value: '${outcome.streakDays} روز',
-                                      color: PolandColors.streakFlame,
-                                      compact: isNarrowWidth || isLandscapeCompact,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: isLandscapeCompact ? 12 : (isCompactHeight ? 20 : 28)),
-                              SizedBox(
-                                width: double.infinity,
-                                child: TactileButton(
-                                  text: 'برگشت به مسیر',
-                                  backgroundColor: isGolden
-                                      ? PolandColors.duoGold
-                                      : null,
-                                  shadowColor: isGolden
-                                      ? PolandColors.duoGoldShadow
-                                      : null,
-                                  textColor: isGolden
-                                      ? const Color(0xFF2B1D00)
-                                      : null,
-                                  onPressed: onDone,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                      ],
+                    );
+                  },
                 ),
               );
             },
@@ -1719,6 +1946,167 @@ class _VictoryViewState extends State<_VictoryView> {
       ),
     );
   }
+}
+
+class _AnimatedStatReveal extends StatelessWidget {
+  final double springT;
+  final Widget child;
+
+  const _AnimatedStatReveal({
+    required this.springT,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final opacity = (springT / 0.65).clamp(0.0, 1.0);
+    final scale = (0.76 + 0.24 * springT).clamp(0.65, 1.12);
+    final dy = 14.0 * (1.0 - springT.clamp(0.0, 1.0));
+    return Opacity(
+      opacity: opacity,
+      child: Transform.translate(
+        offset: Offset(0, dy),
+        child: Transform.scale(
+          scale: scale,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _VictoryConfettiPainter extends CustomPainter {
+  final double burstProgress;
+  final double ambientPhase;
+  final bool isGolden;
+  final bool isDark;
+  final int seed;
+
+  const _VictoryConfettiPainter({
+    required this.burstProgress,
+    required this.ambientPhase,
+    required this.isGolden,
+    required this.isDark,
+    required this.seed,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.5, size.height * 0.52);
+    final maxR = min(size.width * 0.49, size.height * 0.56);
+
+    // 1. Soft breathing radial celebration halo behind Ora
+    final haloAlpha = (isGolden ? 0.28 : 0.20) * (0.45 + 0.55 * burstProgress.clamp(0.0, 1.0));
+    final haloColor = isGolden ? PolandColors.duoGoldHighlight : PolandColors.duoGreen;
+    canvas.drawCircle(
+      center,
+      maxR * 0.88,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            haloColor.withValues(alpha: isDark ? haloAlpha * 0.85 : haloAlpha),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: maxR * 0.88)),
+    );
+
+    // 2. Expanding celebration shockwave ring in early burst
+    if (burstProgress > 0.02 && burstProgress < 0.72) {
+      final ringT = (burstProgress / 0.72).clamp(0.0, 1.0);
+      final ringR = maxR * (0.28 + 0.78 * ringT);
+      canvas.drawCircle(
+        center,
+        ringR,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (1.0 - ringT) * 3.5 + 0.6
+          ..color = (isGolden ? PolandColors.duoGold : PolandColors.duoGreen)
+              .withValues(alpha: (1.0 - ringT) * 0.42),
+      );
+    }
+
+    // 3. Radial confetti ribbons + 4-point sparkles + festive dots
+    final palette = isGolden
+        ? const [
+            Color(0xFFFFD43B),
+            Color(0xFFFFA94D),
+            Color(0xFF58CC02),
+            Color(0xFFA855F7),
+            Color(0xFF38BDF8),
+          ]
+        : const [
+            Color(0xFF58CC02),
+            Color(0xFF22C55E),
+            Color(0xFFA855F7),
+            Color(0xFF0EA5E9),
+            Color(0xFFFFC800),
+          ];
+
+    const count = 16;
+    for (var i = 0; i < count; i++) {
+      final rngAngle = (i / count) * 2 * pi + ((seed % 7) * 0.19) + (i.isEven ? 0.08 : -0.06);
+      final speedScale = 0.72 + ((i * 37) % 10) * 0.038;
+      final dist = maxR * (0.34 + 0.74 * burstProgress) * speedScale;
+      final gravityY = 14.0 * burstProgress * burstProgress;
+      final drift = sin(ambientPhase * 2 * pi + i) * 3.5;
+
+      final pos = Offset(
+        center.dx + cos(rngAngle) * dist + drift * 0.5,
+        center.dy + sin(rngAngle) * dist * 0.82 + gravityY + drift * 0.35,
+      );
+
+      final fadeOut = burstProgress < 0.78
+          ? (burstProgress / 0.18).clamp(0.0, 1.0)
+          : (1.0 - ((burstProgress - 0.78) / 0.22)).clamp(
+              i % 3 == 0 ? 0.62 : 0.38,
+              1.0,
+            );
+      final twinkle = 0.72 + 0.28 * sin(ambientPhase * 2 * pi + i * 1.1);
+      final color = palette[i % palette.length].withValues(
+        alpha: (fadeOut * twinkle * (isDark ? 0.92 : 0.88)).clamp(0.0, 1.0),
+      );
+
+      if (i % 3 == 0) {
+        // 4-point diamond sparkle
+        _drawSparkle(canvas, pos, 5.2 + (i % 2) * 2.2, color);
+      } else if (i % 3 == 1) {
+        // Spinning crisp confetti pill/ribbon
+        canvas.save();
+        canvas.translate(pos.dx, pos.dy);
+        canvas.rotate(rngAngle + burstProgress * 2.4 + ambientPhase * 0.9);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-5.0, -2.1, 10.0, 4.2),
+            const Radius.circular(2.1),
+          ),
+          Paint()..color = color,
+        );
+        canvas.restore();
+      } else {
+        // Festive glowing dot
+        canvas.drawCircle(pos, 3.0 + (i % 2) * 1.2, Paint()..color = color);
+      }
+    }
+  }
+
+  void _drawSparkle(Canvas canvas, Offset c, double r, Color color) {
+    final p = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(p, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _VictoryConfettiPainter oldDelegate) =>
+      oldDelegate.burstProgress != burstProgress ||
+      oldDelegate.ambientPhase != ambientPhase ||
+      oldDelegate.isGolden != isGolden ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.seed != seed;
 }
 
 String _naturalCorrectHeadline(String key) {
@@ -1731,57 +2119,87 @@ String _naturalCorrectHeadline(String key) {
   return phrases[key.hashCode.abs() % phrases.length];
 }
 
-class _RewardBox extends StatelessWidget {
+class _LessonStatCard extends StatelessWidget {
+  final String headerLabel;
   final IconData icon;
-  final String label;
   final String value;
-  final Color color;
+  final Color accentColor;
   final bool compact;
 
-  const _RewardBox({
+  const _LessonStatCard({
+    required this.headerLabel,
     required this.icon,
-    required this.label,
     required this.value,
-    required this.color,
+    required this.accentColor,
     this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final innerSurface = isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight;
+
     return Container(
-      padding: EdgeInsets.symmetric(
-        vertical: compact ? 11 : 14,
-        horizontal: compact ? 6 : 10,
-      ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: context.isDark ? 0.14 : 0.09),
+        color: accentColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: color.withValues(alpha: 0.55), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: isDark ? 0.25 : 0.20),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
+      padding: const EdgeInsets.all(2.2),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: compact ? 18 : 20),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: (compact ? context.tt.titleMedium : context.tt.titleLarge)?.copyWith(
-                color: color,
-                fontWeight: FontWeight.w800,
+          Padding(
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? 4 : 6,
+              horizontal: 6,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                headerLabel,
+                maxLines: 1,
+                style: context.tt.labelSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.tt.labelSmall?.copyWith(
-              color: context.cs.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? 10 : 14,
+              horizontal: compact ? 4 : 8,
+            ),
+            decoration: BoxDecoration(
+              color: innerSurface,
+              borderRadius: BorderRadius.circular(15.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: accentColor, size: compact ? 20 : 24),
+                SizedBox(height: compact ? 4 : 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    style: (compact ? context.tt.titleMedium : context.tt.titleLarge)?.copyWith(
+                      color: accentColor,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

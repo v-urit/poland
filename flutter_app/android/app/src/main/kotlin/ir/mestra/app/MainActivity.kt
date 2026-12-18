@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val ICON_CHANNEL = "com.example.poland/dynamic_icon"
         private const val MYKET_CHANNEL = "ir.mestra.app/myket"
+        private const val WIDGET_CHANNEL = "ir.mestra.app/widget"
         private const val MYKET_PACKAGE = "ir.mservices.market"
         private val ALL_ALIASES = listOf(
             ".LauncherDay1Sleep",
@@ -75,6 +76,47 @@ class MainActivity : FlutterActivity() {
                 }
             } else {
                 result.notImplemented()
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "syncStreakWidget" -> {
+                    val streakDays = call.argument<Int>("streakDays") ?: 0
+                    val completedToday = call.argument<Boolean>("completedToday") ?: false
+                    val streakFreezes = call.argument<Int>("streakFreezes") ?: 0
+                    val isComeback = call.argument<Boolean>("isComeback") ?: false
+                    try {
+                        MestraStreakWidgetProvider.saveAndRefresh(
+                            applicationContext,
+                            streakDays = streakDays,
+                            completedToday = completedToday,
+                            streakFreezes = streakFreezes,
+                            isComeback = isComeback
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("WIDGET_SYNC_ERROR", e.message, null)
+                    }
+                }
+                "requestPinWidget" -> {
+                    val streakDays = call.argument<Int>("streakDays") ?: 0
+                    val completedToday = call.argument<Boolean>("completedToday") ?: false
+                    val streakFreezes = call.argument<Int>("streakFreezes") ?: 0
+                    try {
+                        MestraStreakWidgetProvider.saveAndRefresh(
+                            applicationContext,
+                            streakDays = streakDays,
+                            completedToday = completedToday,
+                            streakFreezes = streakFreezes,
+                            isComeback = false
+                        )
+                        result.success(MestraStreakWidgetProvider.requestPin(applicationContext))
+                    } catch (e: Exception) {
+                        result.error("WIDGET_PIN_ERROR", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
             }
         }
     }

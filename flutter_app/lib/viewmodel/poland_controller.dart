@@ -20,10 +20,13 @@ import '../data/remote/ai_repository.dart';
 import '../data/remote/poland_api_dtos.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
+import '../system/mestra_widget_service.dart';
 import '../system/myket_review_service.dart';
 
 class AnswerFeedback {
   final bool isCorrect;
+  final bool isSoClose;
+  final List<String> missingTokens;
   final String correctAnswer;
   final String userAnswer;
   final String grammarTipFa;
@@ -33,6 +36,8 @@ class AnswerFeedback {
 
   const AnswerFeedback({
     required this.isCorrect,
+    this.isSoClose = false,
+    this.missingTokens = const [],
     required this.correctAnswer,
     required this.userAnswer,
     required this.grammarTipFa,
@@ -47,6 +52,8 @@ class AnswerFeedback {
   }) =>
       AnswerFeedback(
         isCorrect: isCorrect,
+        isSoClose: isSoClose,
+        missingTokens: missingTokens,
         correctAnswer: correctAnswer,
         userAnswer: userAnswer,
         grammarTipFa: grammarTipFa,
@@ -74,6 +81,7 @@ class ActiveLessonSession {
   final int? timedSecondsLeft;
   final int? timedTotalSeconds;
   final AnswerFeedback? feedback;
+  final int soCloseRetriesForCurrent;
   final bool outOfHearts;
   final bool timedOut;
   final LessonFinishOutcome? finishOutcome;
@@ -82,6 +90,7 @@ class ActiveLessonSession {
   final List<CefrVocabEntry> dynamicVocabEntries;
   final String? sessionLevelCode;
   final String? sessionUnitId;
+  final int startedAtMillis;
 
   const ActiveLessonSession({
     required this.titleFa,
@@ -101,6 +110,7 @@ class ActiveLessonSession {
     this.timedSecondsLeft,
     this.timedTotalSeconds,
     this.feedback,
+    this.soCloseRetriesForCurrent = 0,
     this.outOfHearts = false,
     this.timedOut = false,
     this.finishOutcome,
@@ -109,6 +119,7 @@ class ActiveLessonSession {
     this.dynamicVocabEntries = const [],
     this.sessionLevelCode,
     this.sessionUnitId,
+    this.startedAtMillis = 0,
   });
 
   Exercise? get currentExercise =>
@@ -123,10 +134,12 @@ class ActiveLessonSession {
     int? timedSecondsLeft,
     AnswerFeedback? feedback,
     bool clearFeedback = false,
+    int? soCloseRetriesForCurrent,
     bool? outOfHearts,
     bool? timedOut,
     LessonFinishOutcome? finishOutcome,
     int? victoryPoseSeed,
+    int? startedAtMillis,
   }) {
     return ActiveLessonSession(
       titleFa: titleFa,
@@ -146,6 +159,8 @@ class ActiveLessonSession {
       timedSecondsLeft: timedSecondsLeft ?? this.timedSecondsLeft,
       timedTotalSeconds: timedTotalSeconds ?? this.timedTotalSeconds,
       feedback: clearFeedback ? null : (feedback ?? this.feedback),
+      soCloseRetriesForCurrent:
+          soCloseRetriesForCurrent ?? this.soCloseRetriesForCurrent,
       outOfHearts: outOfHearts ?? this.outOfHearts,
       timedOut: timedOut ?? this.timedOut,
       finishOutcome: finishOutcome ?? this.finishOutcome,
@@ -154,6 +169,7 @@ class ActiveLessonSession {
       dynamicVocabEntries: dynamicVocabEntries,
       sessionLevelCode: sessionLevelCode,
       sessionUnitId: sessionUnitId,
+      startedAtMillis: startedAtMillis ?? this.startedAtMillis,
     );
   }
 }
@@ -197,6 +213,9 @@ class PolandController extends ChangeNotifier {
   ActiveLessonSession? activeSession;
   PendingPathScrollTarget? pendingPathScrollTarget;
   String? goldenCelebrationTitle;
+  StreakCelebrationEvent? pendingStreakCelebration;
+  LessonQuestUpdateEvent? pendingQuestProgress;
+  bool showWidgetPromoOverlay = false;
   bool _pendingMyketReviewPrompt = false;
   String? snackbarMessage;
   String? downloadingLanguageCourseId;
@@ -330,9 +349,31 @@ class PolandController extends ChangeNotifier {
 
   LeagueTier get currentLeagueTier => LeagueTier.fromWeeklyXp(profile.weeklyXp);
 
-  bool get shouldShowAuthOnboarding => !settings.onboardingDone && !settings.isSignedIn;
+  /// Strict mandatory phone-auth gate: without an active session, users ONLY see AuthScreen.
+  bool get shouldShowAuthOnboarding => !settings.isSignedIn;
 
   bool get canUseFreeHeartRecoveryToday => _repo.canUseFreeHeartRecoveryToday(profile);
+
+  QuestDifficultyTier get currentQuestDifficulty =>
+      ProgressiveQuestGenerator.resolveDifficulty(
+        activeDaysCount: settings.streakActiveEpochDays.length,
+        streakDays: profile.streakDays,
+        totalXp: profile.totalXp,
+      );
+
+  MonthlyChallengeSnapshot get monthlyChallenge {
+    final info = PersianMonthInfo.fromDateTime(DateTime.now());
+    final sameMonth = settings.monthlyQuestKey == info.monthKey;
+    return MonthlyChallengeSnapshot(
+      monthKey: info.monthKey,
+      monthNameFa: info.monthNameFa,
+      titleFa: info.challengeTitleFa,
+      daysRemaining: info.daysRemaining,
+      pointsEarned: sameMonth ? settings.monthlyQuestPoints : 0,
+      targetPoints: MonthlyChallengeSnapshot.defaultTargetPoints,
+      grandBoxClaimed: sameMonth && settings.monthlyGrandBoxClaimed,
+    );
+  }
 
   String get activeAccountKey =>
       settings.isSignedIn && settings.remoteUserId.isNotEmpty ? settings.remoteUserId : 'guest';
@@ -345,6 +386,13 @@ class PolandController extends ChangeNotifier {
       PersianPronunciationEngine.ensureLoaded(),
       _reloadSnapshot(),
     ]);
+    // If a stale or locally expired token was stored on disk, clear it immediately so
+    // the app stays strictly on the phone-number login screen.
+    if (settings.authToken.trim().isNotEmpty && !settings.hasActiveSession) {
+      await _repo.signOut();
+      await _reloadSnapshot();
+    }
+    unawaited(_syncHomeScreenWidget());
     // 2. Load ONLY the active language shard (~1 MB instead of all 9 languages).
     await CurriculumRepository.ensureCourseLoaded(profile.activeCourseId);
 
@@ -354,8 +402,19 @@ class PolandController extends ChangeNotifier {
     unawaited(DynamicIconManager.syncIconForInactivity());
     isReady = true;
     notifyListeners();
-    if (!shouldShowAuthOnboarding) {
+    if (settings.isSignedIn) {
       unawaited(ensureActiveLanguagePackReady());
+      unawaited(_verifySessionInBackground());
+    }
+  }
+
+  Future<void> _verifySessionInBackground() async {
+    final stillValid = await _repo.verifyActiveSessionWithServer();
+    if (!stillValid) {
+      activeSession = null;
+      selectedTab = 0;
+      await _reloadSnapshot();
+      showBanner('نشست کاربری شما منقضی شده است؛ لطفاً دوباره با شماره موبایل وارد شوید.');
     }
   }
 
@@ -808,6 +867,7 @@ class PolandController extends ChangeNotifier {
           speakTarget: !isChatCorrection &&
               PersianPronunciationEngine.looksLikeForeignText(m.targetText, targetCourseId),
           isReverseFaToEn: !isPersianOptions,
+          isPreviousMistake: true,
         ),
       );
     }
@@ -891,7 +951,9 @@ class PolandController extends ChangeNotifier {
 
   void _startSession(ActiveLessonSession session) {
     _countdownTimer?.cancel();
-    activeSession = session;
+    activeSession = session.startedAtMillis > 0
+        ? session
+        : session.copyWith(startedAtMillis: DateTime.now().millisecondsSinceEpoch);
     notifyListeners();
     _autoSpeakCurrentExercise();
   }
@@ -939,7 +1001,12 @@ class PolandController extends ChangeNotifier {
         toSpeak = ex.targetText;
       case SpeakingExercise():
         toSpeak = ex.targetText;
+      case ImageSelectExercise():
+        toSpeak = ex.targetText;
+      case ChatCompleteExercise():
+        toSpeak = ex.speakerLineTarget;
       case WordBankExercise():
+        toSpeak = ex.isListeningWordBank ? ex.correctAnswer : null;
       case MatchingPairsExercise():
       case FillBlankExercise():
       case TypeTranslationExercise():
@@ -953,6 +1020,14 @@ class PolandController extends ChangeNotifier {
         isAuto: true,
       );
     }
+  }
+
+  void retryCurrentExercise() {
+    final s = activeSession;
+    if (s == null) return;
+    AudioFeedbackManager.instance.playSoftTap();
+    activeSession = s.copyWith(clearFeedback: true);
+    notifyListeners();
   }
 
   Future<void> submitAnswer(String userAnswer, {bool forceCorrect = false}) async {
@@ -986,6 +1061,22 @@ class PolandController extends ChangeNotifier {
         correctCount: s.correctCount + 1,
         feedback: AnswerFeedback(
           isCorrect: true,
+          correctAnswer: ex.correctAnswer,
+          userAnswer: userAnswer,
+          grammarTipFa: ex.grammarTipFa,
+          positiveNoteFa: verdict.positiveNoteFa,
+        ),
+      );
+      notifyListeners();
+    } else if (verdict.isSoClose && s.soCloseRetriesForCurrent < 2) {
+      // Duolingo-style orange "So close!" partial answer prompt: 0 heart penalty, immediate retry!
+      AudioFeedbackManager.instance.playSoftTap();
+      activeSession = s.copyWith(
+        soCloseRetriesForCurrent: s.soCloseRetriesForCurrent + 1,
+        feedback: AnswerFeedback(
+          isCorrect: false,
+          isSoClose: true,
+          missingTokens: verdict.missingTokens,
           correctAnswer: ex.correctAnswer,
           userAnswer: userAnswer,
           grammarTipFa: ex.grammarTipFa,
@@ -1126,12 +1217,18 @@ class PolandController extends ChangeNotifier {
       final baseXp = s.unitIdForTimedBoss != null
           ? 40
           : (s.isHeartRecovery ? 15 : 20 + (newCorrect * 2));
+      final elapsedSec = s.startedAtMillis > 0
+          ? ((DateTime.now().millisecondsSinceEpoch - s.startedAtMillis) ~/ 1000)
+              .clamp(5, 5999)
+          : max(25, s.exercises.length * 14);
       final outcome = await _repo.completeLesson(
         courseId: s.courseId,
         lessonId: s.lessonId,
         unitIdForTimedBoss: s.unitIdForTimedBoss,
         baseXp: baseXp,
         correctCount: newCorrect,
+        wrongCount: s.wrongCount,
+        elapsedSeconds: elapsedSec,
         timedSecondsLeft: s.timedSecondsLeft ?? 0,
         isHeartRecovery: s.isHeartRecovery,
         precedingLessonIdsToAutoComplete:
@@ -1190,12 +1287,25 @@ class PolandController extends ChangeNotifier {
       }
       await _reloadSnapshot();
       unawaited(DynamicIconManager.applyStage(PandaIconStage.day1Sleep));
+      unawaited(
+        _syncHomeScreenWidget(
+          isComeback: outcome.streakCelebration?.kind ==
+              StreakCelebrationKind.comebackAfterBreak,
+        ),
+      );
+
+      if (outcome.streakCelebration != null) {
+        pendingStreakCelebration = outcome.streakCelebration;
+      }
+      if (outcome.questUpdate != null && outcome.questUpdate!.hasNewlyCompletedQuest) {
+        pendingQuestProgress = outcome.questUpdate;
+      }
 
       if (outcome.justBecameGolden) {
         AudioFeedbackManager.instance.playGoldenCelebration();
         goldenCelebrationTitle = s.titleFa;
       } else {
-        AudioFeedbackManager.instance.playGoldenCelebration();
+        AudioFeedbackManager.instance.playLessonCompleteFanfare();
       }
 
       if (MyketReviewPolicy.shouldTriggerAfterLesson(
@@ -1212,6 +1322,7 @@ class PolandController extends ChangeNotifier {
         currentIndex: nextIdx,
         correctCount: newCorrect,
         clearFeedback: true,
+        soCloseRetriesForCurrent: 0,
         finishOutcome: outcome,
         victoryPoseSeed: _nextCelebrationSeed(),
       );
@@ -1221,6 +1332,7 @@ class PolandController extends ChangeNotifier {
         currentIndex: nextIdx,
         correctCount: newCorrect,
         clearFeedback: true,
+        soCloseRetriesForCurrent: 0,
       );
       notifyListeners();
       _autoSpeakCurrentExercise();
@@ -1252,22 +1364,119 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _syncHomeScreenWidget({bool isComeback = false}) async {
+    final today = AppPreferences.currentEpochDay();
+    final completedToday = settings.streakActiveEpochDays.contains(today) ||
+        (profile.lastActiveEpochDay >= today && profile.streakDays > 0);
+    await MestraWidgetService.syncStreakWidget(
+      streakDays: profile.streakDays,
+      completedToday: completedToday,
+      streakFreezes: profile.streakFreezes,
+      isComeback: isComeback,
+    );
+  }
+
+  void dismissStreakCelebration({bool offerWidgetIfEligible = true}) {
+    final wasEvent = pendingStreakCelebration;
+    pendingStreakCelebration = null;
+    if (offerWidgetIfEligible &&
+        wasEvent != null &&
+        !settings.streakWidgetPromoShown &&
+        profile.streakDays >= 1) {
+      showWidgetPromoOverlay = true;
+      settings = settings.copyWith(streakWidgetPromoShown: true);
+      unawaited(AppPreferences.instance.markStreakWidgetPromoShown());
+    }
+    notifyListeners();
+  }
+
+  void openStreakWidgetPromo() {
+    pendingStreakCelebration = null;
+    showWidgetPromoOverlay = true;
+    if (!settings.streakWidgetPromoShown) {
+      settings = settings.copyWith(streakWidgetPromoShown: true);
+      unawaited(AppPreferences.instance.markStreakWidgetPromoShown());
+    }
+    notifyListeners();
+  }
+
+  void dismissStreakWidgetPromo() {
+    showWidgetPromoOverlay = false;
+    notifyListeners();
+  }
+
+  /// Opens the interactive streak flame ignition animation (e.g. from the Streak sheet)
+  /// so learners can replay the Day 1 or Freeze comeback ignition anytime.
+  void openStreakCelebrationPreview({StreakCelebrationKind? kind}) {
+    final today = todayEpochDay;
+    final effectiveStreak = profile.streakDays > 0 ? profile.streakDays : 1;
+    final resolvedKind = kind ?? StreakCelebrationKind.dayOneStart;
+    final isFreeze = resolvedKind == StreakCelebrationKind.freezeSaved;
+    pendingStreakCelebration = StreakCelebrationEvent(
+      kind: resolvedKind,
+      previousStreak: isFreeze ? (effectiveStreak - 1).clamp(0, 99999) : 0,
+      newStreak: isFreeze ? effectiveStreak : 1,
+      daysAway: resolvedKind == StreakCelebrationKind.comebackAfterBreak
+          ? 3
+          : (isFreeze ? 1 : 0),
+      usedStreakFreeze: isFreeze,
+      activeEpochDays: {...settings.streakActiveEpochDays, today},
+      todayEpochDay: today,
+    );
+    notifyListeners();
+  }
+
+  void dismissQuestProgressOverlay() {
+    pendingQuestProgress = null;
+    notifyListeners();
+  }
+
   // =========================================================================
   // QUESTS, SHOP, SOCIAL & SETTINGS
   // =========================================================================
-  Future<void> claimQuest(String questId) async {
-    final msg = await _repo.claimQuestReward(questId);
+  Future<int> claimQuest(String questId, {bool showSnackbar = true}) async {
+    final res = await _repo.claimQuestRewardWithDetails(questId);
     await _reloadSnapshot();
-    AudioFeedbackManager.instance.playCorrect();
-    showBanner(msg);
+    if (res.claimed) {
+      if (pendingQuestProgress != null) {
+        pendingQuestProgress = pendingQuestProgress!.markQuestClaimed(questId);
+      }
+      AudioFeedbackManager.instance.playSoftTap();
+      notifyListeners();
+    }
+    if (showSnackbar) {
+      showBanner(res.messageFa);
+    }
+    return res.claimed ? res.rewardGems : 0;
   }
 
-  Future<void> claimPathChest(String unitId) async {
-    final msg = await _repo.claimPathChest(unitId);
-    if (msg == null) return;
+  Future<int> claimMonthlyGrandBox({bool showSnackbar = true}) async {
+    final res = await _repo.claimMonthlyChallengeGrandBox();
     await _reloadSnapshot();
-    AudioFeedbackManager.instance.playGoldenCelebration();
-    showBanner(msg);
+    if (res.claimed) {
+      AudioFeedbackManager.instance.playSoftTap();
+      notifyListeners();
+    }
+    if (showSnackbar) {
+      showBanner(res.messageFa);
+    }
+    return res.claimed ? res.rewardGems : 0;
+  }
+
+  Future<int> claimPathRewardBox(
+    PathRewardChestSpec chest, {
+    bool showSnackbar = false,
+  }) async {
+    final res = await _repo.claimPathRewardBox(chest);
+    await _reloadSnapshot();
+    if (res.claimed) {
+      AudioFeedbackManager.instance.playSoftTap();
+      notifyListeners();
+    }
+    if (showSnackbar) {
+      showBanner(res.messageFa);
+    }
+    return res.claimed ? res.rewardGems : 0;
   }
 
   Future<void> removeMistake(String mistakeKey) async {
@@ -1322,7 +1531,7 @@ class PolandController extends ChangeNotifier {
       newlyGoldenCount: newlyGoldenCount,
     );
     await _reloadSnapshot();
-    AudioFeedbackManager.instance.playGoldenCelebration();
+    AudioFeedbackManager.instance.playLessonCompleteFanfare();
     notifyListeners();
     return outcome;
   }
@@ -1440,13 +1649,6 @@ class PolandController extends ChangeNotifier {
   // =========================================================================
   // AUTH & CLOUD SYNC
   // =========================================================================
-  Future<void> continueAsGuest() async {
-    await AppPreferences.instance.setOnboardingDone(true);
-    await _reloadSnapshot();
-    notifyListeners();
-    unawaited(ensureActiveLanguagePackReady());
-  }
-
   void clearAuthError() {
     if (authError == null) return;
     authError = null;
@@ -1512,9 +1714,11 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    activeSession = null;
+    selectedTab = 0;
     await _repo.signOut();
     await _reloadSnapshot();
-    showBanner('از حساب کاربری خارج شدی. داده‌های حساب قبلی به‌طور امن روی سرور محفوظ است.');
+    showBanner('از حساب کاربری خارج شدی. برای ادامه دوباره با شماره موبایل وارد شو.');
   }
 
   Future<void> deleteAccountPermanently() async {
@@ -1522,6 +1726,7 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
     try {
       await _repo.deleteAccountPermanently();
+      activeSession = null;
       await _reloadSnapshot();
       selectedTab = 0;
       showBanner('حساب کاربری و داده‌ها برای همیشه حذف شدند.');

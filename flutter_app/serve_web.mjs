@@ -5,48 +5,17 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { KayaCoachGateway, clampText } from './kaya_coach_gateway.mjs';
 import { MelipayamakOtpService } from './melipayamak_otp_service.mjs';
+import { loadServerEnv } from './env_loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * Safely loads server-side `.env` files (root or backend) if present on disk.
- * Never overwrites already-defined OS environment variables, ignores empty values,
- * and never prints secret values to stdout/stderr.
- */
-function loadServerEnvFiles() {
-  const candidates = [
+loadServerEnv({
+  candidates: [
     path.join(__dirname, '..', '.env'),
     path.join(__dirname, '..', 'backend', '.env'),
-  ];
-  for (const envPath of candidates) {
-    if (!fs.existsSync(envPath)) continue;
-    try {
-      const raw = fs.readFileSync(envPath, 'utf8');
-      for (const rawLine of raw.split(/\r?\n/)) {
-        const line = rawLine.trim();
-        if (!line || line.startsWith('#')) continue;
-        const eqIdx = line.indexOf('=');
-        if (eqIdx <= 0) continue;
-        const key = line.slice(0, eqIdx).trim();
-        let val = line.slice(eqIdx + 1).trim();
-        if (
-          (val.startsWith('"') && val.endsWith('"')) ||
-          (val.startsWith("'") && val.endsWith("'"))
-        ) {
-          val = val.slice(1, -1).trim();
-        }
-        if (!key || !val) continue;
-        if (!process.env[key]) {
-          process.env[key] = val;
-        }
-      }
-    } catch {
-      // Ignore unreadable local .env file
-    }
-  }
-}
-
-loadServerEnvFiles();
+    '/tmp/mestra_preview.env',
+  ],
+});
 
 const kayaCoach = new KayaCoachGateway();
 const melipayamakOtp = new MelipayamakOtpService();

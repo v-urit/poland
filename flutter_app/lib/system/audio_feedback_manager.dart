@@ -193,10 +193,16 @@ class AudioFeedbackManager {
 
   static bool disableNativeAudioForTest = false;
 
-  AudioPlayer? _sfxPlayerInstance;
+  final List<AudioPlayer?> _sfxPool = List<AudioPlayer?>.filled(3, null);
+  int _sfxPoolIdx = 0;
   AudioPlayer? _voicePlayerInstance;
 
-  AudioPlayer get _sfxPlayer => _sfxPlayerInstance ??= AudioPlayer();
+  AudioPlayer _nextNativeSfxPlayer() {
+    final idx = _sfxPoolIdx;
+    _sfxPoolIdx = (_sfxPoolIdx + 1) % _sfxPool.length;
+    return _sfxPool[idx] ??= AudioPlayer();
+  }
+
   AudioPlayer get _voicePlayer => _voicePlayerInstance ??= AudioPlayer();
 
   final http.Client _http = http.Client();
@@ -234,7 +240,15 @@ class AudioFeedbackManager {
   // Lazy-cached SFX WAV bytes
   late final Uint8List _correctWav = AcousticSoundEngine.buildCorrectChimeWav();
   late final Uint8List _wrongWav = AcousticSoundEngine.buildWrongChimeWav();
+  late final Uint8List _lessonCompleteWav = AcousticSoundEngine.buildLessonCompleteFanfareWav();
   late final Uint8List _goldenWav = AcousticSoundEngine.buildGoldenFanfareWav();
+  late final Uint8List _chestOpenWav = AcousticSoundEngine.buildChestOpenFanfareWav();
+  late final Uint8List _streakIgniteWav = AcousticSoundEngine.buildStreakIgniteWav();
+  late final List<Uint8List> _statPopWavs = [
+    AcousticSoundEngine.buildStatCardPopWav(0),
+    AcousticSoundEngine.buildStatCardPopWav(1),
+    AcousticSoundEngine.buildStatCardPopWav(2),
+  ];
   late final Uint8List _pairWav = AcousticSoundEngine.buildPairMatchWav();
   late final Uint8List _tapWav = AcousticSoundEngine.buildSoftTapWav();
   late final Uint8List _tickWav = AcousticSoundEngine.buildTickWarningWav();
@@ -244,7 +258,12 @@ class AudioFeedbackManager {
 
   Future<void> playCorrect() => _playSfxBytes(_correctWav);
   Future<void> playWrong() => _playSfxBytes(_wrongWav);
+  Future<void> playLessonCompleteFanfare() => _playSfxBytes(_lessonCompleteWav);
   Future<void> playGoldenCelebration() => _playSfxBytes(_goldenWav);
+  Future<void> playChestOpenFanfare() => _playSfxBytes(_chestOpenWav);
+  Future<void> playStreakIgnite() => _playSfxBytes(_streakIgniteWav);
+  Future<void> playStatCardPop(int step) =>
+      _playSfxBytes(_statPopWavs[step.clamp(0, _statPopWavs.length - 1)]);
   Future<void> playPairMatch() => _playSfxBytes(_pairWav);
   Future<void> playSoftTap() => _playSfxBytes(_tapWav);
   Future<void> playTickWarning() => _playSfxBytes(_tickWav);
@@ -256,8 +275,9 @@ class AudioFeedbackManager {
       return;
     }
     try {
-      await _sfxPlayer.stop();
-      await _sfxPlayer.play(BytesSource(wav, mimeType: 'audio/wav'));
+      final player = _nextNativeSfxPlayer();
+      await player.stop();
+      await player.play(BytesSource(wav, mimeType: 'audio/wav'));
     } catch (_) {}
   }
 
@@ -307,10 +327,13 @@ class AudioFeedbackManager {
         for (final ex in lesson.exercises) {
           if (ex is VocabIntroExercise ||
               ex is ListeningExercise ||
-              ex is SpeakingExercise) {
+              ex is SpeakingExercise ||
+              ex is ImageSelectExercise) {
             addPhrase(ex.targetText);
           } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
             addPhrase(ex.targetText);
+          } else if (ex is ChatCompleteExercise) {
+            addPhrase(ex.speakerLineTarget);
           } else if (ex is MatchingPairsExercise) {
             for (final pair in ex.pairs) {
               addPhrase(pair.$1);
@@ -378,6 +401,13 @@ class AudioFeedbackManager {
             addPhrase(ex.targetText);
             for (final ans in ex.acceptedAnswers) {
               addPhrase(ans);
+            }
+          } else if (ex is ImageSelectExercise) {
+            addPhrase(ex.targetText);
+          } else if (ex is ChatCompleteExercise) {
+            addPhrase(ex.speakerLineTarget);
+            for (final opt in ex.options) {
+              addPhrase(opt);
             }
           }
         }
@@ -811,10 +841,13 @@ class AudioFeedbackManager {
       for (final ex in lesson.exercises) {
         if (ex is VocabIntroExercise ||
             ex is ListeningExercise ||
-            ex is SpeakingExercise) {
+            ex is SpeakingExercise ||
+            ex is ImageSelectExercise) {
           addPhrase(ex.targetText);
         } else if (ex is MultipleChoiceExercise && !ex.isReverseFaToEn) {
           addPhrase(ex.targetText);
+        } else if (ex is ChatCompleteExercise) {
+          addPhrase(ex.speakerLineTarget);
         } else if (ex is MatchingPairsExercise) {
           for (final pair in ex.pairs) {
             addPhrase(pair.$1);

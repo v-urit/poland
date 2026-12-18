@@ -808,6 +808,8 @@ class DistractorQualityFilter {
           case WordBankExercise():
           case FillBlankExercise():
           case TypeTranslationExercise():
+          case ImageSelectExercise():
+          case ChatCompleteExercise():
             break;
         }
       }

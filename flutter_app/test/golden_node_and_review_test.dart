@@ -19,7 +19,7 @@ void main() {
     PolandDatabase.forceMemoryStore = true;
   });
 
-  testWidgets('Golden LessonPathNode has zero infinite orbiting animation and settles cleanly',
+  testWidgets('Golden LessonPathNode removes 4-segment ring, matches Duolingo sizing, and settles cleanly',
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -42,7 +42,36 @@ void main() {
     // If an infinite orbiting shimmer controller still existed, pumpAndSettle would time out!
     await tester.pumpAndSettle();
     expect(find.text('سلام و خداحافظ'), findsOneWidget);
-    expect(find.text('طلایی · ۴/۴'), findsOneWidget);
+    // Once golden (4/4), neither 'طلایی' nor the 4-segment progress ring should be rendered!
+    expect(find.text('طلایی'), findsNothing);
+    expect(find.textContaining('طلایی'), findsNothing);
+    expect(find.byKey(const Key('lesson_node_progress_ring')), findsNothing);
+    final discSize = tester.getSize(find.byKey(const Key('lesson_node_disc')));
+    expect(discSize, const Size(LessonPathNode.discWidth, LessonPathNode.discHeight));
+    final starIcon = tester.widget<Icon>(find.byIcon(Icons.star_rounded));
+    expect(starIcon.size, LessonPathNode.starIconSize);
+
+    // Non-golden (2/4) node MUST still display the 4-segment ring
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: PolandTheme.dark(),
+        home: Scaffold(
+          body: Center(
+            child: LessonPathNode(
+              titleFa: 'در حال پیشرفت',
+              iconType: LessonIconType.book,
+              completions: 2,
+              unlocked: true,
+              isCurrentNext: false,
+              onTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lesson_node_progress_ring')), findsOneWidget);
+    expect(find.text('2 از ۴'), findsOneWidget);
   });
 
   testWidgets('TodayReviewSessionScreen removes interval-doubling copy on correct answer',

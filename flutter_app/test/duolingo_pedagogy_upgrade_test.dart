@@ -1,0 +1,371 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:poland/data/curriculum/answer_grader.dart';
+import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
+import 'package:poland/data/curriculum/curriculum_repository.dart';
+import 'package:poland/data/curriculum/dynamic_session_engine.dart';
+import 'package:poland/data/curriculum/lesson_round_engine.dart';
+import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
+import 'package:poland/data/curriculum/visual_concept_catalog.dart';
+import 'package:poland/data/curriculum/word_hint_resolver.dart';
+import 'package:poland/data/local/poland_database.dart';
+import 'package:poland/data/models/models.dart';
+import 'package:poland/system/audio_feedback_manager.dart';
+import 'package:poland/ui/components/tappable_gloss_text.dart';
+import 'package:poland/ui/components/vector_object_art.dart';
+import 'package:poland/ui/screens/lesson_screen.dart';
+import 'package:poland/ui/theme/poland_theme.dart';
+import 'package:poland/viewmodel/poland_controller.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    PolandDatabase.forceMemoryStore = true;
+    AudioFeedbackManager.disableNativeAudioForTest = true;
+    SharedPreferences.setMockInitialValues({});
+    await CurriculumRepository.ensureLoaded();
+    await PersianPronunciationEngine.ensureLoaded();
+    WordHintResolver.invalidateCourseCache();
+  });
+
+  group('VisualConceptCatalog across all 9 languages', () {
+    test('Maps concrete physical objects in all 9 languages + Persian and skips abstract words', () {
+      const concreteSamples = <(String target, String fa, VisualConceptId expected)>[
+        ('coffee', 'قهوه', VisualConceptId.coffee),
+        ('café', 'قهوه', VisualConceptId.coffee),
+        ('Kaffee', 'قهوه', VisualConceptId.coffee),
+        ('kahve', 'قهوه', VisualConceptId.coffee),
+        ('قهوة', 'قهوه', VisualConceptId.coffee),
+        ('кофе', 'قهوه', VisualConceptId.coffee),
+        ('咖啡', 'قهوه', VisualConceptId.coffee),
+        ('սուրճ', 'قهوه', VisualConceptId.coffee),
+        ('Tee', 'چای', VisualConceptId.tea),
+        ('Wasser', 'آب', VisualConceptId.water),
+        ('Milch', 'شیر', VisualConceptId.milk),
+        ('Zucker', 'شکر', VisualConceptId.sugar),
+        ('Kekse', 'بیسکویت', VisualConceptId.cookie),
+        ('bread', 'نان', VisualConceptId.bread),
+        ('apple', 'سیب', VisualConceptId.apple),
+        ('car', 'ماشین', VisualConceptId.car),
+      ];
+
+      for (final sample in concreteSamples) {
+        final found = VisualConceptCatalog.match(
+          targetText: sample.$1,
+          meaningFa: sample.$2,
+        );
+        expect(found, sample.$3, reason: 'Expected ${sample.$3} for ${sample.$1}');
+      }
+
+      const abstractWords = <(String target, String fa)>[
+        ('Hello', 'سلام'),
+        ('Thank you', 'ممنون'),
+        ('happy', 'خوشحال'),
+        ('important', 'مهم'),
+        ('please', 'لطفاً'),
+      ];
+      for (final abs in abstractWords) {
+        final found = VisualConceptCatalog.match(
+          targetText: abs.$1,
+          meaningFa: abs.$2,
+        );
+        expect(found, isNull, reason: 'Abstract word "${abs.$1}" must not get object art');
+      }
+    });
+
+    test('FillBlank matcher resolves visual concept from sentence context', () {
+      final found = VisualConceptCatalog.matchForBlank(
+        correctAnswer: 'Kaffee',
+        sentenceWithBlank: '___ mit Zucker, bitte!',
+        translationFa: 'قهوه با شکر، لطفاً!',
+      );
+      expect(found, isNotNull);
+      expect([VisualConceptId.coffee, VisualConceptId.sugar].contains(found), isTrue);
+    });
+  });
+
+  group('WordHintResolver across all 9 languages', () {
+    test('Resolves 1–3 concise Persian glosses for words across all 9 languages', () {
+      expect(WordHintResolver.hintsForToken('Kaffee?', courseId: 'de'), contains('قهوه'));
+      expect(WordHintResolver.hintsForToken('oder', courseId: 'de'), contains('یا'));
+      expect(WordHintResolver.hintsForToken('cookies', courseId: 'en'), isNotEmpty);
+      expect(WordHintResolver.hintsForToken('café', courseId: 'fr'), contains('قهوه'));
+      expect(WordHintResolver.hintsForToken('agua', courseId: 'es'), contains('آب'));
+      expect(WordHintResolver.hintsForToken('çay', courseId: 'tr'), contains('چای'));
+      expect(WordHintResolver.hintsForToken('ماء', courseId: 'ar'), contains('آب'));
+      expect(WordHintResolver.hintsForToken('кофе', courseId: 'ru'), contains('قهوه'));
+      expect(WordHintResolver.hintsForToken('սուրճ', courseId: 'hy'), contains('قهوه'));
+
+      final zhTokens = WordHintResolver.tokenize('茶还是咖啡？', courseId: 'zh');
+      expect(zhTokens.any((t) => t.display == '茶' && t.hasHint), isTrue);
+      expect(zhTokens.any((t) => t.display == '咖啡' && t.hasHint), isTrue);
+    });
+  });
+
+  group('So-Close orange partial-correct grading & controller retry', () {
+    test('AnswerGrader flags missing token in multi-word sentence as isSoClose', () {
+      const wb = WordBankExercise(
+        id: 'wb_so_close',
+        promptFa: 'ترجمه کن',
+        targetText: 'بیسکویت و چای، خداحافظ.',
+        orderedTokens: ['Cookies', 'and', 'tea', 'bye'],
+        distractors: ['water', 'please'],
+        grammarTipFa: '',
+      );
+
+      final outcome = AnswerGrader.grade(
+        exercise: wb,
+        userAnswer: 'Cookies tea bye',
+        courseId: 'en',
+      );
+      expect(outcome.isCorrect, isFalse);
+      expect(outcome.isSoClose, isTrue);
+      expect(outcome.missingTokens, contains('and'));
+
+      final completelyWrong = AnswerGrader.grade(
+        exercise: wb,
+        userAnswer: 'water please',
+        courseId: 'en',
+      );
+      expect(completelyWrong.isCorrect, isFalse);
+      expect(completelyWrong.isSoClose, isFalse);
+    });
+
+    test('PolandController keeps hearts and retries same exercise on isSoClose', () async {
+      final ctrl = PolandController();
+      await ctrl.init();
+
+      const wb = WordBankExercise(
+        id: 'wb_ctrl_test',
+        promptFa: 'چیدن کلمات',
+        targetText: 'چای یا قهوه؟',
+        orderedTokens: ['Tea', 'or', 'coffee'],
+        distractors: ['water'],
+        grammarTipFa: '',
+      );
+
+      ctrl.activeSession = const ActiveLessonSession(
+        titleFa: 'آزمون نزدیک بود',
+        subtitleFa: 'مرحله آزمایشی',
+        courseId: 'en',
+        ttsLanguageTag: 'en-US',
+        exercises: [wb],
+      );
+
+      final heartsBefore = ctrl.profile.hearts;
+      await ctrl.submitAnswer('Tea coffee');
+
+      final sess = ctrl.activeSession!;
+      expect(ctrl.profile.hearts, heartsBefore);
+      expect(sess.wrongCount, 0);
+      expect(sess.outOfHearts, isFalse);
+      expect(sess.feedback, isNotNull);
+      expect(sess.feedback!.isSoClose, isTrue);
+      expect(sess.currentIndex, 0);
+
+      ctrl.retryCurrentExercise();
+      expect(ctrl.activeSession!.feedback, isNull);
+      expect(ctrl.activeSession!.currentIndex, 0);
+
+      await ctrl.submitAnswer('Tea or coffee');
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
+    });
+  });
+
+  group('Engine upgrades across all 9 languages', () {
+    test('LessonRoundEngine generates ChatComplete in Round 2 for all 9 courses and ImageSelect on concrete rounds', () {
+      for (final course in CurriculumRepository.allCourses) {
+        final cid = course.id;
+        final lesson = course.sections.first.units.first.lessons.first;
+        final r1 = LessonRoundEngine.buildExercisesForRound(
+          lesson: lesson,
+          completionCount: 0,
+          courseId: cid,
+        );
+        final r2 = LessonRoundEngine.buildExercisesForRound(
+          lesson: lesson,
+          completionCount: 1,
+          courseId: cid,
+        );
+        expect(r1.isNotEmpty, isTrue, reason: '$cid r1');
+        expect(r2.whereType<ChatCompleteExercise>().isNotEmpty, isTrue, reason: '$cid r2 chat');
+      }
+    });
+
+    test('DynamicSessionEngine injects ImageSelect, ChatComplete, and isPreviousMistake reviews cleanly', () {
+      const pool = [
+        CefrVocabEntry(word: 'coffee', meaningFa: 'قهوه', topicId: 'food', exampleTarget: 'Coffee with milk, please.', exampleFa: 'قهوه با شیر، لطفاً.'),
+        CefrVocabEntry(word: 'tea', meaningFa: 'چای', topicId: 'food', exampleTarget: 'Tea or coffee?', exampleFa: 'چای یا قهوه؟'),
+        CefrVocabEntry(word: 'water', meaningFa: 'آب', topicId: 'food', exampleTarget: 'I want cold water.', exampleFa: 'آب سرد می‌خواهم.'),
+        CefrVocabEntry(word: 'milk', meaningFa: 'شیر', topicId: 'food', exampleTarget: 'Milk and sugar.', exampleFa: 'شیر و شکر.'),
+        CefrVocabEntry(word: 'sugar', meaningFa: 'شکر', topicId: 'food', exampleTarget: 'Tea with sugar.', exampleFa: 'چای با شکر.'),
+        CefrVocabEntry(word: 'bread', meaningFa: 'نان', topicId: 'food', exampleTarget: 'Fresh warm bread.', exampleFa: 'نان گرم تازه.'),
+        CefrVocabEntry(word: 'apple', meaningFa: 'سیب', topicId: 'food', exampleTarget: 'A red apple.', exampleFa: 'یک سیب قرمز.'),
+        CefrVocabEntry(word: 'book', meaningFa: 'کتاب', topicId: 'school', exampleTarget: 'Read a good book.', exampleFa: 'یک کتاب خوب بخوان.'),
+      ];
+      const lesson = LessonItem(
+        id: 'dyn_en_u1_l1',
+        unitId: 'dyn_en_u1',
+        titleFa: 'کافه و نوشیدنی',
+        xpReward: 15,
+        exercises: [],
+        isDynamicVocab: true,
+        cefrLevelCode: 'a1',
+        vocabStartIndex: 0,
+        vocabEndIndex: 8,
+      );
+      const weak = [
+        WeakWordCandidate(targetWord: 'cookie', meaningFa: 'بیسکویت'),
+      ];
+
+      final r1 = DynamicSessionEngine.buildDynamicVocabSession(
+        lesson: lesson,
+        lessonEntries: pool,
+        levelPool: pool,
+        completionCount: 0,
+        courseId: 'en',
+        weakCandidates: weak,
+      );
+      final r2 = DynamicSessionEngine.buildDynamicVocabSession(
+        lesson: lesson,
+        lessonEntries: pool,
+        levelPool: pool,
+        completionCount: 1,
+        courseId: 'en',
+        weakCandidates: weak,
+      );
+
+      expect(r1.length, inInclusiveRange(12, 16));
+      expect(r1.whereType<ImageSelectExercise>().length, 1);
+      expect(r1.whereType<MultipleChoiceExercise>().any((m) => m.isPreviousMistake), isTrue);
+      expect(r2.length, inInclusiveRange(12, 16));
+      expect(r2.whereType<ChatCompleteExercise>().length, 1);
+    });
+  });
+
+  group('UI widget checks: TappableGlossText, ImageSelect, ChatComplete, So-Close Banner', () {
+    testWidgets('TappableGlossText opens floating Persian gloss popover when tapped', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Scaffold(
+            body: Center(
+              child: TappableGlossText(
+                text: 'Tee oder Kaffee?',
+                courseId: 'de',
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Tee'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('چای'), findsOneWidget);
+    });
+
+    testWidgets('LessonScreen renders ImageSelectExercise 2x2 art, ChatComplete, and orange So-Close banner', (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ctrl = PolandController();
+      await ctrl.init();
+
+      const imgEx = ImageSelectExercise(
+        id: 'ui_img_1',
+        promptFa: 'کدام تصویر این عبارت را نشان می‌دهد؟',
+        targetText: 'coffee',
+        correctConceptKey: 'coffee',
+        options: [
+          ImageChoiceOption(conceptKey: 'coffee', labelTarget: 'coffee', labelFa: 'قهوه'),
+          ImageChoiceOption(conceptKey: 'tea', labelTarget: 'tea', labelFa: 'چای'),
+          ImageChoiceOption(conceptKey: 'water', labelTarget: 'water', labelFa: 'آب'),
+          ImageChoiceOption(conceptKey: 'milk', labelTarget: 'milk', labelFa: 'شیر'),
+        ],
+        grammarTipFa: 'coffee یعنی قهوه',
+      );
+
+      const chatEx = ChatCompleteExercise(
+        id: 'ui_chat_1',
+        promptFa: 'گفت‌وگو رو کامل کن',
+        speakerLineTarget: 'Tee oder Kaffee?',
+        speakerLineFa: 'چای یا قهوه؟',
+        options: ['Tee, bitte!', 'Hallo!'],
+        correctAnswer: 'Tee, bitte!',
+        grammarTipFa: 'bitte یعنی لطفاً',
+        speakerAvatarSeed: 2,
+      );
+
+      const wbEx = WordBankExercise(
+        id: 'ui_wb_1',
+        promptFa: 'این جمله رو ترجمه کن',
+        targetText: 'چای یا قهوه؟',
+        orderedTokens: ['Tea', 'or', 'coffee'],
+        distractors: ['water'],
+        grammarTipFa: '',
+        isPreviousMistake: true,
+      );
+
+      ctrl.activeSession = const ActiveLessonSession(
+        titleFa: 'درس آزمایشی',
+        subtitleFa: 'مرحله ۱',
+        courseId: 'en',
+        ttsLanguageTag: 'en-US',
+        exercises: [imgEx, chatEx, wbEx],
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<PolandController>.value(
+          value: ctrl,
+          child: MaterialApp(
+            theme: PolandTheme.light(),
+            home: const Directionality(
+              textDirection: TextDirection.rtl,
+              child: LessonScreen(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 1. ImageSelectExercise shows 4 VectorObjectArt illustrations
+      expect(find.byType(VectorObjectArt), findsNWidgets(4));
+
+      // Advance to ChatCompleteExercise
+      await ctrl.submitAnswer('coffee');
+      await tester.pump();
+      expect(find.text('ادامه'), findsOneWidget);
+      await ctrl.advanceExercise();
+      await tester.pump();
+
+      // 2. ChatCompleteExercise shows speaker bubble and reply options
+      expect(find.text('گفت‌وگو رو کامل کن'), findsOneWidget);
+      expect(find.text('Tee, bitte!'), findsOneWidget);
+      expect(find.text('Hallo!'), findsOneWidget);
+
+      // Advance to WordBankExercise with isPreviousMistake + So-Close trigger
+      await ctrl.submitAnswer('Tee, bitte!');
+      await tester.pump();
+      await ctrl.advanceExercise();
+      await tester.pump();
+
+      expect(find.text('اشتباه قبلی'), findsOneWidget);
+      await ctrl.submitAnswer('Tea coffee');
+      await tester.pump();
+
+      expect(find.text('نزدیک بود! دوباره امتحان کن'), findsOneWidget);
+      expect(find.text('تلاش دوباره'), findsOneWidget);
+
+      await tester.tap(find.text('تلاش دوباره'));
+      await tester.pump();
+      expect(find.text('نزدیک بود! دوباره امتحان کن'), findsNothing);
+    });
+  });
+}

@@ -324,6 +324,9 @@ export class MelipayamakOtpService {
           res.ok && ((retStatus === 1 && /^\d{10,}$/.test(valueStr)) || /^\d{15,}$/.test(valueStr));
 
         if (!isSuccess) {
+          console.warn(
+            `Melipayamak Classic REST rejected request (http=${res.status}, retStatus=${retStatus}, value=${valueStr || 'empty'})`
+          );
           return {
             ok: false,
             status: 502,
@@ -337,8 +340,7 @@ export class MelipayamakOtpService {
         ok: false,
         status: 503,
         code: 'SMS_NOT_CONFIGURED',
-        error:
-          'سرویس پیامک ملی‌پیامک هنوز روی سرور پیکربندی نشده است. متغیرهای MELIPAYAMAK_API_KEY و MELIPAYAMAK_BODY_ID را در Secrets سرور قرار دهید.',
+        error: 'سرویس ارسال پیامک موقتاً در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.',
       };
     } catch {
       return {
