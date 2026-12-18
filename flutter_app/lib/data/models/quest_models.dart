@@ -733,7 +733,7 @@ class PathChestPlanner {
 
     while (true) {
       final gapHash = _stableHash('$cid:$lvl:gap:$slotIndex');
-      final gapSpan = maxLessonsBetweenChests - minLessonsBetweenChests + 1;
+      const gapSpan = maxLessonsBetweenChests - minLessonsBetweenChests + 1;
       // First chest starts cleanly after 3 or 4 lessons so learners meet a chest in Unit 1
       final gap = slotIndex == 0
           ? minLessonsBetweenChests + (gapHash % 2)

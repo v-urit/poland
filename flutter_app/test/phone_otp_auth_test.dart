@@ -79,6 +79,53 @@ void main() {
     expect(ctrl.shouldShowAuthOnboarding, isTrue);
   });
 
+  testWidgets('A compact phone respects the server retry delay and keeps edits usable', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var requests = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/otp/send')) {
+        requests++;
+        return http.Response('{"error":"retry","retryAfterSeconds":3}', 429);
+      }
+      return http.Response('{}', 200);
+    });
+    final ctrl = PolandController(repository: PolandRepository(api: PolandApiClient(client: client)));
+    await ctrl.init();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(textDirection: TextDirection.rtl, child: AuthScreen()),
+        ),
+      ),
+    );
+    final input = find.byKey(const Key('auth_phone_input'));
+    final send = find.byKey(const Key('auth_send_otp_btn'));
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۹');
+    await tester.pump();
+    await tester.tap(send);
+    await tester.pump();
+    expect(find.text('دریافت کد تا 3 ثانیه دیگر'), findsOneWidget);
+    await tester.tap(send);
+    await tester.pump();
+    expect(requests, 1);
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۸');
+    await tester.pump();
+    expect(find.text('دریافت کد تأیید'), findsOneWidget);
+    expect(find.text('retry'), findsNothing);
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۹');
+    await tester.pump();
+    expect(find.textContaining('دریافت کد تا'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('دریافت کد تأیید'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('AuthScreen replaces Google login with 2-step Melipayamak Phone OTP and signs user in cleanly', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;

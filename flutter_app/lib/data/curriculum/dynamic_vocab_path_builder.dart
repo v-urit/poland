@@ -144,7 +144,7 @@ class DynamicVocabPathBuilder {
         ? coreUnits.map((u) => u.number).reduce((a, b) => a > b ? a : b) + 1
         : 1;
 
-    final maxWordsPerUnit = wordsPerLesson * vocabLessonsPerUnit; // 40 words
+    const maxWordsPerUnit = wordsPerLesson * vocabLessonsPerUnit; // 40 words
 
     for (var topicIdx = 0; topicIdx < topicOrder.length; topicIdx++) {
       final topicName = topicOrder[topicIdx];

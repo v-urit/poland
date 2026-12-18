@@ -118,7 +118,7 @@ class _LessonScreenState extends State<LessonScreen> {
       }
       setState(() => _sttListening = true);
       await _stt.listen(
-        localeId: langTag.replaceAll('-', '_'),
+        listenOptions: SpeechListenOptions(localeId: langTag.replaceAll('-', '_')),
         onResult: (res) {
           if (!current()) return;
           setState(() {
@@ -324,9 +324,9 @@ class _LessonScreenState extends State<LessonScreen> {
                     ),
                     child: SingleChildScrollView(
                       primary: false,
-                        child: feedback != null && feedback.isSoClose
-                            ? NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
-                            : AnimatedSwitcher(
+                      child: feedback != null && feedback.isSoClose
+                          ? NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
+                          : AnimatedSwitcher(
                             duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
                             layoutBuilder: (current, previous) => Stack(
                               alignment: Alignment.bottomCenter,

@@ -155,11 +155,11 @@ class PersianPronunciationEngine {
     }
     if (w.endsWith('ies') && w.length > 4) {
       final hit = _enLexicon['${w.substring(0, w.length - 3)}y'];
-      if (hit != null) return '${hit}ز';
+      if (hit != null) return '$hitز';
     }
     if (w.endsWith('es') && w.length > 3) {
       final hit = _enLexicon[w.substring(0, w.length - 2)];
-      if (hit != null) return '${hit}یز';
+      if (hit != null) return '$hitیز';
     }
     if (w.endsWith('s') && !w.endsWith('ss') && w.length > 2) {
       final hit = _enLexicon[w.substring(0, w.length - 1)];
@@ -174,7 +174,7 @@ class PersianPronunciationEngine {
       if (_enLexicon.containsKey('${stem}e')) return '${_enLexicon['${stem}e']!}ینگ';
       if (stem.length > 2 && stem[stem.length - 1] == stem[stem.length - 2]) {
         final dbl = _enLexicon[stem.substring(0, stem.length - 1)];
-        if (dbl != null) return '${dbl}ینگ';
+        if (dbl != null) return '$dblینگ';
       }
     }
     if (w.endsWith('ed') && w.length > 4) {
@@ -182,31 +182,31 @@ class PersianPronunciationEngine {
       final hit = _enLexicon[stem];
       if (hit != null) {
         final last = stem[stem.length - 1];
-        if (last == 't' || last == 'd') return '${hit}ِد';
-        if ('pkfsx'.contains(last)) return '${hit}ت';
-        return '${hit}د';
+        if (last == 't' || last == 'd') return '$hitِد';
+        if ('pkfsx'.contains(last)) return '$hitت';
+        return '$hitد';
       }
       final hitE = _enLexicon['${stem}e'];
       if (hitE != null) {
         final prev = stem[stem.length - 1];
-        if (prev == 't' || prev == 'd') return '${hitE}ِد';
-        if ('pkfsxc'.contains(prev)) return '${hitE}ت';
-        return '${hitE}د';
+        if (prev == 't' || prev == 'd') return '$hitEِد';
+        if ('pkfsxc'.contains(prev)) return '$hitEت';
+        return '$hitEد';
       }
     }
     if (w.endsWith('ly') && w.length > 4) {
       final hit = _enLexicon[w.substring(0, w.length - 2)];
-      if (hit != null) return '${hit}لی';
+      if (hit != null) return '$hitلی';
     }
     if (w.endsWith('er') && w.length > 4) {
       final h2 = _enLexicon[w.substring(0, w.length - 2)];
-      if (h2 != null) return '${h2}ِر';
+      if (h2 != null) return '$h2ِر';
       final h1 = _enLexicon[w.substring(0, w.length - 1)];
-      if (h1 != null) return '${h1}ر';
+      if (h1 != null) return '$h1ر';
     }
     if (w.endsWith('est') && w.length > 5) {
       final hit = _enLexicon[w.substring(0, w.length - 3)];
-      if (hit != null) return '${hit}ِست';
+      if (hit != null) return '$hitِست';
     }
 
     return _englishG2pFallback(w);
@@ -608,11 +608,11 @@ class PersianPronunciationEngine {
           };
           final pfxFa = pfxMap[pfx] ?? '';
           final restFa = _frLexicon[rest] ?? _transcribeFrenchWord(rest);
-          if (restFa.startsWith('آ')) return '${pfxFa}ا${restFa.substring(1)}';
-          if (restFa.startsWith('اِ')) return '${pfxFa}ِ${restFa.substring(2)}';
-          if (restFa.startsWith('اُ')) return '${pfxFa}ُ${restFa.substring(2)}';
-          if (restFa.startsWith('ای')) return '${pfxFa}ی${restFa.substring(2)}';
-          if (restFa.startsWith('او')) return '${pfxFa}و${restFa.substring(2)}';
+          if (restFa.startsWith('آ')) return '$pfxFaا${restFa.substring(1)}';
+          if (restFa.startsWith('اِ')) return '$pfxFaِ${restFa.substring(2)}';
+          if (restFa.startsWith('اُ')) return '$pfxFaُ${restFa.substring(2)}';
+          if (restFa.startsWith('ای')) return '$pfxFaی${restFa.substring(2)}';
+          if (restFa.startsWith('او')) return '$pfxFaو${restFa.substring(2)}';
           return '$pfxFa$restFa';
         }
         return _transcribeFrenchWord(norm);
@@ -1261,8 +1261,8 @@ class PersianPronunciationEngine {
       RegExp(r"[A-Za-z0-9À-ÿœŒæÆÇçĞğİıÖöŞşÜüа-яА-ЯёЁ\u0531-\u0587՞՜՛'’\-]").hasMatch(ch);
 
   static String _finishPersianEndVowel(String s) {
-    if (s.endsWith('ِ') || s.endsWith('َ')) return '${s}ه';
-    if (s.endsWith('ُ')) return '${s}و';
+    if (s.endsWith('ِ') || s.endsWith('َ')) return '$sه';
+    if (s.endsWith('ُ')) return '$sو';
     return s;
   }
 

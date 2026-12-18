@@ -343,10 +343,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     final animate = !MediaQuery.disableAnimationsOf(context);
     _isJumping = true;
     try {
-      // Wait one frame for Offstage -> visible layout to settle
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || !_scrollController.hasClients) return;
-
+      // Already called after layout. Start scrolling before the next vsync.
       final existingCtx = _lessonNodeKeys[lessonId]?.currentContext;
       if (existingCtx != null && existingCtx.mounted) {
         if (_activeDisplayUnitIndex != targetUnitIndex) {

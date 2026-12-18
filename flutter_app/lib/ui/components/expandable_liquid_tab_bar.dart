@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/models/models.dart';
@@ -442,7 +441,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                   )!;
 
                   // Chat Orb <-> Expanded Chat Glass Pill
-                  final chatExpandedStart =
+                  const chatExpandedStart =
                       ExpandableBarLayout.barHeight + ExpandableBarLayout.barGap;
                   final chatExpandedWidth = lerpDouble(
                     layout.pillWidth,

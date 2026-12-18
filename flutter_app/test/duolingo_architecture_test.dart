@@ -175,20 +175,20 @@ void main() {
   group('3. DynamicSessionEngine (12-16 exercises, Rounds 1-4, Weak-Word Interleaving)', () {
     final pool = _makeSyntheticEntries(wordCount: 48);
     final lessonEntries = pool.take(8).toList();
-    final sampleLesson = const LessonItem(
+    const sampleLesson = LessonItem(
       id: 'dv_en_a1_t0_p0_l0',
       unitId: 'dv_en_a1_t0_p0',
       orderIndex: 0,
       titleFa: 'درس ۱: سلام و احوالپرسی',
       topicFa: 'سلام و احوالپرسی',
       iconType: LessonIconType.star,
-      exercises: const [],
+      exercises: [],
       isDynamicVocab: true,
       cefrLevelCode: 'a1',
       vocabStartIndex: 0,
       vocabEndIndex: 8,
     );
-    final weakWords = const [
+    const weakWords = [
       WeakWordCandidate(
         targetWord: 'airport',
         meaningFa: 'فرودگاه',

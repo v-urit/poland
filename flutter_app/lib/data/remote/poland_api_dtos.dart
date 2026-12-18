@@ -1,4 +1,4 @@
-/// Exact JSON DTOs matching /backend/internal/domain/dto.go & ai_handler.go
+// JSON payloads shared with the Go backend.
 
 class RemoteMistakeDto {
   final String mistakeKey;

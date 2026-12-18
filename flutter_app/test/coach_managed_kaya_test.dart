@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -89,6 +90,50 @@ void main() {
     expect(lines[1], contains('1/'));
     expect(lines[2], contains('I went yesterday'));
     expect(lines[2], isNot(contains('die Frau')));
+  });
+
+  test('A delayed coach reply cannot update another account or start its cooldown', () async {
+    final started = Completer<void>();
+    final response = Completer<http.Response>();
+    var messages = 0;
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/managed-chat')) {
+        messages++;
+        if (!started.isCompleted) started.complete();
+        return response.future;
+      }
+      return http.Response('{}', 200);
+    });
+    final coach = CoachController(
+      api: PolandApiClient(client: client),
+      overrideCoachBaseUrl: 'https://coach-test.local',
+    );
+    addTearDown(coach.dispose);
+    await coach.syncAccount(accountKey: 'before', appSettings: const AppSettingsSnapshot());
+    final course = CurriculumRepository.getCourse('en');
+    Future<void> send() => coach.sendMessage(
+          rawText: 'coffee',
+          course: course,
+          completionCounts: const {},
+        );
+    final pending = send();
+    await send();
+    await started.future.timeout(const Duration(seconds: 5));
+    expect(messages, 1);
+    expect(coach.isSending, isTrue);
+    await coach.syncAccount(accountKey: 'after', appSettings: const AppSettingsSnapshot());
+    expect(coach.isSending, isFalse);
+    response.complete(http.Response(
+      '{"reply":"old reply","quota":{"usedToday":4,"cooldownSeconds":5}}',
+      200,
+    ));
+    await pending;
+    expect(coach.conversations, isEmpty);
+    expect(coach.activeMessages, isEmpty);
+    expect(coach.activeConversation, isNull);
+    expect(coach.cooldownSecondsLeft, 0);
+    expect(coach.quotaStatus.usedToday, 0);
+    expect(coach.errorMessage, isNull);
   });
 
   test('CoachController trims history, sends requestId + X-Idempotency-Key, and enforces separate Thinking & daily quotas', () async {

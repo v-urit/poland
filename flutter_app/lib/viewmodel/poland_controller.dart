@@ -158,7 +158,7 @@ class ActiveLessonSession {
       correctCount: correctCount ?? this.correctCount,
       wrongCount: wrongCount ?? this.wrongCount,
       timedSecondsLeft: timedSecondsLeft ?? this.timedSecondsLeft,
-      timedTotalSeconds: timedTotalSeconds ?? this.timedTotalSeconds,
+      timedTotalSeconds: timedTotalSeconds,
       feedback: clearFeedback ? null : (feedback ?? this.feedback),
       soCloseRetriesForCurrent:
           soCloseRetriesForCurrent ?? this.soCloseRetriesForCurrent,

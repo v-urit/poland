@@ -41,6 +41,10 @@ class CoachController extends ChangeNotifier {
   Timer? _cooldownTimer;
   int _requestSeq = 0;
 
+  // A response can arrive after logout, an account switch or a forced refresh.
+  // Never publish that result into the new learner's conversation or quota.
+  int _accountRevision = 0;
+
   List<CoachConversation> conversations = const [];
   CoachConversation? activeConversation;
   List<CoachChatMessage> activeMessages = const [];
@@ -92,6 +96,7 @@ class CoachController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _accountRevision++;
     _cooldownTimer?.cancel();
     super.dispose();
   }
@@ -148,6 +153,10 @@ class CoachController extends ChangeNotifier {
       return;
     }
 
+    final revision = ++_accountRevision;
+    isSending = false;
+    isLoadingMessages = false;
+    isGeneratingPractice = false;
     _accountKey = normalizedKey;
     AudioFeedbackManager.instance.activeAccountKey = normalizedKey;
     _isLoadedForAccount = true;
@@ -164,22 +173,27 @@ class CoachController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      conversations = await _db.listCoachConversations(_accountKey);
+      final local = await _db.listCoachConversations(normalizedKey);
+      if (revision != _accountRevision) return;
+      conversations = local;
       notifyListeners();
 
       if (_canUseRemoteAccountCoach) {
         await _syncConversationsFromRemote();
       }
-      await refreshQuota();
+      if (revision == _accountRevision) await refreshQuota();
     } catch (_) {
       // Continue gracefully with local conversation cache
     } finally {
-      isLoadingList = false;
-      notifyListeners();
+      if (revision == _accountRevision) {
+        isLoadingList = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> refreshQuota() async {
+    final revision = _accountRevision;
     final baseUrl = _resolvedCoachBaseUrl;
     if (baseUrl.isEmpty) return;
     try {
@@ -188,6 +202,7 @@ class CoachController extends ChangeNotifier {
         token: _managedCoachToken,
         accountKey: accountKey,
       );
+      if (revision != _accountRevision) return;
       _applyQuotaMap(raw);
       notifyListeners();
     } catch (_) {
@@ -197,11 +212,13 @@ class CoachController extends ChangeNotifier {
 
   Future<void> _syncConversationsFromRemote() async {
     if (!_canUseRemoteAccountCoach) return;
+    final revision = _accountRevision;
     try {
       final remoteList = await _api.listCoachConversations(
         _appSettings.apiBaseUrl,
         _appSettings.authToken,
       );
+      if (revision != _accountRevision) return;
       final parsedConvs = remoteList
           .map((m) => CoachConversation.fromMap(m, fallbackAccountKey: _accountKey))
           .toList()
@@ -244,6 +261,8 @@ class CoachController extends ChangeNotifier {
     String unitId = '',
     String lessonId = '',
   }) async {
+    final revision = _accountRevision;
+    final owner = accountKey;
     clearNotices();
     final now = DateTime.now().millisecondsSinceEpoch;
     final convTitle = (title != null && title.trim().isNotEmpty)
@@ -266,9 +285,10 @@ class CoachController extends ChangeNotifier {
             'thinkingDefault': thinkingForNextMessage,
           },
         );
-        conv = CoachConversation.fromMap(raw, fallbackAccountKey: accountKey);
+        conv = CoachConversation.fromMap(raw, fallbackAccountKey: owner);
       } catch (_) {
         conv = _buildLocalConversation(
+          owner: owner,
           now: now,
           courseId: course.id,
           title: convTitle,
@@ -280,6 +300,7 @@ class CoachController extends ChangeNotifier {
       }
     } else {
       conv = _buildLocalConversation(
+        owner: owner,
         now: now,
         courseId: course.id,
         title: convTitle,
@@ -290,7 +311,10 @@ class CoachController extends ChangeNotifier {
       );
     }
 
+    if (revision != _accountRevision) return conv;
     await _db.upsertCoachConversation(conv);
+    if (revision != _accountRevision) return conv;
+    isLoadingMessages = false;
     conversations = [conv, ...conversations.where((c) => c.id != conv.id)];
     activeConversation = conv;
     activeMessages = const [];
@@ -300,6 +324,7 @@ class CoachController extends ChangeNotifier {
   }
 
   CoachConversation _buildLocalConversation({
+    required String owner,
     required int now,
     required String courseId,
     required String title,
@@ -309,8 +334,8 @@ class CoachController extends ChangeNotifier {
     required String lessonId,
   }) {
     return CoachConversation(
-      id: 'local_conv_${now}_${accountKey.hashCode.abs()}',
-      accountKey: accountKey,
+      id: 'local_conv_${now}_${owner.hashCode.abs()}',
+      accountKey: owner,
       courseId: courseId,
       title: title,
       contextEnabled: contextEnabled,
@@ -328,7 +353,10 @@ class CoachController extends ChangeNotifier {
     final found = conversations.where((c) => c.id == conversationId).toList();
     if (found.isEmpty) return;
 
+    final revision = _accountRevision;
+    bool current() => revision == _accountRevision && activeConversation?.id == conversationId;
     activeConversation = found.first;
+    activeMessages = const [];
     thinkingForNextMessage = found.first.thinkingDefault;
     isLoadingMessages = true;
     notifyListeners();
@@ -339,7 +367,10 @@ class CoachController extends ChangeNotifier {
           await CurriculumRepository.ensureCourseLoaded(found.first.courseId);
         } catch (_) {}
       }
-      activeMessages = await _db.listCoachMessages(accountKey, conversationId);
+      if (!current()) return;
+      final cached = await _db.listCoachMessages(accountKey, conversationId);
+      if (!current()) return;
+      activeMessages = cached;
       notifyListeners();
 
       if (_canUseRemoteAccountCoach && !conversationId.startsWith('local_conv_')) {
@@ -348,11 +379,13 @@ class CoachController extends ChangeNotifier {
           _appSettings.authToken,
           conversationId,
         );
+        if (!current()) return;
         final convRaw = detail['conversation'];
         if (convRaw is Map<String, dynamic>) {
           final syncedConv = CoachConversation.fromMap(convRaw, fallbackAccountKey: accountKey);
           activeConversation = syncedConv;
           await _db.upsertCoachConversation(syncedConv);
+          if (!current()) return;
           conversations = [
             syncedConv,
             ...conversations.where((c) => c.id != syncedConv.id),
@@ -369,12 +402,15 @@ class CoachController extends ChangeNotifier {
     } catch (_) {
       // Keep local messages if server unreachable
     } finally {
-      isLoadingMessages = false;
-      notifyListeners();
+      if (current()) {
+        isLoadingMessages = false;
+        notifyListeners();
+      }
     }
   }
 
   void closeConversation() {
+    isLoadingMessages = false;
     activeConversation = null;
     activeMessages = const [];
     clearNotices();
@@ -382,10 +418,13 @@ class CoachController extends ChangeNotifier {
 
   Future<void> deleteConversation(String conversationId) async {
     clearNotices();
+    final revision = _accountRevision;
     await _db.deleteCoachConversation(accountKey, conversationId);
+    if (revision != _accountRevision) return;
     conversations = conversations.where((c) => c.id != conversationId).toList();
     if (activeConversation?.id == conversationId) {
       activeConversation = null;
+      isLoadingMessages = false;
       activeMessages = const [];
     }
     notifyListeners();
@@ -425,7 +464,9 @@ class CoachController extends ChangeNotifier {
       updated,
       ...conversations.where((c) => c.id != updated.id),
     ];
+    final revision = _accountRevision;
     await _db.upsertCoachConversation(updated);
+    if (revision != _accountRevision) return;
     notifyListeners();
 
     if (_canUseRemoteAccountCoach && !conv.id.startsWith('local_conv_')) {
@@ -495,9 +536,43 @@ class CoachController extends ChangeNotifier {
       return;
     }
 
+    final revision = _accountRevision;
+    isSending = true;
     clearNotices();
-    var conv = activeConversation;
-    conv ??= await createConversation(course: course);
+    try {
+      await _sendTurn(
+        revision: revision,
+        text: text,
+        course: course,
+        completionCounts: completionCounts,
+        mistakes: mistakes,
+        unifiedPath: unifiedPath,
+        onMistakesDetected: onMistakesDetected,
+      );
+    } catch (_) {
+      if (revision == _accountRevision) {
+        errorMessage = 'ارسال پیام ممکن نشد. دوباره تلاش کن.';
+      }
+    } finally {
+      if (revision == _accountRevision) {
+        isSending = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _sendTurn({
+    required int revision,
+    required String text,
+    required LanguageCourse course,
+    required Map<String, int> completionCounts,
+    required List<MistakeEntity> mistakes,
+    UnifiedLevelPath? unifiedPath,
+    Future<void> Function(List<CoachDetectedMistake> detected)? onMistakesDetected,
+  }) async {
+    final conv = activeConversation ?? await createConversation(course: course);
+    if (revision != _accountRevision || activeConversation?.id != conv.id) return;
+    bool current() => revision == _accountRevision && conversations.any((c) => c.id == conv.id);
 
     final priorMessages = List<CoachChatMessage>.from(activeMessages);
     var useThinking = thinkingForNextMessage;
@@ -518,7 +593,6 @@ class CoachController extends ChangeNotifier {
     );
 
     activeMessages = [...activeMessages, optimisticUserMsg];
-    isSending = true;
     notifyListeners();
 
     // Always lock AI prompt, learner summary, and TTS to the conversation's own language
@@ -533,6 +607,7 @@ class CoachController extends ChangeNotifier {
       }
     }
 
+    if (!current()) return;
     // 3-line learner memory summary + optional opt-in curriculum sidebar focus
     final learnerSummary = CoachLearnerSummaryBuilder.build3LineSummary(
       course: effectiveCourse,
@@ -565,6 +640,7 @@ class CoachController extends ChangeNotifier {
           idempotencyKey: requestId,
         );
 
+        if (!current()) return;
         _applyQuotaMap(res['quota'] as Map<String, dynamic>?);
         _startCooldownTimer(quotaStatus.cooldownSeconds);
 
@@ -618,6 +694,7 @@ class CoachController extends ChangeNotifier {
           updatedAtMs: savedAssistant.createdAtMs,
         );
         await _db.upsertCoachConversation(updatedConv);
+        if (!current()) return;
         conversations = [
           updatedConv,
           ...conversations.where((c) => c.id != updatedConv.id),
@@ -664,6 +741,7 @@ class CoachController extends ChangeNotifier {
           },
         );
 
+        if (!current()) return;
         _applyQuotaMap(res['quota'] as Map<String, dynamic>?);
         final rawReply = ((res['reply'] as String?) ?? '').trim();
         final serverMistakes = CoachMistakeExtractor.parseServerList(res['detectedMistakes']);
@@ -688,6 +766,7 @@ class CoachController extends ChangeNotifier {
           modelId: (res['modelUsed'] as String?) ?? quotaStatus.model,
           course: effectiveCourse,
         );
+        if (!current()) return;
 
         final detectedMistakes = CoachMistakeExtractor.mergeUnique(
           serverMistakes,
@@ -707,6 +786,7 @@ class CoachController extends ChangeNotifier {
       }
       errorMessage = 'برای گفتگو با مربی هوشمند اُرا، اتصال به سرور مِسترا لازم است. لطفاً اینترنت خود را بررسی کن.';
     } on PolandApiException catch (e) {
+      if (!current()) return;
       if (activeConversation?.id == conv.id) {
         activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
       }
@@ -718,14 +798,12 @@ class CoachController extends ChangeNotifier {
         _startCooldownTimer(e.retryAfterSeconds!);
       }
       errorMessage = e.message;
-    } catch (e) {
+    } catch (_) {
+      if (!current()) return;
       if (activeConversation?.id == conv.id) {
         activeMessages = activeMessages.where((m) => m.id != optimisticUserMsg.id).toList();
       }
       errorMessage = 'ارتباط با سرور مربی هوشمند برقرار نشد. لطفاً لحظه‌ای بعد دوباره تلاش کن.';
-    } finally {
-      isSending = false;
-      notifyListeners();
     }
   }
 
@@ -740,6 +818,7 @@ class CoachController extends ChangeNotifier {
     required LanguageCourse course,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
+    final revision = _accountRevision;
     final assistantMsg = CoachChatMessage(
       id: 'a_$now',
       conversationId: conv.id,
@@ -762,6 +841,7 @@ class CoachController extends ChangeNotifier {
       updatedAtMs: now,
     );
     await _db.upsertCoachConversation(updatedConv);
+    if (revision != _accountRevision) return;
     conversations = [
       updatedConv,
       ...conversations.where((c) => c.id != updatedConv.id),
@@ -811,18 +891,22 @@ class CoachController extends ChangeNotifier {
     required String topic,
     required String level,
   }) async {
+    final revision = _accountRevision;
     isGeneratingPractice = true;
     notifyListeners();
     try {
-      return await _ai.generateCustomPractice(
+      final result = await _ai.generateCustomPractice(
         courseId: course.id,
         targetLanguageNameFa: course.nameFa,
         topic: topic.trim().isEmpty ? 'مکالمه روزمره' : topic.trim(),
         level: level,
       );
+      return revision == _accountRevision ? result : const [];
     } finally {
-      isGeneratingPractice = false;
-      notifyListeners();
+      if (revision == _accountRevision) {
+        isGeneratingPractice = false;
+        notifyListeners();
+      }
     }
   }
 }

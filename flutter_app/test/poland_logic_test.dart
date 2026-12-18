@@ -274,7 +274,7 @@ void main() {
       final u2 = a2Section.units[1];
 
       // 1. Empty unitId defaults to Select All topics & units
-      final allConv = const CoachConversation(
+      const allConv = CoachConversation(
         id: 'c_all',
         accountKey: 'u1',
         courseId: 'en',
