@@ -508,7 +508,10 @@ enum VisualConceptId {
   u1f7e3('بنفش', '🟣'),
   u1f7e4('قهوه‌ای', '🟤'),
   u26ab('سیاه', '⚫'),
-  u26aa('سفید', '⚪');
+  u26aa('سفید', '⚪'),
+  nurse('پرستار'),
+  engineer('مهندس'),
+  bellPepper('فلفل دلمه‌ای');
 
   final String defaultLabelFa;
   final String? symbol;
@@ -906,8 +909,8 @@ class VisualConceptCatalog {
     _ConceptSpec(
       id: VisualConceptId.train,
       category: 'transport',
-      faTokens: ['قطار', 'مترو'],
-      targetTokens: ['train', 'metro', 'subway', 'tren', 'zug', 'u-bahn', 's-bahn', 'قطار', 'поезд', 'метро', '火车', 'գնացք'],
+      faTokens: ['قطار'],
+      targetTokens: ['train', 'tren', 'zug', 's-bahn', 'قطار', 'поезд', '火车', 'գնացք'],
     ),
     _ConceptSpec(
       id: VisualConceptId.airplane,
@@ -1120,11 +1123,11 @@ class VisualConceptCatalog {
     _ConceptSpec(id: VisualConceptId.u1f952, category: 'food', faTokens: ['خیار'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f96c, category: 'food', faTokens: ['کاهو', 'سبزیجات'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f966, category: 'food', faTokens: ['کلم\u200cبروکلی'], targetTokens: []),
-    _ConceptSpec(id: VisualConceptId.u1f9c4, category: 'food', faTokens: ['سیر خوراکی'], targetTokens: []),
-    _ConceptSpec(id: VisualConceptId.u1f9c5, category: 'food', faTokens: ['پیاز'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.u1f9c4, category: 'food', faTokens: ['سیر خوراکی'], targetTokens: ['garlic', 'ajo', 'Knoblauch', 'ail', 'sarımsak', 'ثوم', 'чеснок', '大蒜', 'սխտոր']),
+    _ConceptSpec(id: VisualConceptId.u1f9c5, category: 'food', faTokens: ['پیاز'], targetTokens: ['onion', 'cebolla', 'Zwiebel', 'oignon', 'soğan', 'بصل', 'лук репчатый', '洋葱', 'սոխ']),
     _ConceptSpec(id: VisualConceptId.u1f336, category: 'food', faTokens: ['فلفل', 'فلفل قرمز'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f33d, category: 'food', faTokens: ['ذرت'], targetTokens: []),
-    _ConceptSpec(id: VisualConceptId.u1f346, category: 'food', faTokens: ['بادمجان'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.u1f346, category: 'food', faTokens: ['بادمجان'], targetTokens: ['eggplant', 'aubergine', 'berenjena', 'patlıcan', 'باذنجان', 'баклажан', '茄子', 'սմբուկ']),
     _ConceptSpec(id: VisualConceptId.u1fad8, category: 'food', faTokens: ['لوبیا'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f344, category: 'food', faTokens: ['قارچ'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f95c, category: 'food', faTokens: ['بادام\u200cزمینی'], targetTokens: []),
@@ -1269,7 +1272,7 @@ class VisualConceptCatalog {
     _ConceptSpec(id: VisualConceptId.u1f45b, category: 'clothes', faTokens: ['کیف پول'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f9f3, category: 'clothes', faTokens: ['چمدان'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f695, category: 'transport', faTokens: ['تاکسی'], targetTokens: []),
-    _ConceptSpec(id: VisualConceptId.u1f687, category: 'transport', faTokens: ['مترو'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.u1f687, category: 'transport', faTokens: ['مترو'], targetTokens: ['metro', 'subway', 'métro', 'U-Bahn', 'مترو', 'метро', '地铁', 'մետրո']),
     _ConceptSpec(id: VisualConceptId.u1f682, category: 'transport', faTokens: ['لوکوموتیو'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f68b, category: 'transport', faTokens: ['تراموا'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u1f689, category: 'transport', faTokens: ['ایستگاه قطار'], targetTokens: []),
@@ -1449,6 +1452,24 @@ class VisualConceptCatalog {
     _ConceptSpec(id: VisualConceptId.u1f7e4, category: 'colors', faTokens: ['قهوه\u200cای'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u26ab, category: 'colors', faTokens: ['سیاه', 'مشکی'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.u26aa, category: 'colors', faTokens: ['سفید'], targetTokens: []),
+    _ConceptSpec(
+      id: VisualConceptId.nurse,
+      category: 'people',
+      faTokens: ['پرستار'],
+      targetTokens: ['nurse', 'enfermera', 'Krankenschwester', 'infirmière', 'hemşire', 'ممرضة', 'медсестра', '护士', 'բուժքույր', 'enfermero', 'Krankenpfleger', 'infirmier', 'ممرض', 'медбрат'],
+    ),
+    _ConceptSpec(
+      id: VisualConceptId.engineer,
+      category: 'people',
+      faTokens: ['مهندس'],
+      targetTokens: ['engineer', 'ingeniero', 'Ingenieur', 'ingénieur', 'mühendis', 'مهندس', 'инженер', '工程师', 'ինժեներ', 'ingeniera', 'Ingenieurin', 'ingénieure', 'مهندسة'],
+    ),
+    _ConceptSpec(
+      id: VisualConceptId.bellPepper,
+      category: 'food',
+      faTokens: ['فلفل دلمه‌ای'],
+      targetTokens: ['bell pepper', 'pimiento morrón', 'Paprikaschote', 'poivron', 'dolmalık biber', 'فلفل حلو', 'болгарский перец', '甜椒', 'քաղցր պղպեղ'],
+    ),
   ];
 
   static final Map<VisualConceptId, _ConceptSpec> _byId = {

@@ -2,10 +2,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/curriculum/visual_concept_catalog.dart';
 
-/// Crisp, flat-vector object illustration widget rendered purely with Flutter [CustomPainter].
-/// Covers ~81 concrete physical nouns (food, drinks, animals, objects, transport, places, nature)
-/// in a cohesive Duolingo-clean geometric style with crisp shading and dark/light safety.
+/// Shared lesson illustrations with vector and symbol fallbacks.
 class VectorObjectArt extends StatelessWidget {
+  static const columns = 8;
+  static const rows = 6;
   static const artwork = <VisualConceptId, int>{
     VisualConceptId.u1f347: 0, // 🍇
     VisualConceptId.u1f353: 1, // 🍓
@@ -19,34 +19,42 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.u1f954: 9, // 🥔
     VisualConceptId.u1f955: 10, // 🥕
     VisualConceptId.u1f952: 11, // 🥒
-    VisualConceptId.u1f469_200d_2695_fe0f: 12, // 👩‍⚕️
-    VisualConceptId.u1f468_200d_1f373: 13, // 👨‍🍳
-    VisualConceptId.u1f469_200d_1f692: 14, // 👩‍🚒
-    VisualConceptId.u1f468_200d_1f680: 15, // 👨‍🚀
-    VisualConceptId.u1f469_200d_1f3eb: 16, // 👩‍🏫
-    VisualConceptId.u1f46e: 17, // 👮
-    VisualConceptId.u1f695: 18, // 🚕
-    VisualConceptId.u1f681: 19, // 🚁
-    VisualConceptId.u26f5: 20, // ⛵
-    VisualConceptId.u1f691: 21, // 🚑
-    VisualConceptId.u1f680: 22, // 🚀
-    VisualConceptId.u1f69c: 23, // 🚜
-    VisualConceptId.u1f418: 24, // 🐘
-    VisualConceptId.u1f407: 25, // 🐇
-    VisualConceptId.u1f412: 26, // 🐒
-    VisualConceptId.u1f992: 27, // 🦒
-    VisualConceptId.u1f42f: 28, // 🐯
-    VisualConceptId.u1f98a: 29, // 🦊
-    VisualConceptId.u1f411: 30, // 🐑
-    VisualConceptId.u1f410: 31, // 🐐
-    VisualConceptId.u1f414: 32, // 🐔
-    VisualConceptId.u1f986: 33, // 🦆
-    VisualConceptId.u1f422: 34, // 🐢
-    VisualConceptId.u1f438: 35, // 🐸
-    VisualConceptId.u1f981: 36, // 🦁
-    VisualConceptId.u1f43b: 37, // 🐻
-    VisualConceptId.u1f416: 38, // 🐖
-    VisualConceptId.u1f98b: 39, // 🦋
+    VisualConceptId.u1f9c5: 12, // 🧅
+    VisualConceptId.bellPepper: 13, // 🫑
+    VisualConceptId.u1f9c4: 14, // 🧄
+    VisualConceptId.u1f346: 15, // 🍆
+    VisualConceptId.u1f469_200d_2695_fe0f: 16, // 👩‍⚕️
+    VisualConceptId.u1f468_200d_1f373: 17, // 👨‍🍳
+    VisualConceptId.u1f469_200d_1f692: 18, // 👩‍🚒
+    VisualConceptId.u1f468_200d_1f680: 19, // 👨‍🚀
+    VisualConceptId.u1f469_200d_1f3eb: 20, // 👩‍🏫
+    VisualConceptId.u1f46e: 21, // 👮
+    VisualConceptId.nurse: 22, // پرستار
+    VisualConceptId.engineer: 23, // مهندس
+    VisualConceptId.u1f695: 24, // 🚕
+    VisualConceptId.u1f681: 25, // 🚁
+    VisualConceptId.u26f5: 26, // ⛵
+    VisualConceptId.u1f691: 27, // 🚑
+    VisualConceptId.u1f680: 28, // 🚀
+    VisualConceptId.u1f69c: 29, // 🚜
+    VisualConceptId.u1f687: 30, // 🚇
+    VisualConceptId.car: 31, // 🚗
+    VisualConceptId.u1f418: 32, // 🐘
+    VisualConceptId.u1f407: 33, // 🐇
+    VisualConceptId.u1f412: 34, // 🐒
+    VisualConceptId.u1f992: 35, // 🦒
+    VisualConceptId.u1f42f: 36, // 🐯
+    VisualConceptId.u1f98a: 37, // 🦊
+    VisualConceptId.u1f411: 38, // 🐑
+    VisualConceptId.u1f410: 39, // 🐐
+    VisualConceptId.u1f414: 40, // 🐔
+    VisualConceptId.u1f986: 41, // 🦆
+    VisualConceptId.u1f422: 42, // 🐢
+    VisualConceptId.u1f438: 43, // 🐸
+    VisualConceptId.u1f981: 44, // 🦁
+    VisualConceptId.u1f43b: 45, // 🐻
+    VisualConceptId.u1f416: 46, // 🐖
+    VisualConceptId.u1f98b: 47, // 🦋
   };
   final VisualConceptId concept;
   final double size;
@@ -66,9 +74,12 @@ class VectorObjectArt extends StatelessWidget {
       return Semantics(image: true, label: concept.defaultLabelFa, child: SizedBox.square(
         dimension: size,
         child: ClipRect(child: OverflowBox(
-          minWidth: size * 8, maxWidth: size * 8,
-          minHeight: size * 5, maxHeight: size * 5,
-          alignment: Alignment(2 * (cell % 8) / 7 - 1, 2 * (cell ~/ 8) / 4 - 1),
+          minWidth: size * columns, maxWidth: size * columns,
+          minHeight: size * rows, maxHeight: size * rows,
+          alignment: Alignment(
+            2 * (cell % columns) / (columns - 1) - 1,
+            2 * (cell ~/ columns) / (rows - 1) - 1,
+          ),
           child: Image.asset('assets/art/vocabulary.webp', fit: BoxFit.fill,
               excludeFromSemantics: true, filterQuality: FilterQuality.medium),
         )),

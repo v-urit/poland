@@ -80,14 +80,34 @@ void main() {
       }
     });
 
+    test('Shared artwork resolves across courses and keeps distinct nouns separate', () {
+      expect(VisualConceptCatalog.match(meaningFa: 'پرستار'), VisualConceptId.nurse);
+      for (final word in ['nurse', 'enfermera', 'Krankenschwester', 'infirmière', 'hemşire', 'ممرضة', 'медсестра', '护士', 'բուժքույր']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.nurse, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'مهندس'), VisualConceptId.engineer);
+      for (final word in ['engineer', 'ingeniero', 'Ingenieur', 'ingénieur', 'mühendis', 'مهندس', 'инженер', '工程师', 'ինժեներ']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.engineer, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'فلفل دلمه‌ای'), VisualConceptId.bellPepper);
+      for (final word in ['bell pepper', 'pimiento morrón', 'Paprikaschote', 'poivron', 'dolmalık biber', 'فلفل حلو', 'болгарский перец', '甜椒', 'քաղցր պղպեղ']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.bellPepper, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'مترو'), VisualConceptId.u1f687);
+      expect(VisualConceptCatalog.match(targetText: 'subway'), VisualConceptId.u1f687);
+      expect(VisualConceptCatalog.match(meaningFa: 'قطار'), VisualConceptId.train);
+      expect(VisualConceptCatalog.match(targetText: 'garlic', meaningFa: 'سیر'), VisualConceptId.u1f9c4);
+      expect(VisualConceptCatalog.match(targetText: 'full', meaningFa: 'سیر'), isNull);
+    });
+
     testWidgets('Every original artwork tile has a unique valid cell', (tester) async {
       final cells = VectorObjectArt.artwork;
-      expect(cells.values.toSet(), Set.of(List.generate(40, (i) => i)));
+      expect(cells.values.toSet(), Set.of(List.generate(VectorObjectArt.columns * VectorObjectArt.rows, (i) => i)));
       await tester.pumpWidget(MaterialApp(home: Scaffold(body: Wrap(children: [
         for (final id in cells.keys) VectorObjectArt(concept: id, size: 44),
       ]))));
       await tester.pumpAndSettle();
-      expect(find.byType(Image), findsNWidgets(40));
+      expect(find.byType(Image), findsNWidgets(48));
       expect(tester.takeException(), isNull);
     });
 
