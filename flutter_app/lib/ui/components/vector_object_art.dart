@@ -513,6 +513,71 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.u1f7e4: 493, // قهوه‌ای
     VisualConceptId.u26ab: 494, // سیاه
     VisualConceptId.u26aa: 495, // سفید
+    // words_7.webp
+    VisualConceptId.kitchen: 496, // آشپزخانه
+    VisualConceptId.bedroom: 497, // اتاق‌خواب
+    VisualConceptId.livingRoom: 498, // اتاق نشیمن
+    VisualConceptId.balcony: 499, // بالکن
+    VisualConceptId.fridge: 500, // یخچال
+    VisualConceptId.washer: 501, // ماشین لباسشویی
+    VisualConceptId.iron: 502, // اتو
+    VisualConceptId.tap: 503, // شیر آب
+    VisualConceptId.pillow: 504, // بالش
+    VisualConceptId.blanket: 505, // پتو
+    VisualConceptId.towel: 506, // حوله
+    VisualConceptId.rug: 507, // فرش
+    VisualConceptId.curtains: 508, // پرده
+    VisualConceptId.wardrobe: 509, // کمد
+    VisualConceptId.shelf: 510, // قفسه
+    VisualConceptId.stairs: 511, // پله
+    VisualConceptId.village: 512, // روستا
+    VisualConceptId.street: 513, // خیابان
+    VisualConceptId.crossroads: 514, // چهارراه
+    VisualConceptId.sidewalk: 515, // پیاده‌رو
+    VisualConceptId.classroom: 516, // کلاس درس
+    VisualConceptId.postOffice: 517, // اداره پست
+    VisualConceptId.bakery: 518, // نانوایی
+    VisualConceptId.laboratory: 519, // آزمایشگاه
+    VisualConceptId.forest: 520, // جنگل
+    VisualConceptId.river: 521, // رودخانه
+    VisualConceptId.lake: 522, // دریاچه
+    VisualConceptId.waterfall: 523, // آبشار
+    VisualConceptId.cave: 524, // غار
+    VisualConceptId.grass: 525, // چمن
+    VisualConceptId.farm: 526, // مزرعه
+    VisualConceptId.harbor: 527, // بندر
+    VisualConceptId.pupil: 528, // دانش‌آموز
+    VisualConceptId.driver: 529, // راننده
+    VisualConceptId.tourist: 530, // گردشگر
+    VisualConceptId.waiter: 531, // پیشخدمت
+    VisualConceptId.dentist: 532, // دندانپزشک
+    VisualConceptId.journalist: 533, // روزنامه‌نگار
+    VisualConceptId.judge: 534, // قاضی
+    VisualConceptId.director: 535, // کارگردان
+    VisualConceptId.reading: 536, // خواندن
+    VisualConceptId.eating: 537, // خوردن
+    VisualConceptId.drinking: 538, // نوشیدن
+    VisualConceptId.listening: 539, // گوش دادن
+    VisualConceptId.cough: 540, // سرفه
+    VisualConceptId.cleaning: 541, // تمیز کردن
+    VisualConceptId.repair: 542, // تعمیر کردن
+    VisualConceptId.shopping: 543, // خرید کردن
+    VisualConceptId.charger: 544, // شارژر
+    VisualConceptId.earbuds: 545, // هندزفری
+    VisualConceptId.tablet: 546, // تبلت
+    VisualConceptId.drone: 547, // پهپاد
+    VisualConceptId.socket: 548, // پریز برق
+    VisualConceptId.speaker: 549, // بلندگو
+    VisualConceptId.magazine: 550, // مجله
+    VisualConceptId.statue: 551, // مجسمه
+    VisualConceptId.skirt: 552, // دامن
+    VisualConceptId.sweater: 553, // پلیور
+    VisualConceptId.belt: 554, // کمربند
+    VisualConceptId.suit: 555, // کت و شلوار
+    VisualConceptId.yogurt: 556, // ماست
+    VisualConceptId.flour: 557, // آرد
+    VisualConceptId.cookingOil: 558, // روغن خوراکی
+    VisualConceptId.fruit: 559, // میوه
   };
   final VisualConceptId concept;
   final double size;
@@ -568,7 +633,8 @@ class VectorObjectArt extends StatelessWidget {
 
   Widget _fallback(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (concept == VisualConceptId.engineer ||
+    if ((artwork[concept] ?? -1) >= 496 ||
+        concept == VisualConceptId.engineer ||
         concept == VisualConceptId.nurse ||
         concept == VisualConceptId.bellPepper) {
       return SizedBox.square(

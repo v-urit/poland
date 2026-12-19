@@ -102,12 +102,25 @@ void main() {
       expect(VisualConceptCatalog.match(targetText: 'full', meaningFa: 'سیر'), isNull);
     });
 
+    test('New illustrations match complete glosses across all courses', () {
+      for (final id in VisualConceptId.values.skip(496)) {
+        expect(VisualConceptCatalog.match(meaningFa: id.defaultLabelFa), id, reason: id.name);
+      }
+      for (final word in ['kitchen', 'cocina', 'cuisine', 'Küche', 'مَطْبَخ', 'кухня', 'mutfak', '厨房', 'խոհանոց']) {
+        expect(VisualConceptCatalog.match(targetText: word, meaningFa: 'آشپزخانه'), VisualConceptId.kitchen);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'شیر آب'), VisualConceptId.tap);
+      expect(VisualConceptCatalog.match(meaningFa: 'دندان‌پزشک'), VisualConceptId.dentist);
+      expect(VisualConceptCatalog.match(meaningFa: 'ماشین لباس‌شویی'), VisualConceptId.washer);
+      expect(VisualConceptCatalog.match(meaningFa: 'برنامه خرید کردن'), isNull);
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(496, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(560, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(8));
+      expect(paths, hasLength(9));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(
