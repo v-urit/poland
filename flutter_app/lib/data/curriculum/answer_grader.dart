@@ -220,11 +220,23 @@ class AnswerGrader {
     }
 
     if (exercise is SpeakingExercise) {
-      final normUser = _canonicalWithContractions(userAnswer);
-      final normTarget = _canonicalWithContractions(exercise.targetText);
-      if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
-      // A speaking prompt asks for the displayed utterance, including word order.
-      return GradeOutcome(isCorrect: normUser == normTarget);
+      final heard = speechKey(userAnswer, courseId);
+      final target = speechKey(exercise.targetText, courseId);
+      if (heard.isEmpty) return const GradeOutcome(isCorrect: false);
+      if (heard == target) return const GradeOutcome(isCorrect: true);
+      final words = courseId == 'zh'
+          ? target.runes.map(String.fromCharCode).toList()
+          : target.split(' ');
+      final matched = spokenPieces(words, heard, courseId: courseId);
+      final missing = [for (var i = 0; i < words.length; i++) if (!matched.contains(i)) words[i]];
+      return GradeOutcome(
+        isCorrect: false,
+        isSoClose: matched.isNotEmpty && missing.length <= 1,
+        missingTokens: missing,
+        positiveNoteFa: missing.isEmpty
+            ? 'یک بار دیگر فقط عبارت روی کارت را بگو.'
+            : 'دوباره روی «${missing.take(3).join('، ')}» تمرکز کن.',
+      );
     }
 
     final exact = normalizeAnswer(userAnswer) == normalizeAnswer(exercise.correctAnswer);
@@ -631,26 +643,59 @@ class AnswerGrader {
     return expanded.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  /// Match partial recognition in order. Recompute on every revision from the OS.
-  static Set<int> spokenPieces(List<String> pieces, String transcript) {
-    final heard = _canonicalWithContractions(transcript);
+  static String speechKey(String raw, String courseId) {
+    var text = raw.replaceAll(RegExp(r'[–—…，、：؛«»“”]'), ' ').replaceAll('’', "'").trim();
+    if (courseId == 'en') {
+      // Only expand real contractions, never the ordinary words well, were or ill.
+      text = text.replaceAllMapped(RegExp(r"[a-zA-Z]+'[a-zA-Z]+"), (m) {
+        final word = m[0]!.toLowerCase();
+        return _englishContractions[word.replaceAll("'", '')] ?? word;
+      });
+    }
+    if (courseId == 'tr') text = text.replaceAll('I', 'ı').replaceAll('İ', 'i');
+    if (const {'tr', 'de', 'fr', 'es'}.contains(courseId)) {
+      return text.toLowerCase().replaceAll('ß', 'ss')
+          .replaceAll(RegExp(r'''[.,!?;:'"¿¡()«»]'''), '')
+          .replaceAll(RegExp(r'[\s-]+'), ' ').trim();
+    }
+    return normalizeAnswer(text);
+  }
+
+  /// Ordered word alignment for live revisions, insertions and repeated tokens.
+  static Set<int> spokenPieces(List<String> pieces, String transcript, {String courseId = 'en'}) {
+    final heard = speechKey(transcript, courseId);
     if (heard.isEmpty) return {};
-    final result = <int>{};
     final han = RegExp(r'[一-鿿]').hasMatch(heard);
-    var cursor = 0;
-    for (var i = 0; i < pieces.length; i++) {
-      final token = _canonicalWithContractions(pieces[i]);
+    List<String> units(String s) => han ? s.runes.map(String.fromCharCode).toList() : s.split(' ');
+    final input = units(heard).take(256).toList();
+    final expected = <String>[];
+    final owners = <int>[];
+    for (var i = 0; i < pieces.length; ++i) {
+      final token = speechKey(pieces[i], courseId);
       if (token.isEmpty) continue;
-      if (han) {
-        final at = heard.indexOf(token, cursor);
-        if (at < 0) continue;
-        cursor = at + token.length;
-      } else {
-        final at = ' $heard '.indexOf(' $token ', cursor);
-        if (at < 0) continue;
-        cursor = at + token.length + 1;
+      final parts = units(token);
+      if (expected.length + parts.length > 256) break;
+      expected.addAll(parts);
+      owners.addAll(List.filled(parts.length, i));
+    }
+    final dp = List.generate(expected.length + 1, (_) => List.filled(input.length + 1, 0));
+    for (int i = expected.length - 1; i >= 0; i--) {
+      for (int j = input.length - 1; j >= 0; j--) {
+        dp[i][j] = expected[i] == input[j] ? 1 + dp[i+1][j+1]
+            : dp[i+1][j] >= dp[i][j+1] ? dp[i+1][j] : dp[i][j+1];
       }
-      result.add(i);
+    }
+    final result = owners.toSet();
+    var i = 0, j = 0;
+    while (i < expected.length) {
+      if (j < input.length && expected[i] == input[j]) {
+        i++;
+        j++;
+      } else if (j < input.length && dp[i][j+1] > dp[i+1][j]) {
+        j++;
+      } else {
+        result.remove(owners[i++]);
+      }
     }
     return result;
   }

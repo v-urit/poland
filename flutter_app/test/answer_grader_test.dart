@@ -19,6 +19,21 @@ void main() {
     expect(AnswerGrader.spokenPieces(['你好', '世界'], '你 好'), {0});
     expect(AnswerGrader.spokenPieces(['مَاء', 'بَارِد'], 'ماء بارد'), {0, 1});
   });
+  test('Speech alignment handles repeated words, revisions and language-specific contrasts', () {
+    expect(AnswerGrader.spokenPieces(['go','to','the','park'], 'to the park go'), {1,2,3});
+    expect(AnswerGrader.spokenPieces(['go','go'], 'go'), {0});
+    expect(AnswerGrader.spokenPieces(['你好','世界'], '你好世', courseId: 'zh'), {0});
+    expect(AnswerGrader.speechKey("we’ll", 'en'), 'we will');
+    expect(AnswerGrader.speechKey('well', 'en'), 'well');
+    expect(AnswerGrader.speechKey('ILIK', 'tr'), 'ılık');
+    expect(AnswerGrader.speechKey('schön', 'de'), isNot('schon'));
+    expect(AnswerGrader.speechKey('año', 'es'), isNot('ano'));
+    expect(AnswerGrader.speechKey('Thé !', 'fr'), 'thé');
+    expect(AnswerGrader.speechKey('Привет!', 'ru'), 'привет');
+    expect(AnswerGrader.speechKey('Բարև։', 'hy'), AnswerGrader.speechKey('բարև', 'hy'));
+    expect(AnswerGrader.speechKey('مَرْحَبًا', 'ar'), 'مرحبا');
+  });
+
   group('normalizeAnswer Persian & multi-script robustness', () {
     test('unifies Persian ZWNJ, spacing after می, and Yeh/Waw variants', () {
       expect(normalizeAnswer('می‌خواهم'), normalizeAnswer('میخواهم'));

@@ -116,7 +116,7 @@ class _TappableGlossTextState extends State<TappableGlossText> {
       localOverrides: widget.localOverrides,
     );
     final spoken = widget.transcript == null ? const <int>{} :
-        AnswerGrader.spokenPieces(pieces.map((e) => e.display).toList(), widget.transcript!);
+        AnswerGrader.spokenPieces(pieces.map((e) => e.display).toList(), widget.transcript!, courseId: widget.courseId);
     final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 170);
     final baseStyle = widget.textStyle ?? context.tt.titleLarge ?? const TextStyle(fontSize: 18);
     final isRtl = widget.courseId == 'ar';

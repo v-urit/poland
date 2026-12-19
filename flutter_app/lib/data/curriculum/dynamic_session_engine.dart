@@ -411,7 +411,7 @@ class DynamicSessionEngine {
     for (var i = 0; i < entries.length && i < 2; i++) {
       out.add(_makeReverseMc('${lesson.id}_r2_rev_$i', entries[i], targetPool, targetToFaMap, courseId, rng));
     }
-    out.add(_makeChatComplete('${lesson.id}_r2_chat_0', courseId, rng));
+    out.add(_makeChatComplete('${lesson.id}_r2_chat_0', courseId, rng, entries));
 
     // 3. Listening drills (3 items)
     for (var i = 0; i < 3; i++) {
@@ -978,28 +978,37 @@ class DynamicSessionEngine {
     String id,
     String courseId,
     Random rng,
+    List<CefrVocabEntry> entries,
   ) {
-    const dialogues = <String, (String q, String qFa, String ans, String dist, String tip)>{
-      'en': ('Tea or coffee?', 'چای یا قهوه؟', 'Tea, please.', 'Hello!', '«please» برای درخواست مؤدبانه استفاده می‌شود.'),
-      'de': ('Tee oder Kaffee?', 'چای یا قهوه؟', 'Tee, bitte!', 'Hallo!', '«bitte» یعنی لطفاً.'),
-      'es': ('¿Té o café?', 'چای یا قهوه؟', 'Té, por favor.', '¡Hola!', '«por favor» یعنی لطفاً.'),
-      'fr': ('Thé ou café ?', 'چای یا قهوه؟', "Thé, s'il vous plaît.", 'Bonjour !', "«s'il vous plaît» یعنی لطفاً."),
-      'tr': ('Çay mı kahve mi?', 'چای یا قهوه؟', 'Çay, lütfen.', 'Merhaba!', '«lütfen» یعنی لطفاً.'),
-      'ar': ('شاي أم قهوة؟', 'چای یا قهوه؟', 'شاي، من فضلك.', 'مرحباً!', '«من فضلك» یعنی لطفاً.'),
-      'ru': ('Чай или кофе?', 'چای یا قهوه؟', 'Чай, пожалуйста.', 'Привет!', '«пожалуйста» یعنی لطفاً.'),
-      'zh': ('茶还是咖啡？', 'چای یا قهوه؟', '请给我茶。', '你好！', '«还是» برای پرسیدن «یا» به کار می‌رود.'),
-      'hy': ('Թե՞յ, թե՞ սուրճ։', 'چای یا قهوه؟', 'Թեյ, խնդրում եմ։', 'Բարև։', '«խնդրում եմ» یعنی لطفاً.'),
-    };
-    final d = dialogues[courseId] ?? dialogues['en']!;
-    final opts = [d.$3, d.$4]..shuffle(rng);
+    final words = entries.toList()..shuffle(rng);
+    final first = words.first;
+    final second = words.firstWhere(
+      (e) => e.word.toLowerCase() != first.word.toLowerCase() && e.meaningFa != first.meaningFa,
+      orElse: () => first,
+    );
+    final single = first == second;
+    const connectors = {'en': 'or', 'fr': 'ou', 'de': 'oder', 'es': 'o', 'tr': 'yoksa',
+      'ru': 'или', 'ar': 'أم', 'zh': '还是', 'hy': 'թե'};
+    const yes = {'en': 'Yes', 'fr': 'Oui', 'de': 'Ja', 'es': 'Sí', 'tr': 'Evet',
+      'ru': 'Да', 'ar': 'نعم', 'zh': '是', 'hy': 'Այո'};
+    const no = {'en': 'No', 'fr': 'Non', 'de': 'Nein', 'es': 'No', 'tr': 'Hayır',
+      'ru': 'Нет', 'ar': 'لا', 'zh': '不是', 'hy': 'Ոչ'};
+    final pick = rng.nextBool() ? first : second;
+    final sep = courseId == 'zh' ? '' : ' ';
+    final query = single ? first.word :
+        '${first.word}$sep${connectors[courseId] ?? 'or'}$sep${second.word}';
+    final answer = single ? (yes[courseId] ?? 'Yes') : pick.word;
+    final options = single ? [answer, no[courseId] ?? 'No'] : [first.word, second.word];
+    options.shuffle(rng);
     return ChatCompleteExercise(
       id: id,
-      promptFa: 'گفت‌وگو رو کامل کن',
-      speakerLineTarget: d.$1,
-      speakerLineFa: d.$2,
-      options: opts,
-      correctAnswer: d.$3,
-      grammarTipFa: d.$5,
+      promptFa: single ? 'پاسخ مثبت بده' : 'در جواب «${pick.meaningFa}» را انتخاب کن',
+      speakerLineTarget: courseId == 'es' ? '¿$query?' :
+          courseId == 'zh' ? '$query？' : courseId == 'ar' ? '$query؟' : '$query?',
+      speakerLineFa: single ? '${first.meaningFa}؟' : '${first.meaningFa} یا ${second.meaningFa}؟',
+      options: options,
+      correctAnswer: answer,
+      grammarTipFa: _buildTip(pick),
       speakerAvatarSeed: 1 + rng.nextInt(5),
     );
   }

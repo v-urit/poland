@@ -946,7 +946,13 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                     tooltip: 'شنیدن تلفظ',
                     icon: const Icon(Icons.volume_up_rounded),
                   ),
-                  const SizedBox(width: 12),
+                  if (ex.isListeningWordBank)
+                    IconButton(
+                      tooltip: 'پخش آهسته',
+                      icon: const Icon(Icons.slow_motion_video_rounded),
+                      onPressed: () => _speak(ex.correctAnswer, session.ttsLanguageTag, slow: true),
+                    ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: !ex.isListeningWordBank && PersianPronunciationEngine.looksLikeForeignText(displayPromptTarget, session.courseId)
                         ? TappableGlossText(text: displayPromptTarget, courseId: session.courseId, textStyle: context.tt.titleLarge)

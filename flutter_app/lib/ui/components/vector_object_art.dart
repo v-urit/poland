@@ -18,6 +18,23 @@ class VectorObjectArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final symbol = concept.symbol;
+    if (symbol != null) {
+      return Semantics(
+        image: true,
+        label: concept.defaultLabelFa,
+        child: ExcludeSemantics(child: SizedBox.square(
+          dimension: size,
+          child: Center(child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(symbol, textScaler: TextScaler.noScaling,
+                style: TextStyle(inherit: false, fontSize: size * .82, height: 1.1,
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+          )),
+        )),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,
@@ -216,6 +233,8 @@ class _VectorObjectPainter extends CustomPainter {
         _drawMountain(canvas);
       case VisualConceptId.sea:
         _drawSea(canvas);
+      default:
+        assert(concept.symbol != null);
     }
     canvas.restore();
   }

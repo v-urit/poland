@@ -80,6 +80,21 @@ void main() {
       }
     });
 
+    test('Pictograms use the complete meaning and avoid cross-language false positives', () {
+      expect(VisualConceptCatalog.match(targetText: 'the', meaningFa: 'حرف تعریف'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'in', meaningFa: 'در'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'lion', meaningFa: 'شیر')?.symbol, '🦁');
+      expect(VisualConceptCatalog.match(targetText: 'milk', meaningFa: 'شیر'), VisualConceptId.milk);
+      for (final target in ['elephant','Elefant','éléphant','elefante','fil','слон','فيل','大象','փիղ']) {
+        expect(VisualConceptCatalog.match(targetText: target, meaningFa: 'فیل')?.symbol, '🐘');
+      }
+      for (final concept in VisualConceptId.values) {
+        expect(VisualConceptCatalog.fromKey(concept.name), concept);
+        final choices = VisualConceptCatalog.distractorConceptsFor(correct: concept);
+        expect({...choices, concept}.length, 4);
+      }
+    });
+
     test('FillBlank matcher resolves visual concept from sentence context', () {
       final found = VisualConceptCatalog.matchForBlank(
         correctAnswer: 'Kaffee',

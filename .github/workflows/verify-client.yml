@@ -116,3 +116,12 @@ jobs:
           bash tool/offline/build.sh
           flutter build apk --debug --target-platform android-arm64
           unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep libmestra_asr.so
+      - name: Probe speech using synthetic audio and silence on Linux
+        working-directory: flutter_app
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq espeak-ng sox
+          root=build/mestra-asr/src
+          cargo build --offline --manifest-path "$root/Cargo.toml" --release --features c-api
+          cc -I"$root/include" tool/offline/probe.c "$root/target/release/libtinyasr.a" -lm -ldl -lpthread -o build/probe
+          python3 tool/offline/probe.py
