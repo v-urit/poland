@@ -1,3 +1,5 @@
+import 'package:poland/system/art_index.dart';
+import 'package:poland/system/level_art_pack.dart';
 import 'package:poland/data/curriculum/visual_concept_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -34,12 +36,21 @@ List<CefrVocabEntry> _makeSyntheticEntries({int wordCount = 86}) {
 void main() {
   for (final course in ['en', 'es', 'fr', 'de', 'ar', 'ru', 'tr', 'zh', 'hy']) {
     test('Visual vocabulary audit $course', () {
+      final parsed = LanguageCourse.fromJson(jsonDecode(
+        File('assets/curriculum/courses/$course.json').readAsStringSync(),
+      ) as Map<String, dynamic>);
       var total = 0;
       var hits = 0;
       final concepts = <VisualConceptId>{};
       for (final level in ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']) {
         final raw = File('assets/vocab/$course/$level.json').readAsStringSync();
         final words = CefrVocabBankRepository.parseShardJson(raw, courseId: course, levelCode: level);
+        final section = parsed.sections.firstWhere((s) => s.level.badge.toLowerCase() == level);
+        final images = LevelArtPack.forLevel(words, section);
+        final bytes = images.fold<int>(0, (sum, id) => sum + artIndex[id]!.$2);
+        // ignore: avoid_print
+        print('ART_PACK $course $level ${images.length} $bytes');
+        expect(bytes, greaterThan(0));
         total += words.length;
         for (final word in words) {
           final concept = VisualConceptCatalog.match(targetText: word.word, meaningFa: word.meaningFa);

@@ -102,7 +102,7 @@ void main() {
     expect(ctrl.activeSession!.dynamicVocabEntries.length, 4);
   });
 
-  testWidgets('ProfileScreen renders Smart 50 MB Audio Cache card cleanly', (tester) async {
+  testWidgets('ProfileScreen renders offline audio and artwork card cleanly', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -129,8 +129,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('بسته‌های صوتی آفلاین'), findsOneWidget);
-    expect(find.text('پاک کردن همه بسته‌های صوتی'), findsOneWidget);
+    expect(find.text('صدا و تصویر آفلاین'), findsOneWidget);
+    expect(find.text('پاک کردن همهٔ صداها و تصاویر'), findsOneWidget);
   });
 
   testWidgets('Review is removed from LearnPathScreen and accessible per language via ProfileScreen', (tester) async {

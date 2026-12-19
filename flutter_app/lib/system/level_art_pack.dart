@@ -69,6 +69,10 @@ class LevelArtPack {
   static Future<Set<VisualConceptId>> forSection(String lang, CourseSection section) async {
     final words = await CefrVocabBankRepository.loadLevelVocab(lang, section.level);
     if (words.isEmpty) throw StateError('Missing vocabulary for $lang');
+    return forLevel(words, section);
+  }
+
+  static Set<VisualConceptId> forLevel(Iterable<CefrVocabEntry> words, CourseSection section) {
     return select(words, [
       for (final unit in section.units) ...[
         ...unit.timedExercises,

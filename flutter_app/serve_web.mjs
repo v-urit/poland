@@ -50,6 +50,34 @@ const MIME = {
   '.polpack': 'application/octet-stream',
 };
 
+// Serve exactly the same content-addressed WebPs as the Go API. Keep
+// offsets only, so a preview does not retain the full HD library in RAM.
+let artIndex;
+function lookupArt(digest) {
+  if (!artIndex) {
+    const dir = path.join(__dirname, '../backend/internal/transport/http/artpacks');
+    const entries = new Map();
+    for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (!name.endsWith('.pack')) continue;
+      const file = path.join(dir, name);
+      const data = fs.readFileSync(file);
+      for (let start = 0; start < data.length;) {
+        const end = start + 8 + data.readUInt32LE(start + 4);
+        if (end > data.length || end - start < 12 ||
+            data.toString('ascii', start, start + 4) !== 'RIFF' ||
+            data.toString('ascii', start + 8, start + 12) !== 'WEBP') {
+          throw new Error('Invalid image shard ' + name);
+        }
+        const key = crypto.createHash('sha256').update(data.subarray(start, end)).digest('hex');
+        entries.set(key, {file, start, end});
+        start = end;
+      }
+    }
+    artIndex = entries;
+  }
+  return artIndex.get(digest);
+}
+
 const AUDIO_ROOTS = [
   path.join(__dirname, '..', 'public', 'audio'),
   path.join(__dirname, '..', 'backend', 'assets', 'audio'),
@@ -466,6 +494,20 @@ const server = http.createServer(async (req, res) => {
         'Cache-Control': 'no-store, no-cache, must-revalidate',
       });
       res.end(req.method === 'HEAD' ? undefined : swReset);
+      return;
+    }
+
+    if ((req.method === 'GET' || req.method === 'HEAD') && urlPath.startsWith('/art/v1/')) {
+      const item = lookupArt(urlPath.slice('/art/v1/'.length));
+      if (!item) return sendJson(res, 404, {error: 'Image unavailable'});
+      res.writeHead(200, {
+        'Content-Type': 'image/webp',
+        'Content-Length': item.end - item.start,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      });
+      if (req.method === 'HEAD') return res.end();
+      fs.createReadStream(item.file, {start: item.start, end: item.end - 1})
+        .on('error', () => res.destroy()).pipe(res);
       return;
     }
 
