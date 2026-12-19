@@ -223,30 +223,8 @@ class AnswerGrader {
       final normUser = _canonicalWithContractions(userAnswer);
       final normTarget = _canonicalWithContractions(exercise.targetText);
       if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
-      if (normUser == normTarget ||
-          (normUser.length >= 3 && normTarget.contains(normUser)) ||
-          _wordOverlapRatio(normUser, normTarget) >= 0.6) {
-        return const GradeOutcome(isCorrect: true);
-      }
-      final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
-        promptFa: exercise.promptFa,
-        sourceText: exercise.meaningFa,
-      );
-      if (!hasConstraint &&
-          AnswerSynonymMatcher.areTargetAnswersEquivalent(
-            userAnswer: userAnswer,
-            acceptedAnswer: exercise.targetText,
-            courseId: courseId,
-            sourceMeaningFa: exercise.meaningFa,
-          )) {
-        return GradeOutcome(
-          isCorrect: true,
-          isAcceptedSynonym: true,
-          positiveNoteFa:
-              'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (عبارت اصلی درس: «${exercise.targetText}»)',
-        );
-      }
-      return const GradeOutcome(isCorrect: false);
+      // A speaking prompt asks for the displayed utterance, including word order.
+      return GradeOutcome(isCorrect: normUser == normTarget);
     }
 
     final exact = normalizeAnswer(userAnswer) == normalizeAnswer(exercise.correctAnswer);
@@ -653,12 +631,28 @@ class AnswerGrader {
     return expanded.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  static double _wordOverlapRatio(String a, String b) {
-    final wa = a.split(' ').where((w) => w.isNotEmpty).toSet();
-    final wb = b.split(' ').where((w) => w.isNotEmpty).toSet();
-    if (wb.isEmpty) return 0;
-    final hits = wa.intersection(wb).length;
-    return hits / wb.length;
+  /// Match partial recognition in order. Recompute on every revision from the OS.
+  static Set<int> spokenPieces(List<String> pieces, String transcript) {
+    final heard = _canonicalWithContractions(transcript);
+    if (heard.isEmpty) return {};
+    final result = <int>{};
+    final han = RegExp(r'[一-鿿]').hasMatch(heard);
+    var cursor = 0;
+    for (var i = 0; i < pieces.length; i++) {
+      final token = _canonicalWithContractions(pieces[i]);
+      if (token.isEmpty) continue;
+      if (han) {
+        final at = heard.indexOf(token, cursor);
+        if (at < 0) continue;
+        cursor = at + token.length;
+      } else {
+        final at = ' $heard '.indexOf(' $token ', cursor);
+        if (at < 0) continue;
+        cursor = at + token.length + 1;
+      }
+      result.add(i);
+    }
+    return result;
   }
 
   static int _levenshtein(String a, String b) {

@@ -720,7 +720,7 @@ class PolandController extends ChangeNotifier {
     }
 
     // Core curated lesson + Duolingo-style weak-word interleaving (up to 2 review cards)
-    final baseExercises = LessonRoundEngine.buildExercisesForRound(
+    var baseExercises = LessonRoundEngine.buildExercisesForRound(
       lesson: lesson,
       completionCount: completions,
       courseId: activeCourse.id,
@@ -728,6 +728,33 @@ class PolandController extends ChangeNotifier {
     final coreTargets = {
       for (final ex in baseExercises) ex.targetText.trim().toLowerCase(),
     };
+    // Revisit a previously taught expression from this unit, spaced across lessons.
+    for (final unit in activeCourse.units) {
+      if (unit.id != lesson.unitId) continue;
+      final index = unit.lessons.indexWhere((item) => item.id == lesson.id);
+      if (index <= 0) break;
+      final previous = unit.lessons.take(index).where(
+        (item) => (lessonProgress[item.id]?.completions ?? 0) > 0,
+      ).toList();
+      if (previous.isEmpty) break;
+      final source = previous[(index + completions).isEven ? 0 : previous.length - 1];
+      final pairs = LessonRoundEngine.extractVerifiedPairs(source, courseId: activeCourse.id)
+          .take(4).where((p) => !coreTargets.contains(p.$1.trim().toLowerCase())).toList();
+      if (pairs.isEmpty) break;
+      final pair = pairs[(index + completions) % pairs.length];
+      coreTargets.add(pair.$1.trim().toLowerCase());
+      baseExercises = [
+        ...baseExercises,
+        SpeakingExercise(
+          id: '${lesson.id}_unit_recall_${source.id}',
+          promptFa: 'مرور همین یونیت · عبارت را با صدای بلند بگو',
+          targetText: pair.$1,
+          meaningFa: pair.$2,
+          grammarTipFa: 'از درس «${source.titleFa}»',
+        ),
+      ];
+      break;
+    }
     final weakWords = DynamicSessionEngine.collectWeakCandidates(
       courseId: activeCourse.id,
       mistakes: activeCourseMistakes,

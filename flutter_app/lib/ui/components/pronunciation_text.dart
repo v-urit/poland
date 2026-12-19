@@ -1,3 +1,4 @@
+import 'tappable_gloss_text.dart';
 import 'package:flutter/material.dart';
 import '../../data/curriculum/persian_pronunciation_engine.dart';
 import '../theme/poland_colors.dart';
@@ -7,6 +8,8 @@ import '../theme/poland_theme.dart';
 /// and an automatically generated Vocalized Persian (با اِعراب کامل) pronunciation pill below it.
 class PronunciationText extends StatelessWidget {
   final String text;
+  final String? transcript;
+  final bool showHints;
   final String courseId;
   final TextStyle? textStyle;
   final bool showPronunciation;
@@ -15,6 +18,8 @@ class PronunciationText extends StatelessWidget {
   const PronunciationText({
     super.key,
     required this.text,
+    this.transcript,
+    this.showHints = false,
     required this.courseId,
     this.textStyle,
     this.showPronunciation = true,
@@ -44,7 +49,10 @@ class PronunciationText extends StatelessWidget {
       children: [
         Directionality(
           textDirection: _isRtlTarget ? TextDirection.rtl : TextDirection.ltr,
-          child: Text(
+          child: showHints
+              ? TappableGlossText(text: text, courseId: courseId, transcript: transcript,
+                  textStyle: effectiveStyle, textAlign: textAlign)
+              : Text(
             text,
             style: effectiveStyle,
             textAlign: textAlign,

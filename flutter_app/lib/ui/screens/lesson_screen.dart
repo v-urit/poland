@@ -1,3 +1,4 @@
+import '../components/tappable_gloss_text.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -51,13 +52,16 @@ class _LessonScreenState extends State<LessonScreen> {
   final SpeechToText _stt = SpeechToText();
   bool _sttListening = false;
   String _sttHeard = '';
+  bool _typingInstead = false;
+  bool _startingMic = false;
   String? _micError;
   int _speechRequest = 0;
 
   @override
   void dispose() {
     _typeCtrl.dispose();
-    _stt.stop();
+    _speechRequest++;
+    if (_sttListening) unawaited(_stt.cancel());
     super.dispose();
   }
 
@@ -65,6 +69,8 @@ class _LessonScreenState extends State<LessonScreen> {
     _speechRequest++;
     if (_sttListening) unawaited(_stt.cancel());
     _micError = null;
+    _typingInstead = false;
+    _startingMic = false;
     _lastExerciseId = ex.id;
     _selectedOption = null;
     _chosenWordBank.clear();
@@ -91,20 +97,41 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   Future<void> _toggleMic(String langTag) async {
+    if (_startingMic) return;
     if (_sttListening) {
-      await _stt.stop();
-      if (mounted) setState(() => _sttListening = false);
+      final active = _speechRequest;
+      try {
+        await _stt.stop();
+      } catch (_) {
+        if (mounted && active == _speechRequest) {
+          setState(() => _micError = 'ضبط متوقف نشد. دوباره تلاش کن.');
+        }
+      } finally {
+        if (mounted && active == _speechRequest) setState(() => _sttListening = false);
+      }
       return;
     }
     final request = ++_speechRequest;
     bool current() => mounted && request == _speechRequest;
-    const unavailable = 'میکروفون در دسترس نیست. دسترسی را بررسی کن یا تمرین را رد کن.';
+    const unavailable = 'میکروفون در دسترس نیست. دسترسی را بررسی کن یا پاسخ را بنویس.';
     setState(() {
+      _startingMic = true;
       _micError = null;
       _sttHeard = '';
     });
     try {
+      await AudioFeedbackManager.instance.stopSpeaking();
+      if (!current()) return;
       final ok = await _stt.initialize(
+        onError: (_) {
+          if (mounted && _sttListening) {
+            setState(() {
+              _sttListening = false;
+              _micError = unavailable;
+              _sttHeard = '';
+            });
+          }
+        },
         onStatus: (status) {
           if (mounted && _sttListening && (status == 'done' || status == 'notListening')) {
             setState(() => _sttListening = false);
@@ -116,9 +143,20 @@ class _LessonScreenState extends State<LessonScreen> {
         setState(() => _micError = unavailable);
         return;
       }
+      final locales = await _stt.locales();
+      if (!current()) return;
+      final tag = langTag.toLowerCase().replaceAll('-', '_');
+      final supported = locales.map((l) => l.localeId)
+          .where((id) => id.toLowerCase().split(RegExp('[-_]')).first == tag.split('_').first);
+      if (supported.isEmpty) {
+        setState(() => _micError = 'تشخیص این زبان روی دستگاه فعال نیست. پاسخ را بنویس.');
+        return;
+      }
+      final locale = supported.firstWhere((id) => id.toLowerCase().replaceAll('-', '_') == tag,
+          orElse: () => supported.first);
       setState(() => _sttListening = true);
       await _stt.listen(
-        listenOptions: SpeechListenOptions(localeId: langTag.replaceAll('-', '_')),
+        listenOptions: SpeechListenOptions(localeId: locale, partialResults: true),
         onResult: (res) {
           if (!current()) return;
           setState(() {
@@ -133,6 +171,8 @@ class _LessonScreenState extends State<LessonScreen> {
         _sttListening = false;
         _micError = unavailable;
       });
+    } finally {
+      if (current()) setState(() => _startingMic = false);
     }
   }
 
@@ -498,6 +538,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(height: 16),
                   PronunciationText(
+                    showHints: true,
                     text: ex.targetText,
                     courseId: session.courseId,
                     textStyle: context.tt.displaySmall,
@@ -575,6 +616,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         Expanded(
                           child: showTargetPron
                               ? PronunciationText(
+                    showHints: true,
                                   text: ex.targetText,
                                   courseId: session.courseId,
                                   textStyle: context.tt.titleLarge,
@@ -713,6 +755,7 @@ class _LessonScreenState extends State<LessonScreen> {
                     const SizedBox(height: 10),
                   ],
                   PronunciationText(
+                    showHints: true,
                     text: ex.sentenceWithBlank.replaceAll('___', _selectedOption ?? '_____'),
                     courseId: session.courseId,
                     showPronunciation: _selectedOption != null,
@@ -798,7 +841,9 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
+                    child: !ex.isListeningWordBank && PersianPronunciationEngine.looksLikeForeignText(displayPromptTarget, session.courseId)
+                        ? TappableGlossText(text: displayPromptTarget, courseId: session.courseId, textStyle: context.tt.titleLarge)
+                        : Text(
                       ex.isListeningWordBank ? 'برای شنیدن دوباره بزن' : displayPromptTarget,
                       style: context.tt.titleLarge,
                       textAlign: TextAlign.start,
@@ -1123,9 +1168,11 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(height: 12),
                   PronunciationText(
+                    showHints: true,
                     text: ex.targetText,
                     courseId: session.courseId,
                     textStyle: context.tt.headlineMedium,
+                    transcript: _sttHeard,
                   ),
                   const SizedBox(height: 10),
                   Text(ex.meaningFa, style: context.tt.bodyMedium),
@@ -1133,9 +1180,19 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
             ),
             const SizedBox(height: 22),
+            if (_typingInstead)
+              TextField(
+                controller: _typeCtrl,
+                enabled: !locked,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textDirection: session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                decoration: const InputDecoration(hintText: 'عبارت بالا را بنویس'),
+              )
+            else ...[
             Center(
               child: GestureDetector(
-                onTap: locked ? null : () => _toggleMic(session.ttsLanguageTag),
+                onTap: locked || _startingMic ? null : () => _toggleMic(session.ttsLanguageTag),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   width: 92,
@@ -1166,16 +1223,27 @@ class _LessonScreenState extends State<LessonScreen> {
             const SizedBox(height: 12),
             Text(
               _sttListening
-                  ? 'در حال گوش دادن... با صدای واضح بگو 🎙️'
+                  ? (_sttHeard.isEmpty ? 'دارم گوش می‌دم…' : _sttHeard)
                   : _micError ?? (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium,
             ),
+            ],
             const SizedBox(height: 10),
             Center(
               child: TextButton(
-                onPressed: locked ? null : () => ctrl.submitAnswer(ex.targetText, forceCorrect: true),
-                child: const Text('الان نمی‌تونم صحبت کنم (رد کردن)'),
+                onPressed: locked || _startingMic ? null : () {
+                  _speechRequest++;
+                  if (_sttListening) unawaited(_stt.cancel());
+                  setState(() {
+                    _typingInstead = !_typingInstead;
+                    _sttListening = false;
+                    _sttHeard = '';
+                    _micError = null;
+                    _typeCtrl.clear();
+                  });
+                },
+                child: Text(_typingInstead ? 'با میکروفون تمرین کن' : 'الان نمی‌تونم صحبت کنم، می‌نویسم'),
               ),
             ),
           ],
@@ -1266,14 +1334,15 @@ class _LessonScreenState extends State<LessonScreen> {
               : () => ctrl.submitAnswer(_typeCtrl.text.trim()),
         );
       case SpeakingExercise():
+        final answer = (_typingInstead ? _typeCtrl.text : _sttHeard).trim();
         return TactileButton(
-          text: _sttHeard.trim().isNotEmpty ? 'بررسی تلفظ 🎙️' : 'گفتم! ادامه بده',
-          onPressed: _sttListening
+          text: _typingInstead ? 'بررسی نوشته' : 'بررسی گفتار',
+          onPressed: _startingMic || _sttListening || answer.isEmpty
               ? null
-              : () => ctrl.submitAnswer(
-                    _sttHeard.trim().isNotEmpty ? _sttHeard.trim() : ex.targetText,
-                    forceCorrect: _sttHeard.trim().isEmpty,
-                  ),
+              : () {
+                  _speechRequest++;
+                  ctrl.submitAnswer(answer);
+                },
         );
       case ImageSelectExercise():
       case ChatCompleteExercise():

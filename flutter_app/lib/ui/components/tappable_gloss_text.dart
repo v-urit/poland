@@ -1,3 +1,4 @@
+import '../../data/curriculum/answer_grader.dart';
 import 'package:flutter/material.dart';
 import '../../data/curriculum/word_hint_resolver.dart';
 import '../../system/audio_feedback_manager.dart';
@@ -16,6 +17,7 @@ class TappableGlossText extends StatefulWidget {
   final Map<String, List<String>>? localOverrides;
   final Color? underlineColor;
   final bool enabled;
+  final String? transcript;
 
   const TappableGlossText({
     super.key,
@@ -26,6 +28,7 @@ class TappableGlossText extends StatefulWidget {
     this.localOverrides,
     this.underlineColor,
     this.enabled = true,
+    this.transcript,
   });
 
   @override
@@ -112,6 +115,9 @@ class _TappableGlossTextState extends State<TappableGlossText> {
       courseId: widget.courseId,
       localOverrides: widget.localOverrides,
     );
+    final spoken = widget.transcript == null ? const <int>{} :
+        AnswerGrader.spokenPieces(pieces.map((e) => e.display).toList(), widget.transcript!);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 170);
     final baseStyle = widget.textStyle ?? context.tt.titleLarge ?? const TextStyle(fontSize: 18);
     final isRtl = widget.courseId == 'ar';
     final dotColor = widget.underlineColor ??
@@ -130,7 +136,24 @@ class _TappableGlossTextState extends State<TappableGlossText> {
         runSpacing: 4,
         children: [
           for (var i = 0; i < pieces.length; i++)
-            _buildPiece(context, i, pieces[i], baseStyle, dotColor, activeColor),
+            if (widget.transcript == null)
+              _buildPiece(context, i, pieces[i], baseStyle, dotColor, activeColor)
+            else
+              AnimatedScale(
+                scale: spoken.contains(i) ? 1.05 : 1,
+                curve: Curves.easeOutCubic,
+                duration: duration,
+                child: AnimatedContainer(
+                  duration: duration,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    color: spoken.contains(i) ? context.cs.primaryContainer : Colors.transparent,
+                  ),
+                  child: _buildPiece(context, i, pieces[i],
+                      spoken.contains(i) ? baseStyle.copyWith(color: context.cs.onPrimaryContainer) : baseStyle,
+                      dotColor, activeColor),
+                ),
+              ),
         ],
       ),
     );

@@ -487,14 +487,18 @@ void main() {
       scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first,
     );
     expect(find.text('خوراک و نوشیدنی'), findsOneWidget);
-    expect(find.textContaining('هر یونیت 50٪'), findsAtLeastNWidgets(1));
+    final food = mainCtrl.unifiedPathFor('en', CourseLevel.basic)!.topicGroups
+        .firstWhere((g) => g.titleFa == 'خوراک و نوشیدنی');
+    expect(food.unitCount, 8);
+    final share = (100 / food.unitCount).round();
+    expect(find.textContaining('هر یونیت $share٪'), findsAtLeastNWidgets(1));
     expect(find.textContaining('انتخاب همه درس‌های یونیت'), findsNothing);
 
     // Expand topic "خوراک و نوشیدنی" and verify ONLY Units appear (no lessons)
     await tester.tap(find.text('خوراک و نوشیدنی'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.textContaining('سهم 50٪ از موضوع'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('سهم $share٪ از موضوع'), findsAtLeastNWidgets(1));
     expect(find.textContaining('از ۴ دور'), findsNothing);
     expect(find.textContaining('درس 1:'), findsNothing);
     await _capturePng(tester, appKey, '../.visual_checks/r1_curriculum_topics_units.png');

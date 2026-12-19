@@ -1099,7 +1099,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${toPersianDigits(unifiedPath.levelEntries.length)} واژه · ${toPersianDigits(unifiedPath.vocabUnits.length)} یونیت موضوعی · ۸ واژه در هر درس',
+                    '${toPersianDigits(unifiedPath.levelEntries.length)} واژه · ${toPersianDigits(unifiedPath.vocabUnits.length)} یونیت موضوعی · تا ۴ واژهٔ تازه در هر درس',
                     style: context.tt.labelSmall?.copyWith(
                       color: context.cs.onSurfaceVariant,
                     ),

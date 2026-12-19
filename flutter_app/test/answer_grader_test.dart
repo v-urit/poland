@@ -6,6 +6,19 @@ import 'package:poland/data/models/models.dart';
 import 'package:poland/utils/answer_normalizer.dart';
 
 void main() {
+  test('Speaking requires the complete ordered utterance', () {
+    const prompt = SpeakingExercise(id: 's', promptFa: '', targetText: 'Tea or coffee?',
+        meaningFa: 'چای یا قهوه؟', grammarTipFa: '');
+    bool accepted(String input) => AnswerGrader.grade(
+        exercise: prompt, userAnswer: input, courseId: 'en').isCorrect;
+    expect(accepted('TEA or coffee'), isTrue);
+    for (final input in ['', 'tea', 'coffee or tea', 'tea coffee', 'tea or coffee please']) {
+      expect(accepted(input), isFalse);
+    }
+    expect(AnswerGrader.spokenPieces(['Tee', ' ', 'und', ' ', 'Tee!'], 'tee und'), {0, 2});
+    expect(AnswerGrader.spokenPieces(['你好', '世界'], '你 好'), {0});
+    expect(AnswerGrader.spokenPieces(['مَاء', 'بَارِد'], 'ماء بارد'), {0, 1});
+  });
   group('normalizeAnswer Persian & multi-script robustness', () {
     test('unifies Persian ZWNJ, spacing after می, and Yeh/Waw variants', () {
       expect(normalizeAnswer('می‌خواهم'), normalizeAnswer('میخواهم'));
