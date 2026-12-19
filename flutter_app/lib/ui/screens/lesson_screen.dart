@@ -1,4 +1,3 @@
-import 'package:permission_handler/permission_handler.dart';
 import '../components/tappable_gloss_text.dart';
 import 'dart:async';
 import 'dart:math';
@@ -57,23 +56,6 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   bool _startingMic = false;
   String? _micError;
   int _speechRequest = 0;
-  static const _offline = MethodChannel('ir.mestra.app/offline');
-  bool _local = false;
-  bool _hasLocalEngine = false;
-  bool _useDevice = false;
-  late final Future<bool> _engineCheck;
-
-  Future<bool> _checkEngine() async {
-    try {
-      final installed = await _offline.invokeMethod<bool>('available') ?? false;
-      if (mounted && installed) setState(() => _hasLocalEngine = true);
-      return installed;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
-  }
   bool _finalizing = false;
   Timer? _finishTimeout;
 
@@ -81,38 +63,14 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _engineCheck = _checkEngine();
-    _offline.setMethodCallHandler((call) async {
-      final args = call.arguments as Map;
-      if (!mounted || !_local || args['id'] != _speechRequest) return;
-      setState(() {
-        if (call.method == 'listening') {
-          _startingMic = false;
-          _sttListening = true;
-        } else if (call.method == 'partial') {
-          _sttHeard = args['text'] as String;
-        } else {
-          _finishTimeout?.cancel();
-          _startingMic = _sttListening = _finalizing = false;
-          _sttHeard = args['text'] as String;
-          if (call.method == 'error') {
-            _micError = 'ضبط آفلاین انجام نشد. دوباره تلاش کن یا بنویس.';
-          } else if (_sttHeard.trim().isEmpty) {
-            _micError = 'صدایی تشخیص داده نشد. دوباره بگو.';
-          }
-        }
-      });
-    });
   }
 
   void _cancelReader() {
     _finishTimeout?.cancel();
-    if (_local) {
-      unawaited(_offline.invokeMethod<void>('cancel'));
-    } else if (_sttListening || _finalizing) {
+    if (_sttListening || _finalizing) {
       unawaited(_stt.cancel());
     }
-    _local = _finalizing = _startingMic = _sttListening = false;
+    _finalizing = _startingMic = _sttListening = false;
   }
 
   @override
@@ -147,7 +105,6 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _offline.setMethodCallHandler(null);
     _typeCtrl.dispose();
     _speechRequest++;
     _cancelReader();
@@ -192,11 +149,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       final active = _speechRequest;
       _awaitFinal();
       try {
-        if (_local) {
-          await _offline.invokeMethod<void>('stop');
-        } else {
-          await _stt.stop();
-        }
+        await _stt.stop();
       } catch (_) {
         if (mounted && active == _speechRequest) {
           setState(() {
@@ -219,25 +172,9 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
     try {
       await AudioFeedbackManager.instance.stopSpeaking();
       if (!current()) return;
-      final local = await _engineCheck && !_useDevice;
-      if (!current()) return;
-      if (local) {
-        final permission = await Permission.microphone.request();
-        if (!current()) return;
-        if (!permission.isGranted) {
-          setState(() => _micError = unavailable);
-          return;
-        }
-        _local = true;
-        await _offline.invokeMethod<void>('start', {
-          'id': request,
-          'lang': langTag.toLowerCase().split(RegExp('[-_]')).first,
-        });
-        return;
-      }
       final ok = await _stt.initialize(
         onError: (_) {
-          if (mounted && !_local && (_sttListening || _finalizing)) {
+          if (mounted && (_sttListening || _finalizing)) {
             setState(() {
               _finalizing = _sttListening = false;
               _micError = unavailable;
@@ -246,7 +183,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
           }
         },
         onStatus: (status) {
-          if (mounted && !_local && _sttListening && (status == 'done' || status == 'notListening')) {
+          if (mounted && _sttListening && (status == 'done' || status == 'notListening')) {
             _awaitFinal();
           }
         },
@@ -290,7 +227,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
         _micError = unavailable;
       });
     } finally {
-      if (current() && !_local) setState(() => _startingMic = false);
+      if (current()) setState(() => _startingMic = false);
     }
   }
 
@@ -1344,30 +1281,12 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                 ),
               ),
             ),
-            if (_hasLocalEngine)
-              SwitchListTile.adaptive(
-                key: const Key('speech_engine'),
-                title: Text(_useDevice ? 'تشخیص گفتار گوشی' : 'تشخیص آفلاین TinyASR'),
-                subtitle: Text(_useDevice
-                    ? 'بسته به تنظیمات گوشی ممکن است صدا برای پردازش آنلاین ارسال شود.'
-                    : 'صدا روی دستگاه پردازش می‌شود. برای امتحان موتور گوشی، این گزینه را خاموش کن.'),
-                value: !_useDevice,
-                onChanged: locked || _startingMic || _sttListening || _finalizing ? null : (offline) {
-                  _speechRequest++;
-                  _cancelReader();
-                  setState(() {
-                    _useDevice = !offline;
-                    _sttHeard = '';
-                    _micError = null;
-                  });
-                },
-              ),
             const SizedBox(height: 12),
             Text(
               _startingMic ? 'آماده‌سازی میکروفون…' :
               _finalizing ? 'بررسی صدای ضبط‌شده…' :
               _sttListening
-                  ? (_sttHeard.isEmpty ? (_local ? 'آفلاین · برای پایان دوباره بزن' : 'دارم گوش می‌دم…') : _sttHeard)
+                  ? (_sttHeard.isEmpty ? 'دارم گوش می‌دم…' : _sttHeard)
                   : _micError ?? (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium,

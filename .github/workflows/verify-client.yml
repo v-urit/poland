@@ -110,24 +110,9 @@ jobs:
           flutter-version: "3.29.3"
           channel: stable
           cache: true
-      - name: Verify the regular flavor excludes private speech binaries and packs
+      - name: Build Android and reject bundled speech models or custom ASR libraries
         working-directory: flutter_app
         run: |
           flutter build apk --debug
           unzip -Z1 build/app/outputs/flutter-apk/app-debug.apk > build/standard-files.txt
-          if grep -E 'libmestra_asr[.]so|assets/tiny/' build/standard-files.txt; then exit 1; fi
-      - name: Compile Android without release credentials
-        working-directory: flutter_app
-        run: |
-          bash tool/offline/build.sh
-          flutter build apk --debug --target-platform android-arm64
-          unzip -l build/app/outputs/flutter-apk/app-debug.apk | grep libmestra_asr.so
-      - name: Probe speech using synthetic audio and silence on Linux
-        working-directory: flutter_app
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng sox
-          root=build/mestra-asr/src
-          cargo build --offline --manifest-path "$root/Cargo.toml" --release --features c-api
-          cc -I"$root/include" tool/offline/probe.c "$root/target/release/libtinyasr.a" -lm -ldl -lpthread -o build/probe
-          python3 tool/offline/probe.py
+          if grep -Ei 'lib[^/]*asr[^/]*[.]so|[.]tzf([.]gz)?$|silero_vad|assets/tiny/' build/standard-files.txt; then exit 1; fi
