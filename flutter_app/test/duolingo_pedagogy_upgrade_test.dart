@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -100,15 +102,38 @@ void main() {
       expect(VisualConceptCatalog.match(targetText: 'full', meaningFa: 'سیر'), isNull);
     });
 
-    testWidgets('Every original artwork tile has a unique valid cell', (tester) async {
+    test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
-      expect(cells.values.toSet(), Set.of(List.generate(VectorObjectArt.columns * VectorObjectArt.rows, (i) => i)));
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Wrap(children: [
-        for (final id in cells.keys) VectorObjectArt(concept: id, size: 44),
-      ]))));
-      await tester.pumpAndSettle();
-      expect(find.byType(Image), findsNWidgets(48));
-      expect(tester.takeException(), isNull);
+      expect(cells.keys.toSet(), VisualConceptId.values.toSet());
+      expect(cells.values.toSet(), List.generate(496, (i) => i).toSet());
+      final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
+      expect(paths, hasLength(8));
+      for (final path in paths) {
+        final bytes = await rootBundle.load(path);
+        final codec = await ui.instantiateImageCodec(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+        final image = (await codec.getNextFrame()).image;
+        final featured = path.endsWith('vocabulary.webp');
+        expect(image.width, featured ? 1536 : 1280);
+        expect(image.height, featured ? 1152 : 1280);
+        image.dispose();
+        codec.dispose();
+      }
+    });
+
+    testWidgets('Every page renders from its first through last cell', (tester) async {
+      final cells = VectorObjectArt.artwork;
+      final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
+      for (final path in paths) {
+        final ids = cells.keys.where((id) => VectorObjectArt.assetFor(cells[id]!) == path);
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: Wrap(children: [
+          for (final id in ids) VectorObjectArt(concept: id, size: 44),
+        ]))));
+        await tester.pumpAndSettle();
+        expect(find.byType(Image), findsNWidgets(ids.length));
+        expect(tester.takeException(), isNull);
+      }
     });
 
     test('Pictograms use the complete meaning and avoid cross-language false positives', () {
