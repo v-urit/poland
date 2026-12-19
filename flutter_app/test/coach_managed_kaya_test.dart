@@ -362,14 +362,14 @@ void main() {
     final unified = DynamicVocabPathBuilder.build(
       courseId: 'en',
       section: a1Section,
-      levelEntries: entries,
+      levelEntries: entries.where((e) => e.topicFa == entries.first.topicFa).take(16).toList(),
     );
 
     final topics = CoachCurriculumContextBuilder.buildTopicNodes(
       a1Section,
       unifiedPath: unified,
     );
-    // Find a 2-unit topic (e.g., خوراک و نوشیدنی has 60 words -> 2 units -> 50% each)
+    // Find a 2-unit topic (e.g., خوراک و نوشیدنی has 16 words -> 2 units -> 50% each)
     final twoUnitTopic = topics.firstWhere((t) => t.units.length == 2);
     expect(twoUnitTopic.perUnitPercent, 50);
 

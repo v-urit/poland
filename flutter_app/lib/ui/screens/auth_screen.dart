@@ -397,6 +397,16 @@ class _AuthScreenState extends State<AuthScreen> {
       key: const ValueKey('otp_step_phone'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.asModal) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('guest_entry'),
+            onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
+            icon: const Icon(Icons.person_outline_rounded),
+            label: const Text('ورود به عنوان مهمان'),
+          ),
+        ],
+        const SizedBox(height: 12),
         Row(
           children: [
             Container(
@@ -483,15 +493,7 @@ class _AuthScreenState extends State<AuthScreen> {
             );
           },
         ),
-        if (!widget.asModal) ...[
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const Key('guest_entry'),
-            onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
-            icon: const Icon(Icons.person_outline_rounded),
-            label: const Text('ورود به عنوان مهمان'),
-          ),
-        ],
+
       ],
     );
   }

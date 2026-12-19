@@ -99,7 +99,7 @@ void main() {
 
     expect(ctrl.activeSession, isNotNull);
     expect(ctrl.activeSession!.exercises.length, inInclusiveRange(12, 16));
-    expect(ctrl.activeSession!.dynamicVocabEntries.length, 8);
+    expect(ctrl.activeSession!.dynamicVocabEntries.length, 4);
   });
 
   testWidgets('ProfileScreen renders Smart 50 MB Audio Cache card cleanly', (tester) async {

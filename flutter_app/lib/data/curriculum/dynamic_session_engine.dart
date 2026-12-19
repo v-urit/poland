@@ -306,7 +306,12 @@ class DynamicSessionEngine {
     final wave2 = entries.length > split ? entries.sublist(split) : const <CefrVocabEntry>[];
 
     // Wave 1: introduce first 4 words -> immediate check -> matching pairs
+    final cumulative = lesson.unitId.endsWith('_focus') && wave2.isNotEmpty;
     for (var i = 0; i < wave1.length; i++) {
+      if (cumulative) {
+        out.add(_makeReverseMc('${lesson.id}_recall_$i', wave1[i], targetPool, targetToFaMap, courseId, rng));
+        continue;
+      }
       out.add(_makeIntro('${lesson.id}_r1_intro_$i', wave1[i], i + 1, entries.length));
     }
     out.add(_makeForwardMc('${lesson.id}_r1_mc_0', wave1.first, faPool, courseId, rng));
@@ -316,7 +321,7 @@ class DynamicSessionEngine {
           id: '${lesson.id}_r1_match_1',
           promptFa: 'واژه‌های بخش اول را با معنی فارسی جفت کن:',
           pairs: wave1.map((e) => (e.word, e.meaningFa)).toList(growable: false),
-          grammarTipFa: 'تلفظ و معنی هر ۴ واژه اول را مرور کن.',
+          grammarTipFa: 'تلفظ و معنی واژه‌ها را مرور کن.',
         ),
       );
     }
@@ -334,10 +339,18 @@ class DynamicSessionEngine {
             id: '${lesson.id}_r1_match_2',
             promptFa: 'واژه‌های بخش دوم را با معنی فارسی جفت کن:',
             pairs: wave2.map((e) => (e.word, e.meaningFa)).toList(growable: false),
-            grammarTipFa: 'عالی! هر ۸ واژه جدید درس را شناختی.',
+            grammarTipFa: 'حالا واژه‌های تازه را با قبلی‌ها تمرین کن.',
           ),
         );
       }
+    }
+
+    if (wave2.isEmpty && lesson.unitId.endsWith('_focus')) {
+      out.add(_makeImageSelect('${lesson.id}_picture', entries, courseId, rng) ??
+          _makeReverseMc('${lesson.id}_recall', entries.last, targetPool, targetToFaMap, courseId, rng));
+      out.add(_makeTileSpelling('${lesson.id}_spell', entries.last, courseId, rng));
+      out.add(_makeListening('${lesson.id}_listen', entries.first, faPool, courseId, rng));
+      out.add(_makeSpeaking('${lesson.id}_voice', entries[entries.length ~/ 2]));
     }
 
     // Listening + Contextual Example check
@@ -621,7 +634,16 @@ class DynamicSessionEngine {
       out.add(_makeTyping('${lesson.id}_m_type_1', sample[1], guidedHint: true, courseId: courseId));
     }
     out.add(_makeSentenceOrSpellingBank('${lesson.id}_m_wb_0', sample.last, targetPool, courseId, rng));
-    out.add(_makeSpeaking('${lesson.id}_m_spk_0', sample[sample.length ~/ 2]));
+    final line = sample.firstWhere(
+      (e) => e.exampleTarget.trim().isNotEmpty && e.exampleFa.trim().isNotEmpty &&
+          e.exampleTarget.length <= 72 && e.exampleTarget.toLowerCase().contains(e.word.toLowerCase()),
+      orElse: () => sample.first,
+    );
+    final id = '${lesson.id}_m_spk_0';
+    out.add(line.exampleTarget.trim().isEmpty || line.exampleFa.trim().isEmpty || line.exampleTarget.length > 72
+        ? _makeSpeaking(id, line)
+        : SpeakingExercise(id: id, promptFa: 'جمله را با صدای بلند بخوان',
+            targetText: line.exampleTarget, meaningFa: line.exampleFa, grammarTipFa: _buildTip(line)));
 
     // 2 Weak-word reviews
     _appendWeakReviews(

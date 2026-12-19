@@ -65,7 +65,7 @@ void main() {
     expect(AppPreferences.isSessionTokenActive(buildJwt({'sub': 'u1', 'exp': futureExp}), now: now), isTrue);
   });
 
-  test('PolandController strictly requires an active session even when onboarding_done was set', () async {
+  testWidgets('Guest entry works without a session or subscription', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_done': true,
       'auth_token': '',
@@ -77,7 +77,14 @@ void main() {
 
     expect(ctrl.settings.isSignedIn, isFalse);
     expect(ctrl.shouldShowAuthOnboarding, isTrue);
-    ctrl.enterGuest();
+    await tester.pumpWidget(ChangeNotifierProvider<PolandController>.value(
+      value: ctrl,
+      child: MaterialApp(theme: PolandTheme.light(), home: const AuthScreen()),
+    ));
+    final guest = find.byKey(const Key('guest_entry'));
+    await tester.ensureVisible(guest);
+    await tester.tap(guest);
+    await tester.pump();
     expect(ctrl.shouldShowAuthOnboarding, isFalse);
     expect(ctrl.settings.isSignedIn, isFalse);
     expect(ctrl.unlimitedHearts, isFalse);

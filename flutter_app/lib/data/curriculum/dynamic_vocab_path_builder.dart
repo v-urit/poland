@@ -85,13 +85,13 @@ class UnifiedLevelPath {
 }
 
 /// Deterministic builder that transforms a CEFR level's vocabulary shard into
-/// Duolingo-style 6-node thematic units (5 lessons x 8 new words + 1 Unit Mastery Review)
+/// Short thematic units with cumulative practice and a final review
 /// appended seamlessly after the level's curated Grammar & Conversation core units.
 class DynamicVocabPathBuilder {
   DynamicVocabPathBuilder._();
 
-  static const int wordsPerLesson = 8;
-  static const int vocabLessonsPerUnit = 5; // 5 x 8 = 40 words + 1 Mastery Review = 6 nodes/unit
+  static const int newWords = 4;
+  static const int maxWordsPerUnit = 2 * newWords;
 
   static const _lessonIcons = <LessonIconType>[
     LessonIconType.star,
@@ -144,7 +144,7 @@ class DynamicVocabPathBuilder {
         ? coreUnits.map((u) => u.number).reduce((a, b) => a > b ? a : b) + 1
         : 1;
 
-    const maxWordsPerUnit = wordsPerLesson * vocabLessonsPerUnit; // 40 words
+
 
     for (var topicIdx = 0; topicIdx < topicOrder.length; topicIdx++) {
       final topicName = topicOrder[topicIdx];
@@ -160,18 +160,19 @@ class DynamicVocabPathBuilder {
         final sliceEnd = (sliceStart + maxWordsPerUnit).clamp(0, topicWords.length);
         final unitWords = topicWords.sublist(sliceStart, sliceEnd);
 
-        final unitId = 'dv_${courseId}_${levelCode}_t${topicIdx + 1}_p${partIdx + 1}';
+        // A previous 40-word unit had five lessons of eight words each.
+        // Keep the completion key for the same eight words, never another topic slice.
+        final legacyId = 'dv_${courseId}_${levelCode}_t${topicIdx + 1}_p${partIdx ~/ 5 + 1}_l${partIdx % 5 + 1}';
+        final unitId = '${legacyId}_focus';
         final lessons = <LessonItem>[];
-
-        final lessonCount = (unitWords.length / wordsPerLesson).ceil();
+        final lessonCount = (unitWords.length / newWords).ceil();
         for (var lIdx = 0; lIdx < lessonCount; lIdx++) {
-          final wStart = lIdx * wordsPerLesson;
-          final wEnd = (wStart + wordsPerLesson).clamp(0, unitWords.length);
-          final chunk = unitWords.sublist(wStart, wEnd);
-          final lessonId = '${unitId}_l${lIdx + 1}';
-
-          final samplePreview = chunk.take(2).map((e) => e.word).join('، ');
-          final lessonTitle = 'درس ${lIdx + 1}: $samplePreview';
+          final start = lIdx * newWords;
+          final wEnd = (start + newWords).clamp(0, unitWords.length);
+          final chunk = unitWords.sublist(0, wEnd);
+          final lessonId = lIdx == lessonCount - 1 ? legacyId : '${legacyId}_intro';
+          final preview = chunk.skip(start).take(2).map((e) => e.word).join('، ');
+          final lessonTitle = lIdx == 0 ? 'آشنایی با $preview' : 'مرور و کاربرد · $preview';
 
           lessons.add(
             LessonItem(
@@ -184,7 +185,7 @@ class DynamicVocabPathBuilder {
               exercises: const [], // Dynamically generated on session start!
               isDynamicVocab: true,
               cefrLevelCode: levelCode,
-              vocabStartIndex: sliceStart + wStart,
+              vocabStartIndex: sliceStart,
               vocabEndIndex: sliceStart + wEnd,
             ),
           );
