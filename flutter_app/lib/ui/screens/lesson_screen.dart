@@ -1,3 +1,4 @@
+import 'package:permission_handler/permission_handler.dart';
 import '../components/tappable_gloss_text.dart';
 import 'dart:async';
 import 'dart:math';
@@ -29,7 +30,7 @@ class LessonScreen extends StatefulWidget {
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
-class _LessonScreenState extends State<LessonScreen> {
+class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver {
   String _lastExerciseId = '';
 
   // Per-exercise local input states
@@ -56,18 +57,90 @@ class _LessonScreenState extends State<LessonScreen> {
   bool _startingMic = false;
   String? _micError;
   int _speechRequest = 0;
+  static const _offline = MethodChannel('ir.mestra.app/offline');
+  bool _local = false;
+  bool _finalizing = false;
+  Timer? _finishTimeout;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _offline.setMethodCallHandler((call) async {
+      final args = call.arguments as Map;
+      if (!mounted || !_local || args['id'] != _speechRequest) return;
+      setState(() {
+        if (call.method == 'listening') {
+          _startingMic = false;
+          _sttListening = true;
+        } else if (call.method == 'partial') {
+          _sttHeard = args['text'] as String;
+        } else {
+          _finishTimeout?.cancel();
+          _startingMic = _sttListening = _finalizing = false;
+          _sttHeard = args['text'] as String;
+          if (call.method == 'error') {
+            _micError = 'ضبط آفلاین انجام نشد. دوباره تلاش کن یا بنویس.';
+          } else if (_sttHeard.trim().isEmpty) {
+            _micError = 'صدایی تشخیص داده نشد. دوباره بگو.';
+          }
+        }
+      });
+    });
+  }
+
+  void _cancelReader() {
+    _finishTimeout?.cancel();
+    if (_local) {
+      unawaited(_offline.invokeMethod<void>('cancel'));
+    } else if (_sttListening || _finalizing) {
+      unawaited(_stt.cancel());
+    }
+    _local = _finalizing = _startingMic = _sttListening = false;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && (_startingMic || _sttListening || _finalizing)) {
+      _speechRequest++;
+      setState(() {
+        _cancelReader();
+        _sttHeard = '';
+      });
+    }
+  }
+
+  void _awaitFinal() {
+    final request = _speechRequest;
+    _finishTimeout?.cancel();
+    _finishTimeout = Timer(const Duration(seconds: 6), () {
+      if (!mounted || request != _speechRequest || !_finalizing) return;
+      _speechRequest++;
+      setState(() {
+        _cancelReader();
+        _micError = 'نتیجهٔ نهایی نرسید. یک بار دیگر بگو.';
+        _sttHeard = '';
+      });
+    });
+    setState(() {
+      _sttListening = false;
+      _finalizing = true;
+    });
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _offline.setMethodCallHandler(null);
     _typeCtrl.dispose();
     _speechRequest++;
-    if (_sttListening) unawaited(_stt.cancel());
+    _cancelReader();
     super.dispose();
   }
 
   void _resetForExercise(Exercise ex) {
     _speechRequest++;
-    if (_sttListening) unawaited(_stt.cancel());
+    _cancelReader();
     _micError = null;
     _typingInstead = false;
     _startingMic = false;
@@ -93,21 +166,29 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   void _speak(String text, String langTag, {bool slow = false}) {
+    if (_startingMic || _sttListening || _finalizing) return;
     AudioFeedbackManager.instance.speak(text, languageTag: langTag, slow: slow);
   }
 
   Future<void> _toggleMic(String langTag) async {
-    if (_startingMic) return;
+    if (_startingMic || _finalizing) return;
     if (_sttListening) {
       final active = _speechRequest;
+      _awaitFinal();
       try {
-        await _stt.stop();
+        if (_local) {
+          await _offline.invokeMethod<void>('stop');
+        } else {
+          await _stt.stop();
+        }
       } catch (_) {
         if (mounted && active == _speechRequest) {
-          setState(() => _micError = 'ضبط متوقف نشد. دوباره تلاش کن.');
+          setState(() {
+            _cancelReader();
+            _sttHeard = '';
+            _micError = 'ضبط متوقف نشد. دوباره تلاش کن.';
+          });
         }
-      } finally {
-        if (mounted && active == _speechRequest) setState(() => _sttListening = false);
       }
       return;
     }
@@ -122,19 +203,40 @@ class _LessonScreenState extends State<LessonScreen> {
     try {
       await AudioFeedbackManager.instance.stopSpeaking();
       if (!current()) return;
+      var local = false;
+      try {
+        local = await _offline.invokeMethod<bool>('available') ?? false;
+      } on MissingPluginException {
+        // Other platforms use their installed recognizer.
+      }
+      if (!current()) return;
+      if (local) {
+        final permission = await Permission.microphone.request();
+        if (!current()) return;
+        if (!permission.isGranted) {
+          setState(() => _micError = unavailable);
+          return;
+        }
+        _local = true;
+        await _offline.invokeMethod<void>('start', {
+          'id': request,
+          'lang': langTag.toLowerCase().split(RegExp('[-_]')).first,
+        });
+        return;
+      }
       final ok = await _stt.initialize(
         onError: (_) {
-          if (mounted && _sttListening) {
+          if (mounted && !_local && (_sttListening || _finalizing)) {
             setState(() {
-              _sttListening = false;
+              _finalizing = _sttListening = false;
               _micError = unavailable;
               _sttHeard = '';
             });
           }
         },
         onStatus: (status) {
-          if (mounted && _sttListening && (status == 'done' || status == 'notListening')) {
-            setState(() => _sttListening = false);
+          if (mounted && !_local && _sttListening && (status == 'done' || status == 'notListening')) {
+            _awaitFinal();
           }
         },
       );
@@ -158,21 +260,26 @@ class _LessonScreenState extends State<LessonScreen> {
       await _stt.listen(
         listenOptions: SpeechListenOptions(localeId: locale, partialResults: true),
         onResult: (res) {
-          if (!current()) return;
+          if (!current() || !(_sttListening || _finalizing)) return;
           setState(() {
             _sttHeard = res.recognizedWords;
-            if (res.finalResult) _sttListening = false;
+            if (res.finalResult) {
+              _finishTimeout?.cancel();
+              _finalizing = _sttListening = false;
+              if (_sttHeard.trim().isEmpty) _micError = 'صدایی تشخیص داده نشد. دوباره بگو.';
+            }
           });
         },
       );
     } catch (_) {
       if (!current()) return;
       setState(() {
-        _sttListening = false;
+        _cancelReader();
+        _sttHeard = '';
         _micError = unavailable;
       });
     } finally {
-      if (current()) setState(() => _startingMic = false);
+      if (current() && !_local) setState(() => _startingMic = false);
     }
   }
 
@@ -1222,8 +1329,10 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
             const SizedBox(height: 12),
             Text(
+              _startingMic ? 'آماده‌سازی میکروفون…' :
+              _finalizing ? 'بررسی صدای ضبط‌شده…' :
               _sttListening
-                  ? (_sttHeard.isEmpty ? 'دارم گوش می‌دم…' : _sttHeard)
+                  ? (_sttHeard.isEmpty ? (_local ? 'آفلاین · برای پایان دوباره بزن' : 'دارم گوش می‌دم…') : _sttHeard)
                   : _micError ?? (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium,
@@ -1234,7 +1343,7 @@ class _LessonScreenState extends State<LessonScreen> {
               child: TextButton(
                 onPressed: locked || _startingMic ? null : () {
                   _speechRequest++;
-                  if (_sttListening) unawaited(_stt.cancel());
+                  _cancelReader();
                   setState(() {
                     _typingInstead = !_typingInstead;
                     _sttListening = false;
@@ -1337,7 +1446,7 @@ class _LessonScreenState extends State<LessonScreen> {
         final answer = (_typingInstead ? _typeCtrl.text : _sttHeard).trim();
         return TactileButton(
           text: _typingInstead ? 'بررسی نوشته' : 'بررسی گفتار',
-          onPressed: _startingMic || _sttListening || answer.isEmpty
+          onPressed: _startingMic || _sttListening || _finalizing || answer.isEmpty
               ? null
               : () {
                   _speechRequest++;

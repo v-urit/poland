@@ -10,6 +10,12 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var offline: OfflineReader? = null
+
+    override fun onStop() {
+        offline?.cancel()
+        super.onStop()
+    }
     companion object {
         private const val ICON_CHANNEL = "com.example.poland/dynamic_icon"
         private const val MYKET_CHANNEL = "ir.mestra.app/myket"
@@ -27,6 +33,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        offline = OfflineReader(applicationContext, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.mestra.app/offline"))
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ICON_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "setIconStage") {
