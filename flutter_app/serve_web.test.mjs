@@ -84,13 +84,18 @@ test('every Flutter HD asset matches its offline shard and size', () => {
   const dir = new URL('../backend/internal/transport/http/artpacks/', import.meta.url);
   const manifest = fs.readFileSync(new URL('./lib/system/art_index.dart', import.meta.url), 'utf8');
   const expected = new Map([...manifest.matchAll(/'([0-9a-f]{64})', (\d+)/g)].map(m => [m[1], Number(m[2])]));
-  assert.equal(expected.size, 560);
+  assert.equal(expected.size, 624);
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.pack'))) {
     const bytes = fs.readFileSync(new URL(file, dir));
     for (let i = 0; i < bytes.length;) {
       const size = bytes.readUInt32LE(i + 4) + 8;
       const key = createHash('sha256').update(bytes.subarray(i, i + size)).digest('hex');
       assert.equal(expected.get(key), size, file);
+      const kind = bytes.toString('ascii', i + 12, i + 16);
+      assert.ok(kind === 'VP8X' || kind === 'VP8 ', file);
+      const width = kind === 'VP8X' ? bytes.readUIntLE(i + 24, 3) + 1 : bytes.readUInt16LE(i + 26);
+      const height = kind === 'VP8X' ? bytes.readUIntLE(i + 27, 3) + 1 : bytes.readUInt16LE(i + 28);
+      assert.deepEqual([width, height], [720, 720], file);
       expected.delete(key);
       i += size;
     }

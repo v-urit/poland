@@ -580,6 +580,70 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.flour: 557, // آرد
     VisualConceptId.cookingOil: 558, // روغن خوراکی
     VisualConceptId.fruit: 559, // میوه
+    VisualConceptId.mother: 560, // مادر
+    VisualConceptId.father: 561, // پدر
+    VisualConceptId.guest: 562, // مهمان
+    VisualConceptId.author: 563, // نویسنده
+    VisualConceptId.actor: 564, // بازیگر
+    VisualConceptId.singer: 565, // خواننده
+    VisualConceptId.surgeon: 566, // جراح
+    VisualConceptId.pharmacist: 567, // داروساز
+    VisualConceptId.architect: 568, // معمار
+    VisualConceptId.electrician: 569, // برق‌کار
+    VisualConceptId.accountant: 570, // حسابدار
+    VisualConceptId.seller: 571, // فروشنده
+    VisualConceptId.passenger: 572, // مسافر
+    VisualConceptId.pedestrian: 573, // عابر پیاده
+    VisualConceptId.customer: 574, // مشتری
+    VisualConceptId.orchestra: 575, // ارکستر
+    VisualConceptId.head: 576, // سر
+    VisualConceptId.hair: 577, // مو
+    VisualConceptId.knee: 578, // زانو
+    VisualConceptId.neck: 579, // گردن
+    VisualConceptId.finger: 580, // انگشت
+    VisualConceptId.beard: 581, // ریش
+    VisualConceptId.abdomen: 582, // شکم
+    VisualConceptId.spine: 583, // ستون فقرات
+    VisualConceptId.liver: 584, // کبد
+    VisualConceptId.kidney: 585, // کلیه
+    VisualConceptId.stomach: 586, // معده
+    VisualConceptId.headache: 587, // سردرد
+    VisualConceptId.jamJar: 588, // مربا
+    VisualConceptId.vinegar: 589, // سرکه
+    VisualConceptId.almond: 590, // بادام
+    VisualConceptId.mint: 591, // نعناع
+    VisualConceptId.cinnamon: 592, // دارچین
+    VisualConceptId.cabbage: 593, // کلم
+    VisualConceptId.sauce: 594, // سس
+    VisualConceptId.lunch: 595, // ناهار
+    VisualConceptId.dinner: 596, // شام
+    VisualConceptId.napkin: 597, // دستمال سفره
+    VisualConceptId.wall: 598, // دیوار
+    VisualConceptId.yard: 599, // حیاط
+    VisualConceptId.hallway: 600, // راهرو
+    VisualConceptId.drawer: 601, // کشو
+    VisualConceptId.vacuumCleaner: 602, // جاروبرقی
+    VisualConceptId.microwave: 603, // مایکروویو
+    VisualConceptId.bottle: 604, // بطری
+    VisualConceptId.pocket: 605, // جیب
+    VisualConceptId.button: 606, // دکمه
+    VisualConceptId.eraser: 607, // پاک‌کن
+    VisualConceptId.helmet: 608, // کلاه ایمنی
+    VisualConceptId.seatbelt: 609, // کمربند ایمنی
+    VisualConceptId.postcard: 610, // کارت‌پستال
+    VisualConceptId.robot: 611, // ربات
+    VisualConceptId.hill: 612, // تپه
+    VisualConceptId.valley: 613, // دره
+    VisualConceptId.glacier: 614, // یخچال طبیعی
+    VisualConceptId.hail: 615, // تگرگ
+    VisualConceptId.drought: 616, // خشکسالی
+    VisualConceptId.branchTwig: 617, // شاخه درخت
+    VisualConceptId.summer: 618, // تابستان
+    VisualConceptId.winter: 619, // زمستان
+    VisualConceptId.tunnel: 620, // تونل
+    VisualConceptId.cableCar: 621, // تله‌کابین
+    VisualConceptId.swimmingPool: 622, // استخر
+    VisualConceptId.zoo: 623, // باغ‌وحش
   };
   final VisualConceptId concept;
   final double size;

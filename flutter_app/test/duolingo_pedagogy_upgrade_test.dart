@@ -123,6 +123,12 @@ void main() {
       expect(VisualConceptCatalog.match(meaningFa: 'برنامه خرید کردن'), isNull);
     });
 
+    test('Additional illustrated words resolve from the shared Persian gloss', () {
+      for (final id in VisualConceptId.values.skip(560)) {
+        expect(VisualConceptCatalog.match(meaningFa: id.defaultLabelFa), id);
+      }
+    });
+
     test('Every HD image has a distinct content address', () {
       expect(artIndex.keys.toSet(), VisualConceptId.values.toSet());
       expect(artIndex.values.map((item) => item.$1).toSet().length, artIndex.length);
@@ -162,9 +168,9 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(560, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(624, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(9));
+      expect(paths, hasLength(10));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(
