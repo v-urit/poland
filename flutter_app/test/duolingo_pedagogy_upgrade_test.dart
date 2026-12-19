@@ -168,9 +168,9 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(624, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(842, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(10));
+      expect(paths, hasLength(14));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(
