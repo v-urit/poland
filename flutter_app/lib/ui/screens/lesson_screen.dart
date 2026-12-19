@@ -59,6 +59,21 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   int _speechRequest = 0;
   static const _offline = MethodChannel('ir.mestra.app/offline');
   bool _local = false;
+  bool _hasLocalEngine = false;
+  bool _useDevice = false;
+  late final Future<bool> _engineCheck;
+
+  Future<bool> _checkEngine() async {
+    try {
+      final installed = await _offline.invokeMethod<bool>('available') ?? false;
+      if (mounted && installed) setState(() => _hasLocalEngine = true);
+      return installed;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
   bool _finalizing = false;
   Timer? _finishTimeout;
 
@@ -66,6 +81,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _engineCheck = _checkEngine();
     _offline.setMethodCallHandler((call) async {
       final args = call.arguments as Map;
       if (!mounted || !_local || args['id'] != _speechRequest) return;
@@ -203,12 +219,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
     try {
       await AudioFeedbackManager.instance.stopSpeaking();
       if (!current()) return;
-      var local = false;
-      try {
-        local = await _offline.invokeMethod<bool>('available') ?? false;
-      } on MissingPluginException {
-        // Other platforms use their installed recognizer.
-      }
+      final local = await _engineCheck && !_useDevice;
       if (!current()) return;
       if (local) {
         final permission = await Permission.microphone.request();
@@ -1333,6 +1344,24 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                 ),
               ),
             ),
+            if (_hasLocalEngine)
+              SwitchListTile.adaptive(
+                key: const Key('speech_engine'),
+                title: Text(_useDevice ? 'تشخیص گفتار گوشی' : 'تشخیص آفلاین TinyASR'),
+                subtitle: Text(_useDevice
+                    ? 'بسته به تنظیمات گوشی ممکن است صدا برای پردازش آنلاین ارسال شود.'
+                    : 'صدا روی دستگاه پردازش می‌شود. برای امتحان موتور گوشی، این گزینه را خاموش کن.'),
+                value: !_useDevice,
+                onChanged: locked || _startingMic || _sttListening || _finalizing ? null : (offline) {
+                  _speechRequest++;
+                  _cancelReader();
+                  setState(() {
+                    _useDevice = !offline;
+                    _sttHeard = '';
+                    _micError = null;
+                  });
+                },
+              ),
             const SizedBox(height: 12),
             Text(
               _startingMic ? 'آماده‌سازی میکروفون…' :
@@ -1452,10 +1481,17 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
         final answer = (_typingInstead ? _typeCtrl.text : _sttHeard).trim();
         return TactileButton(
           text: _typingInstead ? 'بررسی نوشته' : 'بررسی گفتار',
-          onPressed: _startingMic || _sttListening || _finalizing || answer.isEmpty
+          onPressed: _startingMic || _sttListening || _finalizing || (!_typingInstead && _micError != null) || answer.isEmpty
               ? null
               : () {
                   _speechRequest++;
+                  if (!_typingInstead) {
+                    final retry = ctrl.speechRetryHint(answer);
+                    if (retry != null) {
+                      setState(() => _micError = 'شنیده شد: $answer\n$retry\nجانی کم نشد. برای تکرار روی میکروفون بزن.');
+                      return;
+                    }
+                  }
                   ctrl.submitAnswer(answer);
                 },
         );

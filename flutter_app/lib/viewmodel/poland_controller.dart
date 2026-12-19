@@ -1099,6 +1099,21 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Recognition errors are ambiguous. Keep the exercise open without a heart
+  // penalty or a mistake record. Typed answers still go through normal grading.
+  String? speechRetryHint(String transcript) {
+    final session = activeSession;
+    final exercise = session?.currentExercise;
+    if (session == null || exercise is! SpeakingExercise) return 'دوباره تلاش کن.';
+    if (!LessonRoundEngine.isTargetLanguageText(transcript, session.courseId) &&
+        LessonRoundEngine.isTargetLanguageText(exercise.targetText, session.courseId)) {
+      return 'زبان صدا درست تشخیص داده نشد. زبان میکروفون را بررسی کن.';
+    }
+    final result = AnswerGrader.grade(exercise: exercise, userAnswer: transcript, courseId: session.courseId);
+    if (result.isCorrect) return null;
+    return result.positiveNoteFa ?? 'صدا واضح نبود. دوباره تلاش کن.';
+  }
+
   bool _grading = false;
 
   Future<void> submitAnswer(String userAnswer, {bool forceCorrect = false}) async {

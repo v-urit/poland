@@ -1,6 +1,7 @@
 // Feed the same 100 ms PCM frames as the Android reader, from standard input.
 #include <stdio.h>
 #include <stdlib.h>
+#include <strings.h>
 #include <stdint.h>
 #include "tinyasr.h"
 
@@ -27,6 +28,12 @@ int main(int argc, char **argv) {
     free(a);
     free(b);
     if (!model) { fprintf(stderr,"%s\n",err); return 3; }
+    int valid = 0;
+    for (uint32_t i=0; i<tinyasr_lang_count(model); i++) {
+        const char *code = tinyasr_lang(model, i);
+        if (code && strcasecmp(code, argv[3]) == 0) valid = 1;
+    }
+    if (!valid) { fprintf(stderr, "Model lacks %s\n",argv[3]); return 5; }
     tinyasr_session *s = tinyasr_session_new(model,argv[3],argv[3],NULL,4,0);
     if (!s) return 4;
     int16_t raw[1600];

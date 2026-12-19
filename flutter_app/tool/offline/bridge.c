@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <zlib.h>
 #include "tinyasr.h"
 
@@ -56,8 +57,14 @@ JNIEXPORT jlong JNICALL Java_ir_mestra_app_OfflineReader_openReader(
     if (!r || !r->model) { free(r); return 0; }
     const char *lang = (*env)->GetStringUTFChars(env, tag, NULL);
     if (lang) {
-        tinyasr_set_threads(r->model, 2);
-        r->session = tinyasr_session_new(r->model, lang, lang, NULL, 4, 0);
+        for (uint32_t i=0; i<tinyasr_lang_count(r->model); i++) {
+            const char *code = tinyasr_lang(r->model, i);
+            if (code && strcasecmp(code, lang) == 0) {
+                tinyasr_set_threads(r->model, 2);
+                r->session = tinyasr_session_new(r->model, lang, lang, NULL, 4, 0);
+                break;
+            }
+        }
         (*env)->ReleaseStringUTFChars(env, tag, lang);
     }
     if (!r->session) { tinyasr_free(r->model); free(r); return 0; }

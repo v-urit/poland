@@ -285,6 +285,24 @@ void main() {
   });
 
   group('UI widget checks: TappableGlossText, ImageSelect, ChatComplete, So-Close Banner', () {
+    test('Speech retries do not lose hearts or complete the exercise', () async {
+      final ctrl = PolandController();
+      await ctrl.init();
+      final hearts = ctrl.profile.hearts;
+      ctrl.activeSession = const ActiveLessonSession(
+        titleFa: 'تمرین', subtitleFa: '', courseId: 'ru', ttsLanguageTag: 'ru-RU',
+        exercises: [SpeakingExercise(id: 'voice', promptFa: 'تکرار کن', targetText: 'Я хочу чая',
+            meaningFa: 'چای می‌خواهم', grammarTipFa: '')],
+      );
+      for (final text in ['', 'hello', 'Я хочу', 'Я хочу кофе']) {
+        expect(ctrl.speechRetryHint(text), isNotNull);
+        expect(ctrl.profile.hearts, hearts);
+        expect(ctrl.activeSession!.feedback, isNull);
+      }
+      expect(ctrl.speechRetryHint('Я хочу чая.'), isNull);
+      ctrl.dispose();
+    });
+
     testWidgets('TappableGlossText opens floating Persian gloss popover when tapped', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
