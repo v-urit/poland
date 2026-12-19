@@ -56,7 +56,7 @@ class OfflineReader(private val context: Context, private val channel: MethodCha
                             var outcome = "error"
                             var finalText = ""
                             try {
-                                handle = openReader(context.assets, pack, lang)
+                                handle = openReader(context.assets, pack, if (lang == "zh") "zh-Hans" else lang)
                                 check(handle != 0L && !stop)
                                 val mono = AudioFormat.CHANNEL_IN_MONO
                                 val pcm = AudioFormat.ENCODING_PCM_16BIT

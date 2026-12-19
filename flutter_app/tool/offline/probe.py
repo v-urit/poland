@@ -20,7 +20,7 @@ packs = {
 def clean(s):
     return ''.join(re.findall(r'\w+', s.lower()))
 def decode(audio):
-    data = sp.check_output(['build/probe', str(model), str(vad), lang], input=audio)
+    data = sp.check_output(['build/probe', str(model), str(vad), 'zh-Hans' if lang == 'zh' else lang], input=audio)
     events = [event for row in data.splitlines() for event in json.loads(row)]
     words = [w['text'] for e in events if e['type']=='commit' for w in e['words']]
     return ' '.join(words), sum(e['type']=='partial' for e in events)
