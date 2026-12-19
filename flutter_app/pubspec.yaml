@@ -31,6 +31,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/art/vocabulary.webp
     - assets/curriculum/manifest.json
     - assets/curriculum/courses/
     - assets/pronunciation/lexicons.json

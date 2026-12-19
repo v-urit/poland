@@ -80,6 +80,17 @@ void main() {
       }
     });
 
+    testWidgets('Every original artwork tile has a unique valid cell', (tester) async {
+      final cells = VectorObjectArt.artwork;
+      expect(cells.values.toSet(), Set.of(List.generate(40, (i) => i)));
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Wrap(children: [
+        for (final id in cells.keys) VectorObjectArt(concept: id, size: 44),
+      ]))));
+      await tester.pumpAndSettle();
+      expect(find.byType(Image), findsNWidgets(40));
+      expect(tester.takeException(), isNull);
+    });
+
     test('Pictograms use the complete meaning and avoid cross-language false positives', () {
       expect(VisualConceptCatalog.match(targetText: 'the', meaningFa: 'حرف تعریف'), isNull);
       expect(VisualConceptCatalog.match(targetText: 'in', meaningFa: 'در'), isNull);

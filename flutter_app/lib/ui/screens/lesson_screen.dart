@@ -1,5 +1,6 @@
 import '../components/tappable_gloss_text.dart';
 import 'dart:async';
+import '../components/practice_lab.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1241,6 +1242,21 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
               ),
             ),
             const SizedBox(height: 22),
+            if (PracticeLab.supported && !_typingInstead)
+              OutlinedButton.icon(
+                key: const Key('practice_lab'),
+                icon: const Icon(Icons.graphic_eq_rounded),
+                label: const Text('آزمون میکروفون و مقایسهٔ تلفظ'),
+                onPressed: locked || _sttListening || _startingMic || _finalizing ? null : () async {
+                  await AudioFeedbackManager.instance.stopSpeaking();
+                  if (!context.mounted) return;
+                  await showModalBottomSheet<void>(
+                    context: context, isScrollControlled: true, useSafeArea: true,
+                    builder: (_) => PracticeLab(text: ex.targetText, locale: session.ttsLanguageTag),
+                  );
+                },
+              ),
+            const SizedBox(height: 10),
             if (_typingInstead)
               TextField(
                 controller: _typeCtrl,

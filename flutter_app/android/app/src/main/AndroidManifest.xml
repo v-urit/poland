@@ -4,6 +4,7 @@
 
     <!-- Android 11+ package visibility for Myket rating/comment intent and browser fallback -->
     <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

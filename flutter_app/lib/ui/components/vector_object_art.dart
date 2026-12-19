@@ -6,6 +6,48 @@ import '../../data/curriculum/visual_concept_catalog.dart';
 /// Covers ~81 concrete physical nouns (food, drinks, animals, objects, transport, places, nature)
 /// in a cohesive Duolingo-clean geometric style with crisp shading and dark/light safety.
 class VectorObjectArt extends StatelessWidget {
+  static const artwork = <VisualConceptId, int>{
+    VisualConceptId.u1f347: 0, // 🍇
+    VisualConceptId.u1f353: 1, // 🍓
+    VisualConceptId.u1f351: 2, // 🍑
+    VisualConceptId.u1f349: 3, // 🍉
+    VisualConceptId.u1f34d: 4, // 🍍
+    VisualConceptId.u1f352: 5, // 🍒
+    VisualConceptId.u1f350: 6, // 🍐
+    VisualConceptId.u1f34b: 7, // 🍋
+    VisualConceptId.u1f345: 8, // 🍅
+    VisualConceptId.u1f954: 9, // 🥔
+    VisualConceptId.u1f955: 10, // 🥕
+    VisualConceptId.u1f952: 11, // 🥒
+    VisualConceptId.u1f469_200d_2695_fe0f: 12, // 👩‍⚕️
+    VisualConceptId.u1f468_200d_1f373: 13, // 👨‍🍳
+    VisualConceptId.u1f469_200d_1f692: 14, // 👩‍🚒
+    VisualConceptId.u1f468_200d_1f680: 15, // 👨‍🚀
+    VisualConceptId.u1f469_200d_1f3eb: 16, // 👩‍🏫
+    VisualConceptId.u1f46e: 17, // 👮
+    VisualConceptId.u1f695: 18, // 🚕
+    VisualConceptId.u1f681: 19, // 🚁
+    VisualConceptId.u26f5: 20, // ⛵
+    VisualConceptId.u1f691: 21, // 🚑
+    VisualConceptId.u1f680: 22, // 🚀
+    VisualConceptId.u1f69c: 23, // 🚜
+    VisualConceptId.u1f418: 24, // 🐘
+    VisualConceptId.u1f407: 25, // 🐇
+    VisualConceptId.u1f412: 26, // 🐒
+    VisualConceptId.u1f992: 27, // 🦒
+    VisualConceptId.u1f42f: 28, // 🐯
+    VisualConceptId.u1f98a: 29, // 🦊
+    VisualConceptId.u1f411: 30, // 🐑
+    VisualConceptId.u1f410: 31, // 🐐
+    VisualConceptId.u1f414: 32, // 🐔
+    VisualConceptId.u1f986: 33, // 🦆
+    VisualConceptId.u1f422: 34, // 🐢
+    VisualConceptId.u1f438: 35, // 🐸
+    VisualConceptId.u1f981: 36, // 🦁
+    VisualConceptId.u1f43b: 37, // 🐻
+    VisualConceptId.u1f416: 38, // 🐖
+    VisualConceptId.u1f98b: 39, // 🦋
+  };
   final VisualConceptId concept;
   final double size;
 
@@ -18,6 +60,20 @@ class VectorObjectArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cell = artwork[concept];
+    if (cell != null) {
+      // One shared decoded texture. Clip just the selected 192 px tile.
+      return Semantics(image: true, label: concept.defaultLabelFa, child: SizedBox.square(
+        dimension: size,
+        child: ClipRect(child: OverflowBox(
+          minWidth: size * 8, maxWidth: size * 8,
+          minHeight: size * 5, maxHeight: size * 5,
+          alignment: Alignment(2 * (cell % 8) / 7 - 1, 2 * (cell ~/ 8) / 4 - 1),
+          child: Image.asset('assets/art/vocabulary.webp', fit: BoxFit.fill,
+              excludeFromSemantics: true, filterQuality: FilterQuality.medium),
+        )),
+      ));
+    }
     final symbol = concept.symbol;
     if (symbol != null) {
       return Semantics(
