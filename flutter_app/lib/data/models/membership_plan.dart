@@ -17,6 +17,6 @@ enum MembershipPlan {
       if (i > 0 && (digits.length - i) % 3 == 0) price.write('٬');
       price.write('۰۱۲۳۴۵۶۷۸۹'[int.parse(digits[i])]);
     }
-    return '$price تومان';
+    return '$price تومان در ماه';
   }
 }
