@@ -1,3 +1,11 @@
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:poland/system/art_index.dart';
+import 'package:poland/system/audio_cache_stub.dart' as memory;
+import 'package:poland/system/audio_pack_downloader.dart';
+import 'package:poland/system/level_art_pack.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
@@ -115,6 +123,42 @@ void main() {
       expect(VisualConceptCatalog.match(meaningFa: 'برنامه خرید کردن'), isNull);
     });
 
+    test('Every HD image has a distinct content address', () {
+      expect(artIndex.keys.toSet(), VisualConceptId.values.toSet());
+      expect(artIndex.values.map((item) => item.$1).toSet().length, artIndex.length);
+    });
+
+    test('Image packs skip shared assets, recover corruption and respect pause', () async {
+      final cache = memory.AudioFileCache();
+      const id = VisualConceptId.reading;
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      final digest = sha256.convert(bytes).toString();
+      var requests = 0;
+      final client = MockClient((req) async {
+        requests++;
+        expect(req.url.path, '/art/v1/$digest');
+        return http.Response.bytes(requests == 1 ? [1, 2, 4] : bytes, 200);
+      });
+      final pack = LevelArtPack(cache, client, index: {id: (digest, bytes.length)});
+      Future<void> run(PackDownloadCancelToken token) =>
+          pack.download('https://example.org/', {id}, token, (_, __) {});
+      await run(PackDownloadCancelToken()..cancel());
+      expect(requests, 0);
+      await expectLater(run(PackDownloadCancelToken()), throwsStateError);
+      expect(await pack.read(id), isNull);
+      await Future.wait([run(PackDownloadCancelToken()), run(PackDownloadCancelToken())]);
+      expect(await pack.ready({id}), isTrue);
+      await run(PackDownloadCancelToken());
+      expect(requests, 2);
+      await cache.writeBytes('art', digest, Uint8List(3), ext: 'webp');
+      await run(PackDownloadCancelToken());
+      expect(requests, 3);
+      expect(await pack.read(id), bytes);
+      await cache.clearAll();
+      expect(await pack.ready({id}), isFalse);
+      client.close();
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
@@ -128,8 +172,8 @@ void main() {
         );
         final image = (await codec.getNextFrame()).image;
         final featured = path.endsWith('vocabulary.webp');
-        expect(image.width, featured ? 1536 : 1280);
-        expect(image.height, featured ? 1152 : 1280);
+        expect(image.width, 640);
+        expect(image.height, featured ? 480 : 640);
         image.dispose();
         codec.dispose();
       }

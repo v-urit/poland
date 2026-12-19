@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import '../../system/level_art_pack.dart';
 import 'package:flutter/material.dart';
 import '../../data/curriculum/visual_concept_catalog.dart';
 
@@ -596,6 +598,15 @@ class VectorObjectArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final index = artwork[concept];
     if (index == null) return _fallback(context);
+    return _CachedArtwork(
+      key: ValueKey(concept),
+      concept: concept,
+      size: size,
+      preview: _thumbnail(context, index),
+    );
+  }
+
+  Widget _thumbnail(BuildContext context, int index) {
     final featured = index < featuredCount;
     final rows = featured ? featuredCount ~/ columns : pageSize ~/ columns;
     final cell = featured ? index : (index - featuredCount) % pageSize;
@@ -1667,4 +1678,50 @@ class _VectorObjectPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _VectorObjectPainter oldDelegate) =>
       oldDelegate.concept != concept || oldDelegate.isDark != isDark;
+}
+
+
+class _CachedArtwork extends StatefulWidget {
+  final VisualConceptId concept;
+  final double size;
+  final Widget preview;
+
+  const _CachedArtwork({super.key, required this.concept, required this.size, required this.preview});
+
+  @override
+  State<_CachedArtwork> createState() => _CachedArtworkState();
+}
+
+class _CachedArtworkState extends State<_CachedArtwork> {
+  final pack = LevelArtPack.shared;
+  late Future<Uint8List?> data;
+
+  @override
+  void initState() {
+    super.initState();
+    data = pack.read(widget.concept);
+    pack.revision.addListener(_reload);
+  }
+
+  void _reload() => setState(() { data = pack.read(widget.concept); });
+
+  @override
+  void dispose() {
+    pack.revision.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: data,
+    builder: (context, snapshot) {
+      final bytes = snapshot.data;
+      if (bytes == null) return widget.preview;
+      final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 720).toInt();
+      return Image.memory(bytes, width: widget.size, height: widget.size,
+          semanticLabel: widget.concept.defaultLabelFa, cacheWidth: pixels,
+          frameBuilder: (context, child, frame, sync) => frame == null ? widget.preview : child,
+          errorBuilder: (context, error, stack) => widget.preview);
+    },
+  );
 }

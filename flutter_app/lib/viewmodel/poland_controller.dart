@@ -585,13 +585,13 @@ class PolandController extends ChangeNotifier {
 
   Future<void> clearLanguageAudioCache(String courseId) async {
     await AudioFeedbackManager.instance.clearLanguageCache(courseId);
-    showBanner('بسته صوتی این زبان پاک شد ✨');
+    showBanner(courseId == 'art' ? 'تصاویر مشترک پاک شدند' : 'صداهای این زبان پاک شدند');
     notifyListeners();
   }
 
   Future<void> clearAudioCache() async {
     await AudioFeedbackManager.instance.clearAllAudioCache();
-    showBanner('همه بسته‌های صوتی پاک شدند ✨');
+    showBanner('صداها و تصاویر دانلودشده پاک شدند');
     notifyListeners();
   }
 

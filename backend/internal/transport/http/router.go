@@ -77,6 +77,7 @@ func NewRouter(
 
 	// Health & Store-Compliance Legal Pages
 	app.Get("/health", legalH.Health)
+	app.Get("/art/v1/:digest", newArtHandler())
 	app.Get("/privacy", legalH.PrivacyPolicy)
 	app.Get("/account-deletion", legalH.AccountDeletion)
 

@@ -155,8 +155,15 @@ class AudioFileCache implements AudioCacheStorage {
   }) async {
     if (maxTotalBytes > 0 && bytes.length > maxTotalBytes) return null;
     final lang = _sanitizeLang(languageCode);
-    _putMem(lang, key, bytes);
     final db = _polandAudioDb;
+    if (ext == 'webp') {
+      if (db == null || !(await db.writeClip(lang, key, bytes.toJS).toDart).toDart) {
+        throw StateError('Offline image storage unavailable');
+      }
+      _putMem(lang, key, bytes);
+      return null;
+    }
+    _putMem(lang, key, bytes);
     if (db != null) {
       try {
         await db.writeClip(lang, key, bytes.toJS).toDart;
