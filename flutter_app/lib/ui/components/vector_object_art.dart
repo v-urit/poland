@@ -1255,6 +1255,70 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.groundLayer: 1231, // سطح زمین
     VisualConceptId.transitPass: 1232, // کارت حمل‌ونقل شهری
     VisualConceptId.hairComb: 1233, // شانه مو
+    VisualConceptId.potLid: 1234, // درپوش فلزی قابلمه
+    VisualConceptId.glassJar: 1235, // شیشه درب‌دار
+    VisualConceptId.stringMop: 1236, // تی نظافت
+    VisualConceptId.powerCable: 1237, // سیم برق
+    VisualConceptId.waterBucket: 1238, // سطل آب
+    VisualConceptId.armchair: 1239, // مبل تک‌نفره دسته‌دار
+    VisualConceptId.bedMattress: 1240, // تشک تخت
+    VisualConceptId.countryCottage: 1241, // کلبه روستایی
+    VisualConceptId.postBox: 1242, // صندوق پستی
+    VisualConceptId.doorBell: 1243, // زنگ در
+    VisualConceptId.bathTub: 1244, // وان حمام
+    VisualConceptId.dresser: 1245, // کمد کشودار
+    VisualConceptId.strawBroom: 1246, // جاروی دستی
+    VisualConceptId.electricPlug: 1247, // دوشاخه برق
+    VisualConceptId.atticRoom: 1248, // اتاق زیرشیروانی
+    VisualConceptId.laundryBasket: 1249, // لباس‌های شستنی
+    VisualConceptId.rolledOats: 1250, // جو دوسر
+    VisualConceptId.applePie: 1251, // پای سیب
+    VisualConceptId.breadLoaf: 1252, // قرص نان
+    VisualConceptId.clearBroth: 1253, // آبگوشت ساده
+    VisualConceptId.curryDish: 1254, // خوراک کاری
+    VisualConceptId.redChili: 1255, // فلفل تند
+    VisualConceptId.cornFlakes: 1256, // غلات صبحانه
+    VisualConceptId.yellowMustard: 1257, // سس خردل
+    VisualConceptId.spiceBowls: 1258, // ادویه
+    VisualConceptId.lemonPitcher: 1259, // لیموناد
+    VisualConceptId.cutlerySet: 1260, // قاشق و چنگال و کارد
+    VisualConceptId.groceryList: 1261, // لیست خرید
+    VisualConceptId.postageStamp: 1262, // تمبر پستی
+    VisualConceptId.cashMachine: 1263, // دستگاه خودپرداز
+    VisualConceptId.fittingRoom: 1264, // اتاق پرو
+    VisualConceptId.cycleLane: 1265, // مسیر ویژه دوچرخه
+    VisualConceptId.cargoPort: 1266, // بندرگاه
+    VisualConceptId.stationPlatform: 1267, // سکوی مسافران قطار
+    VisualConceptId.boxTruck: 1268, // کامیون باری
+    VisualConceptId.passengerFerry: 1269, // کشتی مسافربری کوتاه‌مسیر
+    VisualConceptId.freeway: 1270, // آزادراه
+    VisualConceptId.hotelDesk: 1271, // پیشخوان پذیرش
+    VisualConceptId.singleRoom: 1272, // اتاق یک‌تخته
+    VisualConceptId.twinRoom: 1273, // اتاق دوتخته
+    VisualConceptId.birdsNest: 1274, // لانه پرنده
+    VisualConceptId.seaCliff: 1275, // صخره بلند
+    VisualConceptId.rainPuddle: 1276, // چاله آب باران
+    VisualConceptId.rainForest: 1277, // جنگل بارانی
+    VisualConceptId.coastLine: 1278, // خط ساحلی
+    VisualConceptId.seaCove: 1279, // خلیج کوچک
+    VisualConceptId.playArea: 1280, // زمین بازی کودکان
+    VisualConceptId.buildingSite: 1281, // کارگاه ساختمانی
+    VisualConceptId.uniCampus: 1282, // محوطه دانشگاه
+    VisualConceptId.diplomaScroll: 1283, // مدرک دانشگاهی
+    VisualConceptId.awardCertificate: 1284, // گواهی پایان دوره
+    VisualConceptId.encyclopediaSet: 1285, // دایرةالمعارف
+    VisualConceptId.castleNovel: 1286, // رمان
+    VisualConceptId.globeMap: 1287, // جغرافیا
+    VisualConceptId.studyNote: 1288, // دفتر یادداشت
+    VisualConceptId.chemLab: 1289, // شیمی
+    VisualConceptId.refereeWhistle: 1290, // داور ورزشی
+    VisualConceptId.sportsMedal: 1291, // مدال
+    VisualConceptId.yogaTree: 1292, // یوگا
+    VisualConceptId.ankleJoint: 1293, // مچ پا
+    VisualConceptId.pressureCuff: 1294, // دستگاه فشار خون
+    VisualConceptId.operatingRoom: 1295, // عمل جراحی
+    VisualConceptId.musicBand: 1296, // گروه موسیقی
+    VisualConceptId.theatreStage: 1297, // صحنه تئاتر
   };
   final VisualConceptId concept;
   final double size;
