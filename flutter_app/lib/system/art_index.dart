@@ -1362,4 +1362,8 @@ const artIndex = <VisualConceptId, (String, int)>{
   VisualConceptId.jewelStorefront: ('bb249e2bfdc8f97bda40922afbff56ae50dd130cd5a8afde90e5189f0504cbbd', 114330),
   VisualConceptId.stationeryStorefront: ('3e56bf7ce3bfd44dacb26f312fab31a174d003056136b23fabc78e7d4fbf83b7', 144006),
   VisualConceptId.hardwareStorefront: ('59c2042e67bb41e9862480238c8731908eeeacaccd568f72694bd25d65ec1450', 146158),
+  VisualConceptId.gasFlameRing: ('95df7d8de8c4849f962c02ea793a3fc62424009d00f55fcfad0e9d87743bf153', 54618),
+  VisualConceptId.hipJointBone: ('45cfe60f3f8f8eb77dc25c701ce28df4e469d51061bda1e3cbe5819335e986e5', 68816),
+  VisualConceptId.roundTablets: ('0360c2c61eee488947439e6599037df5bad86bcec390ede6c9f3b4f60f4edd8b', 22874),
+  VisualConceptId.mosquitoBiteSpot: ('9423daa8087fc0ae6a8ceeb7896a5507461964dcfab564acddbb5f0b27edeeb4', 109592),
 };

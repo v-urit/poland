@@ -46,6 +46,19 @@ void main() {
   });
 
   group('VisualConceptCatalog across all 9 languages', () {
+    test('The example sense wins over homographs in the gloss', () {
+      VisualConceptId? art(String w, String m) =>
+          VisualConceptCatalog.match(targetText: w, meaningFa: m);
+      expect(art('لَحْظة', 'لحظه، دم'), isNull);
+      expect(art('secret', 'راز، سرّ'), isNull);
+      expect(art('plan', 'برنامه، نقشه'), isNull);
+      expect(art('palm', 'درخت نخل، کف دست'), VisualConceptId.u1f334);
+      expect(art('sello', 'مُهر، تمبر'), VisualConceptId.officeStamp);
+      expect(art('cajero', 'دستگاه خودپرداز، صندوقدار'), VisualConceptId.cashMachine);
+      expect(art('piqûre', 'آمپول، نیش حشره'), VisualConceptId.mosquitoBiteSpot);
+      expect(art('cabine', 'اتاق پرو، کابین'), VisualConceptId.fittingRoom);
+    });
+
     test('Maps concrete physical objects in all 9 languages + Persian and skips abstract words', () {
       const concreteSamples = <(String target, String fa, VisualConceptId expected)>[
         ('coffee', 'قهوه', VisualConceptId.coffee),
@@ -199,7 +212,7 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1360, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1364, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
       expect(paths, hasLength(22));
       for (final path in paths) {

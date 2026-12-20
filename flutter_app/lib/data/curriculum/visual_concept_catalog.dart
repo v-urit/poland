@@ -1373,7 +1373,11 @@ enum VisualConceptId {
   flowerStorefront('گلفروشی'),
   jewelStorefront('جواهرفروشی'),
   stationeryStorefront('لوازم‌التحریرفروشی'),
-  hardwareStorefront('ابزارفروشی');
+  hardwareStorefront('ابزارفروشی'),
+  gasFlameRing('شعله گاز'),
+  hipJointBone('مفصل ران'),
+  roundTablets('قرص دارو'),
+  mosquitoBiteSpot('نیش پشه');
 
   final String defaultLabelFa;
   final String? symbol;
@@ -3193,6 +3197,10 @@ class VisualConceptCatalog {
     _ConceptSpec(id: VisualConceptId.jewelStorefront, category: 'places', faTokens: ['جواهرفروشی'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.stationeryStorefront, category: 'places', faTokens: ['لوازم‌التحریرفروشی'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.hardwareStorefront, category: 'places', faTokens: ['ابزارفروشی'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.gasFlameRing, category: 'home', faTokens: ['شعله گاز'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.hipJointBone, category: 'body', faTokens: ['مفصل ران'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.roundTablets, category: 'object', faTokens: ['قرص دارو'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.mosquitoBiteSpot, category: 'body', faTokens: ['نیش پشه'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.theatreStage, category: 'places', faTokens: ['صحنه تئاتر', 'صحنه نمایش'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.hairComb, category: 'home', faTokens: ['شانه مو'], targetTokens: ['comb']),
     _ConceptSpec(id: VisualConceptId.fruit, category: 'food', faTokens: ['میوه'], targetTokens: []),
@@ -3260,6 +3268,27 @@ class VisualConceptCatalog {
   }
 
   // Approved word and gloss pairs from scripts/lesson_art/a1.json.
+  // These specific glosses describe an abstract sense. Do not select
+  // artwork using a second meaning such as a cat's tail for a moment.
+  static const _nonvisualSenses = <(String, String)>{
+    ("Geruch", "بو / عطر"),
+    ("bourse", "بورسیه تحصیلی، کیف پول"),
+    ("olor", "بو، عطر"),
+    ("plan", "برنامه / نقشه"),
+    ("plan", "برنامه، نقشه"),
+    ("secret", "راز، سرّ"),
+    ("звонок", "تماس تلفنی / زنگ"),
+    ("секрет", "راز، سرّ"),
+    ("զանգ", "تماس تلفنی / زنگ"),
+    ("պլան", "برنامه / نقشه"),
+    ("خُطّة", "نقشه، طرح، برنامه"),
+    ("لَحْظة", "لحظه، دم"),
+    ("مَرْحَلة", "مرحله، پله"),
+  };
+
+  static bool skipVisual(String target, String gloss) =>
+      _nonvisualSenses.contains((target.trim(), gloss.trim()));
+
   static const _reviewedPairs = <(String, String), VisualConceptId>{
     ("Abschluss", "مدرک فارغ‌التحصیلی"): VisualConceptId.vocabDiploma,
     ("Badeanzug", "مایو زنانه"): VisualConceptId.vocabOnePieceSwimsuitGarmentOnly,
@@ -3268,6 +3297,7 @@ class VisualConceptCatalog {
     ("Einkaufswagen", "چرخ خرید فروشگاه"): VisualConceptId.u1f6d2,
     ("Eintrittskarte", "بلیط ورودی"): VisualConceptId.ticket,
     ("Fitnessstudio", "باشگاه بدنسازی"): VisualConceptId.vocabFitnessGym,
+    ("Gas", "گاز"): VisualConceptId.gasFlameRing,
     ("Gewitter", "رعدوبرق و طوفان"): VisualConceptId.thunderStorm,
     ("Hase", "خرگوش صحرایی"): VisualConceptId.u1f407,
     ("Hauptbahnhof", "ایستگاه قطار مرکزی"): VisualConceptId.u1f689,
@@ -3305,8 +3335,10 @@ class VisualConceptCatalog {
     ("botiquín", "جعبه کمک‌های اولیه"): VisualConceptId.firstAidBox,
     ("brioche", "نان شیرین بریوش"): VisualConceptId.briocheBun,
     ("bulaşık", "ظرف‌های کثیف"): VisualConceptId.dirtyDishes,
+    ("cabine", "اتاق پرو، کابین"): VisualConceptId.fittingRoom,
     ("caddie", "سبد چرخ‌دار خرید"): VisualConceptId.u1f6d2,
     ("cafetière", "قهوه‌ساز"): VisualConceptId.dripCoffeeMaker,
+    ("cajero", "دستگاه خودپرداز، صندوقدار"): VisualConceptId.cashMachine,
     ("calabaza", "کدو حلوایی"): VisualConceptId.orangePumpkin,
     ("catedral", "کلیسای جامع"): VisualConceptId.gothicCathedral,
     ("cathedral", "کلیسای جامع"): VisualConceptId.gothicCathedral,
@@ -3320,10 +3352,12 @@ class VisualConceptCatalog {
     ("courgette", "کدوی سبز"): VisualConceptId.freshZucchini,
     ("crema", "کرم (پوستی/دارویی)"): VisualConceptId.skinCreamJar,
     ("crêpe", "کرپ، پنکیک نازک"): VisualConceptId.thinCrepe,
+    ("currency", "ارز، واحد پول"): VisualConceptId.money,
     ("côte", "ساحل دریا، کرانه"): VisualConceptId.u1f3d6,
     ("damla", "قطره چشم یا گوش"): VisualConceptId.eyeDropBottle,
     ("deterjan", "ماده شوینده / پودر لباسشویی"): VisualConceptId.washingPowder,
     ("direksiyon", "فرمان خودرو"): VisualConceptId.carSteeringWheel,
+    ("döviz", "ارز خارجی"): VisualConceptId.money,
     ("dürbün", "دوربین دوچشمی"): VisualConceptId.fieldBinoculars,
     ("enstrüman", "ساز موسیقی"): VisualConceptId.musicInstruments,
     ("entrada general", "بلیط عمومی"): VisualConceptId.ticket,
@@ -3336,7 +3370,12 @@ class VisualConceptCatalog {
     ("floristería", "گلفروشی"): VisualConceptId.flowerStorefront,
     ("form", "فرم / برگه مشخصات"): VisualConceptId.vocabPaperForm,
     ("formulario", "فرم (ثبت‌نام)"): VisualConceptId.vocabPaperForm,
+    ("gas", "گاز"): VisualConceptId.gasFlameRing,
+    ("gaz", "گاز"): VisualConceptId.gasFlameRing,
+    ("hanche", "لگن، کمر"): VisualConceptId.hipJointBone,
+    ("instrument", "ساز موسیقی، ابزار"): VisualConceptId.musicInstruments,
     ("instrument", "ساز موسیقی، ابزار دقیق"): VisualConceptId.musicInstruments,
+    ("instrumento", "ساز موسیقی، ابزار"): VisualConceptId.musicInstruments,
     ("interrupteur", "کلید برق"): VisualConceptId.electricSwitch,
     ("jarabe", "شربت دارو"): VisualConceptId.vocabMedicineSyrupSpoon,
     ("joyería", "جواهرفروشی"): VisualConceptId.jewelStorefront,
@@ -3360,10 +3399,12 @@ class VisualConceptCatalog {
     ("modem", "مودم اینترنت"): VisualConceptId.internetModem,
     ("motor", "موتور خودرو"): VisualConceptId.lexEngine,
     ("motor", "موتور خودرو یا قایق"): VisualConceptId.lexEngine,
+    ("muela", "دندان آسیاب"): VisualConceptId.u1f9b7,
     ("ola", "موج دریا"): VisualConceptId.u1f30a,
     ("orage", "طوفان همراه با رعدوبرق"): VisualConceptId.thunderStorm,
     ("otopark", "پارکینگ خودرو"): VisualConceptId.vocabParkingLot,
     ("paisaje", "منظره، چشم‌انداز"): VisualConceptId.scenicView,
+    ("palm", "درخت نخل، کف دست"): VisualConceptId.u1f334,
     ("papatya", "گل بابونه"): VisualConceptId.chamomileFlowers,
     ("papelería", "لوازم‌التحریرفروشی"): VisualConceptId.stationeryStorefront,
     ("papeterie", "لوازم‌التحریرفروشی"): VisualConceptId.stationeryStorefront,
@@ -3376,9 +3417,11 @@ class VisualConceptCatalog {
     ("peluquería", "آرایشگاه"): VisualConceptId.hairSalonInterior,
     ("pescadería", "ماهی‌فروشی"): VisualConceptId.fishMarketShop,
     ("pil", "باتری قلمی"): VisualConceptId.u1f50b,
+    ("piqûre", "آمپول، نیش حشره"): VisualConceptId.mosquitoBiteSpot,
     ("pneu", "لاستیک خودرو"): VisualConceptId.carTyre,
     ("poissonnerie", "ماهی‌فروشی"): VisualConceptId.fishMarketShop,
     ("poitrine", "قفسه سینه"): VisualConceptId.vocabClothedChestHighlighted,
+    ("portero", "نگهبان ساختمان، دروازه‌بان"): VisualConceptId.lexGuard,
     ("quincaillerie", "ابزارفروشی"): VisualConceptId.hardwareStorefront,
     ("railway", "راه‌آهن"): VisualConceptId.railwayTrack,
     ("rama", "شاخه"): VisualConceptId.branchTwig,
@@ -3391,6 +3434,7 @@ class VisualConceptCatalog {
     ("salmón", "ماهی سالمون"): VisualConceptId.salmonFillet,
     ("salça", "رب گوجه‌فرنگی یا فلفل"): VisualConceptId.redPaste,
     ("saumon", "ماهی سالمون"): VisualConceptId.salmonFillet,
+    ("sello", "مُهر، تمبر"): VisualConceptId.officeStamp,
     ("sendero", "مسیر کوهپیمایی، کوره راه"): VisualConceptId.footPath,
     ("sertifika", "گواهینامه دوره"): VisualConceptId.awardCertificate,
     ("service d'urgence", "بخش اورژانس"): VisualConceptId.hospitalEmergency,
@@ -3398,6 +3442,7 @@ class VisualConceptCatalog {
     ("souris", "ماوس رایانه"): VisualConceptId.u1f5b1,
     ("sütlaç", "شیربرنج تنوری (سوتلاچ)"): VisualConceptId.bakedRicePudding,
     ("takım elbise", "کت‌وشلوار رسمی"): VisualConceptId.suit,
+    ("taller mecánico", "تعمیرگاه خودرو"): VisualConceptId.lexAutoWorkshop,
     ("tampon", "مُهر اداری"): VisualConceptId.officeStamp,
     ("tarak", "شانه مو"): VisualConceptId.hairComb,
     ("tekerlek", "چرخ"): VisualConceptId.alloyWheel,
@@ -3418,6 +3463,7 @@ class VisualConceptCatalog {
     ("блины", "پنکیک نازک روسی، کرپ"): VisualConceptId.thinCrepe,
     ("булочка", "نان فانتزی کوچک، شیرمال"): VisualConceptId.breadRoll,
     ("выключатель", "کلید برق"): VisualConceptId.electricSwitch,
+    ("газ", "گاز"): VisualConceptId.gasFlameRing,
     ("духовка", "فر آشپزی"): VisualConceptId.vocabOven,
     ("закат", "غروب آفتاب"): VisualConceptId.u1f307,
     ("капли", "قطره دارویی"): VisualConceptId.eyeDropBottle,
@@ -3433,6 +3479,7 @@ class VisualConceptCatalog {
     ("стойка регистрации", "میز پذیرش هتل یا فرودگاه"): VisualConceptId.hotelDesk,
     ("творог", "پنیر کوارک، لور"): VisualConceptId.quarkCheese,
     ("тележка", "سبد چرخ‌دار خرید"): VisualConceptId.u1f6d2,
+    ("արտարժույթ", "ارز خارجی"): VisualConceptId.money,
     ("բացօթյա համերգ", "کنسرت فضای باز"): VisualConceptId.liveMusicShow,
     ("բեմ", "صحنه (تئاتر یا کنسرت)"): VisualConceptId.theatreStage,
     ("դասագրքեր", "کتاب‌های درسی"): VisualConceptId.vocabTextbook,
@@ -3475,10 +3522,13 @@ class VisualConceptCatalog {
     ("عَرَبة قِطار", "واگن قطار"): VisualConceptId.vocabRailCarriage,
     ("عَرَبةُ التَّسَوُّق", "سبد چرخدار خرید"): VisualConceptId.u1f6d2,
     ("عَمَلِيّة جِراحِيّة", "عمل جراحی"): VisualConceptId.operatingRoom,
+    ("عُمْلة", "ارز، واحد پول"): VisualConceptId.money,
     ("عِيادة", "کلینیک، مطب"): VisualConceptId.vocabClinic,
+    ("غاز", "گاز"): VisualConceptId.gasFlameRing,
     ("غُرْفةُ القِياس", "اتاق پرو"): VisualConceptId.fittingRoom,
     ("فَأْرة", "ماوس رایانه"): VisualConceptId.u1f5b1,
     ("قَطْرة عَيْن", "قطره چشمی"): VisualConceptId.eyeDropBottle,
+    ("قُرْص دَواء", "قرص دارو"): VisualConceptId.roundTablets,
     ("كِيس", "کیسه، پاکت خرید"): VisualConceptId.vocabShoppingBag,
     ("لَوْحة فَنِّيّة", "تابلوی نقاشی"): VisualConceptId.framedLandscape,
     ("مَدْخَل", "ورودی ساختمان"): VisualConceptId.vocabEntranceDoorwayArrowIn,
@@ -3964,6 +4014,7 @@ class VisualConceptCatalog {
     String targetText = '',
     String meaningFa = '',
   }) {
+    if (skipVisual(targetText, meaningFa)) return null;
     final reviewed = _reviewedPairs[(targetText.trim(), meaningFa.trim())];
     if (reviewed != null) return reviewed;
     final cleanFa = DistractorQualityFilter.stripParentheticals(meaningFa);

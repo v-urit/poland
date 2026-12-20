@@ -1381,6 +1381,10 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.jewelStorefront: 1357, // جواهرفروشی
     VisualConceptId.stationeryStorefront: 1358, // لوازم‌التحریرفروشی
     VisualConceptId.hardwareStorefront: 1359, // ابزارفروشی
+    VisualConceptId.gasFlameRing: 1360, // شعله گاز
+    VisualConceptId.hipJointBone: 1361, // مفصل ران
+    VisualConceptId.roundTablets: 1362, // قرص دارو
+    VisualConceptId.mosquitoBiteSpot: 1363, // نیش پشه
   };
   final VisualConceptId concept;
   final double size;

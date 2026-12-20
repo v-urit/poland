@@ -805,12 +805,14 @@ class DynamicSessionEngine {
     final blanked = idx >= 0
         ? '${ex.substring(0, idx)}___${ex.substring(idx + w.length)}'
         : '$ex ___';
-    final visual = VisualConceptCatalog.match(targetText: w, meaningFa: e.meaningFa) ??
-        VisualConceptCatalog.matchForBlank(
-      correctAnswer: matched,
-      sentenceWithBlank: blanked,
-      translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
-    );
+    final visual = VisualConceptCatalog.skipVisual(w, e.meaningFa)
+        ? null
+        : VisualConceptCatalog.match(targetText: w, meaningFa: e.meaningFa) ??
+            VisualConceptCatalog.matchForBlank(
+              correctAnswer: matched,
+              sentenceWithBlank: blanked,
+              translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
+            );
     return FillBlankExercise(
       id: id,
       promptFa: 'جای خالی جمله را با واژه مناسب کامل کن:',
