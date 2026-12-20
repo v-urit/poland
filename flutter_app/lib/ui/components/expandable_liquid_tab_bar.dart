@@ -378,8 +378,10 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final hasCustomPhoto = widget.avatarUrl.trim().isNotEmpty;
 
+    final safeWidth = mq.size.width - mq.padding.horizontal;
+    final inset = ((safeWidth - 304) / 2).clamp(0.0, ExpandableBarLayout.horizontalInset);
     final layout = ExpandableBarLayout.resolve(
-      screenWidth: mq.size.width,
+      screenWidth: safeWidth,
       bottomInset: mq.padding.bottom,
     );
 
@@ -405,10 +407,12 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
         // Centered floating Liquid Glass stage at the bottom of the viewport
         Positioned(
-          left: ExpandableBarLayout.horizontalInset,
-          right: ExpandableBarLayout.horizontalInset,
+          left: mq.padding.left + inset,
+          right: mq.padding.right + inset,
           bottom: layout.bottomOffset,
-          child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
             child: SizedBox(
               width: layout.rowWidth,
               height: ExpandableBarLayout.barHeight + 240,
@@ -910,6 +914,21 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
   }
 }
 
+/// Android uses the existing tinted panel without sampling the page behind
+/// it. This avoids reading stale frames during rapid tab switches.
+class _NavigationSurface extends StatelessWidget {
+  final ImageFilter filter;
+  final Widget child;
+
+  const _NavigationSurface({required this.filter, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).platform == TargetPlatform.android) return child;
+    return BackdropFilter(filter: filter, child: child);
+  }
+}
+
 class _LiquidGlassSurface extends StatelessWidget {
   final double radius;
   final bool visible;
@@ -949,7 +968,7 @@ class _LiquidGlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
+        child: _NavigationSurface(
           filter: ImageFilter.blur(
             sigmaX: 22.0 * effectiveOpacity,
             sigmaY: 22.0 * effectiveOpacity,
@@ -1225,7 +1244,7 @@ class _FloatingThemeMenu extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
+        child: _NavigationSurface(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
             padding: const EdgeInsets.all(ExpandableBarLayout.menuPadding),

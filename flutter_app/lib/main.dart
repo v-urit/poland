@@ -247,7 +247,9 @@ class _PolandRootShellState extends State<_PolandRootShell> {
       );
     }
 
+    // All shell overlays own the viewport, including the area outside SafeArea.
     return Stack(
+      fit: StackFit.expand,
       children: [
         ExcludeSemantics(
           excluding: !reduceMotion && _showSplash && !ctrl.startupFailed,
@@ -344,6 +346,7 @@ class _MainTabbedScaffold extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
         child: IndexedStack(
+          sizing: StackFit.expand,
           index: clampedTab,
           children: [
             for (var i = 0; i < _tabs.length; i++)
@@ -381,7 +384,8 @@ class _MainTabbedScaffold extends StatelessWidget {
 }
 
 /// Mount a tab on first visit, then keep its scroll position and form state.
-/// Only the incoming page animates, so rapid taps cannot stack transitions.
+/// Switch whole pages in one frame. Avoid compositing a translucent copy of
+/// a scrolling page under the animated navigation controls on Android.
 class _RetainedTab extends StatefulWidget {
   final bool selected;
   final Widget child;
@@ -391,53 +395,25 @@ class _RetainedTab extends StatefulWidget {
   State<_RetainedTab> createState() => _RetainedTabState();
 }
 
-class _RetainedTabState extends State<_RetainedTab> with SingleTickerProviderStateMixin {
-  late final AnimationController _enter;
-  late bool _visited;
-
-  @override
-  void initState() {
-    super.initState();
-    _visited = widget.selected;
-    _enter = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 210),
-      value: 1.0,
-    );
-  }
+class _RetainedTabState extends State<_RetainedTab> {
+  late bool _visited = widget.selected;
 
   @override
   void didUpdateWidget(_RetainedTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selected == oldWidget.selected) return;
-    if (widget.selected) {
-      _visited = true;
-      if (!MediaQuery.disableAnimationsOf(context)) {
-        _enter.forward(from: 0);
-        return;
-      }
-    }
-    _enter.value = 1;
-  }
-
-  @override
-  void dispose() {
-    _enter.dispose();
-    super.dispose();
+    if (widget.selected) _visited = true;
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_visited) return const SizedBox.shrink();
-    final eased = _enter.drive(CurveTween(curve: Curves.easeOutCubic));
     return TickerMode(
       enabled: widget.selected,
       child: ExcludeFocus(
         excluding: !widget.selected,
-        child: FadeTransition(
-          opacity: eased.drive(Tween<double>(begin: 0.78, end: 1)),
-          child: SlideTransition(
-            position: eased.drive(Tween<Offset>(begin: const Offset(0, 0.012), end: Offset.zero)),
+        child: RepaintBoundary(
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: widget.child,
           ),
         ),

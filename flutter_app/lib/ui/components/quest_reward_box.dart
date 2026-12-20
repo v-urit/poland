@@ -226,9 +226,14 @@ class _CleanVectorChestPainter extends CustomPainter {
     panel(const Rect.fromLTRB(12, 37, 88, 50), 6, [ink, metal, ink]);
     final lift = openProgress.clamp(0.0, 1.0);
     final glow = .12 + .2 * shimmerPhase + .52 * lift;
-    canvas.drawOval(const Rect.fromLTRB(17, 34, 83, 54),
-        Paint()..color = accent.withValues(alpha: glow.clamp(0.0, 1.0))
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    const halo = Rect.fromLTRB(10, 28, 90, 60);
+    canvas.drawOval(halo, Paint()..shader = RadialGradient(
+      radius: 1.2,
+      colors: [
+        accent.withValues(alpha: glow.clamp(0.0, 1.0)),
+        accent.withValues(alpha: 0),
+      ],
+    ).createShader(halo));
     canvas.save();
     canvas.translate(0, -18 * lift);
     panel(const Rect.fromLTRB(7, 21, 93, 49), 9, [edge, metal, ink]);

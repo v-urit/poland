@@ -159,5 +159,22 @@ void main() {
     expect(ctrl.selectedTab, 0);
     expect(find.text('یادگیری'), findsOneWidget);
     await _capturePng(tester, rootKey, '../.visual_checks/chat_orb_04_dark_collapsed.png');
+    // Reproduce fast switches before the bar finishes animating.
+    for (final tab in [3, 1, 3, 0, 1, 3, 2, 3, 2, 4, 0]) {
+      ctrl.selectTab(tab);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+      expect(ctrl.selectedTab, tab);
+      expect(find.text('مأموریت‌های روزانه'), tab == 3 ? findsOneWidget : findsNothing);
+      expect(find.text('رتبه‌بندی هفتگی'), tab == 1 ? findsOneWidget : findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pump(const Duration(milliseconds: 650));
+    ctrl.openStreakCelebrationPreview();
+    await tester.pump();
+    expect(tester.getRect(find.byKey(const Key('streak_viewport'))),
+        const Rect.fromLTWH(0, 0, 390, 844));
+    expect(find.byKey(const Key('expandable_tab_profile_orb')).hitTestable(), findsNothing);
+
   });
 }

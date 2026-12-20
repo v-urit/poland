@@ -202,6 +202,52 @@ void main() {
     expect(dismissed, isTrue);
   });
 
+  testWidgets('Streak fills a loose RTL stack before and after ignition', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final size in const [
+      Size(280, 560), Size(320, 568), Size(360, 800), Size(412, 915),
+      Size(800, 360), Size(768, 1024), Size(1280, 800),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(MaterialApp(
+        theme: PolandTheme.dark(),
+        home: MediaQuery(
+          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.4),
+              padding: const EdgeInsets.only(top: 28, bottom: 18)),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Stack(children: [
+              const SizedBox.expand(),
+              StreakCelebrationOverlay(
+                key: ValueKey(size),
+                event: StreakCelebrationEvent(
+                  kind: StreakCelebrationKind.dayOneStart, previousStreak: 0,
+                  newStreak: 1, daysAway: 0, usedStreakFreeze: false,
+                  activeEpochDays: const {20500}, todayEpochDay: 20500),
+                onDismiss: () {}, onOpenWidgetPromo: () {},
+              ),
+            ]),
+          ),
+        ),
+      ));
+      final viewport = find.byKey(const Key('streak_viewport'));
+      expect(tester.getRect(viewport), Offset.zero & size);
+      expect(tester.getCenter(find.byKey(const Key('streak_flame_canvas'))).dx,
+          closeTo(size.width / 2, .1));
+      await tester.tapAt(Offset(4, size.height / 2));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 3400));
+      expect(tester.getRect(viewport), Offset.zero & size);
+      final button = find.byKey(const Key('streak_continue_cta'));
+      await tester.ensureVisible(button);
+      await tester.pump();
+      expect(button.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '$size');
+    }
+  });
+
   testWidgets('Render 4-stage Streak Ignition visual filmstrip (00:00 -> 00:01 -> 00:03 -> 00:08)',
       (tester) async {
     final repaintKey = GlobalKey();
