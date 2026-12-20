@@ -306,7 +306,12 @@ class DynamicSessionEngine {
     final wave2 = entries.length > split ? entries.sublist(split) : const <CefrVocabEntry>[];
 
     // Wave 1: introduce first 4 words -> immediate check -> matching pairs
+    final cumulative = lesson.unitId.endsWith('_focus') && wave2.isNotEmpty;
     for (var i = 0; i < wave1.length; i++) {
+      if (cumulative) {
+        out.add(_makeReverseMc('${lesson.id}_recall_$i', wave1[i], targetPool, targetToFaMap, courseId, rng));
+        continue;
+      }
       out.add(_makeIntro('${lesson.id}_r1_intro_$i', wave1[i], i + 1, entries.length));
     }
     out.add(_makeForwardMc('${lesson.id}_r1_mc_0', wave1.first, faPool, courseId, rng));
@@ -316,7 +321,7 @@ class DynamicSessionEngine {
           id: '${lesson.id}_r1_match_1',
           promptFa: 'واژه‌های بخش اول را با معنی فارسی جفت کن:',
           pairs: wave1.map((e) => (e.word, e.meaningFa)).toList(growable: false),
-          grammarTipFa: 'تلفظ و معنی هر ۴ واژه اول را مرور کن.',
+          grammarTipFa: 'تلفظ و معنی واژه‌ها را مرور کن.',
         ),
       );
     }
@@ -334,14 +339,35 @@ class DynamicSessionEngine {
             id: '${lesson.id}_r1_match_2',
             promptFa: 'واژه‌های بخش دوم را با معنی فارسی جفت کن:',
             pairs: wave2.map((e) => (e.word, e.meaningFa)).toList(growable: false),
-            grammarTipFa: 'عالی! هر ۸ واژه جدید درس را شناختی.',
+            grammarTipFa: 'حالا واژه‌های تازه را با قبلی‌ها تمرین کن.',
           ),
         );
       }
     }
 
+    if (wave2.isEmpty && lesson.unitId.endsWith('_focus')) {
+      final scene = _makeChatComplete('${lesson.id}_r1_chat', courseId, rng, entries);
+      out.add(_makeImageSelect('${lesson.id}_picture', entries, courseId, rng) ??
+          _makeReverseMc('${lesson.id}_recall', entries.last, targetPool, targetToFaMap, courseId, rng));
+      out.add(_makeSentenceOrSpellingBank('${lesson.id}_sentence', entries.last, targetPool, courseId, rng));
+      out.add(_makeListening('${lesson.id}_listen', entries.first, faPool, courseId, rng));
+      out.add(scene);
+      out.add(SpeakingExercise(
+        id: '${lesson.id}_voice',
+        promptFa: 'حالا جواب اُرا رو با صدای بلند بگو',
+        cueTarget: scene.speakerLineTarget,
+        targetText: scene.correctAnswer,
+        meaningFa: scene.grammarTipFa.split('\n').first,
+        grammarTipFa: scene.grammarTipFa,
+      ));
+    }
+
     // Listening + Contextual Example check
-    out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, courseId, rng));
+    if (cumulative) {
+      out.add(_makeChatComplete('${lesson.id}_r1_chat', courseId, rng, entries));
+    } else {
+      out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, courseId, rng));
+    }
 
     final exampleEntry = entries.firstWhere(
       (e) => _canMakeFillBlank(e),
@@ -398,7 +424,7 @@ class DynamicSessionEngine {
     for (var i = 0; i < entries.length && i < 2; i++) {
       out.add(_makeReverseMc('${lesson.id}_r2_rev_$i', entries[i], targetPool, targetToFaMap, courseId, rng));
     }
-    out.add(_makeChatComplete('${lesson.id}_r2_chat_0', courseId, rng));
+    out.add(_makeChatComplete('${lesson.id}_r2_chat_0', courseId, rng, entries));
 
     // 3. Listening drills (3 items)
     for (var i = 0; i < 3; i++) {
@@ -621,7 +647,16 @@ class DynamicSessionEngine {
       out.add(_makeTyping('${lesson.id}_m_type_1', sample[1], guidedHint: true, courseId: courseId));
     }
     out.add(_makeSentenceOrSpellingBank('${lesson.id}_m_wb_0', sample.last, targetPool, courseId, rng));
-    out.add(_makeSpeaking('${lesson.id}_m_spk_0', sample[sample.length ~/ 2]));
+    final line = sample.firstWhere(
+      (e) => e.exampleTarget.trim().isNotEmpty && e.exampleFa.trim().isNotEmpty &&
+          e.exampleTarget.length <= 72 && e.exampleTarget.toLowerCase().contains(e.word.toLowerCase()),
+      orElse: () => sample.first,
+    );
+    final id = '${lesson.id}_m_spk_0';
+    out.add(line.exampleTarget.trim().isEmpty || line.exampleFa.trim().isEmpty || line.exampleTarget.length > 72
+        ? _makeSpeaking(id, line)
+        : SpeakingExercise(id: id, promptFa: 'جمله را با صدای بلند بخوان',
+            targetText: line.exampleTarget, meaningFa: line.exampleFa, grammarTipFa: _buildTip(line)));
 
     // 2 Weak-word reviews
     _appendWeakReviews(
@@ -643,9 +678,6 @@ class DynamicSessionEngine {
     final tipParts = <String>[];
     if (e.posFa.isNotEmpty) tipParts.add('نقش: ${e.posFa}');
     if (e.pronunciationFa.isNotEmpty) tipParts.add('تلفظ: ${e.pronunciationFa}');
-    if (e.exampleTarget.isNotEmpty) {
-      tipParts.add('مثال: ${e.exampleTarget}${e.exampleFa.isNotEmpty ? ' — ${e.exampleFa}' : ''}');
-    }
     final visual = VisualConceptCatalog.match(
       targetText: e.word,
       meaningFa: e.meaningFa,
@@ -655,6 +687,8 @@ class DynamicSessionEngine {
       promptFa: 'کلمه جدید رو ببین و به تلفظش گوش بده:',
       targetText: e.word,
       meaningFa: e.meaningFa,
+      exampleTarget: e.exampleTarget,
+      exampleFa: e.exampleFa,
       grammarTipFa: tipParts.join('\n'),
       indexLabelFa: 'واژه $num از $total',
       visualConceptKey: visual?.name,
@@ -740,7 +774,20 @@ class DynamicSessionEngine {
     final ex = e.exampleTarget.trim();
     final w = e.word.trim();
     if (ex.isEmpty || w.isEmpty || ex.length <= w.length + 4) return false;
-    return ex.toLowerCase().contains(w.toLowerCase());
+    return _wordIndex(ex, w) >= 0;
+  }
+
+  static int _wordIndex(String sentence, String word) {
+    final cjk = RegExp(r'[\u3400-\u9fff]').hasMatch(word);
+    final token = RegExp(RegExp.escape(word), caseSensitive: false, unicode: true);
+    final letter = RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true);
+    for (final m in token.allMatches(sentence)) {
+      if (cjk || ((m.start == 0 || !letter.hasMatch(sentence[m.start - 1])) &&
+          (m.end == sentence.length || !letter.hasMatch(sentence[m.end])))) {
+        return m.start;
+      }
+    }
+    return -1;
   }
 
   static FillBlankExercise _makeFillBlank(
@@ -753,16 +800,19 @@ class DynamicSessionEngine {
   ) {
     final ex = e.exampleTarget.trim();
     final w = e.word.trim();
-    final idx = ex.toLowerCase().indexOf(w.toLowerCase());
+    final idx = _wordIndex(ex, w);
     final matched = idx >= 0 ? ex.substring(idx, idx + w.length) : w;
     final blanked = idx >= 0
         ? '${ex.substring(0, idx)}___${ex.substring(idx + w.length)}'
         : '$ex ___';
-    final visual = VisualConceptCatalog.matchForBlank(
-      correctAnswer: matched,
-      sentenceWithBlank: blanked,
-      translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
-    );
+    final visual = VisualConceptCatalog.skipVisual(w, e.meaningFa)
+        ? null
+        : VisualConceptCatalog.match(targetText: w, meaningFa: e.meaningFa) ??
+            VisualConceptCatalog.matchForBlank(
+              correctAnswer: matched,
+              sentenceWithBlank: blanked,
+              translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
+            );
     return FillBlankExercise(
       id: id,
       promptFa: 'جای خالی جمله را با واژه مناسب کامل کن:',
@@ -814,7 +864,7 @@ class DynamicSessionEngine {
       final words = ex.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
       if (words.length >= 3 && words.length <= 8) {
         final dist = <String>[];
-        for (var tries = 0; tries < 20 && dist.length < 2; tries++) {
+        for (var tries = 0; targetPool.isNotEmpty && tries < 20 && dist.length < 2; tries++) {
           final cand = targetPool[rng.nextInt(targetPool.length)].split(' ').first.trim();
           if (cand.isNotEmpty && !words.contains(cand) && !dist.contains(cand)) {
             dist.add(cand);
@@ -956,29 +1006,20 @@ class DynamicSessionEngine {
     String id,
     String courseId,
     Random rng,
+    List<CefrVocabEntry> entries,
   ) {
-    const dialogues = <String, (String q, String qFa, String ans, String dist, String tip)>{
-      'en': ('Tea or coffee?', 'چای یا قهوه؟', 'Tea, please.', 'Hello!', '«please» برای درخواست مؤدبانه استفاده می‌شود.'),
-      'de': ('Tee oder Kaffee?', 'چای یا قهوه؟', 'Tee, bitte!', 'Hallo!', '«bitte» یعنی لطفاً.'),
-      'es': ('¿Té o café?', 'چای یا قهوه؟', 'Té, por favor.', '¡Hola!', '«por favor» یعنی لطفاً.'),
-      'fr': ('Thé ou café ?', 'چای یا قهوه؟', "Thé, s'il vous plaît.", 'Bonjour !', "«s'il vous plaît» یعنی لطفاً."),
-      'tr': ('Çay mı kahve mi?', 'چای یا قهوه؟', 'Çay, lütfen.', 'Merhaba!', '«lütfen» یعنی لطفاً.'),
-      'ar': ('شاي أم قهوة؟', 'چای یا قهوه؟', 'شاي، من فضلك.', 'مرحباً!', '«من فضلك» یعنی لطفاً.'),
-      'ru': ('Чай или кофе?', 'چای یا قهوه؟', 'Чай, пожалуйста.', 'Привет!', '«пожалуйста» یعنی لطفاً.'),
-      'zh': ('茶还是咖啡？', 'چای یا قهوه؟', '请给我茶。', '你好！', '«还是» برای پرسیدن «یا» به کار می‌رود.'),
-      'hy': ('Թե՞յ, թե՞ սուրճ։', 'چای یا قهوه؟', 'Թեյ, խնդրում եմ։', 'Բարև։', '«խնդրում եմ» یعنی لطفاً.'),
-    };
-    final d = dialogues[courseId] ?? dialogues['en']!;
-    final opts = [d.$3, d.$4]..shuffle(rng);
-    return ChatCompleteExercise(
+    return LessonRoundEngine.contextChat(
       id: id,
-      promptFa: 'گفت‌وگو رو کامل کن',
-      speakerLineTarget: d.$1,
-      speakerLineFa: d.$2,
-      options: opts,
-      correctAnswer: d.$3,
-      grammarTipFa: d.$5,
-      speakerAvatarSeed: 1 + rng.nextInt(5),
+      courseId: courseId,
+      seed: rng.nextInt(100000),
+      lines: [
+        for (final e in entries)
+          if (e.exampleTarget.trim().isNotEmpty && e.exampleFa.trim().isNotEmpty &&
+              e.exampleTarget.runes.length <= 78)
+            (e.exampleTarget, e.exampleFa)
+          else
+            (e.word, e.meaningFa),
+      ],
     );
   }
 

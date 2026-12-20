@@ -527,6 +527,34 @@ class PolandDatabase {
     return rows.map(DailyQuestEntity.fromMap).toList();
   }
 
+  Future<bool> claimDailyBox(DailyQuestEntity quest) async {
+    if (_useMemoryStore) {
+      await _ensureWebLoaded();
+      final q = _webDailyQuests[quest.id];
+      final profile = _webProfile;
+      if (profile == null || q == null || q.claimed || q.currentCount < q.targetCount ||
+          q.rewardGems != quest.rewardGems) return false;
+      _webDailyQuests[q.id] = q.copyWith(claimed: true);
+      _webProfile = profile.copyWith(gems: profile.gems + q.rewardGems);
+      await _persistWeb();
+      return true;
+    }
+    final db = await database;
+    return db.transaction((txn) async {
+      final rows = await txn.rawUpdate(
+        'UPDATE daily_quests SET claimed=1 WHERE id=? AND claimed=0 '
+        'AND currentCount>=targetCount AND rewardGems=?',
+        [quest.id, quest.rewardGems],
+      );
+      if (rows != 1) return false;
+      final credited = await txn.rawUpdate(
+        'UPDATE user_profile SET gems=gems+? WHERE id=1', [quest.rewardGems],
+      );
+      if (credited != 1) throw StateError('Missing reward profile');
+      return true;
+    });
+  }
+
   Future<void> upsertQuests(List<DailyQuestEntity> quests) async {
     if (_useMemoryStore) {
       await _ensureWebLoaded();

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
 import 'package:poland/data/curriculum/curriculum_repository.dart';
-import 'package:poland/data/curriculum/dynamic_vocab_path_builder.dart';
 import 'package:poland/data/local/poland_entities.dart';
 import 'package:poland/data/models/models.dart';
 import 'package:poland/system/audio_feedback_manager.dart';
@@ -78,18 +77,18 @@ void main() {
 
     // Verify Topic Quick-Jump & Vocab Bank action bar rendered cleanly with zero exceptions
     expect(tester.takeException(), isNull);
-    expect(find.text('پرش موضوعی'), findsOneWidget);
+    expect(find.text('فصل‌ها'), findsOneWidget);
     expect(find.text('واژه‌نامه A1'), findsOneWidget);
 
     // Tap Topic Quick-Jump button -> verify bottom sheet opens with Core Grammar + CEFR topics
-    await tester.tap(find.text('پرش موضوعی'));
+    await tester.tap(find.text('فصل‌ها'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(tester.takeException(), isNull);
-    expect(find.text('یونیت‌های گرامر و مکالمه پایه'), findsOneWidget);
+    expect(find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.textContaining('فصل ۱ ·')).first, findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
     // Close sheet and start a real Dynamic CEFR Vocab Lesson directly via controller
-    Navigator.of(tester.element(find.text('یونیت‌های گرامر و مکالمه پایه'))).pop();
+    Navigator.of(tester.element(find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.textContaining('فصل ۱ ·')).first)).pop();
     await tester.pump(const Duration(milliseconds: 250));
 
     final unified = ctrl.unifiedPathFor('en', CourseLevel.basic)!;
@@ -100,10 +99,10 @@ void main() {
 
     expect(ctrl.activeSession, isNotNull);
     expect(ctrl.activeSession!.exercises.length, inInclusiveRange(12, 16));
-    expect(ctrl.activeSession!.dynamicVocabEntries.length, 8);
+    expect(ctrl.activeSession!.dynamicVocabEntries.length, 4);
   });
 
-  testWidgets('ProfileScreen renders Smart 50 MB Audio Cache card cleanly', (tester) async {
+  testWidgets('ProfileScreen renders offline audio and artwork card cleanly', (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -130,8 +129,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('بسته‌های صوتی آفلاین'), findsOneWidget);
-    expect(find.text('پاک کردن همه بسته‌های صوتی'), findsOneWidget);
+    expect(find.text('صدا و تصویر آفلاین'), findsOneWidget);
+    expect(find.text('پاک کردن همهٔ صداها و تصاویر'), findsOneWidget);
   });
 
   testWidgets('Review is removed from LearnPathScreen and accessible per language via ProfileScreen', (tester) async {

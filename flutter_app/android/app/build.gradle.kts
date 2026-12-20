@@ -30,6 +30,12 @@ android {
     defaultConfig {
         applicationId = "ir.mestra.app"
         minSdk = 24
+        // Myket billing manifest placeholders for the ir.mestra.app distribution.
+        manifestPlaceholders.putAll(mapOf(
+            "marketApplicationId" to "ir.mservices.market",
+            "marketBindAddress" to "ir.mservices.market.InAppBillingService.BIND",
+            "marketPermission" to "ir.mservices.market.BILLING"
+        ))
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -56,12 +62,15 @@ android {
         release {
             if (hasReleaseKeystore) {
                 signingConfig = signingConfigs.getByName("release")
-            } else if (System.getenv("CI") == "true") {
-                error("Release keystore (android/key.properties) is required for CI release builds.")
-            } else {
-                signingConfig = signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// Fail only when a release variant is requested, including via assemble/bundle.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(hasReleaseKeystore) { "Release signing requires android/key.properties" }
     }
 }
 

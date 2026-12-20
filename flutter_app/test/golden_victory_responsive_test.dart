@@ -3,10 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/visual_fonts.dart';
 
 import 'package:poland/data/curriculum/curriculum_repository.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
@@ -18,23 +19,6 @@ import 'package:poland/ui/components/tactile_components.dart';
 import 'package:poland/ui/screens/lesson_screen.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
-
-Future<void> _loadFonts() async {
-  Future<void> loadFont(String family, String path) async {
-    final file = File(path);
-    if (!file.existsSync()) return;
-    final bytes = await file.readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
-    await loader.load();
-  }
-
-  await loadFont('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
-  await loadFont('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  final matFontPath = File('/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf').existsSync()
-      ? '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'
-      : '/tmp/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf';
-  await loadFont('MaterialIcons', matFontPath);
-}
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String outPath) async {
   await tester.runAsync(() async {
@@ -55,7 +39,7 @@ void main() {
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
     SharedPreferences.setMockInitialValues({});
-    await _loadFonts();
+    await loadVisualFonts();
     await CurriculumRepository.ensureLoaded();
     await PersianPronunciationEngine.ensureLoaded();
   });
@@ -94,7 +78,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 520));
 
         expect(tester.takeException(), isNull, reason: 'No overflow on $label');
-        expect(find.text('این درس طلایی شد!'), findsOneWidget);
+        expect(find.text('آفرین، هر چهار دور رو تموم کردی!'), findsOneWidget);
         expect(find.text('ادامه مسیر'), findsOneWidget);
 
         final panda = tester.widget<AnimatedPolandPanda>(find.byType(AnimatedPolandPanda));
@@ -231,7 +215,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 420));
 
         expect(tester.takeException(), isNull, reason: 'No overflow on golden $label');
-        expect(find.text('این درس طلایی شد!'), findsOneWidget);
+        expect(find.text('آفرین، هر چهار دور رو تموم کردی!'), findsOneWidget);
         expect(find.text('تسلط کامل (۴ از ۴)'), findsOneWidget);
         final panda = tester.widget<AnimatedPolandPanda>(find.byType(AnimatedPolandPanda));
         expect(panda.mood.isCelebration, isTrue);

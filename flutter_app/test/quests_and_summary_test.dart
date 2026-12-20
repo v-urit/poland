@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -22,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
@@ -44,7 +46,7 @@ void main() {
       totalXp: 0,
     );
     final growing = ProgressiveQuestGenerator.generateDailyQuests(
-      todayEpochDay: 20505,
+      todayEpochDay: 20504,
       activeDaysCount: 5,
       streakDays: 5,
       totalXp: 220,
@@ -60,20 +62,22 @@ void main() {
     expect(growing.length, 3);
     expect(master.length, 3);
 
-    // XP target scales progressively: 20 -> 45 -> 75
-    expect(starter[0].targetCount, 20);
-    expect(growing[0].targetCount, 45);
-    expect(master[0].targetCount, 75);
-
-    // Lesson target scales progressively: 1 -> 2 -> 3
-    expect(starter[1].targetCount, 1);
-    expect(growing[1].targetCount, 2);
-    expect(master[1].targetCount, 3);
-
-    // Tiered boxes award escalating gem amounts: 15 -> 30 -> 50
-    expect(starter[0].rewardGems, QuestBoxTier.sapphire.rewardGems);
-    expect(starter[1].rewardGems, QuestBoxTier.amethyst.rewardGems);
-    expect(starter[2].rewardGems, QuestBoxTier.radiantGold.rewardGems);
+    for (final day in [starter, growing, master]) {
+      expect(day[1].targetCount, greaterThanOrEqualTo(2));
+      expect(day[2].targetCount, greaterThan(day[1].targetCount));
+      for (final q in day) {
+        final tier = QuestBoxTier.fromQuest(q);
+        expect(q.rewardGems, inInclusiveRange(tier.minimumGems, tier.maximumGems));
+      }
+    }
+    expect(growing.first.targetCount, greaterThan(starter.first.targetCount));
+    expect(master.first.targetCount, greaterThan(growing.first.targetCount));
+    final next = ProgressiveQuestGenerator.generateDailyQuests(
+      todayEpochDay: 20501, activeDaysCount: 1, streakDays: 1, totalXp: 0);
+    expect(next.last.titleFa, isNot(starter.last.titleFa));
+    final veteran = ProgressiveQuestGenerator.generateDailyQuests(
+      todayEpochDay: 20514, activeDaysCount: 60, streakDays: 60, totalXp: 850);
+    expect(veteran.last.targetCount, greaterThan(master.last.targetCount));
     expect(starter[0].rewardGems < starter[1].rewardGems, isTrue);
     expect(starter[1].rewardGems < starter[2].rewardGems, isTrue);
   });
@@ -81,13 +85,13 @@ void main() {
   test('Post-lesson QuestProgressOverlay triggers ONLY when at least one quest completes in that lesson', () {
     final monthInfo = PersianMonthInfo.fromDateTime(DateTime(2026, 12, 16));
     final growingQuests = ProgressiveQuestGenerator.generateDailyQuests(
-      todayEpochDay: 20505,
+      todayEpochDay: 20504,
       activeDaysCount: 5,
       streakDays: 5,
       totalXp: 200,
     );
 
-    // Case 1: Partial progress (25/45 XP, 1/2 lessons, 5/12 correct) -> ZERO quests completed -> NO overlay!
+    // Case 1: Partial progress (25/45 XP, one lesson) -> ZERO quests completed -> NO overlay!
     final partial = ProgressiveQuestGenerator.evaluateLessonProgress(
       currentQuests: growingQuests,
       xpDelta: 25,
@@ -102,11 +106,11 @@ void main() {
     expect(partial.updatedQuests[0].currentCount, 25);
     expect(partial.updatedQuests[1].currentCount, 1);
 
-    // Case 2: Second lesson completes XP (45/45) AND Lessons (2/2) -> overlay triggers with +2 points!
+    // Case 2: Second lesson completes XP (45/45) AND Lessons (3/3) -> overlay triggers with +2 points!
     final completed = ProgressiveQuestGenerator.evaluateLessonProgress(
       currentQuests: partial.updatedQuests,
       xpDelta: 30,
-      lessonsDelta: 1,
+      lessonsDelta: 2,
       correctDelta: 5,
       accuracyPercent: 88,
       monthlyPointsBefore: 4,
@@ -119,7 +123,7 @@ void main() {
     expect(completed.overlayEvent!.monthlyPointsBefore, 4);
     expect(completed.overlayEvent!.monthlyPointsAfter, 6);
 
-    // Case 3: Third lesson adds 1 correct (11/12) -> NO new quest completed -> overlay stays NULL!
+    // Case 3: Third lesson falls below accuracy target -> NO new quest completed -> overlay stays NULL!
     final noNew = ProgressiveQuestGenerator.evaluateLessonProgress(
       currentQuests: completed.updatedQuests,
       xpDelta: 20,
@@ -146,17 +150,48 @@ void main() {
     expect(LessonPerformanceFormatter.speedLabelFa(175), 'خوش‌ریتم');
   });
 
-  test('AcousticSoundEngine synthesizes valid multi-layered RIFF/WAVE fanfares and distinct stat pops', () {
-    final clips = [
-      AcousticSoundEngine.buildLessonCompleteFanfareWav(),
-      AcousticSoundEngine.buildGoldenFanfareWav(),
-      AcousticSoundEngine.buildStatCardPopWav(0),
-      AcousticSoundEngine.buildStatCardPopWav(1),
-      AcousticSoundEngine.buildStatCardPopWav(2),
-      AcousticSoundEngine.buildChestOpenFanfareWav(),
-      AcousticSoundEngine.buildStreakIgniteWav(),
-    ];
+  test('Daily quality is credited once per interval, within the tier budget', () {
+    for (final tier in [QuestBoxTier.sapphire, QuestBoxTier.amethyst, QuestBoxTier.radiantGold]) {
+      expect(tier.qualityCredit(0, 7, 7, 84), 0);
+      expect(tier.qualityCredit(0, 7, 7, 85), tier.qualityBudget ~/ 2);
+      expect(tier.qualityCredit(0, 7, 7, 95), tier.qualityBudget);
+      for (var split = 0; split <= 7; split++) {
+        final first = tier.qualityCredit(0, split, 7, 95);
+        expect(first + tier.qualityCredit(split, 7, 7, 100), tier.qualityBudget);
+        expect(first + tier.qualityCredit(split, 7, 7, 85), lessThanOrEqualTo(tier.qualityBudget));
+      }
+    }
+  });
 
+  test('Daily gems persist across lessons and freeze on completion', () {
+    final day = ProgressiveQuestGenerator.generateDailyQuests(
+        todayEpochDay: 20500, activeDaysCount: 1, streakDays: 1, totalXp: 0);
+    final first = day.first;
+    final month = PersianMonthInfo.fromDateTime(DateTime(2026, 12, 16));
+    DailyQuestEntity apply(DailyQuestEntity q, int xp) {
+      final result = ProgressiveQuestGenerator.evaluateLessonProgress(
+        currentQuests: [q], xpDelta: xp, lessonsDelta: 1, correctDelta: 8,
+        accuracyPercent: 100, monthlyPointsBefore: 0, monthInfo: month);
+      return DailyQuestEntity.fromMap(result.updatedQuests.single.toMap());
+    }
+    final partial = apply(first, first.targetCount ~/ 2);
+    expect(partial.rewardGems, greaterThan(first.rewardGems));
+    final full = apply(partial, first.targetCount);
+    expect(full.rewardGems, first.rewardGems + QuestBoxTier.sapphire.qualityBudget);
+    expect(apply(full, 30).rewardGems, full.rewardGems);
+    expect(apply(full.copyWith(claimed: true), 30).rewardGems, full.rewardGems);
+  });
+
+  test('Bundled interface effects are distinct and have click-free PCM boundaries', () async {
+    const practiceMs = {
+      'correct': 945, 'wrong': 645, 'wrong1': 540, 'wrong2': 940,
+      'pair': 130, 'correct1': 135,
+    };
+    final keys = [
+      ...practiceMs.keys, 'complete', 'mastery', 'stat1', 'stat', 'stat2',
+      'chest', 'streak', 'tap', 'warning', 'correct2',
+    ];
+    final clips = await Future.wait(keys.map(AcousticSoundEngine.loadEffect));
     for (final bytes in clips) {
       expect(bytes.length, greaterThan(44));
       // RIFF....WAVE
@@ -170,11 +205,43 @@ void main() {
       expect(bytes[11], 0x45);
     }
 
-    // Golden fanfare is longer/richer than quick stat pops, and stat card steps have distinct waveforms
-    expect(clips[0].length, greaterThan(40000));
-    expect(clips[1].length, greaterThan(clips[0].length));
-    expect(clips[2], isNot(equals(clips[3])));
-    expect(clips[3], isNot(equals(clips[4])));
+    for (var index = 0; index < clips.length; index++) {
+      final clip = clips[index];
+      final key = keys[index];
+      final expectedMs = practiceMs[key];
+      final rate = expectedMs == null ? 24000 : 48000;
+      final header = ByteData.sublistView(clip, 0, 44);
+      expect(header.getUint16(20, Endian.little), 1);
+      expect(header.getUint16(22, Endian.little), 1);
+      expect(header.getUint32(24, Endian.little), rate);
+      expect(header.getUint32(28, Endian.little), rate * 2);
+      expect(header.getUint16(34, Endian.little), 16);
+      expect(header.getUint32(40, Endian.little), clip.length - 44);
+      final pcm = ByteData.sublistView(clip, 44);
+      expect(pcm.getInt16(0, Endian.little), 0);
+      expect(pcm.getInt16(pcm.lengthInBytes - 2, Endian.little), 0);
+      var peak = 0;
+      for (var i = 0; i < pcm.lengthInBytes; i += 2) {
+        final sample = pcm.getInt16(i, Endian.little).abs();
+        if (sample > peak) peak = sample;
+      }
+      expect(peak, inInclusiveRange(1000, 18000));
+      final ms = AcousticSoundEngine.effectDurationMs(clip);
+      if (expectedMs != null) {
+        expect(ms, expectedMs, reason: key);
+      } else {
+        expect(pcm.lengthInBytes, lessThanOrEqualTo(32000));
+        expect(ms, pcm.lengthInBytes ~/ 48);
+      }
+      if (key == 'tap') expect(ms, lessThan(100));
+      if (key == 'complete') expect(ms, 523);
+      if (key == 'mastery') expect(ms, 640);
+    }
+    for (var i = 0; i < clips.length; i++) {
+      for (var j = 0; j < i; j++) {
+        expect(clips[i], isNot(equals(clips[j])), reason: 'Duplicate cues $i and $j');
+      }
+    }
   });
 
   test('Claiming tiered quest boxes and 30-point monthly grand box awards exact gems', () async {
@@ -183,7 +250,7 @@ void main() {
     final before = await repo.loadSnapshot();
     final startGems = before.profile.gems;
 
-    // Complete a lesson that finishes starter XP (20) & lessons (1) quests
+    // Complete a lesson that finishes the starter XP quest
     final outcome = await repo.completeLesson(
       courseId: 'en',
       lessonId: 'en_u1_l1',
@@ -201,14 +268,17 @@ void main() {
     final midSnap = await repo.loadSnapshot();
     expect(midSnap.profile.gems, startGems, reason: 'Gems are only awarded when opening a quest box');
 
-    // Open Sapphire (15) + Amethyst (30) + Radiant Gold (50) boxes
-    for (final q in midSnap.dailyQuests) {
-      final res = await repo.claimQuestRewardWithDetails(q.id);
-      expect(res.claimed, isTrue);
+    final first = midSnap.dailyQuests.firstWhere((q) => q.id.startsWith('quest_xp_'));
+    for (final q in midSnap.dailyQuests.where((q) => q.id != first.id)) {
+      expect((await repo.claimQuestRewardWithDetails(q.id)).claimed, isFalse);
     }
-
+    final attempts = await Future.wait([
+      repo.claimQuestRewardWithDetails(first.id),
+      repo.claimQuestRewardWithDetails(first.id),
+    ]);
+    expect(attempts.where((r) => r.claimed).length, 1);
     final afterDaily = await repo.loadSnapshot();
-    expect(afterDaily.profile.gems, startGems + 15 + 30 + 50);
+    expect(afterDaily.profile.gems, startGems + first.rewardGems);
 
     // Reach 30 monthly points and claim Monthly Grand Box (150 gems)
     final monthInfo = PersianMonthInfo.fromDateTime(DateTime.now());
@@ -221,7 +291,7 @@ void main() {
     expect(grandRes.rewardGems, 150);
 
     final afterGrand = await repo.loadSnapshot();
-    expect(afterGrand.profile.gems, startGems + 15 + 30 + 50 + 150);
+    expect(afterGrand.profile.gems, startGems + first.rewardGems + 150);
   });
 
   testWidgets('Render visual inspection sheet for Post-Lesson Stats, Quest Overlay, Gold Box Dialog, and Quests & Shop', (tester) async {
@@ -424,7 +494,9 @@ void main() {
     expect(find.text('امتیاز کل'), findsOneWidget);
     expect(find.text('73٪'), findsOneWidget);
     expect(find.text('2:55'), findsOneWidget);
-    expect(find.text('+2 امتیاز مأموریت!'), findsOneWidget);
+    expect(find.text('2 امتیاز ماهانه گرفتی'), findsOneWidget);
+    expect(find.textContaining('25 تا 35 الماس'), findsWidgets);
+    expect(find.textContaining('15 الماس دریافت شد'), findsOneWidget);
     expect(find.textContaining('مأموریت‌های روزانه'), findsOneWidget);
     expect(find.textContaining('🎋'), findsNothing);
     expect(find.textContaining('صندوقچه'), findsNothing);

@@ -3,10 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/visual_fonts.dart';
 
 import 'package:poland/data/curriculum/curriculum_repository.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
@@ -17,24 +18,6 @@ import 'package:poland/system/audio_feedback_manager.dart';
 import 'package:poland/ui/components/expandable_liquid_tab_bar.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
-
-Future<void> _loadFonts() async {
-  Future<void> load(String family, String path) async {
-    final file = File(path);
-    if (!file.existsSync()) return;
-    final bytes = await file.readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
-    await loader.load();
-  }
-
-  await load('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
-  await load('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  await load('NotoSansArmenian', 'assets/fonts/noto_sans_armenian.ttf');
-  await load(
-    'MaterialIcons',
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
-}
 
 Future<void> _capturePng(
   WidgetTester tester,
@@ -61,7 +44,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'onboarding_completed': true,
     });
-    await _loadFonts();
+    await loadVisualFonts();
     await CurriculumRepository.ensureLoaded();
     await PersianPronunciationEngine.ensureLoaded();
   });
@@ -152,6 +135,10 @@ void main() {
     expect(ctrl.selectedTab, 2);
     expect(find.text('چت'), findsOneWidget);
     expect(find.text('گفتگو و تمرین'), findsOneWidget);
+    expect(find.text('گفتگو با اُرا'), findsOneWidget);
+    expect(find.text('۷۵۰٬۰۰۰ تومان در ماه'), findsOneWidget);
+    expect(find.text('۱٬۵۰۰٬۰۰۰ تومان در ماه'), findsOneWidget);
+    expect(find.textContaining('شروع گفتگوی جدید'), findsNothing);
 
     await _capturePng(tester, rootKey, '../.visual_checks/chat_orb_02_dark_chat_expanded.png');
 
@@ -172,5 +159,22 @@ void main() {
     expect(ctrl.selectedTab, 0);
     expect(find.text('یادگیری'), findsOneWidget);
     await _capturePng(tester, rootKey, '../.visual_checks/chat_orb_04_dark_collapsed.png');
+    // Reproduce fast switches before the bar finishes animating.
+    for (final tab in [3, 1, 3, 0, 1, 3, 2, 3, 2, 4, 0]) {
+      ctrl.selectTab(tab);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+      expect(ctrl.selectedTab, tab);
+      expect(find.text('مأموریت‌های روزانه'), tab == 3 ? findsOneWidget : findsNothing);
+      expect(find.text('رتبه‌بندی هفتگی'), tab == 1 ? findsOneWidget : findsNothing);
+
+    }
+    await tester.pump(const Duration(milliseconds: 650));
+    ctrl.openStreakCelebrationPreview();
+    await tester.pump();
+    expect(tester.getRect(find.byKey(const Key('streak_viewport'))),
+        const Rect.fromLTWH(0, 0, 390, 844));
+    expect(find.byKey(const Key('expandable_tab_profile_orb')).hitTestable(), findsNothing);
+
   });
 }

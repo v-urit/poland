@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../theme/poland_colors.dart';
 
-enum _HairStyle {
+enum AvatarHairStyle {
   shortParted,
   curlyAfro,
   longWavy,
@@ -17,7 +17,7 @@ enum _HairStyle {
   hijabWrap,
 }
 
-enum _Accessory {
+enum AvatarAccessory {
   none,
   roundGlasses,
   rectGlasses,
@@ -28,13 +28,13 @@ enum _Accessory {
   scarf,
 }
 
-enum _FacialHair {
+enum AvatarFacialHair {
   none,
   trimmedBeard,
   mustache,
 }
 
-enum _MouthStyle {
+enum AvatarMouthStyle {
   warmSmile,
   cheerfulGrin,
   calmSmile,
@@ -42,7 +42,7 @@ enum _MouthStyle {
   confidentSmirk,
 }
 
-enum _BgPattern {
+enum AvatarBgPattern {
   softHalo,
   diagonalWave,
   orbitRings,
@@ -56,14 +56,14 @@ class ProfileAvatarPreset {
   final Color bgTop;
   final Color bgBottom;
   final Color accentColor;
-  final _BgPattern bgPattern;
+  final AvatarBgPattern bgPattern;
   final Color skinTone;
   final Color hairColor;
   final Color shirtColor;
-  final _HairStyle hairStyle;
-  final _Accessory accessory;
-  final _FacialHair facialHair;
-  final _MouthStyle mouthStyle;
+  final AvatarHairStyle hairStyle;
+  final AvatarAccessory accessory;
+  final AvatarFacialHair facialHair;
+  final AvatarMouthStyle mouthStyle;
   final bool winking;
   final bool hasEarrings;
 
@@ -98,246 +98,246 @@ class ProfileAvatarCatalog {
     // 01–10
     const ProfileAvatarPreset(
       id: 'preset:01', labelFa: 'آواتار ۱',
-      bgTop: Color(0xFF0EA5E9), bgBottom: Color(0xFF0369A1), accentColor: Color(0xFF7DD3FC), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF0EA5E9), bgBottom: Color(0xFF0369A1), accentColor: Color(0xFF7DD3FC), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFF3CFAF), hairColor: Color(0xFF1F242D), shirtColor: Color(0xFFF8FAFC),
-      hairStyle: _HairStyle.shortParted, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.shortParted, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:02', labelFa: 'آواتار ۲',
-      bgTop: Color(0xFF10B981), bgBottom: Color(0xFF047857), accentColor: Color(0xFFA7F3D0), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFF10B981), bgBottom: Color(0xFF047857), accentColor: Color(0xFFA7F3D0), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFE7BA92), hairColor: Color(0xFF3E2723), shirtColor: Color(0xFFFEF3C7),
-      hairStyle: _HairStyle.longWavy, accessory: _Accessory.roundGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin, hasEarrings: true,
+      hairStyle: AvatarHairStyle.longWavy, accessory: AvatarAccessory.roundGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:03', labelFa: 'آواتار ۳',
-      bgTop: Color(0xFFF59E0B), bgBottom: Color(0xFFB45309), accentColor: Color(0xFFFDE68A), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFFF59E0B), bgBottom: Color(0xFFB45309), accentColor: Color(0xFFFDE68A), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFF8D5524), hairColor: Color(0xFF1A1412), shirtColor: Color(0xFF1E3A8A),
-      hairStyle: _HairStyle.curlyAfro, accessory: _Accessory.headphones, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.friendlyOpen,
+      hairStyle: AvatarHairStyle.curlyAfro, accessory: AvatarAccessory.headphones, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.friendlyOpen,
     ),
     const ProfileAvatarPreset(
       id: 'preset:04', labelFa: 'آواتار ۴',
-      bgTop: Color(0xFF8B5CF6), bgBottom: Color(0xFF5B21B6), accentColor: Color(0xFFDDD6FE), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF8B5CF6), bgBottom: Color(0xFF5B21B6), accentColor: Color(0xFFDDD6FE), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFFAD7BC), hairColor: Color(0xFF9A3412), shirtColor: Color(0xFF0F766E),
-      hairStyle: _HairStyle.highBun, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.calmSmile, hasEarrings: true,
+      hairStyle: AvatarHairStyle.highBun, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.calmSmile, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:05', labelFa: 'آواتار ۵',
-      bgTop: Color(0xFFEC4899), bgBottom: Color(0xFF9D174D), accentColor: Color(0xFFFBCFE8), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFFEC4899), bgBottom: Color(0xFF9D174D), accentColor: Color(0xFFFBCFE8), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFD6A074), hairColor: Color(0xFF1E1B18), shirtColor: Color(0xFFE0F2FE),
-      hairStyle: _HairStyle.hijabWrap, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.hijabWrap, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:06', labelFa: 'آواتار ۶',
-      bgTop: Color(0xFF14B8A6), bgBottom: Color(0xFF115E59), accentColor: Color(0xFF99F6E4), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF14B8A6), bgBottom: Color(0xFF115E59), accentColor: Color(0xFF99F6E4), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFC68652), hairColor: Color(0xFF27211E), shirtColor: Color(0xFFF97316),
-      hairStyle: _HairStyle.pompadour, accessory: _Accessory.sunglasses, facialHair: _FacialHair.mustache, mouthStyle: _MouthStyle.confidentSmirk,
+      hairStyle: AvatarHairStyle.pompadour, accessory: AvatarAccessory.sunglasses, facialHair: AvatarFacialHair.mustache, mouthStyle: AvatarMouthStyle.confidentSmirk,
     ),
     const ProfileAvatarPreset(
       id: 'preset:07', labelFa: 'آواتار ۷',
-      bgTop: Color(0xFFEF4444), bgBottom: Color(0xFF991B1B), accentColor: Color(0xFFFECACA), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFFEF4444), bgBottom: Color(0xFF991B1B), accentColor: Color(0xFFFECACA), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFF7DEC8), hairColor: Color(0xFFD97706), shirtColor: Color(0xFF1F2937),
-      hairStyle: _HairStyle.sleekBob, accessory: _Accessory.rectGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.sleekBob, accessory: AvatarAccessory.rectGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:08', labelFa: 'آواتار ۸',
-      bgTop: Color(0xFF6366F1), bgBottom: Color(0xFF312E81), accentColor: Color(0xFFC7D2FE), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFF6366F1), bgBottom: Color(0xFF312E81), accentColor: Color(0xFFC7D2FE), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFF6F4124), hairColor: Color(0xFF141210), shirtColor: Color(0xFF22C55E),
-      hairStyle: _HairStyle.buzzCut, accessory: _Accessory.beanie, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.buzzCut, accessory: AvatarAccessory.beanie, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:09', labelFa: 'آواتار ۹',
-      bgTop: Color(0xFF84CC16), bgBottom: Color(0xFF3F6212), accentColor: Color(0xFFD9F99D), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF84CC16), bgBottom: Color(0xFF3F6212), accentColor: Color(0xFFD9F99D), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFEBC29C), hairColor: Color(0xFF4B2C20), shirtColor: Color(0xFF6D28D9),
-      hairStyle: _HairStyle.twinBraids, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.friendlyOpen, winking: true,
+      hairStyle: AvatarHairStyle.twinBraids, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.friendlyOpen, winking: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:10', labelFa: 'آواتار ۱۰',
-      bgTop: Color(0xFF334155), bgBottom: Color(0xFF0F172A), accentColor: Color(0xFF94A3B8), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFF334155), bgBottom: Color(0xFF0F172A), accentColor: Color(0xFF94A3B8), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFDFB086), hairColor: Color(0xFFCBD5E1), shirtColor: Color(0xFF0284C7),
-      hairStyle: _HairStyle.sideSwept, accessory: _Accessory.rectGlasses, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.calmSmile,
+      hairStyle: AvatarHairStyle.sideSwept, accessory: AvatarAccessory.rectGlasses, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.calmSmile,
     ),
     // 11–20
     const ProfileAvatarPreset(
       id: 'preset:11', labelFa: 'آواتار ۱۱',
-      bgTop: Color(0xFFF97316), bgBottom: Color(0xFFC2410C), accentColor: Color(0xFFFED7AA), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFFF97316), bgBottom: Color(0xFFC2410C), accentColor: Color(0xFFFED7AA), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFF5D3B4), hairColor: Color(0xFF2C1E1A), shirtColor: Color(0xFF047857),
-      hairStyle: _HairStyle.sideSwept, accessory: _Accessory.cap, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.sideSwept, accessory: AvatarAccessory.cap, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:12', labelFa: 'آواتار ۱۲',
-      bgTop: Color(0xFF06B6D4), bgBottom: Color(0xFF155E75), accentColor: Color(0xFFA5F3FC), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFF06B6D4), bgBottom: Color(0xFF155E75), accentColor: Color(0xFFA5F3FC), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFA46A41), hairColor: Color(0xFF1B1615), shirtColor: Color(0xFFFDE047),
-      hairStyle: _HairStyle.highBun, accessory: _Accessory.roundGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile, hasEarrings: true,
+      hairStyle: AvatarHairStyle.highBun, accessory: AvatarAccessory.roundGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:13', labelFa: 'آواتار ۱۳',
-      bgTop: Color(0xFFD946EF), bgBottom: Color(0xFF86198F), accentColor: Color(0xFFF5D0FE), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFFD946EF), bgBottom: Color(0xFF86198F), accentColor: Color(0xFFF5D0FE), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFF8DFCA), hairColor: Color(0xFF1E293B), shirtColor: Color(0xFFF43F5E),
-      hairStyle: _HairStyle.longWavy, accessory: _Accessory.headphones, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.confidentSmirk,
+      hairStyle: AvatarHairStyle.longWavy, accessory: AvatarAccessory.headphones, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.confidentSmirk,
     ),
     const ProfileAvatarPreset(
       id: 'preset:14', labelFa: 'آواتار ۱۴',
-      bgTop: Color(0xFF22C55E), bgBottom: Color(0xFF166534), accentColor: Color(0xFFBBF7D0), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF22C55E), bgBottom: Color(0xFF166534), accentColor: Color(0xFFBBF7D0), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFE0B289), hairColor: Color(0xFF5C3A21), shirtColor: Color(0xFF1D4ED8),
-      hairStyle: _HairStyle.shortParted, accessory: _Accessory.scarf, facialHair: _FacialHair.mustache, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.shortParted, accessory: AvatarAccessory.scarf, facialHair: AvatarFacialHair.mustache, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:15', labelFa: 'آواتار ۱۵',
-      bgTop: Color(0xFFEAB308), bgBottom: Color(0xFF854D0E), accentColor: Color(0xFFFEF08A), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFFEAB308), bgBottom: Color(0xFF854D0E), accentColor: Color(0xFFFEF08A), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFF7C4A28), hairColor: Color(0xFF120F0E), shirtColor: Color(0xFFE11D48),
-      hairStyle: _HairStyle.sleekBob, accessory: _Accessory.sunglasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.confidentSmirk, hasEarrings: true,
+      hairStyle: AvatarHairStyle.sleekBob, accessory: AvatarAccessory.sunglasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.confidentSmirk, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:16', labelFa: 'آواتار ۱۶',
-      bgTop: Color(0xFF3B82F6), bgBottom: Color(0xFF1E3A8A), accentColor: Color(0xFFBFDBFE), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF3B82F6), bgBottom: Color(0xFF1E3A8A), accentColor: Color(0xFFBFDBFE), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFEFCAAB), hairColor: Color(0xFF7C2D12), shirtColor: Color(0xFFF59E0B),
-      hairStyle: _HairStyle.curlyAfro, accessory: _Accessory.rectGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.friendlyOpen,
+      hairStyle: AvatarHairStyle.curlyAfro, accessory: AvatarAccessory.rectGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.friendlyOpen,
     ),
     const ProfileAvatarPreset(
       id: 'preset:17', labelFa: 'آواتار ۱۷',
-      bgTop: Color(0xFFF43F5E), bgBottom: Color(0xFF881337), accentColor: Color(0xFFFECDD3), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFFF43F5E), bgBottom: Color(0xFF881337), accentColor: Color(0xFFFECDD3), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFD29B70), hairColor: Color(0xFF271B16), shirtColor: Color(0xFF0D9488),
-      hairStyle: _HairStyle.hijabWrap, accessory: _Accessory.roundGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.calmSmile,
+      hairStyle: AvatarHairStyle.hijabWrap, accessory: AvatarAccessory.roundGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.calmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:18', labelFa: 'آواتار ۱۸',
-      bgTop: Color(0xFF059669), bgBottom: Color(0xFF064E3B), accentColor: Color(0xFF6EE7B7), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFF059669), bgBottom: Color(0xFF064E3B), accentColor: Color(0xFF6EE7B7), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFF4D1B2), hairColor: Color(0xFFB45309), shirtColor: Color(0xFF334155),
-      hairStyle: _HairStyle.pompadour, accessory: _Accessory.none, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.pompadour, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:19', labelFa: 'آواتار ۱۹',
-      bgTop: Color(0xFF7C3AED), bgBottom: Color(0xFF4C1D95), accentColor: Color(0xFFC4B5FD), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF7C3AED), bgBottom: Color(0xFF4C1D95), accentColor: Color(0xFFC4B5FD), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFBA7E51), hairColor: Color(0xFF1F1917), shirtColor: Color(0xFF38BDF8),
-      hairStyle: _HairStyle.buzzCut, accessory: _Accessory.headphones, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.buzzCut, accessory: AvatarAccessory.headphones, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:20', labelFa: 'آواتار ۲۰',
-      bgTop: Color(0xFFEA580C), bgBottom: Color(0xFF7C2D12), accentColor: Color(0xFFFDBA74), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFFEA580C), bgBottom: Color(0xFF7C2D12), accentColor: Color(0xFFFDBA74), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFFCE0C8), hairColor: Color(0xFF475569), shirtColor: Color(0xFF0F766E),
-      hairStyle: _HairStyle.sleekBob, accessory: _Accessory.scarf, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile, hasEarrings: true,
+      hairStyle: AvatarHairStyle.sleekBob, accessory: AvatarAccessory.scarf, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile, hasEarrings: true,
     ),
     // 21–30
     const ProfileAvatarPreset(
       id: 'preset:21', labelFa: 'آواتار ۲۱',
-      bgTop: Color(0xFF0284C7), bgBottom: Color(0xFF0C4A6E), accentColor: Color(0xFFBAE6FD), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF0284C7), bgBottom: Color(0xFF0C4A6E), accentColor: Color(0xFFBAE6FD), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFE6BA95), hairColor: Color(0xFF1E1B4B), shirtColor: Color(0xFFEC4899),
-      hairStyle: _HairStyle.twinBraids, accessory: _Accessory.beanie, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.twinBraids, accessory: AvatarAccessory.beanie, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:22', labelFa: 'آواتار ۲۲',
-      bgTop: Color(0xFF65A30D), bgBottom: Color(0xFF365314), accentColor: Color(0xFFBEF264), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFF65A30D), bgBottom: Color(0xFF365314), accentColor: Color(0xFFBEF264), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFF8C5630), hairColor: Color(0xFF181412), shirtColor: Color(0xFFF8FAFC),
-      hairStyle: _HairStyle.shortParted, accessory: _Accessory.roundGlasses, facialHair: _FacialHair.mustache, mouthStyle: _MouthStyle.calmSmile,
+      hairStyle: AvatarHairStyle.shortParted, accessory: AvatarAccessory.roundGlasses, facialHair: AvatarFacialHair.mustache, mouthStyle: AvatarMouthStyle.calmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:23', labelFa: 'آواتار ۲۳',
-      bgTop: Color(0xFFC026D3), bgBottom: Color(0xFF701A75), accentColor: Color(0xFFF0ABFC), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFFC026D3), bgBottom: Color(0xFF701A75), accentColor: Color(0xFFF0ABFC), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFF6D4B8), hairColor: Color(0xFF78350F), shirtColor: Color(0xFF0284C7),
-      hairStyle: _HairStyle.longWavy, accessory: _Accessory.sunglasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.longWavy, accessory: AvatarAccessory.sunglasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:24', labelFa: 'آواتار ۲۴',
-      bgTop: Color(0xFF0D9488), bgBottom: Color(0xFF134E4A), accentColor: Color(0xFF5EEAD4), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF0D9488), bgBottom: Color(0xFF134E4A), accentColor: Color(0xFF5EEAD4), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFD59D73), hairColor: Color(0xFF111827), shirtColor: Color(0xFFEAB308),
-      hairStyle: _HairStyle.sideSwept, accessory: _Accessory.none, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.friendlyOpen,
+      hairStyle: AvatarHairStyle.sideSwept, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.friendlyOpen,
     ),
     const ProfileAvatarPreset(
       id: 'preset:25', labelFa: 'آواتار ۲۵',
-      bgTop: Color(0xFFDC2626), bgBottom: Color(0xFF7F1D1D), accentColor: Color(0xFFFCA5A5), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFFDC2626), bgBottom: Color(0xFF7F1D1D), accentColor: Color(0xFFFCA5A5), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFECC5A4), hairColor: Color(0xFFD97706), shirtColor: Color(0xFF1E293B),
-      hairStyle: _HairStyle.highBun, accessory: _Accessory.scarf, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile, winking: true,
+      hairStyle: AvatarHairStyle.highBun, accessory: AvatarAccessory.scarf, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile, winking: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:26', labelFa: 'آواتار ۲۶',
-      bgTop: Color(0xFF4F46E5), bgBottom: Color(0xFF1E1B4B), accentColor: Color(0xFFA5B4FC), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF4F46E5), bgBottom: Color(0xFF1E1B4B), accentColor: Color(0xFFA5B4FC), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFF6B3E22), hairColor: Color(0xFF171413), shirtColor: Color(0xFF10B981),
-      hairStyle: _HairStyle.curlyAfro, accessory: _Accessory.cap, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.curlyAfro, accessory: AvatarAccessory.cap, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:27', labelFa: 'آواتار ۲۷',
-      bgTop: Color(0xFFD97706), bgBottom: Color(0xFF78350F), accentColor: Color(0xFFFCD34D), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFFD97706), bgBottom: Color(0xFF78350F), accentColor: Color(0xFFFCD34D), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFF7DBC2), hairColor: Color(0xFF3B241A), shirtColor: Color(0xFF7C3AED),
-      hairStyle: _HairStyle.hijabWrap, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.friendlyOpen,
+      hairStyle: AvatarHairStyle.hijabWrap, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.friendlyOpen,
     ),
     const ProfileAvatarPreset(
       id: 'preset:28', labelFa: 'آواتار ۲۸',
-      bgTop: Color(0xFF0891B2), bgBottom: Color(0xFF164E63), accentColor: Color(0xFF67E8F9), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFF0891B2), bgBottom: Color(0xFF164E63), accentColor: Color(0xFF67E8F9), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFCA8E60), hairColor: Color(0xFF292524), shirtColor: Color(0xFFEF4444),
-      hairStyle: _HairStyle.pompadour, accessory: _Accessory.rectGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.confidentSmirk,
+      hairStyle: AvatarHairStyle.pompadour, accessory: AvatarAccessory.rectGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.confidentSmirk,
     ),
     const ProfileAvatarPreset(
       id: 'preset:29', labelFa: 'آواتار ۲۹',
-      bgTop: Color(0xFFBE185D), bgBottom: Color(0xFF500724), accentColor: Color(0xFFF9A8D4), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFFBE185D), bgBottom: Color(0xFF500724), accentColor: Color(0xFFF9A8D4), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFFE4B48C), hairColor: Color(0xFF94A3B8), shirtColor: Color(0xFF059669),
-      hairStyle: _HairStyle.shortParted, accessory: _Accessory.beanie, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.calmSmile,
+      hairStyle: AvatarHairStyle.shortParted, accessory: AvatarAccessory.beanie, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.calmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:30', labelFa: 'آواتار ۳۰',
-      bgTop: Color(0xFF16A34A), bgBottom: Color(0xFF14532D), accentColor: Color(0xFF86EFAC), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFF16A34A), bgBottom: Color(0xFF14532D), accentColor: Color(0xFF86EFAC), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFF1CBA9), hairColor: Color(0xFF4A2511), shirtColor: Color(0xFFF97316),
-      hairStyle: _HairStyle.sleekBob, accessory: _Accessory.headphones, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.sleekBob, accessory: AvatarAccessory.headphones, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     // 31–40
     const ProfileAvatarPreset(
       id: 'preset:31', labelFa: 'آواتار ۳۱',
-      bgTop: Color(0xFF2563EB), bgBottom: Color(0xFF172554), accentColor: Color(0xFF93C5FD), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF2563EB), bgBottom: Color(0xFF172554), accentColor: Color(0xFF93C5FD), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFA76E46), hairColor: Color(0xFF18181B), shirtColor: Color(0xFFFACC15),
-      hairStyle: _HairStyle.buzzCut, accessory: _Accessory.sunglasses, facialHair: _FacialHair.mustache, mouthStyle: _MouthStyle.confidentSmirk,
+      hairStyle: AvatarHairStyle.buzzCut, accessory: AvatarAccessory.sunglasses, facialHair: AvatarFacialHair.mustache, mouthStyle: AvatarMouthStyle.confidentSmirk,
     ),
     const ProfileAvatarPreset(
       id: 'preset:32', labelFa: 'آواتار ۳۲',
-      bgTop: Color(0xFF9333EA), bgBottom: Color(0xFF3B0764), accentColor: Color(0xFFD8B4FE), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFF9333EA), bgBottom: Color(0xFF3B0764), accentColor: Color(0xFFD8B4FE), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFF9E1CC), hairColor: Color(0xFF881337), shirtColor: Color(0xFF0EA5E9),
-      hairStyle: _HairStyle.twinBraids, accessory: _Accessory.roundGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin, hasEarrings: true,
+      hairStyle: AvatarHairStyle.twinBraids, accessory: AvatarAccessory.roundGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:33', labelFa: 'آواتار ۳۳',
-      bgTop: Color(0xFFCA8A04), bgBottom: Color(0xFF422006), accentColor: Color(0xFFFDE047), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFFCA8A04), bgBottom: Color(0xFF422006), accentColor: Color(0xFFFDE047), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFDAA57A), hairColor: Color(0xFF1E293B), shirtColor: Color(0xFF14B8A6),
-      hairStyle: _HairStyle.sideSwept, accessory: _Accessory.scarf, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.sideSwept, accessory: AvatarAccessory.scarf, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:34', labelFa: 'آواتار ۳۴',
-      bgTop: Color(0xFF0F766E), bgBottom: Color(0xFF042F2E), accentColor: Color(0xFF2DD4BF), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFF0F766E), bgBottom: Color(0xFF042F2E), accentColor: Color(0xFF2DD4BF), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFF784624), hairColor: Color(0xFF0F0D0C), shirtColor: Color(0xFFFB7185),
-      hairStyle: _HairStyle.longWavy, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.friendlyOpen, hasEarrings: true,
+      hairStyle: AvatarHairStyle.longWavy, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.friendlyOpen, hasEarrings: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:35', labelFa: 'آواتار ۳۵',
-      bgTop: Color(0xFFE11D48), bgBottom: Color(0xFF4C0519), accentColor: Color(0xFFFDA4AF), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFFE11D48), bgBottom: Color(0xFF4C0519), accentColor: Color(0xFFFDA4AF), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFEEC7A4), hairColor: Color(0xFF2E1F18), shirtColor: Color(0xFF3B82F6),
-      hairStyle: _HairStyle.pompadour, accessory: _Accessory.cap, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.cheerfulGrin,
+      hairStyle: AvatarHairStyle.pompadour, accessory: AvatarAccessory.cap, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.cheerfulGrin,
     ),
     const ProfileAvatarPreset(
       id: 'preset:36', labelFa: 'آواتار ۳۶',
-      bgTop: Color(0xFF475569), bgBottom: Color(0xFF1E293B), accentColor: Color(0xFFCBD5E1), bgPattern: _BgPattern.softHalo,
+      bgTop: Color(0xFF475569), bgBottom: Color(0xFF1E293B), accentColor: Color(0xFFCBD5E1), bgPattern: AvatarBgPattern.softHalo,
       skinTone: Color(0xFFC28458), hairColor: Color(0xFF171717), shirtColor: Color(0xFF84CC16),
-      hairStyle: _HairStyle.hijabWrap, accessory: _Accessory.rectGlasses, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile,
+      hairStyle: AvatarHairStyle.hijabWrap, accessory: AvatarAccessory.rectGlasses, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:37', labelFa: 'آواتار ۳۷',
-      bgTop: Color(0xFF0369A1), bgBottom: Color(0xFF082F49), accentColor: Color(0xFF38BDF8), bgPattern: _BgPattern.orbitRings,
+      bgTop: Color(0xFF0369A1), bgBottom: Color(0xFF082F49), accentColor: Color(0xFF38BDF8), bgPattern: AvatarBgPattern.orbitRings,
       skinTone: Color(0xFFF4D3B6), hairColor: Color(0xFFB91C1C), shirtColor: Color(0xFF065F46),
-      hairStyle: _HairStyle.curlyAfro, accessory: _Accessory.none, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.warmSmile, winking: true,
+      hairStyle: AvatarHairStyle.curlyAfro, accessory: AvatarAccessory.none, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.warmSmile, winking: true,
     ),
     const ProfileAvatarPreset(
       id: 'preset:38', labelFa: 'آواتار ۳۸',
-      bgTop: Color(0xFF4D7C0F), bgBottom: Color(0xFF1A2E05), accentColor: Color(0xFFA3E635), bgPattern: _BgPattern.diagonalWave,
+      bgTop: Color(0xFF4D7C0F), bgBottom: Color(0xFF1A2E05), accentColor: Color(0xFFA3E635), bgPattern: AvatarBgPattern.diagonalWave,
       skinTone: Color(0xFFE1B189), hairColor: Color(0xFF3F2316), shirtColor: Color(0xFF9333EA),
-      hairStyle: _HairStyle.highBun, accessory: _Accessory.headphones, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.calmSmile,
+      hairStyle: AvatarHairStyle.highBun, accessory: AvatarAccessory.headphones, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.calmSmile,
     ),
     const ProfileAvatarPreset(
       id: 'preset:39', labelFa: 'آواتار ۳۹',
-      bgTop: Color(0xFFB45309), bgBottom: Color(0xFF451A03), accentColor: Color(0xFFFBBF24), bgPattern: _BgPattern.cornerArcs,
+      bgTop: Color(0xFFB45309), bgBottom: Color(0xFF451A03), accentColor: Color(0xFFFBBF24), bgPattern: AvatarBgPattern.cornerArcs,
       skinTone: Color(0xFF965E38), hairColor: Color(0xFF1C1917), shirtColor: Color(0xFF0284C7),
-      hairStyle: _HairStyle.shortParted, accessory: _Accessory.sunglasses, facialHair: _FacialHair.trimmedBeard, mouthStyle: _MouthStyle.confidentSmirk,
+      hairStyle: AvatarHairStyle.shortParted, accessory: AvatarAccessory.sunglasses, facialHair: AvatarFacialHair.trimmedBeard, mouthStyle: AvatarMouthStyle.confidentSmirk,
     ),
     const ProfileAvatarPreset(
       id: 'preset:40', labelFa: 'آواتار ۴۰',
-      bgTop: Color(0xFF1D4ED8), bgBottom: Color(0xFF312E81), accentColor: Color(0xFF60A5FA), bgPattern: _BgPattern.starburstDots,
+      bgTop: Color(0xFF1D4ED8), bgBottom: Color(0xFF312E81), accentColor: Color(0xFF60A5FA), bgPattern: AvatarBgPattern.starburstDots,
       skinTone: Color(0xFFF5D5B9), hairColor: Color(0xFF1F2937), shirtColor: Color(0xFF10B981),
-      hairStyle: _HairStyle.sleekBob, accessory: _Accessory.beanie, facialHair: _FacialHair.none, mouthStyle: _MouthStyle.cheerfulGrin, hasEarrings: true,
+      hairStyle: AvatarHairStyle.sleekBob, accessory: AvatarAccessory.beanie, facialHair: AvatarFacialHair.none, mouthStyle: AvatarMouthStyle.cheerfulGrin, hasEarrings: true,
     ),
   ]);
 
@@ -583,7 +583,7 @@ class _AvatarPortraitPainter extends CustomPainter {
     );
 
     // Optional Scarf
-    if (preset.accessory == _Accessory.scarf) {
+    if (preset.accessory == AvatarAccessory.scarf) {
       final scarfPaint = Paint()..color = preset.accentColor;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -602,7 +602,7 @@ class _AvatarPortraitPainter extends CustomPainter {
     }
 
     // 5. Ears (hidden under hijab)
-    if (preset.hairStyle != _HairStyle.hijabWrap) {
+    if (preset.hairStyle != AvatarHairStyle.hijabWrap) {
       final earPaint = Paint()..color = preset.skinTone;
       canvas.drawOval(Rect.fromCenter(center: Offset(cx - w * 0.24, h * 0.50), width: w * 0.10, height: h * 0.13), earPaint);
       canvas.drawOval(Rect.fromCenter(center: Offset(cx + w * 0.24, h * 0.50), width: w * 0.10, height: h * 0.13), earPaint);
@@ -649,9 +649,9 @@ class _AvatarPortraitPainter extends CustomPainter {
   void _paintBgPattern(Canvas canvas, double w, double h) {
     final p = Paint()..color = preset.accentColor.withValues(alpha: 0.18);
     switch (preset.bgPattern) {
-      case _BgPattern.softHalo:
+      case AvatarBgPattern.softHalo:
         canvas.drawCircle(Offset(w * 0.5, h * 0.44), w * 0.39, p);
-      case _BgPattern.diagonalWave:
+      case AvatarBgPattern.diagonalWave:
         final path = Path()
           ..moveTo(0, h * 0.28)
           ..quadraticBezierTo(w * 0.5, h * 0.08, w, h * 0.34)
@@ -659,17 +659,17 @@ class _AvatarPortraitPainter extends CustomPainter {
           ..lineTo(0, 0)
           ..close();
         canvas.drawPath(path, p);
-      case _BgPattern.orbitRings:
+      case AvatarBgPattern.orbitRings:
         final ring = Paint()
           ..color = preset.accentColor.withValues(alpha: 0.24)
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * 0.028;
         canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.41, ring);
         canvas.drawCircle(Offset(w * 0.5, h * 0.5), w * 0.31, ring);
-      case _BgPattern.cornerArcs:
+      case AvatarBgPattern.cornerArcs:
         canvas.drawCircle(Offset(w * 0.12, h * 0.14), w * 0.26, p);
         canvas.drawCircle(Offset(w * 0.90, h * 0.84), w * 0.24, p);
-      case _BgPattern.starburstDots:
+      case AvatarBgPattern.starburstDots:
         for (var i = 0; i < 6; i++) {
           final ang = (i * math.pi / 3) - 0.3;
           canvas.drawCircle(
@@ -684,7 +684,7 @@ class _AvatarPortraitPainter extends CustomPainter {
   void _paintBackHair(Canvas canvas, double w, double h, double cx, double cy) {
     final paint = Paint()..color = preset.hairColor;
     switch (preset.hairStyle) {
-      case _HairStyle.curlyAfro:
+      case AvatarHairStyle.curlyAfro:
         for (final off in const [
           Offset(-0.22, -0.08), Offset(0.22, -0.08),
           Offset(-0.24, 0.06), Offset(0.24, 0.06),
@@ -693,7 +693,7 @@ class _AvatarPortraitPainter extends CustomPainter {
         ]) {
           canvas.drawCircle(Offset(cx + w * off.dx, h * 0.46 + h * off.dy), w * 0.17, paint);
         }
-      case _HairStyle.longWavy:
+      case AvatarHairStyle.longWavy:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(cx, h * 0.57), width: w * 0.62, height: h * 0.64),
@@ -701,7 +701,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ),
           paint,
         );
-      case _HairStyle.sleekBob:
+      case AvatarHairStyle.sleekBob:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(cx, h * 0.49), width: w * 0.60, height: h * 0.50),
@@ -709,16 +709,16 @@ class _AvatarPortraitPainter extends CustomPainter {
           ),
           paint,
         );
-      case _HairStyle.highBun:
+      case AvatarHairStyle.highBun:
         canvas.drawCircle(Offset(cx, h * 0.17), w * 0.15, paint);
         canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.42), width: w * 0.54, height: h * 0.42), paint);
-      case _HairStyle.twinBraids:
+      case AvatarHairStyle.twinBraids:
         canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.43), width: w * 0.54, height: h * 0.40), paint);
         for (var i = 0; i < 3; i++) {
           canvas.drawCircle(Offset(cx - w * 0.27, h * (0.58 + i * 0.11)), w * 0.075, paint);
           canvas.drawCircle(Offset(cx + w * 0.27, h * (0.58 + i * 0.11)), w * 0.075, paint);
         }
-      case _HairStyle.hijabWrap:
+      case AvatarHairStyle.hijabWrap:
         final wrapColor = preset.shirtColor;
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -735,7 +735,7 @@ class _AvatarPortraitPainter extends CustomPainter {
   void _paintFrontHair(Canvas canvas, double w, double h, double cx) {
     final paint = Paint()..color = preset.hairColor;
     switch (preset.hairStyle) {
-      case _HairStyle.shortParted:
+      case AvatarHairStyle.shortParted:
         final path = Path()
           ..moveTo(cx - w * 0.25, h * 0.43)
           ..quadraticBezierTo(cx - w * 0.27, h * 0.20, cx, h * 0.21)
@@ -744,7 +744,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ..quadraticBezierTo(cx - w * 0.18, h * 0.36, cx - w * 0.25, h * 0.43)
           ..close();
         canvas.drawPath(path, paint);
-      case _HairStyle.sideSwept:
+      case AvatarHairStyle.sideSwept:
         final path = Path()
           ..moveTo(cx - w * 0.26, h * 0.45)
           ..quadraticBezierTo(cx - w * 0.25, h * 0.18, cx + w * 0.04, h * 0.19)
@@ -752,7 +752,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ..quadraticBezierTo(cx + w * 0.06, h * 0.36, cx - w * 0.26, h * 0.45)
           ..close();
         canvas.drawPath(path, paint);
-      case _HairStyle.pompadour:
+      case AvatarHairStyle.pompadour:
         canvas.drawOval(Rect.fromCenter(center: Offset(cx + w * 0.02, h * 0.24), width: w * 0.50, height: h * 0.22), paint);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
@@ -768,7 +768,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ),
           paint,
         );
-      case _HairStyle.buzzCut:
+      case AvatarHairStyle.buzzCut:
         final path = Path()
           ..moveTo(cx - w * 0.23, h * 0.40)
           ..quadraticBezierTo(cx - w * 0.22, h * 0.22, cx, h * 0.22)
@@ -776,10 +776,10 @@ class _AvatarPortraitPainter extends CustomPainter {
           ..quadraticBezierTo(cx, h * 0.31, cx - w * 0.23, h * 0.40)
           ..close();
         canvas.drawPath(path, paint);
-      case _HairStyle.longWavy:
-      case _HairStyle.sleekBob:
-      case _HairStyle.highBun:
-      case _HairStyle.twinBraids:
+      case AvatarHairStyle.longWavy:
+      case AvatarHairStyle.sleekBob:
+      case AvatarHairStyle.highBun:
+      case AvatarHairStyle.twinBraids:
         final bangs = Path()
           ..moveTo(cx - w * 0.25, h * 0.44)
           ..quadraticBezierTo(cx - w * 0.25, h * 0.20, cx, h * 0.21)
@@ -788,11 +788,11 @@ class _AvatarPortraitPainter extends CustomPainter {
           ..quadraticBezierTo(cx - w * 0.10, h * 0.31, cx - w * 0.25, h * 0.44)
           ..close();
         canvas.drawPath(bangs, paint);
-      case _HairStyle.curlyAfro:
+      case AvatarHairStyle.curlyAfro:
         for (var i = -2; i <= 2; i++) {
           canvas.drawCircle(Offset(cx + i * w * 0.09, h * 0.27), w * 0.075, paint);
         }
-      case _HairStyle.hijabWrap:
+      case AvatarHairStyle.hijabWrap:
         final wrapPaint = Paint()
           ..color = preset.shirtColor
           ..style = PaintingStyle.stroke
@@ -854,9 +854,9 @@ class _AvatarPortraitPainter extends CustomPainter {
   }
 
   void _paintFacialHair(Canvas canvas, double w, double h, double cx) {
-    if (preset.facialHair == _FacialHair.none) return;
+    if (preset.facialHair == AvatarFacialHair.none) return;
     final fhPaint = Paint()..color = preset.hairColor.withValues(alpha: 0.90);
-    if (preset.facialHair == _FacialHair.trimmedBeard) {
+    if (preset.facialHair == AvatarFacialHair.trimmedBeard) {
       final beard = Path()
         ..moveTo(cx - w * 0.22, h * 0.56)
         ..quadraticBezierTo(cx - w * 0.21, h * 0.74, cx, h * 0.75)
@@ -866,7 +866,7 @@ class _AvatarPortraitPainter extends CustomPainter {
         ..close();
       canvas.drawPath(beard, fhPaint);
     }
-    if (preset.facialHair == _FacialHair.mustache || preset.facialHair == _FacialHair.trimmedBeard) {
+    if (preset.facialHair == AvatarFacialHair.mustache || preset.facialHair == AvatarFacialHair.trimmedBeard) {
       final stache = Paint()
         ..color = preset.hairColor
         ..style = PaintingStyle.stroke
@@ -891,7 +891,7 @@ class _AvatarPortraitPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     switch (preset.mouthStyle) {
-      case _MouthStyle.warmSmile:
+      case AvatarMouthStyle.warmSmile:
         canvas.drawArc(
           Rect.fromCenter(center: Offset(cx, mouthY - h * 0.015), width: w * 0.15, height: h * 0.075),
           0.20,
@@ -899,12 +899,12 @@ class _AvatarPortraitPainter extends CustomPainter {
           false,
           stroke,
         );
-      case _MouthStyle.cheerfulGrin:
+      case AvatarMouthStyle.cheerfulGrin:
         final fill = Paint()..color = Colors.white;
         final rect = Rect.fromCenter(center: Offset(cx, mouthY), width: w * 0.16, height: h * 0.075);
         canvas.drawArc(rect, 0, math.pi, true, fill);
         canvas.drawArc(rect, 0, math.pi, true, stroke..strokeWidth = w * 0.018);
-      case _MouthStyle.calmSmile:
+      case AvatarMouthStyle.calmSmile:
         canvas.drawArc(
           Rect.fromCenter(center: Offset(cx, mouthY - h * 0.01), width: w * 0.12, height: h * 0.04),
           0.25,
@@ -912,12 +912,12 @@ class _AvatarPortraitPainter extends CustomPainter {
           false,
           stroke,
         );
-      case _MouthStyle.friendlyOpen:
+      case AvatarMouthStyle.friendlyOpen:
         final fill = Paint()..color = const Color(0xFF9F1239);
         final rect = Rect.fromCenter(center: Offset(cx, mouthY), width: w * 0.14, height: h * 0.075);
         canvas.drawArc(rect, 0, math.pi, true, fill);
         canvas.drawArc(rect, 0, math.pi, false, stroke..strokeWidth = w * 0.018);
-      case _MouthStyle.confidentSmirk:
+      case AvatarMouthStyle.confidentSmirk:
         final p = Path()
           ..moveTo(cx - w * 0.06, mouthY + h * 0.005)
           ..quadraticBezierTo(cx + w * 0.02, mouthY + h * 0.015, cx + w * 0.08, mouthY - h * 0.015);
@@ -929,10 +929,10 @@ class _AvatarPortraitPainter extends CustomPainter {
     final eyeY = h * 0.48;
     final dx = w * 0.105;
     switch (preset.accessory) {
-      case _Accessory.none:
-      case _Accessory.scarf:
+      case AvatarAccessory.none:
+      case AvatarAccessory.scarf:
         break;
-      case _Accessory.roundGlasses:
+      case AvatarAccessory.roundGlasses:
         final frame = Paint()
           ..color = const Color(0xFF1E293B)
           ..style = PaintingStyle.stroke
@@ -940,7 +940,7 @@ class _AvatarPortraitPainter extends CustomPainter {
         canvas.drawCircle(Offset(cx - dx, eyeY), w * 0.075, frame);
         canvas.drawCircle(Offset(cx + dx, eyeY), w * 0.075, frame);
         canvas.drawLine(Offset(cx - dx + w * 0.075, eyeY), Offset(cx + dx - w * 0.075, eyeY), frame);
-      case _Accessory.rectGlasses:
+      case AvatarAccessory.rectGlasses:
         final frame = Paint()
           ..color = const Color(0xFF0F172A)
           ..style = PaintingStyle.stroke
@@ -954,7 +954,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           frame,
         );
         canvas.drawLine(Offset(cx - dx + w * 0.08, eyeY), Offset(cx + dx - w * 0.08, eyeY), frame);
-      case _Accessory.sunglasses:
+      case AvatarAccessory.sunglasses:
         final lens = Paint()..color = const Color(0xFF0F172A);
         final rim = Paint()
           ..color = const Color(0xFF334155)
@@ -967,7 +967,7 @@ class _AvatarPortraitPainter extends CustomPainter {
         canvas.drawRRect(left, rim);
         canvas.drawRRect(right, rim);
         canvas.drawLine(Offset(cx - dx + w * 0.085, eyeY - h * 0.01), Offset(cx + dx - w * 0.085, eyeY - h * 0.01), rim);
-      case _Accessory.beanie:
+      case AvatarAccessory.beanie:
         final beaniePaint = Paint()..color = preset.accentColor;
         canvas.drawArc(
           Rect.fromCenter(center: Offset(cx, h * 0.34), width: w * 0.54, height: h * 0.36),
@@ -983,7 +983,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ),
           Paint()..color = Color.lerp(preset.accentColor, Colors.black, 0.18)!,
         );
-      case _Accessory.cap:
+      case AvatarAccessory.cap:
         final capPaint = Paint()..color = preset.shirtColor;
         canvas.drawArc(
           Rect.fromCenter(center: Offset(cx, h * 0.34), width: w * 0.54, height: h * 0.32),
@@ -999,7 +999,7 @@ class _AvatarPortraitPainter extends CustomPainter {
           ),
           Paint()..color = Color.lerp(preset.shirtColor, Colors.black, 0.22)!,
         );
-      case _Accessory.headphones:
+      case AvatarAccessory.headphones:
         final band = Paint()
           ..color = const Color(0xFF1E293B)
           ..style = PaintingStyle.stroke

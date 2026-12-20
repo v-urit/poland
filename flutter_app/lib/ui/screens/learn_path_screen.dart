@@ -27,7 +27,7 @@ import '../theme/poland_theme.dart';
 /// Main Winding Learning Path Screen with:
 /// - Unified path: Curated Grammar/Conversation Core Units + Auto-Generated CEFR Vocab Units
 /// - Virtualized `CustomScrollView` + `SliverList.builder` for 60fps scrolling across 100+ units
-/// - Searchable Topic Quick-Jump Bottom Sheet (`پرش موضوعی`)
+/// - Searchable Topic Quick-Jump Bottom Sheet (`فصل‌ها`)
 /// - Lazy per-language Course Switcher powered by lightweight `manifest.json`
 class LearnPathScreen extends StatefulWidget {
   const LearnPathScreen({super.key});
@@ -48,6 +48,9 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   String _lastAutoRestoredAnchorKey = '';
   int? _activeDisplayUnitIndex;
   bool _isJumping = false;
+  bool _scrollCheckPending = false;
+  List<UnitItem>? _plannedUnits;
+  Map<String, PathRewardChestSpec> _plannedChests = const {};
 
   static const _sCurveOffsets = <double>[0, -60, -28, 42, 58, 0];
 
@@ -130,6 +133,15 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   }
 
   void _onPathScrolled() {
+    if (_scrollCheckPending || _isJumping) return;
+    _scrollCheckPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollCheckPending = false;
+      _updateVisibleUnit();
+    });
+  }
+
+  void _updateVisibleUnit() {
     if (_isJumping || !mounted || !_scrollController.hasClients) return;
     // Detect which mounted unit banner is currently closest to the top of the viewport
     int? bestIdx;
@@ -181,7 +193,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
 
   static double _estimateUnitHeight(UnitItem u) {
     final hasChest = u.lessons.length >= 3 ? 88.0 : 0.0;
-    return 116.0 + (u.lessons.length * 124.0) + hasChest + 176.0;
+    final labels = u.isDynamicVocab || u.lessons.length <= 3 ? 0 : (u.lessons.length / 3).ceil();
+    return 116.0 + labels * 44.0 + (u.lessons.length * 124.0) + hasChest + 176.0;
   }
 
   static String _normalizeSearchDigits(String input) {
@@ -215,6 +228,8 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
   }) async {
     if (targetUnitIndex < 0 || targetUnitIndex >= units.length) return;
 
+    if (!mounted) return;
+    animate = animate && !MediaQuery.disableAnimationsOf(context);
     final destUnit = units[targetUnitIndex];
     final anchorKey = '${ctrl.activeCourse.id}_${level.badge.toLowerCase()}_${destUnit.id}';
     _lastAutoRestoredAnchorKey = anchorKey;
@@ -326,12 +341,10 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     required PolandController ctrl,
   }) async {
     if (!mounted || !_scrollController.hasClients) return;
+    final animate = !MediaQuery.disableAnimationsOf(context);
     _isJumping = true;
     try {
-      // Wait one frame for Offstage -> visible layout to settle
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-      if (!mounted || !_scrollController.hasClients) return;
-
+      // Already called after layout. Start scrolling before the next vsync.
       final existingCtx = _lessonNodeKeys[lessonId]?.currentContext;
       if (existingCtx != null && existingCtx.mounted) {
         if (_activeDisplayUnitIndex != targetUnitIndex) {
@@ -340,7 +353,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         await Scrollable.ensureVisible(
           existingCtx,
           alignment: 0.42,
-          duration: const Duration(milliseconds: 480),
+          duration: animate ? const Duration(milliseconds: 380) : Duration.zero,
           curve: Curves.easeOutCubic,
         );
         return;
@@ -355,17 +368,17 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         level: level,
         ctrl: ctrl,
         saveAnchor: false,
-        animate: true,
+        animate: animate,
       );
       if (!mounted || !_scrollController.hasClients) return;
       _isJumping = true;
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await WidgetsBinding.instance.endOfFrame;
       final loadedCtx = _lessonNodeKeys[lessonId]?.currentContext;
       if (loadedCtx != null && loadedCtx.mounted) {
         await Scrollable.ensureVisible(
           loadedCtx,
           alignment: 0.42,
-          duration: const Duration(milliseconds: 360),
+          duration: animate ? const Duration(milliseconds: 280) : Duration.zero,
           curve: Curves.easeOutCubic,
         );
       }
@@ -464,15 +477,19 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     }
 
     final borderColor = context.polandColors.border;
-    final orderedLessonIds = [
-      for (final u in allUnits)
-        for (final l in u.lessons) l.id,
-    ];
-    final pathChests = PathChestPlanner.planForLessonIds(
-      courseId: course.id,
-      levelCode: activeSection.level.badge,
-      orderedLessonIds: orderedLessonIds,
-    );
+    // A scroll or download tick changes the header, not the order of lessons.
+    if (!identical(_plannedUnits, allUnits)) {
+      _plannedUnits = allUnits;
+      _plannedChests = PathChestPlanner.planForLessonIds(
+        courseId: course.id,
+        levelCode: activeSection.level.badge,
+        orderedLessonIds: [
+          for (final unit in allUnits)
+            for (final lesson in unit.lessons) lesson.id,
+        ],
+      );
+    }
+    final pathChests = _plannedChests;
 
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -485,7 +502,14 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
             onCourseClick: () => _showCourseSwitcherSheet(context, ctrl),
             onStreakClick: () => _showStreakSheet(context, ctrl),
             onGemsClick: () => ctrl.selectTab(3),
-            onHeartsClick: () => _showHeartsSheet(context, ctrl),
+            unlimitedHearts: ctrl.unlimitedHearts,
+            onHeartsClick: () {
+              if (ctrl.unlimitedHearts) {
+                ctrl.showBanner('قلب نامحدود با اشتراک فعال');
+              } else {
+                _showHeartsSheet(context, ctrl);
+              }
+            },
           ),
 
           if (ctrl.isCourseSwitching)
@@ -846,11 +870,12 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
         ? allUnits[displayIdx]
         : null;
 
-    final jumpSubtitle = activeUnit != null
-        ? 'یونیت ${toPersianDigits(activeUnit.number)} · ${activeUnit.titleFa}'
-        : (unifiedPath != null
-            ? '${toPersianDigits(unifiedPath.topicGroups.length)} موضوع · ${toPersianDigits(allUnits.length)} یونیت'
-            : 'در حال آماده‌سازی موضوعات...');
+    final chapter = activeUnit == null ? null : unifiedPath?.chapterAt(displayIdx!);
+    final jumpSubtitle = chapter != null && unifiedPath != null
+        ? 'فصل ${toPersianDigits(unifiedPath.topicGroups.indexOf(chapter) + 1)} · ${chapter.titleFa}'
+        : unifiedPath != null
+            ? '${toPersianDigits(unifiedPath.topicGroups.length)} فصل'
+            : 'در حال آماده‌سازی فصل‌ها...';
 
     final target = CefrVocabBankRepository.targetFor(
       course.id,
@@ -922,7 +947,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'پرش موضوعی',
+                                'فصل‌ها',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.tt.titleSmall?.copyWith(
@@ -1076,7 +1101,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${toPersianDigits(unifiedPath.levelEntries.length)} واژه · ${toPersianDigits(unifiedPath.vocabUnits.length)} یونیت موضوعی · ۸ واژه در هر درس',
+                    '${toPersianDigits(unifiedPath.levelEntries.length)} واژه · ${toPersianDigits(unifiedPath.vocabUnits.length)} یونیت واژگان · تا ۴ واژهٔ تازه در هر درس',
                     style: context.tt.labelSmall?.copyWith(
                       color: context.cs.onSurfaceVariant,
                     ),
@@ -1091,7 +1116,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               ),
               child: const Text(
-                'موضوعات',
+                'فهرست فصل‌ها',
                 style: TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
@@ -1148,15 +1173,20 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
       completionCounts,
     );
 
-    final unitLabel = unit.isDynamicVocab
-        ? 'سطح ${activeSection.level.badge} · واژگان · یونیت ${toPersianDigits(unit.number)}'
-        : 'بخش ${toPersianDigits(_selectedSectionIndex + 1)} (${activeSection.level.badge}) · گرامر و مکالمه · یونیت ${toPersianDigits(unit.number)}';
+    final chapter = unifiedPath?.chapterAt(unitIdx);
+    final chapterNumber = chapter == null ? unitIdx + 1 : unifiedPath!.topicGroups.indexOf(chapter) + 1;
+    final chapterUnits = chapter?.unitsIn(allUnits) ?? const <ChapterUnit>[];
+    final local = chapter == null ? 1 : unitIdx - chapter.firstUnitIndex + 1;
+    final unitLabel = 'سطح ${activeSection.level.badge} · فصل ${toPersianDigits(chapterNumber)}';
+    final unitProgress = unit.isDynamicVocab
+        ? 'یونیت ${toPersianDigits(local)} از ${toPersianDigits(chapterUnits.length)}'
+        : '${toPersianDigits(chapterUnits.isEmpty ? 1 : chapterUnits.length)} یونیت';
 
     final widgets = <Widget>[
       UnitSectionBanner(
         unitLabelFa: unitLabel,
-        titleFa: unit.titleFa,
-        subtitleFa: unit.subtitleFa,
+        titleFa: chapter?.titleFa ?? unit.titleFa,
+        subtitleFa: '$unitProgress · ${toPersianDigits(unit.lessons.length)} درس',
         bannerColor: unitColor,
         bannerShadow: unitShadow,
         onGuideClick: () => _showGuidebookSheet(
@@ -1221,6 +1251,23 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     // Serpentine S-Curve Lesson Nodes + Unit-Themed Ora Placements + Mid-Unit Treasure Chest
     for (var idx = 0; idx < unit.lessons.length; idx++) {
       final lesson = unit.lessons[idx];
+      if (!unit.isDynamicVocab && chapterUnits.length > 1) {
+        final part = chapterUnits.indexWhere((u) => u.start == idx);
+        if (part >= 0) {
+          widgets.add(Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Expanded(child: Divider(color: unitColor)),
+              Flexible(flex: 4, child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text('یونیت ${toPersianDigits(part + 1)} · ${lesson.titleFa}',
+                  textAlign: TextAlign.center, style: context.tt.titleSmall),
+              )),
+              Expanded(child: Divider(color: unitColor)),
+            ]),
+          ));
+        }
+      }
       final completions = completionCounts[lesson.id] ?? 0;
       final unlocked = effectiveSectionUnlocked &&
           CurriculumProgression.isLessonUnlockedInList(
@@ -1342,7 +1389,7 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
     return widgets;
   }
 
-  // --- Searchable Topic & Unit Quick-Jump Bottom Sheet (`پرش موضوعی`) ---
+  // --- Searchable Topic & Unit Quick-Jump Bottom Sheet (`فصل‌ها`) ---
   void _showTopicQuickJumpSheet({
     required BuildContext context,
     required PolandController ctrl,
@@ -1366,6 +1413,14 @@ class _LearnPathScreenState extends State<LearnPathScreen> {
           completionCounts: completionCounts,
           currentAnchoredUnitId: currentAnchoredUnitId,
           normalizeSearchDigits: _normalizeSearchDigits,
+          onSelectPart: (part) {
+            Navigator.of(ctx).pop();
+            unawaited(_scrollToLessonNode(
+              targetUnitIndex: part.pathIndex,
+              lessonId: part.lessons.first.id,
+              units: allUnits, level: activeSection.level, ctrl: ctrl,
+            ));
+          },
           onSelectUnitIndex: (targetIndex) {
             Navigator.of(ctx).pop();
             unawaited(
@@ -1832,6 +1887,7 @@ class _TopicQuickJumpSheet extends StatefulWidget {
     required this.currentAnchoredUnitId,
     required this.normalizeSearchDigits,
     required this.onSelectUnitIndex,
+    required this.onSelectPart,
   });
 
   final LanguageCourse course;
@@ -1841,6 +1897,7 @@ class _TopicQuickJumpSheet extends StatefulWidget {
   final String? currentAnchoredUnitId;
   final String Function(String) normalizeSearchDigits;
   final ValueChanged<int> onSelectUnitIndex;
+  final ValueChanged<ChapterUnit> onSelectPart;
 
   @override
   State<_TopicQuickJumpSheet> createState() => _TopicQuickJumpSheetState();
@@ -1864,7 +1921,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
 
     final allUnits = widget.unifiedPath.allUnits;
     final vocabGroups =
-        widget.unifiedPath.topicGroups.where((g) => !g.isCoreGrammar).toList();
+        widget.unifiedPath.topicGroups;
     final groups = normQuery.isEmpty
         ? vocabGroups
         : vocabGroups.where((g) {
@@ -1889,13 +1946,6 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
 
     final effectiveShowUnits = _showAllUnitsMode || isNumericQuery;
 
-    final coreTotalLessons = widget.unifiedPath.coreUnits
-        .fold<int>(0, (s, u) => s + u.lessons.length);
-    final coreDoneLessons = widget.unifiedPath.coreUnits
-        .expand((u) => u.lessons)
-        .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
-        .length;
-
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: DraggableScrollableSheet(
@@ -1913,7 +1963,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'پرش موضوعی · سطح ${widget.activeSection.level.badge} (${widget.course.nameFa})',
+                    'فصل‌ها · سطح ${widget.activeSection.level.badge} (${widget.course.nameFa})',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.titleLarge?.copyWith(
@@ -1995,7 +2045,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
                               child: Center(
                                 child: Text(
-                                  'موضوعات (${toPersianDigits(vocabGroups.length)})',
+                                  'فصل‌ها (${toPersianDigits(vocabGroups.length)})',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.tt.labelLarge?.copyWith(
@@ -2179,115 +2229,11 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                   : ListView.builder(
                       controller: scrollCtrl,
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                      itemCount: (normQuery.isEmpty ? 1 : 0) + groups.length,
+                      itemCount: groups.length,
                       itemBuilder: (_, idx) {
-                        if (normQuery.isEmpty && idx == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Material(
-                              color: context.cs.surfaceContainerHighest,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: BorderSide(
-                                  color: context.cs.primary,
-                                  width: 1.8,
-                                ),
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(16),
-                                onTap: () => widget.onSelectUnitIndex(0),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.school_rounded,
-                                            color: context.cs.onSurface,
-                                            size: 24,
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  'یونیت‌های گرامر و مکالمه پایه',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: context.tt.titleSmall?.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 2),
-                                                Text(
-                                                  '${toPersianDigits(widget.unifiedPath.coreUnits.length)} یونیت · ${toPersianDigits(coreDoneLessons)} از ${toPersianDigits(coreTotalLessons)} درس تکمیل‌شده',
-                                                  maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
-                                                  style: context.tt.bodySmall,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          Icon(
-                                            Icons.chevron_left_rounded,
-                                            color: context.cs.onSurface,
-                                          ),
-                                        ],
-                                      ),
-                                      if (widget.unifiedPath.coreUnits.length > 1) ...[
-                                        const SizedBox(height: 10),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 6,
-                                          children: [
-                                            for (var ui = 0;
-                                                ui < widget.unifiedPath.coreUnits.length;
-                                                ui++)
-                                              InkWell(
-                                                borderRadius: BorderRadius.circular(9),
-                                                onTap: () => widget.onSelectUnitIndex(ui),
-                                                child: Container(
-                                                  padding: const EdgeInsets.symmetric(
-                                                    horizontal: 9,
-                                                    vertical: 5,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: widget.unifiedPath.coreUnits[ui].id ==
-                                                            widget.currentAnchoredUnitId
-                                                        ? context.cs.primary
-                                                        : context.cs.surface,
-                                                    borderRadius: BorderRadius.circular(9),
-                                                    border: Border.all(
-                                                      color: context.polandColors.border,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    'یونیت ${toPersianDigits(widget.unifiedPath.coreUnits[ui].number)}',
-                                                    style: context.tt.labelSmall?.copyWith(
-                                                      fontWeight: FontWeight.w800,
-                                                      color: widget.unifiedPath.coreUnits[ui].id ==
-                                                              widget.currentAnchoredUnitId
-                                                          ? context.cs.onPrimary
-                                                          : context.cs.onSurface,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        final group = groups[normQuery.isEmpty ? idx - 1 : idx];
+                        final group = groups[idx];
+                        final chapterNumber = vocabGroups.indexOf(group) + 1;
+                        final parts = group.unitsIn(allUnits);
                         final groupUnits = allUnits.sublist(
                           group.firstUnitIndex,
                           (group.firstUnitIndex + group.unitCount)
@@ -2299,15 +2245,8 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                             .expand((u) => u.lessons)
                             .where((l) => (widget.completionCounts[l.id] ?? 0) >= 1)
                             .length;
-                        final firstUnitNum = groupUnits.isNotEmpty
-                            ? groupUnits.first.number
-                            : group.firstUnitIndex + 1;
-                        final lastUnitNum = groupUnits.isNotEmpty
-                            ? groupUnits.last.number
-                            : firstUnitNum;
-                        final unitRangeText = firstUnitNum == lastUnitNum
-                            ? 'یونیت ${toPersianDigits(firstUnitNum)}'
-                            : 'یونیت ${toPersianDigits(firstUnitNum)} تا ${toPersianDigits(lastUnitNum)}';
+                        final unitRangeText = '${toPersianDigits(parts.length)} یونیت';
+                        final wordCount = group.isCoreGrammar ? '' : ' · ${toPersianDigits(group.totalWords)} واژه';
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -2347,7 +2286,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                           ),
                                           alignment: Alignment.center,
                                           child: Text(
-                                            toPersianDigits(firstUnitNum),
+                                            toPersianDigits(chapterNumber),
                                             style: context.tt.labelLarge?.copyWith(
                                               fontWeight: FontWeight.w800,
                                               color: context.cs.onSurface,
@@ -2360,7 +2299,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                group.titleFa,
+                                                'فصل ${toPersianDigits(chapterNumber)} · ${group.titleFa}',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: context.tt.titleSmall?.copyWith(
@@ -2369,7 +2308,7 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                '$unitRangeText · ${toPersianDigits(group.totalWords)} واژه · ${toPersianDigits(doneLessons)} از ${toPersianDigits(totalLessons)} درس',
+                                                '$unitRangeText$wordCount · ${toPersianDigits(doneLessons)} از ${toPersianDigits(totalLessons)} درس',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: context.tt.labelSmall?.copyWith(
@@ -2390,41 +2329,41 @@ class _TopicQuickJumpSheetState extends State<_TopicQuickJumpSheet> {
                                         ),
                                       ],
                                     ),
-                                    if (groupUnits.length > 1) ...[
+                                    if (parts.length > 1) ...[
                                       const SizedBox(height: 8),
                                       Wrap(
                                         spacing: 6,
                                         runSpacing: 6,
                                         children: [
-                                          for (var j = 0; j < groupUnits.length; j++)
+                                          for (var j = 0; j < parts.length; j++)
                                             InkWell(
                                               borderRadius: BorderRadius.circular(9),
-                                              onTap: () => widget.onSelectUnitIndex(
-                                                group.firstUnitIndex + j,
-                                              ),
+                                              onTap: () => group.isCoreGrammar
+                                                  ? widget.onSelectPart(parts[j])
+                                                  : widget.onSelectUnitIndex(parts[j].pathIndex),
                                               child: Container(
                                                 padding: const EdgeInsets.symmetric(
                                                   horizontal: 9,
                                                   vertical: 4,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: groupUnits[j].id ==
+                                                  color: !group.isCoreGrammar && allUnits[parts[j].pathIndex].id ==
                                                           widget.currentAnchoredUnitId
                                                       ? context.cs.primary
                                                       : context.cs.surfaceContainerHighest,
                                                   borderRadius: BorderRadius.circular(9),
                                                   border: Border.all(
-                                                    color: groupUnits[j].id ==
+                                                    color: !group.isCoreGrammar && allUnits[parts[j].pathIndex].id ==
                                                             widget.currentAnchoredUnitId
                                                         ? context.cs.primary
                                                         : context.polandColors.border,
                                                   ),
                                                 ),
                                                 child: Text(
-                                                  'یونیت ${toPersianDigits(groupUnits[j].number)}',
+                                                  'یونیت ${toPersianDigits(j + 1)}',
                                                   style: context.tt.labelSmall?.copyWith(
                                                     fontWeight: FontWeight.w800,
-                                                    color: groupUnits[j].id ==
+                                                    color: !group.isCoreGrammar && allUnits[parts[j].pathIndex].id ==
                                                             widget.currentAnchoredUnitId
                                                         ? context.cs.onPrimary
                                                         : context.cs.onSurface,

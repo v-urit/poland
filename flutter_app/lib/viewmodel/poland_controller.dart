@@ -18,6 +18,7 @@ import '../data/models/models.dart';
 import '../data/poland_repository.dart';
 import '../data/remote/ai_repository.dart';
 import '../data/remote/poland_api_dtos.dart';
+import '../data/remote/poland_api_service.dart';
 import '../system/audio_feedback_manager.dart';
 import '../system/dynamic_icon_manager.dart';
 import '../system/mestra_widget_service.dart';
@@ -157,7 +158,7 @@ class ActiveLessonSession {
       correctCount: correctCount ?? this.correctCount,
       wrongCount: wrongCount ?? this.wrongCount,
       timedSecondsLeft: timedSecondsLeft ?? this.timedSecondsLeft,
-      timedTotalSeconds: timedTotalSeconds ?? this.timedTotalSeconds,
+      timedTotalSeconds: timedTotalSeconds,
       feedback: clearFeedback ? null : (feedback ?? this.feedback),
       soCloseRetriesForCurrent:
           soCloseRetriesForCurrent ?? this.soCloseRetriesForCurrent,
@@ -199,6 +200,9 @@ class PolandController extends ChangeNotifier {
   final AiRepository _ai;
 
   bool isReady = false;
+  bool startupFailed = false;
+  bool _initializing = false;
+  int? otpRetryAfterSeconds;
   int selectedTab = 0;
 
   UserProfileEntity profile = const UserProfileEntity();
@@ -349,8 +353,30 @@ class PolandController extends ChangeNotifier {
 
   LeagueTier get currentLeagueTier => LeagueTier.fromWeeklyXp(profile.weeklyXp);
 
-  /// Strict mandatory phone-auth gate: without an active session, users ONLY see AuthScreen.
-  bool get shouldShowAuthOnboarding => !settings.isSignedIn;
+  bool guestMode = false;
+  String _paidAccount = '';
+  bool get unlimitedHearts => settings.isSignedIn && _paidAccount == activeAccountKey;
+  bool get shouldShowAuthOnboarding => !settings.isSignedIn && !guestMode;
+
+  void syncPaidAccount(String key) {
+    if (_paidAccount == key) return;
+    _paidAccount = key;
+    notifyListeners();
+  }
+
+  void enterGuest() {
+    if (authBusy || settings.isSignedIn) return;
+    guestMode = true;
+    selectedTab = 0;
+    authError = null;
+    notifyListeners();
+  }
+
+  void leaveGuest() {
+    guestMode = false;
+    selectedTab = 0;
+    notifyListeners();
+  }
 
   bool get canUseFreeHeartRecoveryToday => _repo.canUseFreeHeartRecoveryToday(profile);
 
@@ -379,6 +405,24 @@ class PolandController extends ChangeNotifier {
       settings.isSignedIn && settings.remoteUserId.isNotEmpty ? settings.remoteUserId : 'guest';
 
   Future<void> init() async {
+    if (_initializing) return;
+    _initializing = true;
+    if (startupFailed) {
+      startupFailed = false;
+      notifyListeners();
+    }
+    try {
+      await _initialize();
+    } catch (error, stack) {
+      startupFailed = true;
+      if (kDebugMode) debugPrint('Startup failed (${error.runtimeType})\n$stack');
+      notifyListeners();
+    } finally {
+      _initializing = false;
+    }
+  }
+
+  Future<void> _initialize() async {
     // Duolingo-style lightweight startup:
     // 1. Load tiny 7 KB manifest + pronunciation rules + local user snapshot first.
     await Future.wait([
@@ -411,9 +455,7 @@ class PolandController extends ChangeNotifier {
   Future<void> _verifySessionInBackground() async {
     final stillValid = await _repo.verifyActiveSessionWithServer();
     if (!stillValid) {
-      activeSession = null;
-      selectedTab = 0;
-      await _reloadSnapshot();
+      await _resetSignedOutState();
       showBanner('نشست کاربری شما منقضی شده است؛ لطفاً دوباره با شماره موبایل وارد شوید.');
     }
   }
@@ -543,13 +585,13 @@ class PolandController extends ChangeNotifier {
 
   Future<void> clearLanguageAudioCache(String courseId) async {
     await AudioFeedbackManager.instance.clearLanguageCache(courseId);
-    showBanner('بسته صوتی این زبان پاک شد ✨');
+    showBanner(courseId == 'art' ? 'تصاویر مشترک پاک شدند' : 'صداهای این زبان پاک شدند');
     notifyListeners();
   }
 
   Future<void> clearAudioCache() async {
     await AudioFeedbackManager.instance.clearAllAudioCache();
-    showBanner('همه بسته‌های صوتی پاک شدند ✨');
+    showBanner('صداها و تصاویر دانلودشده پاک شدند');
     notifyListeners();
   }
 
@@ -614,7 +656,7 @@ class PolandController extends ChangeNotifier {
   }
 
   void startLesson(LessonItem lesson, {CourseLevel? level}) {
-    if (profile.hearts <= 0) {
+    if (!unlimitedHearts && profile.hearts <= 0) {
       showBanner('جانت تموم شده! از تمرین رایگان یا فروشگاه الماس جان بگیر ❤️');
       return;
     }
@@ -678,7 +720,7 @@ class PolandController extends ChangeNotifier {
     }
 
     // Core curated lesson + Duolingo-style weak-word interleaving (up to 2 review cards)
-    final baseExercises = LessonRoundEngine.buildExercisesForRound(
+    var baseExercises = LessonRoundEngine.buildExercisesForRound(
       lesson: lesson,
       completionCount: completions,
       courseId: activeCourse.id,
@@ -686,6 +728,33 @@ class PolandController extends ChangeNotifier {
     final coreTargets = {
       for (final ex in baseExercises) ex.targetText.trim().toLowerCase(),
     };
+    // Revisit a previously taught expression from this unit, spaced across lessons.
+    for (final unit in activeCourse.units) {
+      if (unit.id != lesson.unitId) continue;
+      final index = unit.lessons.indexWhere((item) => item.id == lesson.id);
+      if (index <= 0) break;
+      final previous = unit.lessons.take(index).where(
+        (item) => (lessonProgress[item.id]?.completions ?? 0) > 0,
+      ).toList();
+      if (previous.isEmpty) break;
+      final source = previous[(index + completions).isEven ? 0 : previous.length - 1];
+      final pairs = LessonRoundEngine.extractVerifiedPairs(source, courseId: activeCourse.id)
+          .take(4).where((p) => !coreTargets.contains(p.$1.trim().toLowerCase())).toList();
+      if (pairs.isEmpty) break;
+      final pair = pairs[(index + completions) % pairs.length];
+      coreTargets.add(pair.$1.trim().toLowerCase());
+      baseExercises = [
+        ...baseExercises,
+        SpeakingExercise(
+          id: '${lesson.id}_unit_recall_${source.id}',
+          promptFa: 'مرور همین یونیت · عبارت را با صدای بلند بگو',
+          targetText: pair.$1,
+          meaningFa: pair.$2,
+          grammarTipFa: 'از درس «${source.titleFa}»',
+        ),
+      ];
+      break;
+    }
     final weakWords = DynamicSessionEngine.collectWeakCandidates(
       courseId: activeCourse.id,
       mistakes: activeCourseMistakes,
@@ -724,7 +793,7 @@ class PolandController extends ChangeNotifier {
   }
 
   void startTimedBoss(UnitItem unit, {CourseLevel? level}) {
-    if (profile.hearts <= 0) {
+    if (!unlimitedHearts && profile.hearts <= 0) {
       showBanner('برای ورود به چالش زمان‌دار حداقل ۱ جان نیاز داری ❤️');
       return;
     }
@@ -969,7 +1038,7 @@ class PolandController extends ChangeNotifier {
       final left = (s.timedSecondsLeft ?? 0) - 1;
       if (left <= 0) {
         timer.cancel();
-        AudioFeedbackManager.instance.playWrong();
+        AudioFeedbackManager.instance.playTimeout();
         activeSession = s.copyWith(
           timedSecondsLeft: 0,
           timedOut: true,
@@ -977,7 +1046,7 @@ class PolandController extends ChangeNotifier {
         );
         notifyListeners();
       } else {
-        if (left <= 10) {
+        if (left <= 3) {
           AudioFeedbackManager.instance.playTickWarning();
         }
         activeSession = s.copyWith(timedSecondsLeft: left);
@@ -1030,7 +1099,34 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Recognition errors are ambiguous. Keep the exercise open without a heart
+  // penalty or a mistake record. Typed answers still go through normal grading.
+  String? speechRetryHint(String transcript) {
+    final session = activeSession;
+    final exercise = session?.currentExercise;
+    if (session == null || exercise is! SpeakingExercise) return 'دوباره تلاش کن.';
+    if (!LessonRoundEngine.isTargetLanguageText(transcript, session.courseId) &&
+        LessonRoundEngine.isTargetLanguageText(exercise.targetText, session.courseId)) {
+      return 'زبان صدا درست تشخیص داده نشد. زبان میکروفون را بررسی کن.';
+    }
+    final result = AnswerGrader.grade(exercise: exercise, userAnswer: transcript, courseId: session.courseId);
+    if (result.isCorrect) return null;
+    return result.positiveNoteFa ?? 'صدا واضح نبود. دوباره تلاش کن.';
+  }
+
+  bool _grading = false;
+
   Future<void> submitAnswer(String userAnswer, {bool forceCorrect = false}) async {
+    if (_grading) return;
+    _grading = true;
+    try {
+      await _gradeAnswer(userAnswer, forceCorrect: forceCorrect);
+    } finally {
+      _grading = false;
+    }
+  }
+
+  Future<void> _gradeAnswer(String userAnswer, {required bool forceCorrect}) async {
     final s = activeSession;
     final ex = s?.currentExercise;
     if (s == null || ex == null || s.feedback != null) return;
@@ -1042,6 +1138,15 @@ class PolandController extends ChangeNotifier {
       forceCorrect: forceCorrect,
     );
     final isCorrect = verdict.isCorrect;
+
+    String displayAnswer(String answer) {
+      if (ex is ImageSelectExercise) {
+        for (final option in ex.options) {
+          if (option.conceptKey == answer && option.labelFa.isNotEmpty) return option.labelFa;
+        }
+      }
+      return answer;
+    }
 
     if (ex is VocabIntroExercise) {
       // Flashcard intro immediately advances without banner
@@ -1057,12 +1162,13 @@ class PolandController extends ChangeNotifier {
         await _repo.removeMistake(key);
         await _reloadSnapshot();
       }
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         correctCount: s.correctCount + 1,
         feedback: AnswerFeedback(
           isCorrect: true,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
           positiveNoteFa: verdict.positiveNoteFa,
         ),
@@ -1070,15 +1176,16 @@ class PolandController extends ChangeNotifier {
       notifyListeners();
     } else if (verdict.isSoClose && s.soCloseRetriesForCurrent < 2) {
       // Duolingo-style orange "So close!" partial answer prompt: 0 heart penalty, immediate retry!
-      AudioFeedbackManager.instance.playSoftTap();
+      AudioFeedbackManager.instance.playNearMiss();
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         soCloseRetriesForCurrent: s.soCloseRetriesForCurrent + 1,
         feedback: AnswerFeedback(
           isCorrect: false,
           isSoClose: true,
           missingTokens: verdict.missingTokens,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
           positiveNoteFa: verdict.positiveNoteFa,
         ),
@@ -1086,7 +1193,7 @@ class PolandController extends ChangeNotifier {
       notifyListeners();
     } else {
       AudioFeedbackManager.instance.playWrong();
-      if (!s.isHeartRecovery) {
+      if (!s.isHeartRecovery && !unlimitedHearts) {
         await _repo.consumeHeart();
         await _reloadSnapshot();
       }
@@ -1097,15 +1204,16 @@ class PolandController extends ChangeNotifier {
       );
       await _reloadSnapshot();
 
-      final ranOut = !s.isHeartRecovery && profile.hearts <= 0;
+      final ranOut = !s.isHeartRecovery && !unlimitedHearts && profile.hearts <= 0;
+      if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         wrongCount: s.wrongCount + 1,
         outOfHearts: ranOut,
         victoryPoseSeed: ranOut ? _nextDefeatSeed() : s.victoryPoseSeed,
         feedback: AnswerFeedback(
           isCorrect: false,
-          correctAnswer: ex.correctAnswer,
-          userAnswer: userAnswer,
+          correctAnswer: displayAnswer(ex.correctAnswer),
+          userAnswer: displayAnswer(userAnswer),
           grammarTipFa: ex.grammarTipFa,
         ),
       );
@@ -1149,7 +1257,7 @@ class PolandController extends ChangeNotifier {
     );
 
     final latest = activeSession;
-    if (latest != null && latest.feedback != null) {
+    if (latest != null && latest.currentExercise == ex && latest.feedback?.isLoadingAi == true) {
       activeSession = latest.copyWith(
         feedback: latest.feedback!.copyWith(
           aiExplanation: reply.text,
@@ -1160,7 +1268,19 @@ class PolandController extends ChangeNotifier {
     }
   }
 
+  bool _advancing = false;
+
   Future<void> advanceExercise({bool countAsCorrect = false}) async {
+    if (_advancing || activeSession?.feedback?.isSoClose == true) return;
+    _advancing = true;
+    try {
+      await _advanceExercise(countAsCorrect: countAsCorrect);
+    } finally {
+      _advancing = false;
+    }
+  }
+
+  Future<void> _advanceExercise({required bool countAsCorrect}) async {
     final s = activeSession;
     if (s == null) return;
     final nextIdx = s.currentIndex + 1;
@@ -1369,9 +1489,9 @@ class PolandController extends ChangeNotifier {
     final completedToday = settings.streakActiveEpochDays.contains(today) ||
         (profile.lastActiveEpochDay >= today && profile.streakDays > 0);
     await MestraWidgetService.syncStreakWidget(
-      streakDays: profile.streakDays,
-      completedToday: completedToday,
-      streakFreezes: profile.streakFreezes,
+      streakDays: settings.isSignedIn ? profile.streakDays : 0,
+      completedToday: settings.isSignedIn && completedToday,
+      streakFreezes: settings.isSignedIn ? profile.streakFreezes : 0,
       isComeback: isComeback,
     );
   }
@@ -1441,7 +1561,6 @@ class PolandController extends ChangeNotifier {
       if (pendingQuestProgress != null) {
         pendingQuestProgress = pendingQuestProgress!.markQuestClaimed(questId);
       }
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1454,7 +1573,6 @@ class PolandController extends ChangeNotifier {
     final res = await _repo.claimMonthlyChallengeGrandBox();
     await _reloadSnapshot();
     if (res.claimed) {
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1470,7 +1588,6 @@ class PolandController extends ChangeNotifier {
     final res = await _repo.claimPathRewardBox(chest);
     await _reloadSnapshot();
     if (res.claimed) {
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1501,7 +1618,7 @@ class PolandController extends ChangeNotifier {
     );
     await _reloadSnapshot();
     if (added > 0) {
-      AudioFeedbackManager.instance.playCorrect();
+      AudioFeedbackManager.instance.playVocabularySaved();
       if (entries.length == 1 && added == 1) {
         showBanner('واژه «${entries.first.word}» به مرور اضافه شد ✨');
       } else {
@@ -1537,9 +1654,10 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<void> buyOffer(ShopOffer offer) async {
+    final balance = profile.gems;
     final msg = await _repo.buyShopOffer(offer);
     await _reloadSnapshot();
-    AudioFeedbackManager.instance.playCorrect();
+    if (profile.gems < balance) AudioFeedbackManager.instance.playPurchase();
     showBanner(msg);
   }
 
@@ -1656,14 +1774,24 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<OtpSendResponseDto?> sendPhoneOtp({required String phone}) async {
+    if (authBusy) return null;
+    otpRetryAfterSeconds = null;
     authBusy = true;
     authError = null;
     notifyListeners();
     try {
       final res = await _repo.sendPhoneOtp(phone: phone);
+      if (!res.sent) {
+        authError = 'پیامک ارسال نشد. دوباره تلاش کن.';
+        return null;
+      }
       return res;
-    } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
+    } on PolandApiException catch (e) {
+      otpRetryAfterSeconds = e.retryAfterSeconds;
+      authError = e.message;
+      return null;
+    } catch (_) {
+      authError = 'ارسال پیامک ممکن نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
       return null;
     } finally {
       authBusy = false;
@@ -1676,6 +1804,7 @@ class PolandController extends ChangeNotifier {
     required String code,
     String? displayName,
   }) async {
+    if (authBusy) return false;
     authBusy = true;
     authError = null;
     notifyListeners();
@@ -1686,11 +1815,13 @@ class PolandController extends ChangeNotifier {
         displayName: displayName ?? profile.displayName,
       );
       await _reloadSnapshot();
+      guestMode = false;
+      unawaited(_syncHomeScreenWidget());
       showBanner(msg);
       unawaited(ensureActiveLanguagePackReady());
       return true;
     } catch (e) {
-      authError = e.toString().replaceFirst('Exception: ', '');
+      authError = e is PolandApiException ? e.message : 'ورود کامل نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.';
       return false;
     } finally {
       authBusy = false;
@@ -1713,11 +1844,27 @@ class PolandController extends ChangeNotifier {
     }
   }
 
-  Future<void> signOut() async {
+  Future<void> _resetSignedOutState() async {
+    guestMode = false;
+    _paidAccount = '';
+    _countdownTimer?.cancel();
+    AudioFeedbackManager.instance.stopSpeaking();
     activeSession = null;
     selectedTab = 0;
-    await _repo.signOut();
+    pendingPathScrollTarget = null;
+    goldenCelebrationTitle = null;
+    pendingStreakCelebration = null;
+    pendingQuestProgress = null;
+    showWidgetPromoOverlay = false;
+    _pendingMyketReviewPrompt = false;
+    authError = null;
     await _reloadSnapshot();
+    unawaited(_syncHomeScreenWidget());
+  }
+
+  Future<void> signOut() async {
+    await _repo.signOut();
+    await _resetSignedOutState();
     showBanner('از حساب کاربری خارج شدی. برای ادامه دوباره با شماره موبایل وارد شو.');
   }
 
@@ -1726,9 +1873,7 @@ class PolandController extends ChangeNotifier {
     notifyListeners();
     try {
       await _repo.deleteAccountPermanently();
-      activeSession = null;
-      await _reloadSnapshot();
-      selectedTab = 0;
+      await _resetSignedOutState();
       showBanner('حساب کاربری و داده‌ها برای همیشه حذف شدند.');
     } catch (e) {
       showBanner('خطا در حذف حساب: ${e.toString()}');

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -40,6 +41,21 @@ Future<void> _capturePng(WidgetTester tester, GlobalKey key, String path) async 
 }
 
 void main() {
+  test('Plus stops at 50 and Pro has no daily or Thinking limit', () {
+    final plus = CoachQuotaStatus.fromJson({
+      'tier': 'plus', 'dailyLimit': 50, 'usedToday': 49, 'thinkingDailyLimit': 0,
+    });
+    expect(plus.remainingToday, 1);
+    expect(plus.isThinkingLimitReached, isTrue);
+    expect(plus.copyWith(usedToday: 50).isDailyLimitReached, isTrue);
+    final pro = CoachQuotaStatus.fromJson({
+      'tier': 'pro', 'dailyLimit': -1, 'thinkingDailyLimit': -1,
+      'usedToday': 500, 'thinkingAllowed': true,
+    });
+    expect(pro.isDailyLimitReached, isFalse);
+    expect(pro.isThinkingLimitReached, isFalse);
+  });
+
   setUpAll(() {
     PolandDatabase.forceMemoryStore = true;
     SharedPreferences.setMockInitialValues({});
@@ -89,6 +105,50 @@ void main() {
     expect(lines[1], contains('1/'));
     expect(lines[2], contains('I went yesterday'));
     expect(lines[2], isNot(contains('die Frau')));
+  });
+
+  test('A delayed coach reply cannot update another account or start its cooldown', () async {
+    final started = Completer<void>();
+    final response = Completer<http.Response>();
+    var messages = 0;
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/managed-chat')) {
+        messages++;
+        if (!started.isCompleted) started.complete();
+        return response.future;
+      }
+      return http.Response('{}', 200);
+    });
+    final coach = CoachController(
+      api: PolandApiClient(client: client),
+      overrideCoachBaseUrl: 'https://coach-test.local',
+    );
+    addTearDown(coach.dispose);
+    await coach.syncAccount(accountKey: 'before', appSettings: const AppSettingsSnapshot());
+    final course = CurriculumRepository.getCourse('en');
+    Future<void> send() => coach.sendMessage(
+          rawText: 'coffee',
+          course: course,
+          completionCounts: const {},
+        );
+    final pending = send();
+    await send();
+    await started.future.timeout(const Duration(seconds: 5));
+    expect(messages, 1);
+    expect(coach.isSending, isTrue);
+    await coach.syncAccount(accountKey: 'after', appSettings: const AppSettingsSnapshot());
+    expect(coach.isSending, isFalse);
+    response.complete(http.Response(
+      '{"reply":"old reply","quota":{"usedToday":4,"cooldownSeconds":5}}',
+      200,
+    ));
+    await pending;
+    expect(coach.conversations, isEmpty);
+    expect(coach.activeMessages, isEmpty);
+    expect(coach.activeConversation, isNull);
+    expect(coach.cooldownSecondsLeft, 0);
+    expect(coach.quotaStatus.usedToday, 0);
+    expect(coach.errorMessage, isNull);
   });
 
   test('CoachController trims history, sends requestId + X-Idempotency-Key, and enforces separate Thinking & daily quotas', () async {
@@ -302,14 +362,14 @@ void main() {
     final unified = DynamicVocabPathBuilder.build(
       courseId: 'en',
       section: a1Section,
-      levelEntries: entries,
+      levelEntries: entries.where((e) => e.topicFa == entries.first.topicFa).take(16).toList(),
     );
 
     final topics = CoachCurriculumContextBuilder.buildTopicNodes(
       a1Section,
       unifiedPath: unified,
     );
-    // Find a 2-unit topic (e.g., خوراک و نوشیدنی has 60 words -> 2 units -> 50% each)
+    // Find a 2-unit topic (e.g., خوراک و نوشیدنی has 16 words -> 2 units -> 50% each)
     final twoUnitTopic = topics.firstWhere((t) => t.units.length == 2);
     expect(twoUnitTopic.perUnitPercent, 50);
 
@@ -363,6 +423,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'onboarding_done': true,
       'auth_token': 'test_active_session_token',
+      'remote_user_id': 'paid_learner',
       'auth_provider': 'phone',
     });
     final shardRaw = File('assets/vocab/en/a1.json').readAsStringSync();
@@ -377,6 +438,9 @@ void main() {
     mainCtrl.selectTab(2); // Coach tab
     await mainCtrl.ensureUnifiedLevelPath(CourseLevel.basic, courseId: 'en');
     final coachCtrl = CoachController();
+    await coachCtrl.syncAccount(accountKey: mainCtrl.activeAccountKey, appSettings: mainCtrl.settings);
+    coachCtrl.quotaStatus = const CoachQuotaStatus(tier: 'pro');
+    mainCtrl.syncPaidAccount(mainCtrl.activeAccountKey);
     final appKey = GlobalKey();
 
     await tester.pumpWidget(
@@ -423,14 +487,18 @@ void main() {
       scrollable: find.descendant(of: find.byType(Drawer), matching: find.byType(Scrollable)).first,
     );
     expect(find.text('خوراک و نوشیدنی'), findsOneWidget);
-    expect(find.textContaining('هر یونیت 50٪'), findsAtLeastNWidgets(1));
+    final food = mainCtrl.unifiedPathFor('en', CourseLevel.basic)!.topicGroups
+        .firstWhere((g) => g.titleFa == 'خوراک و نوشیدنی');
+    expect(food.unitCount, 8);
+    final share = (100 / food.unitCount).round();
+    expect(find.textContaining('هر یونیت $share٪'), findsAtLeastNWidgets(1));
     expect(find.textContaining('انتخاب همه درس‌های یونیت'), findsNothing);
 
     // Expand topic "خوراک و نوشیدنی" and verify ONLY Units appear (no lessons)
     await tester.tap(find.text('خوراک و نوشیدنی'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.textContaining('سهم 50٪ از موضوع'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('سهم $share٪ از موضوع'), findsAtLeastNWidgets(1));
     expect(find.textContaining('از ۴ دور'), findsNothing);
     expect(find.textContaining('درس 1:'), findsNothing);
     await _capturePng(tester, appKey, '../.visual_checks/r1_curriculum_topics_units.png');

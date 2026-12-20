@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
-import '../components/halftone_dot_ripple.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 
@@ -120,7 +119,7 @@ Future<void> showPolandPrivacyDialog(BuildContext context) {
 
 enum _OtpFlowStep { enterPhone, enterCode }
 
-/// Mandatory Phone OTP Authentication Screen (powered by Melipayamak SMS).
+/// Phone authentication and local guest entry.
 class AuthScreen extends StatefulWidget {
   final bool asModal;
   const AuthScreen({super.key, this.asModal = false});
@@ -133,7 +132,8 @@ class _AuthScreenState extends State<AuthScreen> {
   _OtpFlowStep _step = _OtpFlowStep.enterPhone;
   String _normalizedPhone = '';
   String _maskedPhone = '';
-  int _resendSecondsLeft = 0;
+  final _resendSecondsLeft = ValueNotifier<int>(0);
+  String _cooldownPhone = '';
   int _codeLength = 6;
   Timer? _resendTimer;
 
@@ -143,35 +143,38 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void dispose() {
     _resendTimer?.cancel();
+    _resendSecondsLeft.dispose();
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     super.dispose();
   }
 
-  void _startResendCountdown(int seconds) {
+  void _startResendCountdown(String phone, int seconds) {
     _resendTimer?.cancel();
-    setState(() => _resendSecondsLeft = seconds.clamp(0, 300));
+    _cooldownPhone = phone;
+    _resendSecondsLeft.value = seconds;
     if (seconds <= 0) return;
+    final deadline = DateTime.now().add(Duration(seconds: seconds));
     _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      if (_resendSecondsLeft <= 1) {
-        timer.cancel();
-        setState(() => _resendSecondsLeft = 0);
-      } else {
-        setState(() => _resendSecondsLeft -= 1);
-      }
+      // Reconcile skipped ticks when returning from the SMS app.
+      final remaining = deadline.difference(DateTime.now()).inMilliseconds;
+      final left = (remaining / 1000).ceil().clamp(0, seconds - timer.tick.clamp(0, seconds));
+      _resendSecondsLeft.value = left;
+      if (left == 0) timer.cancel();
     });
   }
 
   Future<void> _requestOtp(PolandController ctrl) async {
     final normalized = IranPhoneHelper.normalizePhone(_phoneCtrl.text);
-    if (normalized.isEmpty) return;
-
+    if (normalized.isEmpty || ctrl.authBusy) return;
+    if (normalized == _cooldownPhone && _resendSecondsLeft.value > 0) return;
     final res = await ctrl.sendPhoneOtp(phone: normalized);
-    if (!mounted || res == null) return;
+    if (!mounted) return;
+    if (res == null) {
+      final wait = ctrl.otpRetryAfterSeconds ?? 0;
+      if (wait > 0) _startResendCountdown(normalized, wait);
+      return;
+    }
 
     _otpCtrl.clear();
     setState(() {
@@ -179,15 +182,15 @@ class _AuthScreenState extends State<AuthScreen> {
       _maskedPhone = res.maskedPhone.isNotEmpty
           ? res.maskedPhone
           : IranPhoneHelper.formatDisplay(_normalizedPhone);
-      _codeLength = res.codeLength > 0 ? res.codeLength : 6;
+      _codeLength = res.codeLength.clamp(4, 8);
       _step = _OtpFlowStep.enterCode;
     });
-    _startResendCountdown(res.resendAfterSeconds > 0 ? res.resendAfterSeconds : 60);
+    _startResendCountdown(normalized, res.resendAfterSeconds > 0 ? res.resendAfterSeconds : 60);
   }
 
   Future<void> _submitOtpCode(PolandController ctrl) async {
     final cleanCode = IranPhoneHelper.normalizeOtpDigits(_otpCtrl.text);
-    if (cleanCode.length != _codeLength || _normalizedPhone.isEmpty) return;
+    if (ctrl.authBusy || cleanCode.length != _codeLength || _normalizedPhone.isEmpty) return;
 
     final ok = await ctrl.verifyPhoneOtp(
       phone: _normalizedPhone,
@@ -201,11 +204,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   void _editPhoneNumber(PolandController ctrl) {
-    _resendTimer?.cancel();
     ctrl.clearAuthError();
     setState(() {
       _step = _OtpFlowStep.enterPhone;
-      _resendSecondsLeft = 0;
       _otpCtrl.clear();
     });
   }
@@ -214,127 +215,170 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
     final bg = Theme.of(context).scaffoldBackgroundColor;
+    final compact = MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 640;
+    final motion = !MediaQuery.disableAnimationsOf(context);
+    final transition = motion ? const Duration(milliseconds: 240) : Duration.zero;
 
     final phoneValid = IranPhoneHelper.isValidPhone(_phoneCtrl.text);
     final cleanOtp = IranPhoneHelper.normalizeOtpDigits(_otpCtrl.text);
     final otpValid = cleanOtp.length == _codeLength;
 
-    return Scaffold(
-      appBar: widget.asModal
-          ? AppBar(
-              title: const Text('ورود با شماره موبایل'),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-            )
-          : null,
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              context.cs.surfaceContainerHighest.withValues(alpha: 0.7),
-              bg,
-              bg,
-            ],
+    return PopScope(
+      canPop: _step == _OtpFlowStep.enterPhone && !ctrl.authBusy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !ctrl.authBusy && _step == _OtpFlowStep.enterCode) {
+          _editPhoneNumber(ctrl);
+        }
+      },
+      child: Scaffold(
+        appBar: widget.asModal
+            ? AppBar(
+                title: const Text('ورود با شماره موبایل'),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+              )
+            : null,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                context.cs.surfaceContainerHighest.withValues(alpha: 0.7),
+                bg,
+                bg,
+              ],
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const SizedBox(height: 8),
-                    const AnimatedPolandPanda(
-                      mood: PandaMood.eatingBamboo,
-                      size: 146,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.asModal ? 'اتصال حساب کاربری مِسترا' : 'به مِسترا خوش آمدی!',
-                      textAlign: TextAlign.center,
-                      style: context.tt.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+          child: SafeArea(
+            child: AnimatedAlign(
+              duration: transition,
+              curve: Curves.easeOutCubic,
+              alignment: compact ? Alignment.topCenter : const Alignment(0, -0.40),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.symmetric(horizontal: 20, vertical: compact ? 8 : 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: transition,
+                        curve: Curves.easeOutCubic,
+                        width: compact ? 68 : 146,
+                        height: compact ? 68 : 146,
+                        child: AnimatedPolandPanda(
+                          mood: _step == _OtpFlowStep.enterPhone
+                              ? PandaMood.eatingBamboo
+                              : PandaMood.peekingCurious,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'یادگیری استاندارد ۹ زبان زنده دنیا (A1 تا C2) با تلفظ فارسی و مربی هوشمند',
-                      textAlign: TextAlign.center,
-                      style: context.tt.bodyMedium?.copyWith(
-                        color: context.cs.onSurfaceVariant,
-                        height: 1.57,
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    if (ctrl.authError != null) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 14),
-                        decoration: BoxDecoration(
-                          color: context.polandColors.errorContainer,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: context.polandColors.busyInk.withValues(alpha: 0.55),
+                      if (!compact) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          widget.asModal ? 'اتصال حساب کاربری مِسترا' : 'به مِسترا خوش آمدی!',
+                          textAlign: TextAlign.center,
+                          style: context.tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '۹ زبان، درس‌های کوتاه و تمرین با اُرا',
+                          textAlign: TextAlign.center,
+                          style: context.tt.bodyMedium?.copyWith(color: context.cs.onSurfaceVariant),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Semantics(
+                        label: _step == _OtpFlowStep.enterPhone
+                            ? 'مرحله اول از دو، شماره موبایل'
+                            : 'مرحله دوم از دو، تأیید شماره',
+                        child: SizedBox(
+                          width: 92,
+                          child: DuolingoProgressBar(
+                            progress: _step == _OtpFlowStep.enterPhone ? 0.5 : 1,
+                            height: 5,
+                            color: context.polandColors.onlineInk,
                           ),
                         ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      if (ctrl.authError != null) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: context.polandColors.errorContainer,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: context.polandColors.busyInk.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              ctrl.authError!,
+                              style: context.tt.bodySmall?.copyWith(
+                                color: context.polandColors.busyInk,
+                                fontWeight: FontWeight.w700,
+                                height: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      AnimatedSize(
+                        alignment: Alignment.topCenter,
+                        duration: transition,
+                        curve: Curves.easeOutCubic,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: context.cs.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: context.polandColors.border,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: AnimatedSwitcher(
+                            duration: transition,
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.topCenter,
+                              children: [
+                                for (final old in previous)
+                                  ExcludeSemantics(child: IgnorePointer(child: old)),
+                                if (current != null) current,
+                              ],
+                            ),
+                            child: _step == _OtpFlowStep.enterPhone
+                                ? _buildPhoneEntryStep(context, ctrl, phoneValid)
+                                : _buildOtpVerifyStep(context, ctrl, otpValid),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+                      TextButton(
+                        onPressed: () => showPolandPrivacyDialog(context),
                         child: Text(
-                          ctrl.authError!,
-                          style: context.tt.bodySmall?.copyWith(
-                            color: context.polandColors.busyInk,
-                            fontWeight: FontWeight.w700,
-                            height: 1.5,
+                          'سیاست حریم خصوصی و امنیت داده‌ها',
+                          style: context.tt.labelSmall?.copyWith(
+                            color: context.cs.onSurfaceVariant,
                           ),
                         ),
                       ),
                     ],
-
-                    // Primary Hero Card: Iranian Phone Number + Melipayamak SMS OTP
-                    HalftoneDotRippleOverlay(
-                      triggerKey: _step,
-                      origin: Alignment.bottomCenter,
-                      borderRadius: BorderRadius.circular(20),
-                      palette: HalftoneWavePalette.silverMercury,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: context.cs.surface,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: context.polandColors.border,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
-                          child: _step == _OtpFlowStep.enterPhone
-                              ? _buildPhoneEntryStep(context, ctrl, phoneValid)
-                              : _buildOtpVerifyStep(context, ctrl, otpValid),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => showPolandPrivacyDialog(context),
-                      child: Text(
-                        'سیاست حریم خصوصی و امنیت داده‌ها',
-                        style: context.tt.labelSmall?.copyWith(
-                          color: context.cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -353,6 +397,16 @@ class _AuthScreenState extends State<AuthScreen> {
       key: const ValueKey('otp_step_phone'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.asModal) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('guest_entry'),
+            onPressed: ctrl.authBusy ? null : ctrl.enterGuest,
+            icon: const Icon(Icons.person_outline_rounded),
+            label: const Text('ورود به عنوان مهمان'),
+          ),
+        ],
+        const SizedBox(height: 12),
         Row(
           children: [
             Container(
@@ -384,12 +438,15 @@ class _AuthScreenState extends State<AuthScreen> {
         TextField(
           key: const Key('auth_phone_input'),
           controller: _phoneCtrl,
+          readOnly: ctrl.authBusy,
+          textInputAction: TextInputAction.done,
           keyboardType: TextInputType.phone,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.left,
           autofillHints: const [AutofillHints.telephoneNumber],
           inputFormatters: [
-            LengthLimitingTextInputFormatter(15),
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩+() -]')),
+            LengthLimitingTextInputFormatter(24),
           ],
           onChanged: (_) {
             if (ctrl.authError != null) ctrl.clearAuthError();
@@ -400,11 +457,16 @@ class _AuthScreenState extends State<AuthScreen> {
           },
           decoration: InputDecoration(
             labelText: 'شماره موبایل',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            errorText: !phoneValid && IranPhoneHelper.normalizeOtpDigits(_phoneCtrl.text).length >= 11
+                ? 'شماره موبایل را بررسی کن'
+                : null,
             hintText: '09123456789',
             hintStyle: TextStyle(color: context.cs.onSurfaceVariant.withValues(alpha: 0.65)),
             prefixIcon: const Icon(Icons.phone_android_rounded),
-            suffixIcon: _phoneCtrl.text.isNotEmpty
+            suffixIcon: !ctrl.authBusy && _phoneCtrl.text.isNotEmpty
                 ? IconButton(
+                    tooltip: 'پاک کردن شماره',
                     icon: const Icon(Icons.close_rounded, size: 18),
                     onPressed: () {
                       _phoneCtrl.clear();
@@ -418,16 +480,20 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
         const SizedBox(height: 14),
-        TactileButton(
-          key: const Key('auth_send_otp_btn'),
-          text: 'دریافت کد تأیید',
-          loading: ctrl.authBusy,
-          backgroundColor: context.cs.primary,
-          shadowColor:
-              context.isDark ? const Color(0xFFD4D4D8) : const Color(0xFF09090B),
-          textColor: context.cs.onPrimary,
-          onPressed: (!ctrl.authBusy && phoneValid) ? () => _requestOtp(ctrl) : null,
+        ValueListenableBuilder<int>(
+          valueListenable: _resendSecondsLeft,
+          builder: (_, seconds, __) {
+            final waiting = seconds > 0 &&
+                _cooldownPhone == IranPhoneHelper.normalizePhone(_phoneCtrl.text);
+            return TactileButton(
+              key: const Key('auth_send_otp_btn'),
+              text: waiting ? 'دریافت کد تا $seconds ثانیه دیگر' : 'دریافت کد تأیید',
+              loading: ctrl.authBusy,
+              onPressed: !waiting && !ctrl.authBusy && phoneValid ? () => _requestOtp(ctrl) : null,
+            );
+          },
         ),
+
       ],
     );
   }
@@ -471,7 +537,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'کد ۶ رقمی به شماره $_maskedPhone پیامک شد',
+                    'کد $_codeLength رقمی به شماره \u2066$_maskedPhone\u2069 پیامک شد',
                     style: context.tt.bodySmall?.copyWith(
                       color: context.cs.onSurfaceVariant,
                     ),
@@ -487,7 +553,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: TextButton.icon(
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              minimumSize: const Size(0, 32),
+              minimumSize: const Size(0, 44),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             onPressed: ctrl.authBusy ? null : () => _editPhoneNumber(ctrl),
@@ -502,6 +568,13 @@ class _AuthScreenState extends State<AuthScreen> {
         TextField(
           key: const Key('auth_otp_input'),
           controller: _otpCtrl,
+          readOnly: ctrl.authBusy,
+          enableSuggestions: false,
+          autocorrect: false,
+          textInputAction: TextInputAction.done,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
+          ],
           keyboardType: TextInputType.number,
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
@@ -510,7 +583,7 @@ class _AuthScreenState extends State<AuthScreen> {
           maxLength: _codeLength,
           style: context.tt.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
-            letterSpacing: 10,
+            letterSpacing: _codeLength > 6 ? 4 : 7,
           ),
           onChanged: (_) {
             if (ctrl.authError != null) ctrl.clearAuthError();
@@ -521,7 +594,9 @@ class _AuthScreenState extends State<AuthScreen> {
           },
           decoration: InputDecoration(
             counterText: '',
-            hintText: '• • • • • •',
+            labelText: 'کد تأیید',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            hintText: List.filled(_codeLength, '•').join(' '),
             hintStyle: TextStyle(
               letterSpacing: 6,
               color: context.cs.onSurfaceVariant.withValues(alpha: 0.5),
@@ -544,22 +619,25 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         const SizedBox(height: 10),
         Center(
-          child: _resendSecondsLeft > 0
-              ? Text(
-                  'ارسال مجدد کد تا $_resendSecondsLeft ثانیه دیگر',
-                  style: context.tt.labelMedium?.copyWith(
-                    color: context.cs.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _resendSecondsLeft,
+            builder: (_, seconds, __) => seconds > 0
+                ? Text(
+                    'ارسال مجدد کد تا $seconds ثانیه دیگر',
+                    style: context.tt.labelMedium?.copyWith(
+                      color: context.cs.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                : TextButton.icon(
+                    onPressed: ctrl.authBusy ? null : () => _requestOtp(ctrl),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text(
+                      'ارسال مجدد کد تأیید',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                )
-              : TextButton.icon(
-                  onPressed: ctrl.authBusy ? null : () => _requestOtp(ctrl),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text(
-                    'ارسال مجدد کد تأیید',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
+          ),
         ),
       ],
     );

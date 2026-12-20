@@ -77,6 +77,7 @@ func NewRouter(
 
 	// Health & Store-Compliance Legal Pages
 	app.Get("/health", legalH.Health)
+	app.Get("/art/v1/:digest", newArtHandler())
 	app.Get("/privacy", legalH.PrivacyPolicy)
 	app.Get("/account-deletion", legalH.AccountDeletion)
 
@@ -126,9 +127,9 @@ func NewRouter(
 	protected.Post("/coach/conversations/:id/messages", aiLimiter, coachH.SendMessage)
 
 	// Auxiliary Coach helpers (also routed via Kaya GLM 5.3 Flash)
-	v1.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
-	v1.Post("/coach/chat", aiLimiter, aiH.RoleplayChat)
-	v1.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)
+	protected.Post("/coach/explain", aiLimiter, aiH.ExplainMistake)
+	protected.Post("/coach/chat", aiLimiter, coachH.Roleplay)
+	protected.Post("/coach/practice", aiLimiter, aiH.GeneratePractice)
 
 	return app
 }

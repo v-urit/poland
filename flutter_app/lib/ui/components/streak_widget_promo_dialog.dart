@@ -126,14 +126,14 @@ class _StreakWidgetPromoDialogState extends State<StreakWidgetPromoDialog> {
     setState(() => _pinning = false);
 
     if (res == WidgetPinResult.requested) {
-      widget.onResultMessage?.call('درخواست افزودن ویجت مِسترا به صفحه اصلی ارسال شد 🔥');
+      widget.onResultMessage?.call('درخواست افزودن ویجت Mestra به صفحه اصلی ارسال شد 🔥');
     } else if (kIsWeb) {
       widget.onResultMessage?.call(
-        'ویجت روزشمار روی نسخه اندروید مِسترا مستقیم به صفحه اصلی گوشی اضافه می‌شود 📱',
+        'ویجت روزشمار روی نسخه اندروید Mestra مستقیم به صفحه اصلی گوشی اضافه می‌شود 📱',
       );
     } else {
       widget.onResultMessage?.call(
-        'از بخش Widgets صفحه اصلی گوشیت می‌تونی ویجت «روزشمار مِسترا» رو اضافه کنی 🔥',
+        'از بخش Widgets صفحه اصلی گوشیت می‌تونی ویجت «Mestra» رو اضافه کنی 🔥',
       );
     }
     widget.onDismiss();
@@ -173,7 +173,7 @@ class _StreakWidgetPromoDialogState extends State<StreakWidgetPromoDialog> {
                           child: Column(
                             children: [
                               Text(
-                                'ویجت مِسترا رو به صفحه اصلی گوشیت اضافه کن!',
+                                'ویجت Mestra رو به صفحه اصلی گوشیت اضافه کن!',
                                 key: const Key('widget_promo_title'),
                                 textAlign: TextAlign.center,
                                 style: context.tt.headlineSmall?.copyWith(

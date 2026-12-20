@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../data/local/poland_entities.dart';
@@ -24,7 +25,12 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
     final nextTier = tier.nextTier();
     final members = List<SocialMemberEntity>.from(ctrl.socialMembers)
       ..sort((a, b) => b.weeklyXp.compareTo(a.weeklyXp));
-    final friends = members.where((m) => m.isFriend || m.isCurrentUser).toList();
+    final friends = members.where((m) => m.isCurrentUser || (m.isFriend && !m.id.startsWith('bot_'))).toList();
+
+    final showPodium = _tab == 0 && members.length >= 3 &&
+        MediaQuery.sizeOf(context).width >= 340 && MediaQuery.textScalerOf(context).scale(14) <= 19;
+    final standings = _tab == 0 ? members : friends;
+    final firstRow = showPodium ? 3 : 0;
 
     final progressToNext = nextTier == null
         ? 1.0
@@ -40,101 +46,55 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('لیگ‌های هفتگی و دوستان', style: context.tt.headlineMedium),
-                const SizedBox(height: 14),
-                // 10-League Trophy Ladder
-                SizedBox(
-                  height: 92,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: LeagueTier.values.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, idx) {
-                      final t = LeagueTier.values[idx];
-                      final isCurrent = t == tier;
-                      final locked = t.order > tier.order;
-                      return Container(
-                        width: 74,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: isCurrent
-                              ? Color(t.accentHex).withValues(alpha: 0.16)
-                              : context.cs.surface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: isCurrent ? Color(t.accentHex) : context.polandColors.border,
-                            width: isCurrent ? 2.5 : 1.2,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            LeagueTrophyBadge(
-                              tier: t,
-                              size: isCurrent ? 48 : 40,
-                              locked: locked,
-                              isCurrent: isCurrent,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              t.titleFa.replaceFirst('لیگ ', ''),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.tt.labelSmall?.copyWith(
-                                fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Active League Summary Card
+                Text('رتبه‌بندی هفتگی', style: context.tt.headlineSmall),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: context.cs.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: context.polandColors.border, width: 2),
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+                      colors: [Color.alphaBlend(Color(tier.accentHex).withValues(alpha: .19),
+                          context.cs.surface), context.cs.surfaceContainerLow]),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          LeagueTrophyBadge(tier: tier, size: 52, isCurrent: true),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(tier.titleFa, style: context.tt.titleLarge),
-                                Text(
-                                  nextTier != null
-                                      ? 'امتیاز هفتگی: ${ctrl.profile.weeklyXp} / ${nextTier.minWeeklyXp} XP تا ${nextTier.titleFa}'
-                                      : 'بالاترین لیگ مِسترا! (${ctrl.profile.weeklyXp} XP هفتگی)',
-                                  style: context.tt.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      DuolingoProgressBar(
-                        progress: progressToNext,
-                        color: Color(tier.accentHex),
-                        height: 12,
-                      ),
-                    ],
-                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      LeagueTrophyBadge(tier: tier, size: 82, isCurrent: true),
+                      const SizedBox(width: 14),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tier.titleFa, style: context.tt.titleLarge),
+                        Text('${ctrl.profile.weeklyXp} امتیاز این هفته', style: context.tt.bodyMedium),
+                      ])),
+                    ]),
+                    const SizedBox(height: 14),
+                    LinearProgressIndicator(value: progressToNext, minHeight: 6,
+                      borderRadius: BorderRadius.circular(4), color: Color(tier.accentHex),
+                      backgroundColor: context.cs.onSurface.withValues(alpha: .09)),
+                    const SizedBox(height: 8),
+                    Text(nextTier == null ? 'بالاترین لیگ Mestra' :
+                        '${nextTier.minWeeklyXp - ctrl.profile.weeklyXp} امتیاز تا ${nextTier.titleFa}',
+                        style: context.tt.bodySmall),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 56 + MediaQuery.textScalerOf(context).scale(18), child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: LeagueTier.values.length,
+                      itemExtent: 68,
+                      itemBuilder: (_, i) {
+                        final t = LeagueTier.values[i];
+                        return Opacity(opacity: t.order > tier.order ? .65 : 1,
+                          child: Column(children: [
+                            LeagueTrophyBadge(tier: t, size: 46, locked: t.order > tier.order),
+                            Text(t.titleFa.replaceFirst('لیگ ', ''), maxLines: 1,
+                              overflow: TextOverflow.ellipsis, style: context.tt.labelSmall),
+                            if (t == tier) Container(width: 18, height: 2, color: Color(t.accentHex)),
+                          ]));
+                      },
+                    )),
+                  ]),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 SegmentedButton<int>(
                   segments: const [
-                    ButtonSegment(value: 0, label: Text('جدول لیگ هفتگی')),
+                    ButtonSegment(value: 0, label: Text('لیگ هفتگی')),
                     ButtonSegment(value: 1, label: Text('دوستان من')),
                   ],
                   selected: {_tab},
@@ -154,7 +114,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                 decoration: BoxDecoration(
                   color: context.cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: context.polandColors.border, width: 1.5),
+                  border: Border.all(color: Colors.transparent, width: 1.5),
                 ),
                 child: Row(
                   children: [
@@ -186,17 +146,27 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
             ),
           ),
 
+        if (showPodium)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (final rank in [3, 1, 2])
+                  Expanded(child: _PodiumPlace(member: members[rank - 1], rank: rank)),
+              ]),
+            ),
+          ),
+
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 96),
           sliver: SliverList.builder(
-            itemCount: (_tab == 0 ? members : friends).length,
+            itemCount: standings.length - firstRow,
             itemBuilder: (context, idx) {
-              final list = _tab == 0 ? members : friends;
-              final m = list[idx];
-              final rank = idx + 1;
+              final m = standings[idx + firstRow];
+              final rank = idx + firstRow + 1;
               return Column(
                 children: [
-                  if (_tab == 0 && idx == 3)
+                  if (!showPodium && _tab == 0 && idx == 0 && members.length >= 3)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
@@ -209,7 +179,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
-                              '▲ منطقه صعود به لیگ بعدی ▲',
+                              'سه نفر برتر هفته',
                               style: context.tt.labelSmall?.copyWith(
                                 color: context.polandColors.onlineInk,
                                 fontWeight: FontWeight.w800,
@@ -235,17 +205,17 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                       border: Border.all(
                         color: m.isCurrentUser
                             ? context.cs.primary
-                            : context.polandColors.border,
-                        width: m.isCurrentUser ? 2 : 1.3,
+                            : Colors.transparent,
+                        width: m.isCurrentUser ? 1.2 : 0,
                       ),
                     ),
                     child: Row(
                       children: [
-                        RankCupBadge(rank: rank, size: 34),
+                        RankCupBadge(rank: rank, size: 40),
                         const SizedBox(width: 10),
                         CircleAvatar(
-                          backgroundColor: Color(m.avatarColorHex),
-                          foregroundColor: Colors.white,
+                          backgroundColor: Color.alphaBlend(Color(m.avatarColorHex).withValues(alpha: .28), context.cs.surface),
+                          foregroundColor: context.cs.onSurface,
                           child: Text(
                             m.name.isNotEmpty ? m.name.substring(0, 1) : 'پ',
                             style: const TextStyle(fontWeight: FontWeight.w800),
@@ -260,7 +230,9 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                                 m.isCurrentUser ? '${m.name} (شما)' : m.name,
                                 style: context.tt.titleSmall,
                               ),
-                              Text('🔥 ${m.streakDays} روز استریک', style: context.tt.labelSmall),
+                              Text(m.id.startsWith('bot_')
+                                  ? 'تمرینی · ${m.streakDays} روز پیاپی'
+                                  : '${m.streakDays} روز پیاپی', style: context.tt.labelSmall),
                             ],
                           ),
                         ),
@@ -272,9 +244,9 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                                 color: PolandColors.streakFlame),
                           ),
                         Text(
-                          '${m.weeklyXp} XP',
+                          '${m.weeklyXp} XP', textDirection: TextDirection.ltr,
                           style: context.tt.titleSmall?.copyWith(
-                            color: context.polandColors.idleInk,
+                            color: context.cs.onSurface,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -316,6 +288,46 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
             child: const Text('افزودن'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PodiumPlace extends StatelessWidget {
+  final SocialMemberEntity member;
+  final int rank;
+  const _PodiumPlace({required this.member, required this.rank});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Color([LeagueTier.gold, LeagueTier.silver, LeagueTier.bronze][rank - 1].accentHex);
+    final caption = member.isCurrentUser ? 'شما' : member.id.startsWith('bot_') ? 'تمرینی' : '';
+    return Semantics(
+      sortKey: OrdinalSortKey(rank.toDouble()),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: Column(children: [
+          RankCupBadge(rank: rank, size: rank == 1 ? 76 : 58),
+          const SizedBox(height: 4),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(4, 10, 4, rank == 1 ? 28 : rank == 2 ? 17 : 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: .36)),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [color.withValues(alpha: .19), color.withValues(alpha: .04)]),
+            ),
+            child: Column(children: [
+              Text(member.name, style: context.tt.labelLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(caption.isEmpty ? '${member.streakDays} روز پیاپی' : '$caption · ${member.streakDays} روز', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: context.tt.labelSmall),
+              const SizedBox(height: 6),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('${member.weeklyXp} XP',
+                textDirection: TextDirection.ltr, style: context.tt.titleMedium)),
+            ]),
+          ),
+        ]),
       ),
     );
   }

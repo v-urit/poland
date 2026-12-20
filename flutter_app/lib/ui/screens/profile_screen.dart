@@ -317,7 +317,7 @@ class ProfileScreen extends StatelessWidget {
 
         // Unlimited Offline Level Audio Packages
         const SizedBox(height: 20),
-        Text('بسته‌های صوتی آفلاین', style: context.tt.titleLarge),
+        Text('صدا و تصویر آفلاین', style: context.tt.titleLarge),
         const SizedBox(height: 10),
         ValueListenableBuilder<TotalAudioCacheStat>(
           valueListenable: AudioFeedbackManager.instance.globalCacheStatNotifier,

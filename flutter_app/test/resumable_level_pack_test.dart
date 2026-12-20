@@ -420,7 +420,7 @@ void main() {
 
       final boundaryKey = GlobalKey();
 
-      final downloadingProgress = const LevelPackProgress(
+      const downloadingProgress = LevelPackProgress(
         courseId: 'en',
         levelCode: 'a1',
         phase: PackDownloadPhase.downloading,
@@ -430,7 +430,7 @@ void main() {
         totalBundles: 3,
       );
 
-      final interruptedProgress = const LevelPackProgress(
+      const interruptedProgress = LevelPackProgress(
         courseId: 'en',
         levelCode: 'a2',
         phase: PackDownloadPhase.error,
@@ -440,7 +440,7 @@ void main() {
         totalBundles: 3,
       );
 
-      final pausedProgress = const LevelPackProgress(
+      const pausedProgress = LevelPackProgress(
         courseId: 'en',
         levelCode: 'b1',
         phase: PackDownloadPhase.paused,
@@ -450,7 +450,7 @@ void main() {
         totalBundles: 4,
       );
 
-      final completeProgress = const LevelPackProgress(
+      const completeProgress = LevelPackProgress(
         courseId: 'en',
         levelCode: 'a1',
         phase: PackDownloadPhase.complete,

@@ -4,6 +4,10 @@
 
     <!-- Android 11+ package visibility for Myket rating/comment intent and browser fallback -->
     <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <package android:name="ir.mservices.market" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -16,10 +20,13 @@
     </queries>
 
     <application
-        android:label="مِسترا"
+        android:label="Mestra"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false">
 
@@ -43,7 +50,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -56,7 +63,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day2"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -69,7 +76,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day3"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -82,7 +89,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day4"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -95,7 +102,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day5"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -108,7 +115,7 @@
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_day7"
-            android:label="مِسترا"
+            android:label="Mestra"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -119,8 +126,8 @@
         <!-- Native Home Screen Consecutive Streak Widget -->
         <receiver
             android:name=".MestraStreakWidgetProvider"
-            android:exported="true"
-            android:label="روزشمار مِسترا">
+            android:exported="false"
+            android:label="Mestra">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

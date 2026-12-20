@@ -38,7 +38,7 @@ enum PandaIconStage {
     dayLabelFa: 'روز اول (فعال)',
     titleFa: 'اُرا در حالت آرام و آسوده',
     descriptionFa: 'خیالش راحته! با انجام هر درس، آیکون برنامه فوراً به این حالت برمی‌گرده.',
-    previewAsset: 'assets/images/img_panda_day1_sleep.png',
+    previewAsset: null,
   ),
   day2Peek(
     stageNumber: 2,
@@ -46,7 +46,7 @@ enum PandaIconStage {
     dayLabelFa: 'روز دوم غیبت',
     titleFa: 'نگاه با یک چشم بیدار',
     descriptionFa: 'یه چشمش رو باز کرده ببینه چرا امروز نیومدی تمرین کنی!',
-    previewAsset: 'assets/images/img_panda_day2_peek.png',
+    previewAsset: null,
   ),
   day3Suspicious(
     stageNumber: 3,
@@ -54,7 +54,7 @@ enum PandaIconStage {
     dayLabelFa: 'روز سوم غیبت',
     titleFa: 'نگاه کنجکاو و شکاک اُرا',
     descriptionFa: 'با شک و تردید نگاهت می‌کنه... نکنه یادگیری زبان رو ول کردی؟',
-    previewAsset: 'assets/images/img_panda_day3_suspicious.png',
+    previewAsset: null,
   ),
   day4Surprised(
     stageNumber: 4,
@@ -62,7 +62,7 @@ enum PandaIconStage {
     dayLabelFa: 'روز چهارم غیبت',
     titleFa: 'تعجب با چشمان باز',
     descriptionFa: 'چشماش گرد شده و باورش نمی‌شه هنوز سر نزدی!',
-    previewAsset: 'assets/images/img_panda_day4_surprised.png',
+    previewAsset: null,
   ),
   day5SitUp(
     stageNumber: 5,
@@ -70,7 +70,7 @@ enum PandaIconStage {
     dayLabelFa: 'روز پنجم و ششم',
     titleFa: 'بلند شده و خیره نشسته',
     descriptionFa: 'دیگه نخوابیده! صاف نشسته و جدی منتظره برگردی درس بخونی.',
-    previewAsset: 'assets/images/img_panda_day5_situp.png',
+    previewAsset: null,
   ),
   day7EmptyGray(
     stageNumber: 6,
@@ -581,6 +581,8 @@ class VocabIntroExercise extends Exercise {
   final String grammarTipFa;
   final String indexLabelFa;
   final String? visualConceptKey;
+  final String exampleTarget;
+  final String exampleFa;
 
   const VocabIntroExercise({
     required this.id,
@@ -590,6 +592,8 @@ class VocabIntroExercise extends Exercise {
     required this.grammarTipFa,
     this.indexLabelFa = '',
     this.visualConceptKey,
+    this.exampleTarget = '',
+    this.exampleFa = '',
   });
 
   @override
@@ -766,6 +770,7 @@ class SpeakingExercise extends Exercise {
   @override
   final String targetText;
   final String meaningFa;
+  final String cueTarget;
   @override
   final String grammarTipFa;
 
@@ -774,6 +779,7 @@ class SpeakingExercise extends Exercise {
     required this.promptFa,
     required this.targetText,
     required this.meaningFa,
+    this.cueTarget = '',
     required this.grammarTipFa,
   });
 

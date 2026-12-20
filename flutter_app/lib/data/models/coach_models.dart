@@ -808,8 +808,11 @@ class CoachQuotaStatus {
     this.resetsAtIso = '',
   });
 
-  bool get isDailyLimitReached => remainingToday <= 0;
-  bool get isThinkingLimitReached => thinkingRemainingToday <= 0 || !thinkingAllowed;
+  bool get isPaid => tier == 'plus' || tier == 'pro';
+  bool get unlimited => tier == 'pro';
+  String get usageLabel => unlimited ? 'گفتگوی نامحدود' : 'سهمیه امروز: $remainingToday از $dailyLimit پیام';
+  bool get isDailyLimitReached => !unlimited && remainingToday <= 0;
+  bool get isThinkingLimitReached => tier == 'plus' || (!unlimited && thinkingRemainingToday <= 0) || !thinkingAllowed;
 
   CoachQuotaStatus copyWith({
     String? tier,
@@ -860,12 +863,12 @@ class CoachQuotaStatus {
 
   factory CoachQuotaStatus.fromJson(Map<String, dynamic> j) {
     final limit = (j['dailyLimit'] as num?)?.toInt() ?? 10;
-    final safeLimit = limit > 0 ? limit : 10;
+    final safeLimit = limit < 0 ? 0 : limit;
     final used = (j['usedToday'] as num?)?.toInt() ?? 0;
     final rem = (j['remainingToday'] as num?)?.toInt() ?? (safeLimit - used).clamp(0, safeLimit);
 
     final thinkLimitRaw = (j['thinkingDailyLimit'] as num?)?.toInt() ?? 2;
-    final safeThinkLimit = thinkLimitRaw > 0 ? thinkLimitRaw : 2;
+    final safeThinkLimit = thinkLimitRaw < 0 ? 0 : thinkLimitRaw;
     final thinkUsed = (j['thinkingUsedToday'] as num?)?.toInt() ?? 0;
     final thinkRem = (j['thinkingRemainingToday'] as num?)?.toInt() ??
         (safeThinkLimit - thinkUsed).clamp(0, safeThinkLimit);

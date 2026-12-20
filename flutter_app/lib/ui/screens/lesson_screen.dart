@@ -1,4 +1,6 @@
+import '../components/tappable_gloss_text.dart';
 import 'dart:async';
+import '../components/practice_lab.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,17 +8,20 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../../data/curriculum/answer_grader.dart';
 import '../../data/curriculum/persian_pronunciation_engine.dart';
+import '../../data/curriculum/visual_concept_catalog.dart';
 import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../viewmodel/poland_controller.dart';
 import '../components/animated_poland_panda.dart';
 import '../components/halftone_dot_ripple.dart';
+import '../components/lesson_prompts.dart';
 import '../components/myket_review_card.dart';
+import '../components/vector_object_art.dart';
 import '../components/pronunciation_text.dart';
 import '../components/tactile_components.dart';
 import '../theme/poland_colors.dart';
 
-/// Full-screen interactive Lesson Player supporting all 8 Exercise types,
+/// Full-screen interactive Lesson Player supporting all 10 exercise types,
 /// live speech recognition, AI mistake explanation, timed countdown, and victory celebration.
 class LessonScreen extends StatefulWidget {
   const LessonScreen({super.key});
@@ -25,7 +30,7 @@ class LessonScreen extends StatefulWidget {
   State<LessonScreen> createState() => _LessonScreenState();
 }
 
-class _LessonScreenState extends State<LessonScreen> {
+class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver {
   String _lastExerciseId = '';
 
   // Per-exercise local input states
@@ -48,15 +53,71 @@ class _LessonScreenState extends State<LessonScreen> {
   final SpeechToText _stt = SpeechToText();
   bool _sttListening = false;
   String _sttHeard = '';
+  bool _typingInstead = false;
+  bool _startingMic = false;
+  String? _micError;
+  int _speechRequest = 0;
+  bool _finalizing = false;
+  Timer? _finishTimeout;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _cancelReader() {
+    _finishTimeout?.cancel();
+    if (_sttListening || _finalizing) {
+      unawaited(_stt.cancel());
+    }
+    _finalizing = _startingMic = _sttListening = false;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && (_startingMic || _sttListening || _finalizing)) {
+      _speechRequest++;
+      setState(() {
+        _cancelReader();
+        _sttHeard = '';
+      });
+    }
+  }
+
+  void _awaitFinal() {
+    final request = _speechRequest;
+    _finishTimeout?.cancel();
+    _finishTimeout = Timer(const Duration(seconds: 6), () {
+      if (!mounted || request != _speechRequest || !_finalizing) return;
+      _speechRequest++;
+      setState(() {
+        _cancelReader();
+        _micError = 'نتیجهٔ نهایی نرسید. یک بار دیگر بگو.';
+        _sttHeard = '';
+      });
+    });
+    setState(() {
+      _sttListening = false;
+      _finalizing = true;
+    });
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _typeCtrl.dispose();
-    _stt.stop();
+    _speechRequest++;
+    _cancelReader();
     super.dispose();
   }
 
   void _resetForExercise(Exercise ex) {
+    _speechRequest++;
+    _cancelReader();
+    _micError = null;
+    _typingInstead = false;
+    _startingMic = false;
     _lastExerciseId = ex.id;
     _selectedOption = null;
     _chosenWordBank.clear();
@@ -79,35 +140,95 @@ class _LessonScreenState extends State<LessonScreen> {
   }
 
   void _speak(String text, String langTag, {bool slow = false}) {
+    if (_startingMic || _sttListening || _finalizing) return;
     AudioFeedbackManager.instance.speak(text, languageTag: langTag, slow: slow);
   }
 
   Future<void> _toggleMic(String langTag) async {
+    if (_startingMic || _finalizing) return;
     if (_sttListening) {
-      await _stt.stop();
-      setState(() => _sttListening = false);
+      final active = _speechRequest;
+      _awaitFinal();
+      try {
+        await _stt.stop();
+      } catch (_) {
+        if (mounted && active == _speechRequest) {
+          setState(() {
+            _cancelReader();
+            _sttHeard = '';
+            _micError = 'ضبط متوقف نشد. دوباره تلاش کن.';
+          });
+        }
+      }
       return;
     }
+    final request = ++_speechRequest;
+    bool current() => mounted && request == _speechRequest;
+    const unavailable = 'میکروفون در دسترس نیست. دسترسی را بررسی کن یا پاسخ را بنویس.';
+    setState(() {
+      _startingMic = true;
+      _micError = null;
+      _sttHeard = '';
+    });
     try {
-      final ok = await _stt.initialize();
-      if (!ok) {
-        setState(() => _sttHeard = 'میکروفون در دسترس نیست — می‌تونی با دکمه «گفتم!» ادامه بدی.');
-        return;
-      }
-      setState(() {
-        _sttListening = true;
-        _sttHeard = '';
-      });
-      await _stt.listen(
-        localeId: langTag.replaceAll('-', '_'),
-        onResult: (res) {
-          if (mounted) {
-            setState(() => _sttHeard = res.recognizedWords);
+      await AudioFeedbackManager.instance.stopSpeaking();
+      if (!current()) return;
+      final ok = await _stt.initialize(
+        onError: (_) {
+          if (mounted && (_sttListening || _finalizing)) {
+            setState(() {
+              _finalizing = _sttListening = false;
+              _micError = unavailable;
+              _sttHeard = '';
+            });
+          }
+        },
+        onStatus: (status) {
+          if (mounted && _sttListening && (status == 'done' || status == 'notListening')) {
+            _awaitFinal();
           }
         },
       );
+      if (!current()) return;
+      if (!ok) {
+        setState(() => _micError = unavailable);
+        return;
+      }
+      final locales = await _stt.locales();
+      if (!current()) return;
+      final tag = langTag.toLowerCase().replaceAll('-', '_');
+      final supported = locales.map((l) => l.localeId)
+          .where((id) => id.toLowerCase().split(RegExp('[-_]')).first == tag.split('_').first);
+      if (supported.isEmpty) {
+        setState(() => _micError = 'تشخیص این زبان روی دستگاه فعال نیست. پاسخ را بنویس.');
+        return;
+      }
+      final locale = supported.firstWhere((id) => id.toLowerCase().replaceAll('-', '_') == tag,
+          orElse: () => supported.first);
+      setState(() => _sttListening = true);
+      await _stt.listen(
+        listenOptions: SpeechListenOptions(localeId: locale, partialResults: true),
+        onResult: (res) {
+          if (!current() || !(_sttListening || _finalizing)) return;
+          setState(() {
+            _sttHeard = res.recognizedWords;
+            if (res.finalResult) {
+              _finishTimeout?.cancel();
+              _finalizing = _sttListening = false;
+              if (_sttHeard.trim().isEmpty) _micError = 'صدایی تشخیص داده نشد. دوباره بگو.';
+            }
+          });
+        },
+      );
     } catch (_) {
-      setState(() => _sttListening = false);
+      if (!current()) return;
+      setState(() {
+        _cancelReader();
+        _sttHeard = '';
+        _micError = unavailable;
+      });
+    } finally {
+      if (current()) setState(() => _startingMic = false);
     }
   }
 
@@ -156,6 +277,13 @@ class _LessonScreenState extends State<LessonScreen> {
     }
 
     final feedback = session.feedback;
+    final previousMistake = switch (ex) {
+      MultipleChoiceExercise() => ex.isPreviousMistake,
+      WordBankExercise() => ex.isPreviousMistake,
+      TypeTranslationExercise() => ex.isPreviousMistake,
+      _ => false,
+    };
+    final reduced = MediaQuery.disableAnimationsOf(context);
 
     return PopScope(
       canPop: false,
@@ -212,7 +340,7 @@ class _LessonScreenState extends State<LessonScreen> {
                                   color: PolandColors.heartRuby, size: 22),
                               const SizedBox(width: 4),
                               Text(
-                                '${ctrl.profile.hearts}',
+                                ctrl.unlimitedHearts ? '∞' : '${ctrl.profile.hearts}',
                                 style: context.tt.titleSmall
                                     ?.copyWith(color: PolandColors.heartRuby),
                               ),
@@ -251,51 +379,104 @@ class _LessonScreenState extends State<LessonScreen> {
 
                   // Exercise Content
                   Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-                      child: _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                    child: Align(
+                      // Use some of the free space on tall screens. Typing and
+                      // word selection stay top-aligned as the answer changes.
+                      alignment: ex is ImageSelectExercise || ex is ChatCompleteExercise
+                          ? const Alignment(0, -0.48)
+                          : Alignment.topCenter,
+                      child: SingleChildScrollView(
+                        key: ValueKey('exercise-${session.currentIndex}-${ex.id}'),
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0.0, end: 1.0),
+                          duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, t, child) => Transform.translate(
+                            offset: Offset(0, 8 * (1 - t)),
+                            child: Opacity(opacity: 0.80 + 0.20 * t, child: child),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (previousMistake)
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Chip(
+                                    avatar: Icon(Icons.replay_rounded, color: context.polandColors.idleInk),
+                                    backgroundColor: context.polandColors.idleTint,
+                                    label: const Text('اشتباه قبلی'),
+                                  ),
+                                ),
+                              _buildExerciseBody(context, session, ex, feedback != null, ctrl),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
 
                   // Bottom Check Button OR Animated Slide-Up Feedback Banner
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 260),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder: (child, anim) => SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.35),
-                        end: Offset.zero,
-                      ).animate(anim),
-                      child: FadeTransition(opacity: anim, child: child),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: max(86.0,
+                          (MediaQuery.sizeOf(context).height -
+                              MediaQuery.viewInsetsOf(context).bottom -
+                              MediaQuery.paddingOf(context).vertical) * 0.53),
                     ),
-                    child: feedback != null
-                        ? _FeedbackBanner(
-                            key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
-                            feedback: feedback,
-                            showUserComparison:
-                                ex is TypeTranslationExercise || ex is WordBankExercise,
-                            canSpeakCorrect: !feedback.isCorrect &&
-                                PersianPronunciationEngine.looksLikeForeignText(
-                                  feedback.correctAnswer,
-                                  session.courseId,
-                                ),
-                            onSpeakCorrect: () =>
-                                _speak(feedback.correctAnswer, session.ttsLanguageTag),
-                            onAskPanda: ctrl.askAiWhy,
-                            onContinue: () {
-                              if (session.outOfHearts) {
-                                ctrl.exitSession();
-                              } else {
-                                ctrl.advanceExercise();
-                              }
-                            },
-                          )
-                        : Padding(
-                            key: ValueKey('act_${ex.id}'),
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-                            child: _buildPrimaryActionButton(context, session, ex, ctrl),
+                    child: SingleChildScrollView(
+                      primary: false,
+                      child: feedback != null && feedback.isSoClose
+                          ? NearMissCard(hint: feedback.positiveNoteFa, onRetry: ctrl.retryCurrentExercise)
+                          : AnimatedSwitcher(
+                            duration: reduced ? Duration.zero : const Duration(milliseconds: 220),
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.bottomCenter,
+                              children: [
+                                for (final old in previous)
+                                  ExcludeSemantics(child: IgnorePointer(child: old)),
+                                if (current != null) current,
+                              ],
+                            ),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder: (child, anim) => SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.35),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: FadeTransition(opacity: anim, child: child),
+                            ),
+                            child: feedback != null
+                                ? _FeedbackBanner(
+                                    key: ValueKey('fb_${ex.id}_${feedback.isCorrect}'),
+                                    feedback: feedback,
+                                    showUserComparison:
+                                        ex is TypeTranslationExercise || ex is WordBankExercise,
+                                    canSpeakCorrect: ex is! ImageSelectExercise && !feedback.isCorrect &&
+                                        PersianPronunciationEngine.looksLikeForeignText(
+                                          feedback.correctAnswer,
+                                          session.courseId,
+                                        ),
+                                    onSpeakCorrect: () =>
+                                        _speak(feedback.correctAnswer, session.ttsLanguageTag),
+                                    onAskPanda: ctrl.askAiWhy,
+                                    onContinue: () {
+                                      if (session.outOfHearts) {
+                                        ctrl.exitSession();
+                                      } else {
+                                        ctrl.advanceExercise();
+                                      }
+                                    },
+                                  )
+                                : Padding(
+                                    key: ValueKey('act_${ex.id}'),
+                                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                                    child: _buildPrimaryActionButton(context, session, ex, ctrl),
+                                  ),
                           ),
+                    ),
                   ),
                 ],
               ),
@@ -314,7 +495,49 @@ class _LessonScreenState extends State<LessonScreen> {
     PolandController ctrl,
   ) {
     switch (ex) {
+      case ImageSelectExercise():
+        return ImageSelectionPrompt(
+          exercise: ex,
+          courseId: session.courseId,
+          selected: _selectedOption,
+          onListen: () => _speak(ex.targetText, session.ttsLanguageTag),
+          onSelect: locked
+              ? null
+              : (key) {
+                  AudioFeedbackManager.instance.playSoftTap();
+                  setState(() => _selectedOption = key);
+                },
+        );
+      case ChatCompleteExercise():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DialoguePrompt(
+              exercise: ex,
+              courseId: session.courseId,
+              reply: _selectedOption,
+              onListen: () => _speak(ex.speakerLineTarget, session.ttsLanguageTag),
+            ),
+            for (final option in ex.options) ...[
+              _OptionTile(
+                text: option,
+                courseId: session.courseId,
+                showForeignPron: true,
+                selected: option == _selectedOption,
+                revealState: _optionRevealState(session, ex, option),
+                onTap: locked
+                    ? null
+                    : () {
+                        AudioFeedbackManager.instance.playSoftTap();
+                        setState(() => _selectedOption = option);
+                      },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
       case VocabIntroExercise():
+        final concept = VisualConceptCatalog.fromKey(ex.visualConceptKey);
         return Column(
           children: [
             if (ex.indexLabelFa.isNotEmpty)
@@ -346,6 +569,10 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  if (concept != null) ...[
+                    VectorObjectArt(concept: concept, size: 106),
+                    const SizedBox(height: 12),
+                  ],
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -367,6 +594,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(height: 16),
                   PronunciationText(
+                    showHints: true,
                     text: ex.targetText,
                     courseId: session.courseId,
                     textStyle: context.tt.displaySmall,
@@ -379,6 +607,33 @@ class _LessonScreenState extends State<LessonScreen> {
                     style: context.tt.headlineSmall?.copyWith(color: context.polandColors.onlineInk),
                     textAlign: TextAlign.center,
                   ),
+                  if (ex.exampleTarget.isNotEmpty) ...[
+                    const Divider(height: 32),
+                    Row(
+                      children: [
+                        const AnimatedPolandPanda(mood: PandaMood.speaking, size: 52),
+                        const SizedBox(width: 8),
+                        Expanded(child: TappableGlossText(text: ex.exampleTarget, courseId: session.courseId)),
+                      ],
+                    ),
+                    if (ex.exampleFa.isNotEmpty)
+                      Text(ex.exampleFa, textAlign: TextAlign.center, style: context.tt.bodyMedium),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'شنیدن مثال',
+                          onPressed: () => _speak(ex.exampleTarget, session.ttsLanguageTag),
+                          icon: const Icon(Icons.volume_up_rounded),
+                        ),
+                        IconButton(
+                          tooltip: 'شنیدن آهستهٔ مثال',
+                          onPressed: () => _speak(ex.exampleTarget, session.ttsLanguageTag, slow: true),
+                          icon: const Icon(Icons.slow_motion_video_rounded),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (ex.grammarTipFa.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -444,6 +699,7 @@ class _LessonScreenState extends State<LessonScreen> {
                         Expanded(
                           child: showTargetPron
                               ? PronunciationText(
+                    showHints: true,
                                   text: ex.targetText,
                                   courseId: session.courseId,
                                   textStyle: context.tt.titleLarge,
@@ -562,6 +818,7 @@ class _LessonScreenState extends State<LessonScreen> {
         );
 
       case FillBlankExercise():
+        final concept = VisualConceptCatalog.fromKey(ex.visualConceptKey);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -576,7 +833,12 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  if (concept != null) ...[
+                    VectorObjectArt(concept: concept, size: (MediaQuery.sizeOf(context).shortestSide * .39).clamp(94.0, 174.0).toDouble()),
+                    const SizedBox(height: 10),
+                  ],
                   PronunciationText(
+                    showHints: true,
                     text: ex.sentenceWithBlank.replaceAll('___', _selectedOption ?? '_____'),
                     courseId: session.courseId,
                     showPronunciation: _selectedOption != null,
@@ -623,6 +885,8 @@ class _LessonScreenState extends State<LessonScreen> {
             Row(
               children: [
                 Expanded(child: Text(ex.promptFa, style: context.tt.titleLarge)),
+                if (!isSpelling)
+                  const AnimatedPolandPanda(mood: PandaMood.speaking, size: 54),
                 if (isSpelling)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -660,10 +924,18 @@ class _LessonScreenState extends State<LessonScreen> {
                     tooltip: 'شنیدن تلفظ',
                     icon: const Icon(Icons.volume_up_rounded),
                   ),
-                  const SizedBox(width: 12),
+                  if (ex.isListeningWordBank)
+                    IconButton(
+                      tooltip: 'پخش آهسته',
+                      icon: const Icon(Icons.slow_motion_video_rounded),
+                      onPressed: () => _speak(ex.correctAnswer, session.ttsLanguageTag, slow: true),
+                    ),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      displayPromptTarget,
+                    child: !ex.isListeningWordBank && PersianPronunciationEngine.looksLikeForeignText(displayPromptTarget, session.courseId)
+                        ? TappableGlossText(text: displayPromptTarget, courseId: session.courseId, textStyle: context.tt.titleLarge)
+                        : Text(
+                      ex.isListeningWordBank ? 'برای شنیدن دوباره بزن' : displayPromptTarget,
                       style: context.tt.titleLarge,
                       textAlign: TextAlign.start,
                     ),
@@ -960,6 +1232,15 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
               child: Column(
                 children: [
+                  if (ex.cueTarget.isNotEmpty)
+                    Row(children: [
+                      IconButton(
+                        tooltip: 'شنیدن سؤال اُرا',
+                        onPressed: () => _speak(ex.cueTarget, session.ttsLanguageTag),
+                        icon: const Icon(Icons.record_voice_over_rounded),
+                      ),
+                      Expanded(child: TappableGlossText(text: ex.cueTarget, courseId: session.courseId)),
+                    ]),
                   AnimatedPolandPanda(
                     mood: _sttListening ? PandaMood.listening : PandaMood.eatingBamboo,
                     size: 74,
@@ -987,9 +1268,11 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   const SizedBox(height: 12),
                   PronunciationText(
+                    showHints: true,
                     text: ex.targetText,
                     courseId: session.courseId,
                     textStyle: context.tt.headlineMedium,
+                    transcript: _sttHeard,
                   ),
                   const SizedBox(height: 10),
                   Text(ex.meaningFa, style: context.tt.bodyMedium),
@@ -997,9 +1280,34 @@ class _LessonScreenState extends State<LessonScreen> {
               ),
             ),
             const SizedBox(height: 22),
+            if (PracticeLab.supported && !_typingInstead)
+              OutlinedButton.icon(
+                key: const Key('practice_lab'),
+                icon: const Icon(Icons.graphic_eq_rounded),
+                label: const Text('آزمون میکروفون و مقایسهٔ تلفظ'),
+                onPressed: locked || _sttListening || _startingMic || _finalizing ? null : () async {
+                  await AudioFeedbackManager.instance.stopSpeaking();
+                  if (!context.mounted) return;
+                  await showModalBottomSheet<void>(
+                    context: context, isScrollControlled: true, useSafeArea: true,
+                    builder: (_) => PracticeLab(text: ex.targetText, locale: session.ttsLanguageTag),
+                  );
+                },
+              ),
+            const SizedBox(height: 10),
+            if (_typingInstead)
+              TextField(
+                controller: _typeCtrl,
+                enabled: !locked,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textDirection: session.courseId == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+                decoration: const InputDecoration(hintText: 'عبارت بالا را بنویس'),
+              )
+            else ...[
             Center(
               child: GestureDetector(
-                onTap: locked ? null : () => _toggleMic(session.ttsLanguageTag),
+                onTap: locked || _startingMic ? null : () => _toggleMic(session.ttsLanguageTag),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   width: 92,
@@ -1020,6 +1328,7 @@ class _LessonScreenState extends State<LessonScreen> {
                   ),
                   child: Icon(
                     _sttListening ? Icons.stop_rounded : Icons.mic_rounded,
+                    semanticLabel: _sttListening ? 'پایان ضبط' : 'شروع ضبط تلفظ',
                     color: _sttListening ? Colors.white : context.cs.onPrimary,
                     size: 42,
                   ),
@@ -1028,17 +1337,30 @@ class _LessonScreenState extends State<LessonScreen> {
             ),
             const SizedBox(height: 12),
             Text(
+              _startingMic ? 'آماده‌سازی میکروفون…' :
+              _finalizing ? 'بررسی صدای ضبط‌شده…' :
               _sttListening
-                  ? 'در حال گوش دادن... با صدای واضح بگو 🎙️'
-                  : (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
+                  ? (_sttHeard.isEmpty ? 'دارم گوش می‌دم…' : _sttHeard)
+                  : _micError ?? (_sttHeard.isNotEmpty ? 'شنیده شد: $_sttHeard' : 'روی میکروفون بزن و تکرار کن'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium,
             ),
+            ],
             const SizedBox(height: 10),
             Center(
               child: TextButton(
-                onPressed: locked ? null : () => ctrl.submitAnswer(ex.targetText, forceCorrect: true),
-                child: const Text('الان نمی‌تونم صحبت کنم (رد کردن)'),
+                onPressed: locked || _startingMic ? null : () {
+                  _speechRequest++;
+                  _cancelReader();
+                  setState(() {
+                    _typingInstead = !_typingInstead;
+                    _sttListening = false;
+                    _sttHeard = '';
+                    _micError = null;
+                    _typeCtrl.clear();
+                  });
+                },
+                child: Text(_typingInstead ? 'با میکروفون تمرین کن' : 'الان نمی‌تونم صحبت کنم، می‌نویسم'),
               ),
             ),
           ],
@@ -1074,7 +1396,10 @@ class _LessonScreenState extends State<LessonScreen> {
       pickedRight: right,
     );
     if (outcome.isMatch) {
-      AudioFeedbackManager.instance.playPairMatch();
+      // The final pair already receives the answer confirmation.
+      if (_matchedLeft.length + 1 < ex.pairs.length) {
+        AudioFeedbackManager.instance.playPairMatch();
+      }
       setState(() {
         _matchedLeft.add(left);
         _matchedRight.add(right);
@@ -1129,13 +1454,25 @@ class _LessonScreenState extends State<LessonScreen> {
               : () => ctrl.submitAnswer(_typeCtrl.text.trim()),
         );
       case SpeakingExercise():
+        final answer = (_typingInstead ? _typeCtrl.text : _sttHeard).trim();
         return TactileButton(
-          text: _sttHeard.trim().isNotEmpty ? 'بررسی تلفظ 🎙️' : 'گفتم! ادامه بده',
-          onPressed: () => ctrl.submitAnswer(
-            _sttHeard.trim().isNotEmpty ? _sttHeard.trim() : ex.targetText,
-            forceCorrect: _sttHeard.trim().isEmpty,
-          ),
+          text: _typingInstead ? 'بررسی نوشته' : 'بررسی گفتار',
+          onPressed: _startingMic || _sttListening || _finalizing || (!_typingInstead && _micError != null) || answer.isEmpty
+              ? null
+              : () {
+                  _speechRequest++;
+                  if (!_typingInstead) {
+                    final retry = ctrl.speechRetryHint(answer);
+                    if (retry != null) {
+                      setState(() => _micError = 'شنیده شد: $answer\n$retry\nجانی کم نشد. برای تکرار روی میکروفون بزن.');
+                      return;
+                    }
+                  }
+                  ctrl.submitAnswer(answer);
+                },
         );
+      case ImageSelectExercise():
+      case ChatCompleteExercise():
       case MultipleChoiceExercise():
       case ListeningExercise():
       case FillBlankExercise():
@@ -1235,7 +1572,10 @@ class _OptionTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: bg,
@@ -1494,8 +1834,8 @@ class _VictoryViewState extends State<_VictoryView>
   ];
 
   static const List<String> _goldenSubtitles = [
-    'هر ۴ دورش رو عالی رد کردی؛ دیگه این درس کامل تو ذهنت مونده.',
-    'تمام مراحلش رو با دقت تموم کردی و حالا این درس طلایی شده.',
+    'هر وقت خواستی، می‌تونی دوباره مرورش کنی.',
+    'حالا می‌تونی بری سراغ تمرین بعدی.',
     'عالی جمعش کردی؛ این بخش دیگه کاملاً مال خودته.',
   ];
 
@@ -1584,7 +1924,7 @@ class _VictoryViewState extends State<_VictoryView>
     final seed = session.victoryPoseSeed.abs();
 
     final headline = isGolden
-        ? 'این درس طلایی شد!'
+        ? 'آفرین، هر چهار دور رو تموم کردی!'
         : _regularHeadlines[seed % _regularHeadlines.length];
     final subtitle = isGolden
         ? '${session.titleFa} — ${_goldenSubtitles[seed % _goldenSubtitles.length]}'
@@ -2316,32 +2656,37 @@ class _SpellingTileChip extends StatelessWidget {
         : context.polandColors.borderShadow;
     final bgColor = selected ? context.cs.surfaceContainerHighest : context.cs.surface;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 110),
-        constraints: BoxConstraints(
-          minWidth: compact ? 44 : 56,
-          minHeight: compact ? 44 : 42,
-        ),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 12 : 14,
-          vertical: compact ? 9 : 9,
-        ),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 2),
-          boxShadow: [
-            BoxShadow(color: shadowColor, offset: const Offset(0, 3)),
-          ],
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: compact
-              ? context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)
-              : context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 110),
+          constraints: BoxConstraints(
+            minWidth: compact ? 44 : 56,
+            minHeight: 46,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 14,
+            vertical: 9,
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: borderColor, width: 2),
+            boxShadow: [
+              BoxShadow(color: shadowColor, offset: const Offset(0, 3)),
+            ],
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: compact
+                ? context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)
+                : context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ),
       ),
     );

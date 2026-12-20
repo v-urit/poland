@@ -1,11 +1,1391 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
+import '../../system/level_art_pack.dart';
 import 'package:flutter/material.dart';
 import '../../data/curriculum/visual_concept_catalog.dart';
 
-/// Crisp, flat-vector object illustration widget rendered purely with Flutter [CustomPainter].
-/// Covers ~81 concrete physical nouns (food, drinks, animals, objects, transport, places, nature)
-/// in a cohesive Duolingo-clean geometric style with crisp shading and dark/light safety.
+/// Shared lesson illustrations with vector and symbol fallbacks.
 class VectorObjectArt extends StatelessWidget {
+  static const columns = 8;
+  static const featuredCount = 48;
+  static const pageSize = 64;
+
+  // Explicit positions keep saved concepts stable if the enum is reordered.
+  static const artwork = <VisualConceptId, int>{
+    VisualConceptId.u1f347: 0, // 🍇
+    VisualConceptId.u1f353: 1, // 🍓
+    VisualConceptId.u1f351: 2, // 🍑
+    VisualConceptId.u1f349: 3, // 🍉
+    VisualConceptId.u1f34d: 4, // 🍍
+    VisualConceptId.u1f352: 5, // 🍒
+    VisualConceptId.u1f350: 6, // 🍐
+    VisualConceptId.u1f34b: 7, // 🍋
+    VisualConceptId.u1f345: 8, // 🍅
+    VisualConceptId.u1f954: 9, // 🥔
+    VisualConceptId.u1f955: 10, // 🥕
+    VisualConceptId.u1f952: 11, // 🥒
+    VisualConceptId.u1f9c5: 12, // 🧅
+    VisualConceptId.bellPepper: 13, // 🫑
+    VisualConceptId.u1f9c4: 14, // 🧄
+    VisualConceptId.u1f346: 15, // 🍆
+    VisualConceptId.u1f469_200d_2695_fe0f: 16, // 👩‍⚕️
+    VisualConceptId.u1f468_200d_1f373: 17, // 👨‍🍳
+    VisualConceptId.u1f469_200d_1f692: 18, // 👩‍🚒
+    VisualConceptId.u1f468_200d_1f680: 19, // 👨‍🚀
+    VisualConceptId.u1f469_200d_1f3eb: 20, // 👩‍🏫
+    VisualConceptId.u1f46e: 21, // 👮
+    VisualConceptId.nurse: 22, // پرستار
+    VisualConceptId.engineer: 23, // مهندس
+    VisualConceptId.u1f695: 24, // 🚕
+    VisualConceptId.u1f681: 25, // 🚁
+    VisualConceptId.u26f5: 26, // ⛵
+    VisualConceptId.u1f691: 27, // 🚑
+    VisualConceptId.u1f680: 28, // 🚀
+    VisualConceptId.u1f69c: 29, // 🚜
+    VisualConceptId.u1f687: 30, // 🚇
+    VisualConceptId.car: 31, // 🚗
+    VisualConceptId.u1f418: 32, // 🐘
+    VisualConceptId.u1f407: 33, // 🐇
+    VisualConceptId.u1f412: 34, // 🐒
+    VisualConceptId.u1f992: 35, // 🦒
+    VisualConceptId.u1f42f: 36, // 🐯
+    VisualConceptId.u1f98a: 37, // 🦊
+    VisualConceptId.u1f411: 38, // 🐑
+    VisualConceptId.u1f410: 39, // 🐐
+    VisualConceptId.u1f414: 40, // 🐔
+    VisualConceptId.u1f986: 41, // 🦆
+    VisualConceptId.u1f422: 42, // 🐢
+    VisualConceptId.u1f438: 43, // 🐸
+    VisualConceptId.u1f981: 44, // 🦁
+    VisualConceptId.u1f43b: 45, // 🐻
+    VisualConceptId.u1f416: 46, // 🐖
+    VisualConceptId.u1f98b: 47, // 🦋
+    // words_0.webp
+    VisualConceptId.water: 48, // آب
+    VisualConceptId.tea: 49, // چای
+    VisualConceptId.coffee: 50, // قهوه
+    VisualConceptId.milk: 51, // شیر
+    VisualConceptId.sugar: 52, // شکر
+    VisualConceptId.cookie: 53, // بیسکویت
+    VisualConceptId.bread: 54, // نان
+    VisualConceptId.apple: 55, // سیب
+    VisualConceptId.banana: 56, // موز
+    VisualConceptId.orange: 57, // پرتقال
+    VisualConceptId.egg: 58, // تخم‌مرغ
+    VisualConceptId.cheese: 59, // پنیر
+    VisualConceptId.soup: 60, // سوپ
+    VisualConceptId.rice: 61, // برنج
+    VisualConceptId.meat: 62, // گوشت
+    VisualConceptId.fish: 63, // ماهی
+    VisualConceptId.cake: 64, // کیک
+    VisualConceptId.juice: 65, // آبمیوه
+    VisualConceptId.salt: 66, // نمک
+    VisualConceptId.iceCream: 67, // بستنی
+    VisualConceptId.pizza: 68, // پیتزا
+    VisualConceptId.salad: 69, // سالاد
+    VisualConceptId.honey: 70, // عسل
+    VisualConceptId.butter: 71, // کره
+    VisualConceptId.cat: 72, // گربه
+    VisualConceptId.dog: 73, // سگ
+    VisualConceptId.bird: 74, // پرنده
+    VisualConceptId.horse: 75, // اسب
+    VisualConceptId.cow: 76, // گاو
+    VisualConceptId.book: 77, // کتاب
+    VisualConceptId.pen: 78, // خودکار
+    VisualConceptId.key: 79, // کلید
+    VisualConceptId.phone: 80, // گوشی
+    VisualConceptId.bag: 81, // کیف
+    VisualConceptId.cup: 82, // فنجان
+    VisualConceptId.chair: 83, // صندلی
+    VisualConceptId.table: 84, // میز
+    VisualConceptId.bed: 85, // تخت
+    VisualConceptId.door: 86, // در
+    VisualConceptId.window: 87, // پنجره
+    VisualConceptId.clock: 88, // ساعت
+    VisualConceptId.watch: 89, // ساعت مچی
+    VisualConceptId.camera: 90, // دوربین
+    VisualConceptId.computer: 91, // رایانه
+    VisualConceptId.letter: 92, // نامه
+    VisualConceptId.newspaper: 93, // روزنامه
+    VisualConceptId.money: 94, // پول
+    VisualConceptId.ticket: 95, // بلیط
+    VisualConceptId.passport: 96, // گذرنامه
+    VisualConceptId.gift: 97, // هدیه
+    VisualConceptId.umbrella: 98, // چتر
+    VisualConceptId.glasses: 99, // عینک
+    VisualConceptId.hat: 100, // کلاه
+    VisualConceptId.shirt: 101, // پیراهن
+    VisualConceptId.shoe: 102, // کفش
+    VisualConceptId.mirror: 103, // آینه
+    VisualConceptId.lamp: 104, // چراغ
+    VisualConceptId.bus: 105, // اتوبوس
+    VisualConceptId.train: 106, // قطار
+    VisualConceptId.airplane: 107, // هواپیما
+    VisualConceptId.bicycle: 108, // دوچرخه
+    VisualConceptId.ship: 109, // کشتی
+    VisualConceptId.house: 110, // خانه
+    VisualConceptId.school: 111, // مدرسه
+    // words_1.webp
+    VisualConceptId.hospital: 112, // بیمارستان
+    VisualConceptId.shop: 113, // فروشگاه
+    VisualConceptId.restaurant: 114, // رستوران
+    VisualConceptId.hotel: 115, // هتل
+    VisualConceptId.park: 116, // پارک
+    VisualConceptId.airport: 117, // فرودگاه
+    VisualConceptId.sun: 118, // خورشید
+    VisualConceptId.moon: 119, // ماه
+    VisualConceptId.star: 120, // ستاره
+    VisualConceptId.rain: 121, // باران
+    VisualConceptId.snow: 122, // برف
+    VisualConceptId.fire: 123, // آتش
+    VisualConceptId.tree: 124, // درخت
+    VisualConceptId.flower: 125, // گل
+    VisualConceptId.mountain: 126, // کوه
+    VisualConceptId.sea: 127, // دریا
+    VisualConceptId.u1f466: 128, // پسر
+    VisualConceptId.u1f467: 129, // دختر
+    VisualConceptId.u1f468: 130, // مرد
+    VisualConceptId.u1f469: 131, // زن
+    VisualConceptId.u1f476: 132, // نوزاد
+    VisualConceptId.u1f9d2: 133, // کودک
+    VisualConceptId.u1f474: 134, // پدربزرگ
+    VisualConceptId.u1f475: 135, // مادربزرگ
+    VisualConceptId.u1f46a: 136, // خانواده
+    VisualConceptId.u1f465: 137, // مردم
+    VisualConceptId.u1f46b: 138, // دوستان
+    VisualConceptId.u1f477: 139, // کارگر
+    VisualConceptId.u1f473: 140, // مرد عمامه‌دار
+    VisualConceptId.u1f575: 141, // کارآگاه
+    VisualConceptId.u1f469_200d_1f393: 142, // دانشجو
+    VisualConceptId.u1f468_200d_2708_fe0f: 143, // خلبان
+    VisualConceptId.u1f469_200d_1f52c: 144, // دانشمند
+    VisualConceptId.u1f468_200d_1f33e: 145, // کشاورز
+    VisualConceptId.u1f468_200d_1f3a8: 146, // نقاش
+    VisualConceptId.u1f468_200d_1f527: 147, // مکانیک
+    VisualConceptId.u1f468_200d_1f4bb: 148, // برنامه‌نویس
+    VisualConceptId.u1f469_200d_1f4bc: 149, // کارمند
+    VisualConceptId.u1f934: 150, // شاه
+    VisualConceptId.u1f478: 151, // شاهزاده خانم
+    VisualConceptId.u1f385: 152, // بابانوئل
+    VisualConceptId.u1f470: 153, // عروس
+    VisualConceptId.u1f935: 154, // داماد
+    VisualConceptId.u1f442: 155, // گوش
+    VisualConceptId.u1f443: 156, // بینی
+    VisualConceptId.u1f441: 157, // چشم
+    VisualConceptId.u1f440: 158, // چشم‌ها
+    VisualConceptId.u1f444: 159, // دهان
+    VisualConceptId.u1f445: 160, // زبان دهان
+    VisualConceptId.u1f9b7: 161, // دندان
+    VisualConceptId.u270b: 162, // دست
+    VisualConceptId.u1f44a: 163, // مشت
+    VisualConceptId.u1f9b6: 164, // پا
+    VisualConceptId.u1f9b5: 165, // ساق پا
+    VisualConceptId.u1f4aa: 166, // بازو
+    VisualConceptId.u1f463: 167, // ردپا
+    VisualConceptId.u1f9e0: 168, // مغز
+    VisualConceptId.u2764: 169, // قلب
+    VisualConceptId.u1fa78: 170, // خون
+    VisualConceptId.u1f9b4: 171, // استخوان
+    VisualConceptId.u1f480: 172, // جمجمه
+    VisualConceptId.u1fac1: 173, // ریه
+    VisualConceptId.u1f464: 174, // نیم‌رخ
+    VisualConceptId.u1f48a: 175, // دارو
+    // words_2.webp
+    VisualConceptId.u1f489: 176, // سرنگ
+    VisualConceptId.u1fa7a: 177, // گوشی پزشکی
+    VisualConceptId.u1fa79: 178, // چسب زخم
+    VisualConceptId.u1f9a0: 179, // میکروب
+    VisualConceptId.u1f321: 180, // دماسنج
+    VisualConceptId.u1f637: 181, // ماسک
+    VisualConceptId.u1f912: 182, // تب
+    VisualConceptId.u1f927: 183, // عطسه
+    VisualConceptId.u1f9bd: 184, // ویلچر
+    VisualConceptId.u1f348: 185, // خربزه
+    VisualConceptId.u1f95d: 186, // کیوی
+    VisualConceptId.u1f96d: 187, // انبه
+    VisualConceptId.u1f965: 188, // نارگیل
+    VisualConceptId.u1f951: 189, // آووکادو
+    VisualConceptId.u1f96c: 190, // کاهو
+    VisualConceptId.u1f966: 191, // کلم‌بروکلی
+    VisualConceptId.u1f336: 192, // فلفل
+    VisualConceptId.u1f33d: 193, // ذرت
+    VisualConceptId.u1fad8: 194, // لوبیا
+    VisualConceptId.u1f344: 195, // قارچ
+    VisualConceptId.u1f95c: 196, // بادام‌زمینی
+    VisualConceptId.u1f330: 197, // شاه‌بلوط
+    VisualConceptId.u1fad2: 198, // زیتون
+    VisualConceptId.u1f950: 199, // کروسان
+    VisualConceptId.u1f95e: 200, // پنکیک
+    VisualConceptId.u1f956: 201, // نان باگت
+    VisualConceptId.u1f96a: 202, // ساندویچ
+    VisualConceptId.u1f354: 203, // همبرگر
+    VisualConceptId.u1f35f: 204, // سیب‌زمینی سرخ‌کرده
+    VisualConceptId.u1f32d: 205, // هات‌داگ
+    VisualConceptId.u1f357: 206, // گوشت مرغ
+    VisualConceptId.u1f969: 207, // استیک
+    VisualConceptId.u1f35d: 208, // ماکارونی
+    VisualConceptId.u1f35c: 209, // رشته‌فرنگی
+    VisualConceptId.u1f363: 210, // سوشی
+    VisualConceptId.u1f364: 211, // میگو
+    VisualConceptId.u1f36b: 212, // شکلات
+    VisualConceptId.u1f36c: 213, // آب‌نبات
+    VisualConceptId.u1f36d: 214, // آب‌نبات چوبی
+    VisualConceptId.u1f369: 215, // دونات
+    VisualConceptId.u1f37f: 216, // پاپ‌کورن
+    VisualConceptId.u1f9ca: 217, // یخ
+    VisualConceptId.u1f964: 218, // نوشابه
+    VisualConceptId.u1f37d: 219, // بشقاب
+    VisualConceptId.u1f374: 220, // چنگال
+    VisualConceptId.u1f944: 221, // قاشق
+    VisualConceptId.u1f52a: 222, // چاقو
+    VisualConceptId.u1f963: 223, // کاسه
+    VisualConceptId.u1f373: 224, // ماهیتابه
+    VisualConceptId.u1fad6: 225, // قوری
+    VisualConceptId.u1f962: 226, // چوب غذاخوری
+    VisualConceptId.u1f372: 227, // قابلمه
+    VisualConceptId.u1fad7: 228, // ریختن آب
+    VisualConceptId.u1f413: 229, // خروس
+    VisualConceptId.u1f425: 230, // جوجه
+    VisualConceptId.u1f9a2: 231, // قو
+    VisualConceptId.u1f989: 232, // جغد
+    VisualConceptId.u1f985: 233, // عقاب
+    VisualConceptId.u1f427: 234, // پنگوئن
+    VisualConceptId.u1f99c: 235, // طوطی
+    VisualConceptId.u1f9a9: 236, // فلامینگو
+    VisualConceptId.u1f99a: 237, // طاووس
+    VisualConceptId.u1f983: 238, // بوقلمون
+    VisualConceptId.u1f987: 239, // خفاش
+    // words_3.webp
+    VisualConceptId.u1f42d: 240, // موش
+    VisualConceptId.u1f439: 241, // همستر
+    VisualConceptId.u1f43f: 242, // سنجاب
+    VisualConceptId.u1f993: 243, // گورخر
+    VisualConceptId.u1f98f: 244, // کرگدن
+    VisualConceptId.u1f99b: 245, // اسب آبی
+    VisualConceptId.u1f406: 246, // پلنگ
+    VisualConceptId.u1f43a: 247, // گرگ
+    VisualConceptId.u1f98c: 248, // گوزن
+    VisualConceptId.u1f42b: 249, // شتر
+    VisualConceptId.u1f42a: 250, // شتر یک‌کوهانه
+    VisualConceptId.u1f998: 251, // کانگورو
+    VisualConceptId.u1f40d: 252, // مار
+    VisualConceptId.u1f40a: 253, // تمساح
+    VisualConceptId.u1f98e: 254, // مارمولک
+    VisualConceptId.u1f988: 255, // کوسه
+    VisualConceptId.u1f42c: 256, // دلفین
+    VisualConceptId.u1f433: 257, // نهنگ
+    VisualConceptId.u1f419: 258, // هشت‌پا
+    VisualConceptId.u1f980: 259, // خرچنگ
+    VisualConceptId.u1f41a: 260, // صدف
+    VisualConceptId.u1f40c: 261, // حلزون
+    VisualConceptId.u1f41d: 262, // زنبور
+    VisualConceptId.u1f41c: 263, // مورچه
+    VisualConceptId.u1f41e: 264, // کفشدوزک
+    VisualConceptId.u1f577: 265, // عنکبوت
+    VisualConceptId.u1f99f: 266, // پشه
+    VisualConceptId.u1fab0: 267, // مگس
+    VisualConceptId.u2601: 268, // ابر
+    VisualConceptId.u1f4a8: 269, // باد
+    VisualConceptId.u1f32b: 270, // مه
+    VisualConceptId.u26c8: 271, // رعدوبرق
+    VisualConceptId.u1f308: 272, // رنگین‌کمان
+    VisualConceptId.u1f30a: 273, // موج
+    VisualConceptId.u1f4a7: 274, // قطره
+    VisualConceptId.u1f30d: 275, // کره زمین
+    VisualConceptId.u1f30b: 276, // آتشفشان
+    VisualConceptId.u1f3dd: 277, // جزیره
+    VisualConceptId.u1f3d6: 278, // ساحل
+    VisualConceptId.u1f3dc: 279, // بیابان
+    VisualConceptId.u1f3de: 280, // طبیعت
+    VisualConceptId.u1f332: 281, // درخت کاج
+    VisualConceptId.u1f333: 282, // درخت برگ‌ریز
+    VisualConceptId.u1f334: 283, // نخل
+    VisualConceptId.u1f331: 284, // گیاه
+    VisualConceptId.u1f33f: 285, // گیاه دارویی
+    VisualConceptId.u1f335: 286, // کاکتوس
+    VisualConceptId.u1f342: 287, // پاییز
+    VisualConceptId.u1f343: 288, // برگ
+    VisualConceptId.u1f338: 289, // بهار
+    VisualConceptId.u1f33b: 290, // آفتابگردان
+    VisualConceptId.u1f339: 291, // گل رز
+    VisualConceptId.u1f337: 292, // لاله
+    VisualConceptId.u1f33e: 293, // گندم
+    VisualConceptId.u1faa8: 294, // سنگ
+    VisualConceptId.u1f305: 295, // طلوع
+    VisualConceptId.u1f307: 296, // غروب
+    VisualConceptId.u1f303: 297, // شب
+    VisualConceptId.u1f30c: 298, // کهکشان
+    VisualConceptId.u2604: 299, // شهاب‌سنگ
+    VisualConceptId.u1fa90: 300, // سیاره
+    VisualConceptId.u26a1: 301, // برق
+    VisualConceptId.u1f456: 302, // شلوار
+    VisualConceptId.u1f457: 303, // پیراهن زنانه
+    // words_4.webp
+    VisualConceptId.u1f455: 304, // تی‌شرت
+    VisualConceptId.u1f9e5: 305, // پالتو
+    VisualConceptId.u1f9e3: 306, // شال‌گردن
+    VisualConceptId.u1f9e4: 307, // دستکش
+    VisualConceptId.u1f9e6: 308, // جوراب
+    VisualConceptId.u1f97e: 309, // چکمه
+    VisualConceptId.u1f45f: 310, // کفش ورزشی
+    VisualConceptId.u1f460: 311, // کفش پاشنه‌بلند
+    VisualConceptId.u1f461: 312, // صندل
+    VisualConceptId.u1f454: 313, // کراوات
+    VisualConceptId.u1f451: 314, // تاج
+    VisualConceptId.u1f48d: 315, // انگشتر
+    VisualConceptId.u1f48e: 316, // الماس
+    VisualConceptId.u1f576: 317, // عینک آفتابی
+    VisualConceptId.u1f392: 318, // کوله‌پشتی
+    VisualConceptId.u1f45b: 319, // کیف پول
+    VisualConceptId.u1f9f3: 320, // چمدان
+    VisualConceptId.u1f682: 321, // لوکوموتیو
+    VisualConceptId.u1f68b: 322, // تراموا
+    VisualConceptId.u1f689: 323, // ایستگاه قطار
+    VisualConceptId.u1f68f: 324, // ایستگاه اتوبوس
+    VisualConceptId.u1f6f5: 325, // اسکوتر
+    VisualConceptId.u1f3cd: 326, // موتورسیکلت
+    VisualConceptId.u1f69a: 327, // کامیون
+    VisualConceptId.u1f692: 328, // ماشین آتش‌نشانی
+    VisualConceptId.u1f693: 329, // ماشین پلیس
+    VisualConceptId.u1f690: 330, // ون
+    VisualConceptId.u1f6f0: 331, // ماهواره
+    VisualConceptId.u1f6a4: 332, // قایق
+    VisualConceptId.u2693: 333, // لنگر
+    VisualConceptId.u1f6a6: 334, // چراغ راهنمایی
+    VisualConceptId.u1f6a7: 335, // ساخت‌وساز
+    VisualConceptId.u1f6e3: 336, // بزرگراه
+    VisualConceptId.u26fd: 337, // پمپ بنزین
+    VisualConceptId.u1f5fa: 338, // نقشه
+    VisualConceptId.u1f9ed: 339, // قطب‌نما
+    VisualConceptId.u1f6eb: 340, // پرواز
+    VisualConceptId.u1f6ec: 341, // فرود
+    VisualConceptId.u1f3d9: 342, // شهر
+    VisualConceptId.u1f309: 343, // پل
+    VisualConceptId.u1f3e2: 344, // ساختمان
+    VisualConceptId.u1f3e6: 345, // بانک
+    VisualConceptId.u1f3db: 346, // موزه
+    VisualConceptId.u1f3eb: 347, // دبیرستان
+    VisualConceptId.u1f3ea: 348, // سوپرمارکت
+    VisualConceptId.u1f3ed: 349, // کارخانه
+    VisualConceptId.u1f3f0: 350, // قلعه
+    VisualConceptId.u26ea: 351, // کلیسا
+    VisualConceptId.u1f54c: 352, // مسجد
+    VisualConceptId.u26fa: 353, // چادر مسافرتی
+    VisualConceptId.u1f3d5: 354, // اردوگاه
+    VisualConceptId.u26f2: 355, // فواره
+    VisualConceptId.u1f3a1: 356, // چرخ‌وفلک
+    VisualConceptId.u1f3a2: 357, // ترن هوایی
+    VisualConceptId.u1f3aa: 358, // سیرک
+    VisualConceptId.u1f3df: 359, // ورزشگاه
+    VisualConceptId.u1f3d7: 360, // جرثقیل
+    VisualConceptId.u1f3e1: 361, // خانه باغ
+    VisualConceptId.u1f393: 362, // دانشگاه
+    VisualConceptId.u1f3ac: 363, // سینما
+    VisualConceptId.u1f3ad: 364, // تئاتر
+    VisualConceptId.u1f6d7: 365, // آسانسور
+    VisualConceptId.u1f6bb: 366, // سرویس بهداشتی
+    VisualConceptId.u1f4fa: 367, // تلویزیون
+    // words_5.webp
+    VisualConceptId.u1f4fb: 368, // رادیو
+    VisualConceptId.u1f6cb: 369, // مبل
+    VisualConceptId.u1f6bd: 370, // توالت
+    VisualConceptId.u1f6c1: 371, // وان
+    VisualConceptId.u1f6bf: 372, // دوش
+    VisualConceptId.u1f9fc: 373, // صابون
+    VisualConceptId.u1faa5: 374, // مسواک
+    VisualConceptId.u1f9fd: 375, // اسفنج
+    VisualConceptId.u1f9f9: 376, // جارو
+    VisualConceptId.u1f9fa: 377, // سبد
+    VisualConceptId.u1faa3: 378, // سطل
+    VisualConceptId.u1f5d1: 379, // سطل زباله
+    VisualConceptId.u1f9fb: 380, // دستمال کاغذی
+    VisualConceptId.u1f9f8: 381, // عروسک
+    VisualConceptId.u1f56f: 382, // شمع
+    VisualConceptId.u1f526: 383, // چراغ قوه
+    VisualConceptId.u1f50c: 384, // دوشاخه
+    VisualConceptId.u1f50b: 385, // باتری
+    VisualConceptId.u1f514: 386, // زنگ
+    VisualConceptId.u1f5bc: 387, // تابلو
+    VisualConceptId.u1fa9c: 388, // نردبان
+    VisualConceptId.u1f512: 389, // قفل
+    VisualConceptId.u1f528: 390, // چکش
+    VisualConceptId.u1f527: 391, // آچار
+    VisualConceptId.u1fa9b: 392, // پیچ‌گوشتی
+    VisualConceptId.u1f9f2: 393, // آهنربا
+    VisualConceptId.u26cf: 394, // کلنگ
+    VisualConceptId.u1fa93: 395, // تبر
+    VisualConceptId.u1f9f1: 396, // آجر
+    VisualConceptId.u1f9ef: 397, // کپسول آتش‌نشانی
+    VisualConceptId.u1f4e6: 398, // جعبه
+    VisualConceptId.u1f9f5: 399, // نخ
+    VisualConceptId.u1faa1: 400, // سوزن
+    VisualConceptId.u2702: 401, // قیچی
+    VisualConceptId.u270f: 402, // مداد
+    VisualConceptId.u1f58d: 403, // مداد شمعی
+    VisualConceptId.u1f4cf: 404, // خط‌کش
+    VisualConceptId.u1f4d0: 405, // گونیا
+    VisualConceptId.u1f4ce: 406, // گیره کاغذ
+    VisualConceptId.u1f4cc: 407, // پونز
+    VisualConceptId.u1f4c1: 408, // پوشه
+    VisualConceptId.u1f4c4: 409, // کاغذ
+    VisualConceptId.u1f4d3: 410, // دفتر
+    VisualConceptId.u1f4da: 411, // کتابخانه
+    VisualConceptId.u1f4c5: 412, // تقویم
+    VisualConceptId.u1f50d: 413, // ذره‌بین
+    VisualConceptId.u1f52c: 414, // میکروسکوپ
+    VisualConceptId.u1f52d: 415, // تلسکوپ
+    VisualConceptId.u1f9ea: 416, // لوله آزمایش
+    VisualConceptId.u1f9ec: 417, // دی‌ان‌ای
+    VisualConceptId.u2328: 418, // صفحه‌کلید
+    VisualConceptId.u1f5b1: 419, // ماوس
+    VisualConceptId.u1f5a8: 420, // چاپگر
+    VisualConceptId.u1f5a5: 421, // مانیتور
+    VisualConceptId.u1f4be: 422, // دیسک
+    VisualConceptId.u1f4c0: 423, // دی‌وی‌دی
+    VisualConceptId.u1f3a4: 424, // میکروفون
+    VisualConceptId.u1f3a7: 425, // هدفون
+    VisualConceptId.u1f4e7: 426, // ایمیل
+    VisualConceptId.u1f4ac: 427, // پیام
+    VisualConceptId.u1f4de: 428, // تلفن ثابت
+    VisualConceptId.u1f4b3: 429, // کارت بانکی
+    VisualConceptId.u1fa99: 430, // سکه
+    VisualConceptId.u1f9fe: 431, // رسید
+    // words_6.webp
+    VisualConceptId.u1f6d2: 432, // سبد خرید
+    VisualConceptId.u23f3: 433, // ساعت شنی
+    VisualConceptId.u23f0: 434, // ساعت زنگ‌دار
+    VisualConceptId.u23f1: 435, // کرنومتر
+    VisualConceptId.u26bd: 436, // فوتبال
+    VisualConceptId.u1f3c0: 437, // بسکتبال
+    VisualConceptId.u1f3d0: 438, // والیبال
+    VisualConceptId.u1f3be: 439, // تنیس
+    VisualConceptId.u26be: 440, // بیسبال
+    VisualConceptId.u1f3d3: 441, // پینگ‌پنگ
+    VisualConceptId.u1f3f8: 442, // بدمینتون
+    VisualConceptId.u1f94a: 443, // بوکس
+    VisualConceptId.u1f3ca: 444, // شنا
+    VisualConceptId.u1f3c3: 445, // دویدن
+    VisualConceptId.u1f6b6: 446, // پیاده‌روی
+    VisualConceptId.u1f6b4: 447, // دوچرخه‌سواری
+    VisualConceptId.u26f7: 448, // اسکی
+    VisualConceptId.u1f3c4: 449, // موج‌سواری
+    VisualConceptId.u1f3f9: 450, // تیراندازی با کمان
+    VisualConceptId.u1f3c6: 451, // جام
+    VisualConceptId.u1f947: 452, // مدال طلا
+    VisualConceptId.u1f3af: 453, // هدف
+    VisualConceptId.u1f3b2: 454, // تاس
+    VisualConceptId.u1f3ae: 455, // بازی ویدیویی
+    VisualConceptId.u1f9e9: 456, // پازل
+    VisualConceptId.u265f: 457, // شطرنج
+    VisualConceptId.u1f3b9: 458, // پیانو
+    VisualConceptId.u1f3bb: 459, // ویولن
+    VisualConceptId.u1f3b8: 460, // گیتار
+    VisualConceptId.u1f3ba: 461, // ترومپت
+    VisualConceptId.u1f941: 462, // طبل
+    VisualConceptId.u1f3b5: 463, // موسیقی
+    VisualConceptId.u1f3a8: 464, // هنر
+    VisualConceptId.u1f388: 465, // بادکنک
+    VisualConceptId.u1f389: 466, // جشن
+    VisualConceptId.u270d: 467, // نوشتن
+    VisualConceptId.u1f5e3: 468, // صحبت کردن
+    VisualConceptId.u1f4ad: 469, // فکر کردن
+    VisualConceptId.u1f634: 470, // خوابیدن
+    VisualConceptId.u1f44b: 471, // دست تکان دادن
+    VisualConceptId.u1f91d: 472, // دست دادن
+    VisualConceptId.u1f44f: 473, // تشویق کردن
+    VisualConceptId.u1f64f: 474, // دعا کردن
+    VisualConceptId.u1f483: 475, // رقصیدن
+    VisualConceptId.u1f933: 476, // سلفی گرفتن
+    VisualConceptId.u1f602: 477, // خندیدن
+    VisualConceptId.u1f622: 478, // گریه کردن
+    VisualConceptId.u1f621: 479, // عصبانی
+    VisualConceptId.u1f628: 480, // ترسیده
+    VisualConceptId.u1f62e: 481, // متعجب
+    VisualConceptId.u1f61e: 482, // غمگین
+    VisualConceptId.u1f60a: 483, // لبخند
+    VisualConceptId.u1f62b: 484, // خسته
+    VisualConceptId.u1f976: 485, // سرد
+    VisualConceptId.u1f975: 486, // گرم
+    VisualConceptId.u1f534: 487, // قرمز
+    VisualConceptId.u1f7e0: 488, // نارنجی
+    VisualConceptId.u1f7e1: 489, // زرد
+    VisualConceptId.u1f7e2: 490, // سبز
+    VisualConceptId.u1f535: 491, // آبی
+    VisualConceptId.u1f7e3: 492, // بنفش
+    VisualConceptId.u1f7e4: 493, // قهوه‌ای
+    VisualConceptId.u26ab: 494, // سیاه
+    VisualConceptId.u26aa: 495, // سفید
+    // words_7.webp
+    VisualConceptId.kitchen: 496, // آشپزخانه
+    VisualConceptId.bedroom: 497, // اتاق‌خواب
+    VisualConceptId.livingRoom: 498, // اتاق نشیمن
+    VisualConceptId.balcony: 499, // بالکن
+    VisualConceptId.fridge: 500, // یخچال
+    VisualConceptId.washer: 501, // ماشین لباسشویی
+    VisualConceptId.iron: 502, // اتو
+    VisualConceptId.tap: 503, // شیر آب
+    VisualConceptId.pillow: 504, // بالش
+    VisualConceptId.blanket: 505, // پتو
+    VisualConceptId.towel: 506, // حوله
+    VisualConceptId.rug: 507, // فرش
+    VisualConceptId.curtains: 508, // پرده
+    VisualConceptId.wardrobe: 509, // کمد
+    VisualConceptId.shelf: 510, // قفسه
+    VisualConceptId.stairs: 511, // پله
+    VisualConceptId.village: 512, // روستا
+    VisualConceptId.street: 513, // خیابان
+    VisualConceptId.crossroads: 514, // چهارراه
+    VisualConceptId.sidewalk: 515, // پیاده‌رو
+    VisualConceptId.classroom: 516, // کلاس درس
+    VisualConceptId.postOffice: 517, // اداره پست
+    VisualConceptId.bakery: 518, // نانوایی
+    VisualConceptId.laboratory: 519, // آزمایشگاه
+    VisualConceptId.forest: 520, // جنگل
+    VisualConceptId.river: 521, // رودخانه
+    VisualConceptId.lake: 522, // دریاچه
+    VisualConceptId.waterfall: 523, // آبشار
+    VisualConceptId.cave: 524, // غار
+    VisualConceptId.grass: 525, // چمن
+    VisualConceptId.farm: 526, // مزرعه
+    VisualConceptId.harbor: 527, // بندر
+    VisualConceptId.pupil: 528, // دانش‌آموز
+    VisualConceptId.driver: 529, // راننده
+    VisualConceptId.tourist: 530, // گردشگر
+    VisualConceptId.waiter: 531, // پیشخدمت
+    VisualConceptId.dentist: 532, // دندانپزشک
+    VisualConceptId.journalist: 533, // روزنامه‌نگار
+    VisualConceptId.judge: 534, // قاضی
+    VisualConceptId.director: 535, // کارگردان
+    VisualConceptId.reading: 536, // خواندن
+    VisualConceptId.eating: 537, // خوردن
+    VisualConceptId.drinking: 538, // نوشیدن
+    VisualConceptId.listening: 539, // گوش دادن
+    VisualConceptId.cough: 540, // سرفه
+    VisualConceptId.cleaning: 541, // تمیز کردن
+    VisualConceptId.repair: 542, // تعمیر کردن
+    VisualConceptId.shopping: 543, // خرید کردن
+    VisualConceptId.charger: 544, // شارژر
+    VisualConceptId.earbuds: 545, // هندزفری
+    VisualConceptId.tablet: 546, // تبلت
+    VisualConceptId.drone: 547, // پهپاد
+    VisualConceptId.socket: 548, // پریز برق
+    VisualConceptId.speaker: 549, // بلندگو
+    VisualConceptId.magazine: 550, // مجله
+    VisualConceptId.statue: 551, // مجسمه
+    VisualConceptId.skirt: 552, // دامن
+    VisualConceptId.sweater: 553, // پلیور
+    VisualConceptId.belt: 554, // کمربند
+    VisualConceptId.suit: 555, // کت و شلوار
+    VisualConceptId.yogurt: 556, // ماست
+    VisualConceptId.flour: 557, // آرد
+    VisualConceptId.cookingOil: 558, // روغن خوراکی
+    VisualConceptId.fruit: 559, // میوه
+    VisualConceptId.mother: 560, // مادر
+    VisualConceptId.father: 561, // پدر
+    VisualConceptId.guest: 562, // مهمان
+    VisualConceptId.author: 563, // نویسنده
+    VisualConceptId.actor: 564, // بازیگر
+    VisualConceptId.singer: 565, // خواننده
+    VisualConceptId.surgeon: 566, // جراح
+    VisualConceptId.pharmacist: 567, // داروساز
+    VisualConceptId.architect: 568, // معمار
+    VisualConceptId.electrician: 569, // برق‌کار
+    VisualConceptId.accountant: 570, // حسابدار
+    VisualConceptId.seller: 571, // فروشنده
+    VisualConceptId.passenger: 572, // مسافر
+    VisualConceptId.pedestrian: 573, // عابر پیاده
+    VisualConceptId.customer: 574, // مشتری
+    VisualConceptId.orchestra: 575, // ارکستر
+    VisualConceptId.head: 576, // سر
+    VisualConceptId.hair: 577, // مو
+    VisualConceptId.knee: 578, // زانو
+    VisualConceptId.neck: 579, // گردن
+    VisualConceptId.finger: 580, // انگشت
+    VisualConceptId.beard: 581, // ریش
+    VisualConceptId.abdomen: 582, // شکم
+    VisualConceptId.spine: 583, // ستون فقرات
+    VisualConceptId.liver: 584, // کبد
+    VisualConceptId.kidney: 585, // کلیه
+    VisualConceptId.stomach: 586, // معده
+    VisualConceptId.headache: 587, // سردرد
+    VisualConceptId.jamJar: 588, // مربا
+    VisualConceptId.vinegar: 589, // سرکه
+    VisualConceptId.almond: 590, // بادام
+    VisualConceptId.mint: 591, // نعناع
+    VisualConceptId.cinnamon: 592, // دارچین
+    VisualConceptId.cabbage: 593, // کلم
+    VisualConceptId.sauce: 594, // سس
+    VisualConceptId.lunch: 595, // ناهار
+    VisualConceptId.dinner: 596, // شام
+    VisualConceptId.napkin: 597, // دستمال سفره
+    VisualConceptId.wall: 598, // دیوار
+    VisualConceptId.yard: 599, // حیاط
+    VisualConceptId.hallway: 600, // راهرو
+    VisualConceptId.drawer: 601, // کشو
+    VisualConceptId.vacuumCleaner: 602, // جاروبرقی
+    VisualConceptId.microwave: 603, // مایکروویو
+    VisualConceptId.bottle: 604, // بطری
+    VisualConceptId.pocket: 605, // جیب
+    VisualConceptId.button: 606, // دکمه
+    VisualConceptId.eraser: 607, // پاک‌کن
+    VisualConceptId.helmet: 608, // کلاه ایمنی
+    VisualConceptId.seatbelt: 609, // کمربند ایمنی
+    VisualConceptId.postcard: 610, // کارت‌پستال
+    VisualConceptId.robot: 611, // ربات
+    VisualConceptId.hill: 612, // تپه
+    VisualConceptId.valley: 613, // دره
+    VisualConceptId.glacier: 614, // یخچال طبیعی
+    VisualConceptId.hail: 615, // تگرگ
+    VisualConceptId.drought: 616, // خشکسالی
+    VisualConceptId.branchTwig: 617, // شاخه درخت
+    VisualConceptId.summer: 618, // تابستان
+    VisualConceptId.winter: 619, // زمستان
+    VisualConceptId.tunnel: 620, // تونل
+    VisualConceptId.cableCar: 621, // تله‌کابین
+    VisualConceptId.swimmingPool: 622, // استخر
+    VisualConceptId.zoo: 623, // باغ‌وحش
+    // words_9.webp
+    VisualConceptId.customs: 624, // گمرک
+    VisualConceptId.townSquare: 625, // میدان
+    VisualConceptId.neighborhood: 626, // محله
+    VisualConceptId.railPlatform: 627, // سکوی قطار
+    VisualConceptId.hotelReception: 628, // پذیرش هتل
+    VisualConceptId.room: 629, // اتاق
+    VisualConceptId.streetCorner: 630, // گوشه خیابان
+    VisualConceptId.apartment: 631, // آپارتمان
+    VisualConceptId.identityBadge: 632, // کارت شناسایی
+    VisualConceptId.boardingPass: 633, // کارت پرواز
+    VisualConceptId.manuscript: 634, // نسخه خطی
+    VisualConceptId.prescription: 635, // نسخه پزشک
+    VisualConceptId.menuBook: 636, // منوی غذا
+    VisualConceptId.duduk: 637, // دودوک
+    VisualConceptId.throat: 638, // گلو
+    VisualConceptId.jacket: 639, // ژاکت
+    VisualConceptId.tools: 640, // ابزار
+    VisualConceptId.contractDoc: 641, // قرارداد
+    VisualConceptId.resumeDoc: 642, // رزومه کاری
+    VisualConceptId.invitationCard: 643, // دعوت‌نامه
+    VisualConceptId.device: 644, // دستگاه
+    VisualConceptId.mainCourse: 645, // غذای اصلی
+    VisualConceptId.country: 646, // کشور
+    VisualConceptId.capitalCity: 647, // پایتخت
+    VisualConceptId.translator: 648, // مترجم
+    VisualConceptId.inventor: 649, // مخترع
+    VisualConceptId.coworker: 650, // همکار
+    VisualConceptId.sportsTeam: 651, // تیم
+    VisualConceptId.brother: 652, // برادر
+    VisualConceptId.sister: 653, // خواهر
+    VisualConceptId.aunt: 654, // عمه
+    VisualConceptId.uncle: 655, // عمو
+    VisualConceptId.vocabBeerMug: 656, // آبجو
+    VisualConceptId.vocabCloseupEyebrow: 657, // ابرو
+    VisualConceptId.vocabHotelRoom: 658, // اتاق هتل
+    VisualConceptId.vocabGasStove: 659, // اجاق گاز
+    VisualConceptId.vocabBeautySalon: 660, // آرایشگاه زنانه
+    VisualConceptId.vocabBarberShop: 661, // آرایشگاه مردانه
+    VisualConceptId.vocabHairdresserHoldingScissors: 662, // آرایشگر
+    VisualConceptId.vocabToyTrain: 663, // اسباب‌بازی
+    VisualConceptId.vocabProfessorLecturing: 664, // استاد دانشگاه
+    VisualConceptId.vocabSkyWithClouds: 665, // آسمان
+    VisualConceptId.vocabTearDropOnCheek: 666, // اشک
+    VisualConceptId.vocabPomegranateCutOpen: 667, // انار
+    VisualConceptId.vocabSubwayStation: 668, // ایستگاه مترو
+    VisualConceptId.vocabTicketBooth: 669, // باجه بلیت‌فروشی
+    VisualConceptId.vocabFarmersMarket: 670, // بازار روز
+    VisualConceptId.vocabMerchantWithGoods: 671, // بازرگان
+    VisualConceptId.vocabSoccerPlayer: 672, // بازیکن
+    VisualConceptId.vocabFitnessGym: 673, // باشگاه ورزشی
+    VisualConceptId.vocabHouseRooftop: 674, // بام
+    VisualConceptId.vocabSpaceHeater: 675, // بخاری
+    VisualConceptId.vocabFullBodyPersonDressed: 676, // بدن
+    VisualConceptId.vocabHairbrush: 677, // برس
+    VisualConceptId.vocabParcel: 678, // بسته
+    VisualConceptId.vocabTreeLinedBoulevard: 679, // بلوار
+    VisualConceptId.vocabBlouse: 680, // بلوز
+    VisualConceptId.vocabGasolineCan: 681, // بنزین
+    VisualConceptId.vocabClothingBoutique: 682, // بوتیک
+    VisualConceptId.vocabBorekPastry: 683, // بورک
+    VisualConceptId.vocabHospitalPatient: 684, // بیمار
+    VisualConceptId.vocabBlackboard: 685, // تخته سیاه
+    VisualConceptId.vocabBusTerminal: 686, // ترمینال اتوبوس‌رانی
+    VisualConceptId.vocabPostageStamp: 687, // تمبر
+    VisualConceptId.vocabTortillas: 688, // تورتیا
+    VisualConceptId.vocabColorfulBall: 689, // توپ
+    VisualConceptId.vocabSuburbanHouses: 690, // حومه شهر
+    VisualConceptId.vocabPetDogWithCollar: 691, // حیوان خانگی
+    VisualConceptId.vocabWhippedCreamBowl: 692, // خامه
+    VisualConceptId.vocabSoilPile: 693, // خاک
+    VisualConceptId.vocabDatesFruit: 694, // خرما
+    VisualConceptId.vocabExitDoorArrowOut: 695, // خروجی
+    VisualConceptId.vocabStew: 696, // خورش
+    VisualConceptId.vocabDumplings: 697, // دامپلینگ
+    VisualConceptId.vocabGardenGate: 698, // دروازه
+    VisualConceptId.vocabGrassyPlains: 699, // دشت
+    VisualConceptId.vocabStuffedGrapeLeaves: 700, // دلمه سنتی ارمنی
+    VisualConceptId.vocabSlippers: 701, // دمپایی
+    VisualConceptId.vocabYogurtDrinkMint: 702, // دوغ
+    VisualConceptId.vocabCompanyBoss: 703, // رئیس
+    VisualConceptId.vocabTourGuide: 704, // راهنما
+    VisualConceptId.vocabPassportVisaStamp: 705, // روادید
+    VisualConceptId.vocabHeadscarf: 706, // روسری
+    VisualConceptId.vocabOliveOilBottleOlives: 707, // روغن زیتون
+    VisualConceptId.vocabGarbageBags: 708, // زباله
+    VisualConceptId.vocabApricots: 709, // زردآلو
+    VisualConceptId.vocabAdultCouple: 710, // زوج
+    VisualConceptId.vocabBasement: 711, // زیرزمین
+    VisualConceptId.vocabFreshHerbs: 712, // سبزی خوردن
+    VisualConceptId.vocabRoomCeilingLamp: 713, // سقف داخلی
+    VisualConceptId.vocabSausages: 714, // سوسیس
+    VisualConceptId.vocabSouvenirSnowGlobe: 715, // سوغاتی
+    VisualConceptId.vocabSesameSimitRing: 716, // سیمیت
+    VisualConceptId.vocabClothedChestHighlighted: 717, // سینه
+    VisualConceptId.vocabKitchenSink: 718, // سینک ظرفشویی
+    VisualConceptId.vocabShampoo: 719, // شامپو
+    VisualConceptId.vocabShoulderHighlighted: 720, // شانه
+    VisualConceptId.vocabWineGlass: 721, // شراب
+    VisualConceptId.vocabMedicineSyrupSpoon: 722, // شربت دارویی
+    VisualConceptId.vocabShorts: 723, // شلوارک
+    VisualConceptId.vocabSandPile: 724, // شن
+    VisualConceptId.vocabTownHall: 725, // شهرداری
+    VisualConceptId.vocabRadiator: 726, // شوفاژ
+    VisualConceptId.vocabAssortedSweets: 727, // شیرینی‌جات
+    VisualConceptId.vocabRockCliff: 728, // صخره
+    VisualConceptId.vocabSingleBookPage: 729, // صفحه کتاب
+    VisualConceptId.vocabArmchair: 730, // صندلی راحتی دسته‌دار
+    VisualConceptId.vocabCashRegister: 731, // صندوق پرداخت
+    VisualConceptId.vocabHumanFace: 732, // صورت
+    VisualConceptId.vocabOven: 733, // فر
+    VisualConceptId.vocabPaperForm: 734, // فرم اداری
+    VisualConceptId.vocabDictionary: 735, // فرهنگ لغت
+    VisualConceptId.vocabBlackPepperGrinder: 736, // فلفل سیاه
+    VisualConceptId.vocabButcherShop: 737, // قصابی
+    VisualConceptId.vocabLips: 738, // لب
+    VisualConceptId.vocabPajamas: 739, // لباس خواب
+    VisualConceptId.vocabOpenDishwasher: 740, // ماشین ظرفشویی
+    VisualConceptId.vocabOnePieceSwimsuitGarmentOnly: 741, // مایو
+    VisualConceptId.vocabDiploma: 742, // مدرک تحصیلی
+    VisualConceptId.vocabBorderCheckpoint: 743, // مرز
+    VisualConceptId.vocabSeagull: 744, // مرغ دریایی
+    VisualConceptId.vocabShoppingMall: 745, // مرکز خرید
+    VisualConceptId.vocabDowntown: 746, // مرکز شهر
+    VisualConceptId.vocabDoctorOffice: 747, // مطب پزشک
+    VisualConceptId.vocabBedsheet: 748, // ملحفه
+    VisualConceptId.vocabQueen: 749, // ملکه
+    VisualConceptId.vocabSecretary: 750, // منشی
+    VisualConceptId.vocabGuesthouse: 751, // مهمانسرا
+    VisualConceptId.vocabMusician: 752, // موسیقیدان
+    VisualConceptId.vocabSnack: 753, // میان‌وعده
+    VisualConceptId.vocabStudyDesk: 754, // میز تحریر
+    VisualConceptId.vocabFruitShop: 755, // میوه‌فروشی
+    VisualConceptId.vocabBaoBun: 756, // نان بخارپز مغزدار
+    VisualConceptId.vocabLavashFlatbread: 757, // نان لواش سنتی ارمنی
+    VisualConceptId.vocabCarpenter: 758, // نجار
+    VisualConceptId.vocabTeenagerWithBackpack: 759, // نوجوان
+    VisualConceptId.vocabTwoParentsWithChild: 760, // والدین
+    VisualConceptId.vocabRailCarriage: 761, // واگن
+    VisualConceptId.vocabEntranceDoorwayArrowIn: 762, // ورودی
+    VisualConceptId.vocabLawyer: 763, // وکیل
+    VisualConceptId.vocabShopWindow: 764, // ویترین مغازه
+    VisualConceptId.vocabFabricRolls: 765, // پارچه
+    VisualConceptId.vocabParkingLot: 766, // پارکینگ
+    VisualConceptId.vocabClothedBackOfAdult: 767, // پشت
+    VisualConceptId.vocabWoolYarn: 768, // پشم
+    VisualConceptId.vocabCottonBolls: 769, // پنبه
+    VisualConceptId.vocabSkinCrossSection: 770, // پوست
+    VisualConceptId.vocabLeatherSwatches: 771, // چرم
+    VisualConceptId.vocabNaturalWaterSpring: 772, // چشمه
+    VisualConceptId.vocabWoodLogs: 773, // چوب
+    VisualConceptId.vocabCardigan: 774, // ژاکت جلوباز
+    VisualConceptId.vocabKebabSkewers: 775, // کباب
+    VisualConceptId.vocabPigeon: 776, // کبوتر
+    VisualConceptId.vocabBlazer: 777, // کت تک
+    VisualConceptId.vocabTextbook: 778, // کتاب درسی
+    VisualConceptId.vocabBookstore: 779, // کتاب‌فروشی
+    VisualConceptId.vocabKettle: 780, // کتری
+    VisualConceptId.vocabStackedDoubleTeapot: 781, // کتری و قوری دوقلو
+    VisualConceptId.vocabFerry: 782, // کشتی مسافربری شهری
+    VisualConceptId.vocabParquetFloor: 783, // کف اتاق
+    VisualConceptId.vocabSoleOfFoot: 784, // کف پا
+    VisualConceptId.vocabKnittedHat: 785, // کلاه بافتنی
+    VisualConceptId.vocabWaistBeltOnClothedAdult: 786, // کمر
+    VisualConceptId.vocabMeatballs: 787, // کوفته
+    VisualConceptId.vocabAirConditioner: 788, // کولر
+    VisualConceptId.vocabAlley: 789, // کوچه
+    VisualConceptId.vocabShoppingBag: 790, // کیسه خرید
+    VisualConceptId.vocabZebraCrossing: 791, // گذرگاه عابر پیاده
+    VisualConceptId.vocabNecklace: 792, // گردنبند
+    VisualConceptId.vocabWalnuts: 793, // گردو
+    VisualConceptId.vocabSparrow: 794, // گنجشک
+    VisualConceptId.vocabDrivingLicenseWithCarSymbol: 795, // گواهینامه رانندگی
+    VisualConceptId.vocabRawBeef: 796, // گوشت گاو
+    VisualConceptId.vocabEarrings: 797, // گوشواره
+    VisualConceptId.vocabTheaterStage: 798, // صحنه نمایش
+    VisualConceptId.vocabBachelorDiplomaWithCap: 799, // مدرک کارشناسی
+    VisualConceptId.vocabFoldedBoxerBriefsGarmentOnly: 800, // لباس زیر
+    VisualConceptId.vocabClinic: 801, // مرکز درمانی
+    VisualConceptId.vocabStudentDormitory: 802, // خوابگاه دانشجویی
+    VisualConceptId.vocabToaster: 803, // توستر
+    VisualConceptId.vocabRoadLane: 804, // خط عبوری جاده
+    VisualConceptId.vocabProcessedMeats: 805, // فراورده‌های گوشتی
+    VisualConceptId.vocabBulgurBowl: 806, // بلغور گندم
+    VisualConceptId.vocabStationExit: 807, // در خروجی ایستگاه
+    VisualConceptId.vocabChain: 808, // زنجیر
+    VisualConceptId.vocabSoySauce: 809, // سس سویا
+    VisualConceptId.vocabBathroomWashbasin: 810, // روشویی
+    VisualConceptId.vocabSchoolBenchDesk: 811, // نیمکت کلاس
+    VisualConceptId.vocabBulletTrain: 812, // قطار تندرو
+    VisualConceptId.vocabMountainRidge: 813, // خط‌الرأس کوه
+    VisualConceptId.vocabDriedTobaccoLeaves: 814, // دخانیات
+    VisualConceptId.vocabMemoryCard: 815, // کارت حافظه
+    VisualConceptId.vocabPoliticianAtPodium: 816, // سیاستمدار
+    VisualConceptId.vocabMonastery: 817, // مجموعه صومعه تاریخی
+    VisualConceptId.vocabAncientRuins: 818, // ویرانه تاریخی
+    VisualConceptId.vocabSeniorProfessor: 819, // استاد تمام دانشگاه
+    VisualConceptId.vocabSpaResort: 820, // شهرک آب‌درمانی و استراحتگاهی
+    VisualConceptId.vocabStandardCertificate: 821, // گواهینامه استاندارد
+    VisualConceptId.vocabConcreteBlock: 822, // بتن ساختمانی
+    VisualConceptId.vocabLoggia: 823, // ایوان فرورفته و سرپوشیده
+    VisualConceptId.vocabSmartBusShelter: 824, // ایستگاه هوشمند حمل‌ونقل
+    VisualConceptId.vocabWirelessCharger: 825, // شارژر بی‌سیم
+    VisualConceptId.vocabWildlifeBridgeOverHighway: 826, // گذرگاه حیات‌وحش
+    VisualConceptId.vocabNutsAndBolts: 827, // پیچ و مهره
+    VisualConceptId.vocabCastIronSkillet: 828, // چدن
+    VisualConceptId.vocabLavaFlow: 829, // گدازه آتشفشانی
+    VisualConceptId.vocabCrystalCluster: 830, // کریستال و بلور خالص
+    VisualConceptId.vocabBiogasPlant: 831, // نیروگاه بیوگاز
+    VisualConceptId.vocabPeacekeeperBlueHelmet: 832, // نیروی حافظ صلح
+    VisualConceptId.vocabPetroglyphStone: 833, // سنگ‌نگاره
+    VisualConceptId.vocabCarbonNanotubeLattice: 834, // نانولوله کربنی
+    VisualConceptId.vocabParkPavilion: 835, // کوشک
+    VisualConceptId.vocabAncientChineseBotanicalEncyclopedia: 836, // دایرةالمعارف گیاه‌شناسی
+    VisualConceptId.vocabOrnateHistoricalEntertainmentHouse: 837, // عشرت‌کده
+    VisualConceptId.vocabBraidedRiver: 838, // رودخانه گیسوبافته
+    VisualConceptId.vocabOceanCrustCrossSection: 839, // سنگ‌کره اقیانوسی
+    VisualConceptId.vocabPatentDocumentWithLightbulb: 840, // گواهی ثبت اختراع
+    VisualConceptId.vocabSubmarine: 841, // زیردریایی
+    VisualConceptId.lexFan: 842, // پنکه
+    VisualConceptId.lexIronNail: 843, // میخ
+    VisualConceptId.lexStorageRoom: 844, // انباری
+    VisualConceptId.lexPlumber: 845, // لوله‌کش
+    VisualConceptId.lexLentils: 846, // عدس
+    VisualConceptId.lexChickpeas: 847, // نخود
+    VisualConceptId.lexSpinach: 848, // اسفناج
+    VisualConceptId.lexParsley: 849, // جعفری
+    VisualConceptId.lexFigs: 850, // انجیر
+    VisualConceptId.lexMixedNuts: 851, // آجیل
+    VisualConceptId.lexYeastGranules: 852, // خمیرمایه
+    VisualConceptId.lexSaffron: 853, // زعفران
+    VisualConceptId.lexCuminSeeds: 854, // زیره
+    VisualConceptId.lexGinger: 855, // زنجبیل
+    VisualConceptId.lexSesameSeeds: 856, // کنجد
+    VisualConceptId.lexPistachios: 857, // پسته
+    VisualConceptId.lexCurrencyExchangeKiosk: 858, // صرافی
+    VisualConceptId.lexOintmentTube: 859, // پماد
+    VisualConceptId.lexGauzeDressing: 860, // پانسمان
+    VisualConceptId.lexVaccineVial: 861, // واکسن
+    VisualConceptId.lexBicepsMuscle: 862, // ماهیچه
+    VisualConceptId.lexSanitizer: 863, // ضدعفونی‌کننده
+    VisualConceptId.lexTailor: 864, // خیاط
+    VisualConceptId.lexTvPresenter: 865, // مجری
+    VisualConceptId.lexOasis: 866, // واحه
+    VisualConceptId.lexSproutingSeed: 867, // بذر
+    VisualConceptId.lexPoetWithQuill: 868, // شاعر
+    VisualConceptId.lexSportsCoach: 869, // مربی
+    VisualConceptId.lexReferee: 870, // داور
+    VisualConceptId.lexChampionTrophy: 871, // قهرمان
+    VisualConceptId.lexMattress: 872, // تشک
+    VisualConceptId.lexGarage: 873, // گاراژ
+    VisualConceptId.lexFence: 874, // حصار
+    VisualConceptId.lexKindergarten: 875, // مهدکودک
+    VisualConceptId.lexAppetizer: 876, // پیش‌غذا
+    VisualConceptId.lexGreenPeas: 877, // نخودفرنگی
+    VisualConceptId.lexTablecloth: 878, // رومیزی
+    VisualConceptId.lexCrockery: 879, // ظروف
+    VisualConceptId.lexNewsstand: 880, // کیوسک
+    VisualConceptId.lexDryCleaners: 881, // خشکشویی
+    VisualConceptId.lexAutoWorkshop: 882, // تعمیرگاه
+    VisualConceptId.lexHostel: 883, // هاستل
+    VisualConceptId.lexBaker: 884, // نانوا
+    VisualConceptId.lexBinder: 885, // زونکن
+    VisualConceptId.lexReportCard: 886, // کارنامه
+    VisualConceptId.lexToothpaste: 887, // خمیردندان
+    VisualConceptId.lexAudience: 888, // تماشاگران
+    VisualConceptId.lexPalace: 889, // کاخ
+    VisualConceptId.lexTower: 890, // برج
+    VisualConceptId.lexLightningBolt: 891, // آذرخش
+    VisualConceptId.lexMeadow: 892, // چمنزار
+    VisualConceptId.lexStream: 893, // جویبار
+    VisualConceptId.lexRoots: 894, // ریشه
+    VisualConceptId.lexSilkFabric: 895, // ابریشم
+    VisualConceptId.lexZipper: 896, // زیپ
+    VisualConceptId.lexShirtSleeve: 897, // آستین
+    VisualConceptId.lexShirtCollar: 898, // یقه
+    VisualConceptId.lexJewelry: 899, // زیورآلات
+    VisualConceptId.lexCashier: 900, // صندوقدار
+    VisualConceptId.lexChart: 901, // نمودار
+    VisualConceptId.lexMotel: 902, // متل
+    VisualConceptId.lexLogCabin: 903, // کابین
+    VisualConceptId.lexBrakeDisc: 904, // ترمز
+    VisualConceptId.lexEngine: 905, // موتور
+    VisualConceptId.lexEmbassy: 906, // سفارتخانه
+    VisualConceptId.lexFoldedBrochure: 907, // بروشور
+    VisualConceptId.lexDoorHandle: 908, // دستگیره
+    VisualConceptId.lexGlue: 909, // چسب
+    VisualConceptId.lexTreasureChest: 910, // صندوقچه
+    VisualConceptId.lexRazorBlade: 911, // تیغه
+    VisualConceptId.lexChimney: 912, // دودکش
+    VisualConceptId.lexCushion: 913, // کوسن
+    VisualConceptId.lexKitchenCabinet: 914, // کابینت
+    VisualConceptId.lexFireplace: 915, // شومینه
+    VisualConceptId.lexDough: 916, // خمیر
+    VisualConceptId.lexMulberry: 917, // توت
+    VisualConceptId.lexGroceryStore: 918, // خواربارفروشی
+    VisualConceptId.lexBarbecueGrill: 919, // کباب‌پز
+    VisualConceptId.lexOmelet: 920, // املت
+    VisualConceptId.lexChinHighlighted: 921, // چانه
+    VisualConceptId.lexCheekHighlighted: 922, // گونه
+    VisualConceptId.lexElbow: 923, // آرنج
+    VisualConceptId.lexForeheadHighlighted: 924, // پیشانی
+    VisualConceptId.lexCoal: 925, // زغال‌سنگ
+    VisualConceptId.lexMud: 926, // گِل‌ولای
+    VisualConceptId.lexFurSwatch: 927, // خز
+    VisualConceptId.lexPond: 928, // برکه
+    VisualConceptId.lexShrub: 929, // بوته
+    VisualConceptId.lexMountainPeak: 930, // قله
+    VisualConceptId.lexFlood: 931, // سیل
+    VisualConceptId.lexBeetle: 932, // حشره
+    VisualConceptId.lexBamboo: 933, // بامبو
+    VisualConceptId.lexCable: 934, // کابل
+    VisualConceptId.lexCalculator: 935, // ماشین‌حساب
+    VisualConceptId.lexFlute: 936, // فلوت
+    VisualConceptId.lexFramedPortrait: 937, // پرتره
+    VisualConceptId.lexPhotographer: 938, // عکاس
+    VisualConceptId.lexCourtroom: 939, // دادگاه
+    VisualConceptId.lexGuard: 940, // نگهبان
+    VisualConceptId.lexPrison: 941, // زندان
+    VisualConceptId.lexPoliceOfficer: 942, // افسر
+    VisualConceptId.lexSkyscraper: 943, // آسمان‌خراش
+    VisualConceptId.lexDawn: 944, // سپیده‌دم
+    VisualConceptId.lexHam: 945, // ژامبون
+    VisualConceptId.lexBananaMilkshake: 946, // شیرموز
+    VisualConceptId.lexTapas: 947, // تاپاس
+    VisualConceptId.lexTerrace: 948, // تراس
+    VisualConceptId.lexPeninsula: 949, // شبه‌جزیره
+    VisualConceptId.lexConsulate: 950, // کنسولگری
+    VisualConceptId.lexArtery: 951, // سرخرگ
+    VisualConceptId.lexGumsAndTeeth: 952, // لثه
+    VisualConceptId.lexPlateau: 953, // فلات
+    VisualConceptId.lexResort: 954, // تفرجگاه
+    VisualConceptId.lexFlowerBud: 955, // غنچه
+    VisualConceptId.lexProcessorChip: 956, // پردازنده
+    VisualConceptId.lexCalligrapher: 957, // خوشنویس
+    VisualConceptId.lexEmbroidery: 958, // گلدوزی
+    VisualConceptId.lexAtomModel: 959, // اتم
+    VisualConceptId.lexMoleculeModel: 960, // مولکول
+    VisualConceptId.lexLaserBeam: 961, // لیزر
+    VisualConceptId.lexAmmoniteFossil: 962, // فسیل‌ها
+    VisualConceptId.lexWorkshop: 963, // کارگاه
+    VisualConceptId.lexCerealGrains: 964, // غلات
+    VisualConceptId.lexMoss: 965, // خزه
+    VisualConceptId.lexGreenhouse: 966, // گلخانه
+    VisualConceptId.lexCompostBin: 967, // کمپوست
+    VisualConceptId.lexGazelle: 968, // آهو
+    VisualConceptId.lexWebcam: 969, // وب‌کم
+    VisualConceptId.lexPoster: 970, // پوستر
+    VisualConceptId.lexIntestines: 971, // روده
+    VisualConceptId.lexNerve: 972, // عصب
+    VisualConceptId.lexBacteria: 973, // باکتری
+    VisualConceptId.lexSunscreen: 974, // ضدآفتاب
+    VisualConceptId.lexTowTruck: 975, // امدادخودرو
+    VisualConceptId.lexJanitor: 976, // سرایدار
+    VisualConceptId.lexAntibioticCapsules: 977, // آنتی‌بیوتیک
+    VisualConceptId.lexSensor: 978, // حسگر
+    VisualConceptId.lexYShapedAntibody: 979, // پادتن
+    VisualConceptId.lexWatercolorPalette: 980, // آبرنگ
+    VisualConceptId.lexProsecutor: 981, // دادستان
+    VisualConceptId.lexParliamentChamber: 982, // پارلمان
+    VisualConceptId.lexMinistryBuilding: 983, // وزارتخانه
+    VisualConceptId.lexDiplomat: 984, // سفیر
+    VisualConceptId.lexEncyclopedia: 985, // دانشنامه
+    VisualConceptId.lexGenerator: 986, // ژنراتور
+    VisualConceptId.lexForestRanger: 987, // جنگلبان
+    VisualConceptId.lexCistern: 988, // آب‌انبار
+    VisualConceptId.lexMidwife: 989, // ماما
+    VisualConceptId.lexMountaineer: 990, // کوه‌نورد
+    VisualConceptId.lexOverpass: 991, // روگذر
+    VisualConceptId.lexDiode: 992, // دیود
+    VisualConceptId.lexGyroscope: 993, // ژیروسکوپ
+    VisualConceptId.lexTransistor: 994, // ترانزیستور
+    VisualConceptId.lexFilmDirector: 995, // فیلم‌ساز
+    VisualConceptId.lexStoryboard: 996, // استوری‌برد
+    VisualConceptId.lexTeleprompter: 997, // اتوکیو
+    VisualConceptId.lexEarthEmbankment: 998, // خاکریز
+    VisualConceptId.lexPlankton: 999, // پلانکتون
+    VisualConceptId.lexPowerInverter: 1000, // اینورتر
+    VisualConceptId.lexAnkleTendon: 1001, // تاندون
+    VisualConceptId.lexPancreas: 1002, // لوزالمعده
+    VisualConceptId.lexSynapse: 1003, // سیناپس
+    VisualConceptId.lexDentalImplant: 1004, // ایمپلنت
+    VisualConceptId.lexProstheticLeg: 1005, // پروتز
+    VisualConceptId.lexEsophagus: 1006, // مری
+    VisualConceptId.lexCerebellum: 1007, // مخچه
+    VisualConceptId.lexGouachePaintPots: 1008, // گواش
+    VisualConceptId.lexArtStudio: 1009, // آتلیه
+    VisualConceptId.lexMuqarnasVault: 1010, // مقرنس
+    VisualConceptId.lexQanatCutaway: 1011, // قنات
+    VisualConceptId.lexPapyrus: 1012, // پاپیروس
+    VisualConceptId.lexSavanna: 1013, // ساوانا
+    VisualConceptId.lexZiggurat: 1014, // زیگورات
+    VisualConceptId.lexAstrolabe: 1015, // اسطرلاب
+    VisualConceptId.lexSupercomputer: 1016, // ابررایانه
+    VisualConceptId.lexSemiconductorWafer: 1017, // نیمه‌رسانا
+    VisualConceptId.lexMicroplasticFragments: 1018, // میکروپلاستیک
+    VisualConceptId.lexSenator: 1019, // سناتور
+    VisualConceptId.lexHologram: 1020, // هولوگرام
+    VisualConceptId.lexCameraAperture: 1021, // دیافراگم
+    VisualConceptId.lexOhmmeter: 1022, // اهم‌سنج
+    VisualConceptId.lexFullereneBallMolecule: 1023, // فولرن
+    VisualConceptId.lexMedicalAutoclave: 1024, // اتوکلاو
+    VisualConceptId.lexGeode: 1025, // ژئود
+    VisualConceptId.lexMagma: 1026, // ماگما
+    VisualConceptId.lexDiatom: 1027, // دیاتومه
+    VisualConceptId.lexCaldera: 1028, // کالدرا
+    VisualConceptId.lexGlacialMoraine: 1029, // یخرفت
+    VisualConceptId.lexMycelium: 1030, // میسلیوم
+    VisualConceptId.lexStent: 1031, // استنت
+    VisualConceptId.lexAorta: 1032, // آئورت
+    VisualConceptId.lexCatheter: 1033, // کاتتر
+    VisualConceptId.lexMitochondrion: 1034, // میتوکندری
+    VisualConceptId.lexLymphocyte: 1035, // لنفوسیت
+    VisualConceptId.lexElectronicSocket: 1036, // سوکت
+    VisualConceptId.lexPalimpsest: 1037, // پالیمپسست
+    VisualConceptId.lexGrapheneHexagonalSheet: 1038, // گرافن
+    VisualConceptId.lexCorundumCrystal: 1039, // کرندوم
+    VisualConceptId.lexChloroplast: 1040, // کلروپلاست
+    VisualConceptId.lexAcropolis: 1041, // آکروپولیس
+    VisualConceptId.lexBlindArch: 1042, // طاق‌نما
+    VisualConceptId.lexRefinery: 1043, // پالایشگاه
+    VisualConceptId.lexMarbleBust: 1044, // نیم‌تنه
+    VisualConceptId.lexStoneTablet: 1045, // لوح
+    VisualConceptId.lexTomboloBeachIsland: 1046, // تومبولو
+    VisualConceptId.lexGrabenFaultValley: 1047, // گرابن
+    VisualConceptId.lexSphalerite: 1048, // اسفالریت
+    VisualConceptId.lexAzurite: 1049, // آزوریت
+    VisualConceptId.lexBismuthCrystal: 1050, // بیسموت
+    VisualConceptId.lexHematite: 1051, // هماتیت
+    VisualConceptId.lexMalachite: 1052, // مالاکیت
+    VisualConceptId.lexOlivine: 1053, // الیوین
+    VisualConceptId.lexAragonite: 1054, // آراگونیت
+    VisualConceptId.lexQuartzite: 1055, // کوارتزیت
+    VisualConceptId.lexDolomite: 1056, // دولومیت
+    VisualConceptId.lexMuscoviteMica: 1057, // مسکوویت
+    VisualConceptId.cardBackgammon: 1058, // تخته‌نرد
+    VisualConceptId.cardTemple: 1059, // معبد
+    VisualConceptId.cardCaravanserai: 1060, // کاروانسرا
+    VisualConceptId.cardCourier: 1061, // پیک
+    VisualConceptId.cardWeighingScale: 1062, // ترازو
+    VisualConceptId.cardAthlete: 1063, // ورزشکار
+    VisualConceptId.cardLibrarian: 1064, // کتابدار
+    VisualConceptId.cardResearcher: 1065, // پژوهشگر
+    VisualConceptId.cardSculptor: 1066, // مجسمه‌ساز
+    VisualConceptId.cardArmenianKhachkarCrossStone: 1067, // خاچکار
+    VisualConceptId.cardDancer: 1068, // رقصنده
+    VisualConceptId.cardHall: 1069, // تالار
+    VisualConceptId.cardFireworks: 1070, // آتش‌بازی
+    VisualConceptId.cardArmenianGataPastry: 1071, // گاتا
+    VisualConceptId.cardArtGallery: 1072, // نگارخانه
+    VisualConceptId.cardComposer: 1073, // آهنگساز
+    VisualConceptId.cardPipe: 1074, // لوله
+    VisualConceptId.cardClothesHanger: 1075, // چوب‌لباسی
+    VisualConceptId.cardPorridge: 1076, // حریره
+    VisualConceptId.cardPelmeni: 1077, // پلمنی
+    VisualConceptId.cardColdCuts: 1078, // کالباس
+    VisualConceptId.cardBeetroot: 1079, // چغندر
+    VisualConceptId.cardSourCherries: 1080, // آلبالو
+    VisualConceptId.cardScrew: 1081, // پیچ
+    VisualConceptId.cardFootpath: 1082, // کورهراه
+    VisualConceptId.cardThyme: 1083, // آویشن
+    VisualConceptId.cardHazelnuts: 1084, // فندق
+    VisualConceptId.cardBaklava: 1085, // باقلوا
+    VisualConceptId.cardTurkishDelight: 1086, // راحت‌الحلقوم
+    VisualConceptId.cardWire: 1087, // سیم
+    VisualConceptId.cardRope: 1088, // طناب
+    VisualConceptId.cardFlowerVase: 1089, // گلدان
+    VisualConceptId.cardCobbler: 1090, // کفاش
+    VisualConceptId.cardLocksmith: 1091, // کلیدساز
+    VisualConceptId.cardLinen: 1092, // کتان
+    VisualConceptId.cardDenim: 1093, // جین
+    VisualConceptId.cardVelvet: 1094, // مخمل
+    VisualConceptId.cardRaincoat: 1095, // بارانی
+    VisualConceptId.cardBracelet: 1096, // دستبند
+    VisualConceptId.cardPerfume: 1097, // عطر
+    VisualConceptId.cardMinibus: 1098, // مینی‌بوس
+    VisualConceptId.cardTurkishSharedTaxi: 1099, // دولموش
+    VisualConceptId.cardArticulatedBus: 1100, // متروبوس
+    VisualConceptId.cardWindshieldWiper: 1101, // برف‌پاک‌کن
+    VisualConceptId.cardCarTransporter: 1102, // خودروبر
+    VisualConceptId.cardElementarySchool: 1103, // دبستان
+    VisualConceptId.cardWarehouse: 1104, // انبار
+    VisualConceptId.cardBaglamaLute: 1105, // باغلاما
+    VisualConceptId.cardReedFlute: 1106, // نی
+    VisualConceptId.cardBay: 1107, // خلیج
+    VisualConceptId.cardVineyard: 1108, // تاکستان
+    VisualConceptId.cardTofu: 1109, // توفو
+    VisualConceptId.cardTreadmill: 1110, // تردمیل
+    VisualConceptId.cardPanda: 1111, // پاندا
+    VisualConceptId.cardPasture: 1112, // چراگاه
+    VisualConceptId.cardStork: 1113, // لک‌لک
+    VisualConceptId.cardSwallowBird: 1114, // پرستو
+    VisualConceptId.cardHedgehog: 1115, // جوجه‌تیغی
+    VisualConceptId.cardShepherd: 1116, // چوپان
+    VisualConceptId.cardWing: 1117, // بال
+    VisualConceptId.cardFeather: 1118, // پر
+    VisualConceptId.cardBirdBeak: 1119, // نوک
+    VisualConceptId.cardPaw: 1120, // پنجه
+    VisualConceptId.cardCatTail: 1121, // دم
+    VisualConceptId.cardCopperCoil: 1122, // مس
+    VisualConceptId.cardIronIngot: 1123, // آهن
+    VisualConceptId.cardGoldBars: 1124, // طلا
+    VisualConceptId.cardSilverBars: 1125, // نقره
+    VisualConceptId.cardAvalanche: 1126, // بهمن
+    VisualConceptId.cardSteppe: 1127, // استپ
+    VisualConceptId.cardTaiga: 1128, // تایگا
+    VisualConceptId.cardTundra: 1129, // توندرا
+    VisualConceptId.cardDew: 1130, // شبنم
+    VisualConceptId.cardCello: 1131, // ویولنسل
+    VisualConceptId.cardArchive: 1132, // بایگانی
+    VisualConceptId.cardVein: 1133, // رگ
+    VisualConceptId.cardTornado: 1134, // گردباد
+    VisualConceptId.cardPowerPlant: 1135, // نیروگاه
+    VisualConceptId.cardFertilizerBag: 1136, // کود
+    VisualConceptId.cardBoutiqueHotel: 1137, // بوتیک‌هتل
+    VisualConceptId.cardTownship: 1138, // شهرک
+    VisualConceptId.cardUnderpass: 1139, // زیرگذر
+    VisualConceptId.cardPedestrianStreet: 1140, // پیاده‌راه
+    VisualConceptId.cardBarcode: 1141, // بارکد
+    VisualConceptId.cardTennisRacket: 1142, // راکت
+    VisualConceptId.cardPolarRegion: 1143, // قطب
+    VisualConceptId.cardSkeleton: 1144, // استخوان‌بندی
+    VisualConceptId.cardCropField: 1145, // کشتزار
+    VisualConceptId.cardGoalkeeper: 1146, // دروازه‌بان
+    VisualConceptId.cardStreetCleaner: 1147, // پاکبان
+    VisualConceptId.cardIndustrialMachinery: 1148, // ماشین‌آلات
+    VisualConceptId.cardChromosome: 1149, // فام‌تن
+    VisualConceptId.cardKneeLigament: 1150, // رباط
+    VisualConceptId.cardTsunami: 1151, // سونامی
+    VisualConceptId.cardInscribedStone: 1152, // سنگ‌نوشته
+    VisualConceptId.cardAncientCityState: 1153, // دولت‌شهر
+    VisualConceptId.cardAncientPostalStation: 1154, // چاپارخانه
+    VisualConceptId.cardTotemPole: 1155, // توتم
+    VisualConceptId.cardBasRelief: 1156, // نقش‌برجسته
+    VisualConceptId.cardPigmentPowder: 1157, // رنگدانه
+    VisualConceptId.cardSilhouette: 1158, // سایه‌نما
+    VisualConceptId.cardAnchorage: 1159, // لنگرگاه
+    VisualConceptId.cardOilTanker: 1160, // نفتکش
+    VisualConceptId.cardBarge: 1161, // بارج
+    VisualConceptId.cardMicrocontroller: 1162, // میکروکنترلر
+    VisualConceptId.cardLidarScanner: 1163, // لیدار
+    VisualConceptId.cardBiochar: 1164, // زیست‌زغال
+    VisualConceptId.cardPeatBog: 1165, // پوده‌زار
+    VisualConceptId.cardBasilica: 1166, // باسیلیکا
+    VisualConceptId.cardSupernova: 1167, // ابرنواختر
+    VisualConceptId.cardPulsar: 1168, // تپ‌اختر
+    VisualConceptId.cardQuasar: 1169, // اختروش
+    VisualConceptId.cardRadioTelescope: 1170, // رادیوتلسکوپ
+    VisualConceptId.cardFamilyTree: 1171, // شجره‌نامه
+    VisualConceptId.cardTitanite: 1172, // تیتانیت
+    VisualConceptId.cardAlbite: 1173, // آلبیت
+    VisualConceptId.cardAmphibole: 1174, // آمفیبول
+    VisualConceptId.cardBarite: 1175, // باریتین
+    VisualConceptId.cardBiotiteMica: 1176, // بیوتیت
+    VisualConceptId.cardCassiterite: 1177, // کاسی‌تریت
+    VisualConceptId.cardEpidote: 1178, // اپیدوت
+    VisualConceptId.cardStibnite: 1179, // استیبنیت
+    VisualConceptId.cardIlmenite: 1180, // ایلمنیت
+    VisualConceptId.cardMolybdenite: 1181, // مولیبدنیت
+    VisualConceptId.cardPyroxene: 1182, // پیروکسن
+    VisualConceptId.cardPlagioclase: 1183, // پلاژیوکلاز
+    VisualConceptId.breadRoll: 1184, // نان گرد کوچک
+    VisualConceptId.ankleBoot: 1185, // نیم‌بوت
+    VisualConceptId.dressShoes: 1186, // کفش مجلسی یا رسمی
+    VisualConceptId.baseballCap: 1187, // کلاه نقاب‌دار
+    VisualConceptId.handbag: 1188, // کیف دستی
+    VisualConceptId.vitamins: 1189, // ویتامین
+    VisualConceptId.bookcase: 1190, // قفسه کتاب
+    VisualConceptId.furniture: 1191, // مبلمان
+    VisualConceptId.facultyBuilding: 1192, // دانشکده
+    VisualConceptId.exhibitionHall: 1193, // نمایشگاه
+    VisualConceptId.companyOffice: 1194, // شرکت
+    VisualConceptId.brimmedHat: 1195, // کلاه لبه‌دار
+    VisualConceptId.trafficJam: 1196, // ترافیک
+    VisualConceptId.wallClock: 1197, // ساعت دیواری
+    VisualConceptId.cookedRice: 1198, // برنج پخته
+    VisualConceptId.baguetteSandwich: 1199, // ساندویچ باگت
+    VisualConceptId.framedLandscape: 1200, // تابلو نقاشی
+    VisualConceptId.hostGreeting: 1201, // میزبان
+    VisualConceptId.neighbors: 1202, // همسایه
+    VisualConceptId.classmates: 1203, // همکلاسی
+    VisualConceptId.grandparents: 1204, // پدربزرگ و مادربزرگ
+    VisualConceptId.elderlyPerson: 1205, // سالمند
+    VisualConceptId.siblings: 1206, // خواهر و برادرها
+    VisualConceptId.civilServant: 1207, // کارمند دولت
+    VisualConceptId.medicineShop: 1208, // داروخانه
+    VisualConceptId.coffeeShop: 1209, // کافه
+    VisualConceptId.waterGlass: 1210, // لیوان
+    VisualConceptId.breakfastTray: 1211, // صبحانه
+    VisualConceptId.mixedVegetables: 1212, // سبزیجات
+    VisualConceptId.mixedDrinks: 1213, // نوشیدنی
+    VisualConceptId.ceramicMug: 1214, // ماگ
+    VisualConceptId.dessertCup: 1215, // دسر
+    VisualConceptId.adultPerson: 1216, // بزرگسال
+    VisualConceptId.youngPerson: 1217, // جوان
+    VisualConceptId.humanBeing: 1218, // انسان
+    VisualConceptId.animalGroup: 1219, // حیوان
+    VisualConceptId.grandchild: 1220, // نوه
+    VisualConceptId.youngCousins: 1221, // فرزندان فامیل
+    VisualConceptId.siblingChild: 1222, // برادرزاده یا خواهرزاده
+    VisualConceptId.buildingFloor: 1223, // طبقه ساختمان
+    VisualConceptId.timetable: 1224, // برنامه حرکت
+    VisualConceptId.visitorPerson: 1225, // بازدیدکننده
+    VisualConceptId.platedMeal: 1226, // وعده غذایی
+    VisualConceptId.barCounter: 1227, // بار و کافه
+    VisualConceptId.footPath: 1228, // مسیر پیاده
+    VisualConceptId.scenicView: 1229, // منظره
+    VisualConceptId.thunderStorm: 1230, // طوفان همراه با رعدوبرق
+    VisualConceptId.groundLayer: 1231, // سطح زمین
+    VisualConceptId.transitPass: 1232, // کارت حمل‌ونقل شهری
+    VisualConceptId.hairComb: 1233, // شانه مو
+    VisualConceptId.potLid: 1234, // درپوش فلزی قابلمه
+    VisualConceptId.glassJar: 1235, // شیشه درب‌دار
+    VisualConceptId.stringMop: 1236, // تی نظافت
+    VisualConceptId.powerCable: 1237, // سیم برق
+    VisualConceptId.waterBucket: 1238, // سطل آب
+    VisualConceptId.armchair: 1239, // مبل تک‌نفره دسته‌دار
+    VisualConceptId.bedMattress: 1240, // تشک تخت
+    VisualConceptId.countryCottage: 1241, // کلبه روستایی
+    VisualConceptId.postBox: 1242, // صندوق پستی
+    VisualConceptId.doorBell: 1243, // زنگ در
+    VisualConceptId.bathTub: 1244, // وان حمام
+    VisualConceptId.dresser: 1245, // کمد کشودار
+    VisualConceptId.strawBroom: 1246, // جاروی دستی
+    VisualConceptId.electricPlug: 1247, // دوشاخه برق
+    VisualConceptId.atticRoom: 1248, // اتاق زیرشیروانی
+    VisualConceptId.laundryBasket: 1249, // لباس‌های شستنی
+    VisualConceptId.rolledOats: 1250, // جو دوسر
+    VisualConceptId.applePie: 1251, // پای سیب
+    VisualConceptId.breadLoaf: 1252, // قرص نان
+    VisualConceptId.clearBroth: 1253, // آبگوشت ساده
+    VisualConceptId.curryDish: 1254, // خوراک کاری
+    VisualConceptId.redChili: 1255, // فلفل تند
+    VisualConceptId.cornFlakes: 1256, // غلات صبحانه
+    VisualConceptId.yellowMustard: 1257, // سس خردل
+    VisualConceptId.spiceBowls: 1258, // ادویه
+    VisualConceptId.lemonPitcher: 1259, // لیموناد
+    VisualConceptId.cutlerySet: 1260, // قاشق و چنگال و کارد
+    VisualConceptId.groceryList: 1261, // لیست خرید
+    VisualConceptId.postageStamp: 1262, // تمبر پستی
+    VisualConceptId.cashMachine: 1263, // دستگاه خودپرداز
+    VisualConceptId.fittingRoom: 1264, // اتاق پرو
+    VisualConceptId.cycleLane: 1265, // مسیر ویژه دوچرخه
+    VisualConceptId.cargoPort: 1266, // بندرگاه
+    VisualConceptId.stationPlatform: 1267, // سکوی مسافران قطار
+    VisualConceptId.boxTruck: 1268, // کامیون باری
+    VisualConceptId.passengerFerry: 1269, // کشتی مسافربری کوتاه‌مسیر
+    VisualConceptId.freeway: 1270, // آزادراه
+    VisualConceptId.hotelDesk: 1271, // پیشخوان پذیرش
+    VisualConceptId.singleRoom: 1272, // اتاق یک‌تخته
+    VisualConceptId.twinRoom: 1273, // اتاق دوتخته
+    VisualConceptId.birdsNest: 1274, // لانه پرنده
+    VisualConceptId.seaCliff: 1275, // صخره بلند
+    VisualConceptId.rainPuddle: 1276, // چاله آب باران
+    VisualConceptId.rainForest: 1277, // جنگل بارانی
+    VisualConceptId.coastLine: 1278, // خط ساحلی
+    VisualConceptId.seaCove: 1279, // خلیج کوچک
+    VisualConceptId.playArea: 1280, // زمین بازی کودکان
+    VisualConceptId.buildingSite: 1281, // کارگاه ساختمانی
+    VisualConceptId.uniCampus: 1282, // محوطه دانشگاه
+    VisualConceptId.diplomaScroll: 1283, // مدرک دانشگاهی
+    VisualConceptId.awardCertificate: 1284, // گواهی پایان دوره
+    VisualConceptId.encyclopediaSet: 1285, // دایرةالمعارف
+    VisualConceptId.castleNovel: 1286, // رمان
+    VisualConceptId.globeMap: 1287, // جغرافیا
+    VisualConceptId.studyNote: 1288, // دفتر یادداشت
+    VisualConceptId.chemLab: 1289, // شیمی
+    VisualConceptId.refereeWhistle: 1290, // داور ورزشی
+    VisualConceptId.sportsMedal: 1291, // مدال
+    VisualConceptId.yogaTree: 1292, // یوگا
+    VisualConceptId.ankleJoint: 1293, // مچ پا
+    VisualConceptId.pressureCuff: 1294, // دستگاه فشار خون
+    VisualConceptId.operatingRoom: 1295, // عمل جراحی
+    VisualConceptId.musicBand: 1296, // گروه موسیقی
+    VisualConceptId.theatreStage: 1297, // صحنه تئاتر
+    VisualConceptId.officeStamp: 1298, // مهر اداری
+    VisualConceptId.gothicCathedral: 1299, // کلیسای جامع
+    VisualConceptId.musicInstruments: 1300, // ساز موسیقی
+    VisualConceptId.briocheBun: 1301, // نان شیرین بریوش
+    VisualConceptId.thinCrepe: 1302, // کرپ
+    VisualConceptId.toastedBread: 1303, // نان تست
+    VisualConceptId.raisinPastry: 1304, // شیرینی خمیری
+    VisualConceptId.salmonFillet: 1305, // ماهی سالمون
+    VisualConceptId.cannedTuna: 1306, // ماهی تن
+    VisualConceptId.lambRack: 1307, // گوشت بره
+    VisualConceptId.uncookedRice: 1308, // برنج خام
+    VisualConceptId.greenTeaCup: 1309, // چای سبز
+    VisualConceptId.blackTeaCup: 1310, // چای سیاه
+    VisualConceptId.chamomileFlowers: 1311, // گل بابونه
+    VisualConceptId.carSteeringWheel: 1312, // فرمان خودرو
+    VisualConceptId.carTyre: 1313, // لاستیک خودرو
+    VisualConceptId.carBattery: 1314, // باتری خودرو
+    VisualConceptId.gearStick: 1315, // دنده خودرو
+    VisualConceptId.firstAidBox: 1316, // جعبه کمک‌های اولیه
+    VisualConceptId.wallpaperRolls: 1317, // کاغذ دیواری
+    VisualConceptId.dirtyDishes: 1318, // ظرف‌های کثیف
+    VisualConceptId.foodContainer: 1319, // ظرف درب‌دار
+    VisualConceptId.redPaste: 1320, // رب گوجه‌فرنگی
+    VisualConceptId.bakedRicePudding: 1321, // شیربرنج تنوری
+    VisualConceptId.candleCake: 1322, // کیک تولد
+    VisualConceptId.quarkCheese: 1323, // پنیر کوارک
+    VisualConceptId.fishMarketShop: 1324, // ماهی‌فروشی
+    VisualConceptId.pastryWindow: 1325, // قنادی
+    VisualConceptId.clinicWaitingRoom: 1326, // اتاق انتظار مطب
+    VisualConceptId.hospitalEmergency: 1327, // بخش اورژانس
+    VisualConceptId.orangePumpkin: 1328, // کدو حلوایی
+    VisualConceptId.freshZucchini: 1329, // کدو سبز
+    VisualConceptId.sourCreamBowl: 1330, // خامه ترش
+    VisualConceptId.seafoodPlatter: 1331, // غذاهای دریایی
+    VisualConceptId.lightBulbGlass: 1332, // لامپ حبابی
+    VisualConceptId.electricSwitch: 1333, // کلید برق
+    VisualConceptId.stickyTape: 1334, // نوار چسب
+    VisualConceptId.washingPowder: 1335, // پودر لباسشویی
+    VisualConceptId.campSleepingBag: 1336, // کیسه خواب
+    VisualConceptId.fieldBinoculars: 1337, // دوربین دوچشمی
+    VisualConceptId.motorHelmet: 1338, // کلاه ایمنی موتور
+    VisualConceptId.pencilPouch: 1339, // جامدادی
+    VisualConceptId.chinaGreatWall: 1340, // دیوار بزرگ چین
+    VisualConceptId.internetModem: 1341, // مودم اینترنت
+    VisualConceptId.dripCoffeeMaker: 1342, // قهوه‌ساز
+    VisualConceptId.puffyDuvet: 1343, // لحاف
+    VisualConceptId.skinCreamJar: 1344, // کرم پوست
+    VisualConceptId.eyeDropBottle: 1345, // قطره چشمی
+    VisualConceptId.gauzeBandage: 1346, // باند پانسمان
+    VisualConceptId.amberAmpoule: 1347, // آمپول شیشه‌ای
+    VisualConceptId.alloyWheel: 1348, // چرخ خودرو
+    VisualConceptId.carHeadlight: 1349, // چراغ جلوی خودرو
+    VisualConceptId.railwayTrack: 1350, // راه‌آهن
+    VisualConceptId.openCarTrunk: 1351, // صندوق عقب خودرو
+    VisualConceptId.hairSalonInterior: 1352, // آرایشگاه
+    VisualConceptId.movieAuditorium: 1353, // سالن سینما
+    VisualConceptId.liveMusicShow: 1354, // کنسرت موسیقی
+    VisualConceptId.shoeStorefront: 1355, // کفش‌فروشی
+    VisualConceptId.flowerStorefront: 1356, // گلفروشی
+    VisualConceptId.jewelStorefront: 1357, // جواهرفروشی
+    VisualConceptId.stationeryStorefront: 1358, // لوازم‌التحریرفروشی
+    VisualConceptId.hardwareStorefront: 1359, // ابزارفروشی
+    VisualConceptId.gasFlameRing: 1360, // شعله گاز
+    VisualConceptId.hipJointBone: 1361, // مفصل ران
+    VisualConceptId.roundTablets: 1362, // قرص دارو
+    VisualConceptId.mosquitoBiteSpot: 1363, // نیش پشه
+  };
   final VisualConceptId concept;
   final double size;
 
@@ -15,9 +1395,86 @@ class VectorObjectArt extends StatelessWidget {
     this.size = 86,
   });
 
+  static String assetFor(int index) => index < featuredCount
+      ? 'assets/art/vocabulary.webp'
+      : 'assets/art/words_${(index - featuredCount) ~/ pageSize}.webp';
+
   @override
   Widget build(BuildContext context) {
+    final index = artwork[concept];
+    if (index == null) return _fallback(context);
+    return _CachedArtwork(
+      key: ValueKey(concept),
+      concept: concept,
+      size: size,
+      preview: _thumbnail(context, index),
+    );
+  }
+
+  Widget _thumbnail(BuildContext context, int index) {
+    final featured = index < featuredCount;
+    final rows = featured ? featuredCount ~/ columns : pageSize ~/ columns;
+    final cell = featured ? index : (index - featuredCount) % pageSize;
+    final alignment = Alignment(
+      2 * (cell % columns) / (columns - 1) - 1,
+      2 * (cell ~/ columns) / (rows - 1) - 1,
+    );
+    return Semantics(
+      image: true,
+      label: concept.defaultLabelFa,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRect(
+          child: OverflowBox(
+            minWidth: size * columns,
+            maxWidth: size * columns,
+            minHeight: size * rows,
+            maxHeight: size * rows,
+            alignment: alignment,
+            child: Image.asset(
+              assetFor(index),
+              fit: BoxFit.fill,
+              excludeFromSemantics: true,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (context, error, stack) => Align(
+                alignment: alignment,
+                child: ExcludeSemantics(child: _fallback(context)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fallback(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    if ((artwork[concept] ?? -1) >= 496 ||
+        concept == VisualConceptId.engineer ||
+        concept == VisualConceptId.nurse ||
+        concept == VisualConceptId.bellPepper) {
+      return SizedBox.square(
+        dimension: size,
+        child: FittedBox(child: Text(concept.defaultLabelFa)),
+      );
+    }
+    final symbol = concept.symbol;
+    if (symbol != null) {
+      return Semantics(
+        image: true,
+        label: concept.defaultLabelFa,
+        child: ExcludeSemantics(child: SizedBox.square(
+          dimension: size,
+          child: Center(child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(symbol, textScaler: TextScaler.noScaling,
+                style: TextStyle(inherit: false, fontSize: size * .82, height: 1.1,
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji'])),
+          )),
+        )),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,
@@ -216,6 +1673,8 @@ class _VectorObjectPainter extends CustomPainter {
         _drawMountain(canvas);
       case VisualConceptId.sea:
         _drawSea(canvas);
+      default:
+        assert(concept.symbol != null);
     }
     canvas.restore();
   }
@@ -1024,4 +2483,50 @@ class _VectorObjectPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _VectorObjectPainter oldDelegate) =>
       oldDelegate.concept != concept || oldDelegate.isDark != isDark;
+}
+
+
+class _CachedArtwork extends StatefulWidget {
+  final VisualConceptId concept;
+  final double size;
+  final Widget preview;
+
+  const _CachedArtwork({super.key, required this.concept, required this.size, required this.preview});
+
+  @override
+  State<_CachedArtwork> createState() => _CachedArtworkState();
+}
+
+class _CachedArtworkState extends State<_CachedArtwork> {
+  final pack = LevelArtPack.shared;
+  late Future<Uint8List?> data;
+
+  @override
+  void initState() {
+    super.initState();
+    data = pack.read(widget.concept);
+    pack.revision.addListener(_reload);
+  }
+
+  void _reload() => setState(() { data = pack.read(widget.concept); });
+
+  @override
+  void dispose() {
+    pack.revision.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: data,
+    builder: (context, snapshot) {
+      final bytes = snapshot.data;
+      if (bytes == null) return widget.preview;
+      final pixels = (widget.size * MediaQuery.devicePixelRatioOf(context)).ceil().clamp(1, 720).toInt();
+      return Image.memory(bytes, width: widget.size, height: widget.size,
+          semanticLabel: widget.concept.defaultLabelFa, cacheWidth: pixels,
+          frameBuilder: (context, child, frame, sync) => frame == null ? widget.preview : child,
+          errorBuilder: (context, error, stack) => widget.preview);
+    },
+  );
 }

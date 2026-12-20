@@ -263,13 +263,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(barFinder, findsOneWidget);
-      expect(find.text('پرش موضوعی'), findsOneWidget);
+      expect(find.text('فصل‌ها'), findsOneWidget);
       expect(tester.getTopLeft(barFinder).dy, equals(initialTop));
 
       expect(ctrl.focusedUnitIdFor('en', CourseLevel.basic), isNull);
 
       // Tap sticky Topic Quick-Jump button -> search "28" -> tap Unit 28 inside the sheet
-      await tester.tap(find.text('پرش موضوعی'));
+      await tester.tap(find.text('فصل‌ها'));
       await tester.pump(const Duration(milliseconds: 350));
 
       await tester.enterText(find.byType(TextField), '28');

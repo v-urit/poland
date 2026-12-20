@@ -1,9 +1,10 @@
 import 'dart:async';
+import 'ui/screens/membership.dart';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'data/curriculum/curriculum_repository.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'data/models/models.dart';
 import 'system/audio_feedback_manager.dart';
 import 'ui/components/animated_poland_panda.dart';
@@ -31,7 +32,7 @@ final GlobalKey<ScaffoldMessengerState> _polandMessengerKey =
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint('Poland async error guarded: $error');
+    if (kDebugMode) debugPrint('Mestra async error (${error.runtimeType})\n$stack');
     return true;
   };
   runApp(const PolandBootstrap());
@@ -45,7 +46,14 @@ class PolandBootstrap extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => PolandController()..init()),
-        ChangeNotifierProvider(create: (_) => CoachController()),
+        ChangeNotifierProvider(create: (context) {
+          final learner = context.read<PolandController>();
+          final coach = CoachController();
+          coach.addListener(() {
+            learner.syncPaidAccount(coach.quotaStatus.isPaid ? coach.accountKey : '');
+          });
+          return coach;
+        }),
       ],
       child: const PolandApp(),
     );
@@ -57,11 +65,11 @@ class PolandApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ctrl = context.watch<PolandController>();
+    final theme = context.select<PolandController, ThemeModeSetting>((c) => c.settings.themeMode);
 
     return MaterialApp(
       scaffoldMessengerKey: _polandMessengerKey,
-      title: 'مِسترا • Mestra',
+      title: 'Mestra',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
@@ -72,7 +80,7 @@ class PolandApp extends StatelessWidget {
       ],
       theme: PolandTheme.light(),
       darkTheme: PolandTheme.dark(),
-      themeMode: ctrl.settings.themeMode.toFlutterThemeMode(),
+      themeMode: theme.toFlutterThemeMode(),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
@@ -93,6 +101,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   bool _showSplash = true;
   bool _splashRemoved = false;
   Timer? _splashTimer;
+  Object? _lastCoachSettings;
 
   static const _primaryTabs = <LiquidTabDestination>[
     LiquidTabDestination(
@@ -118,7 +127,7 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   @override
   void initState() {
     super.initState();
-    _splashTimer = Timer(const Duration(milliseconds: 2200), _dismissSplash);
+    _splashTimer = Timer(const Duration(milliseconds: 850), _dismissSplash);
     AudioFeedbackManager.instance.onStudioAudioUnavailable = _showStudioAudioNotice;
   }
 
@@ -153,7 +162,9 @@ class _PolandRootShellState extends State<_PolandRootShell> {
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
 
-    if (ctrl.isReady) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (ctrl.isReady && !identical(_lastCoachSettings, ctrl.settings)) {
+      _lastCoachSettings = ctrl.settings;
       final coachCtrl = context.read<CoachController>();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -183,14 +194,37 @@ class _PolandRootShellState extends State<_PolandRootShell> {
     }
 
     Widget content;
-    if (!ctrl.isReady) {
+    if (ctrl.startupFailed) {
+      content = Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.refresh_rounded, size: 44),
+                  const SizedBox(height: 16),
+                  Text('بارگذاری درس‌ها کامل نشد', style: context.tt.titleLarge),
+                  const SizedBox(height: 12),
+                  const Text('دوباره تلاش کن. اگر مشکل ادامه داشت، برنامه را ببند و باز کن.',
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  FilledButton(onPressed: ctrl.init, child: const Text('تلاش دوباره')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (!ctrl.isReady) {
       content = const Scaffold(
         body: PolandSectionLoadingView(
           titleFa: 'در حال آماده‌سازی مسیر یادگیری...',
           subtitleFa: 'در حال بارگذاری دوره‌ها، پیشرفت و تنظیمات شما',
         ),
       );
-    } else if (!ctrl.settings.isSignedIn) {
+    } else if (ctrl.shouldShowAuthOnboarding) {
       content = const AuthScreen();
     } else {
       final hasActiveLesson = ctrl.activeSession != null;
@@ -213,9 +247,17 @@ class _PolandRootShellState extends State<_PolandRootShell> {
       );
     }
 
+    // All shell overlays own the viewport, including the area outside SafeArea.
     return Stack(
+      fit: StackFit.expand,
       children: [
-        content,
+        ExcludeSemantics(
+          excluding: !reduceMotion && _showSplash && !ctrl.startupFailed,
+          child: TickerMode(
+            enabled: reduceMotion || !_showSplash || ctrl.startupFailed,
+            child: content,
+          ),
+        ),
         if (ctrl.goldenCelebrationTitle != null && ctrl.activeSession == null)
           GoldenCelebrationOverlay(
             lessonTitleFa: ctrl.goldenCelebrationTitle!,
@@ -251,19 +293,21 @@ class _PolandRootShellState extends State<_PolandRootShell> {
             onDismiss: ctrl.dismissStreakWidgetPromo,
             onResultMessage: ctrl.showBanner,
           ),
-        if (!_splashRemoved)
-          IgnorePointer(
-            ignoring: !_showSplash,
-            child: AnimatedOpacity(
-              opacity: _showSplash ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOut,
-              onEnd: () {
-                if (!_showSplash && mounted) {
-                  setState(() => _splashRemoved = true);
-                }
-              },
-              child: _SplashOverlay(onTapSkip: _dismissSplash),
+        if (!_splashRemoved && !reduceMotion && !ctrl.startupFailed)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_showSplash,
+              child: AnimatedOpacity(
+                opacity: _showSplash ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOut,
+                onEnd: () {
+                  if (!_showSplash && mounted) {
+                    setState(() => _splashRemoved = true);
+                  }
+                },
+                child: _SplashOverlay(onTapSkip: _dismissSplash),
+              ),
             ),
           ),
       ],
@@ -285,7 +329,7 @@ class _MainTabbedScaffold extends StatelessWidget {
   static const _tabs = <Widget>[
     LearnPathScreen(),
     LeaguesSocialScreen(),
-    CoachScreen(),
+    MembershipGate(child: CoachScreen()),
     QuestsShopScreen(),
     ProfileScreen(),
   ];
@@ -294,7 +338,7 @@ class _MainTabbedScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
     final clampedTab = selectedIndex.clamp(0, _tabs.length - 1);
-    final hasActiveChat = clampedTab == 2 &&
+    final hasActiveChat = clampedTab == 2 && ctrl.unlimitedHearts &&
         context.select<CoachController, bool>((c) => c.activeConversation != null);
 
     final body = Align(
@@ -302,13 +346,11 @@ class _MainTabbedScaffold extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
         child: IndexedStack(
+          sizing: StackFit.expand,
           index: clampedTab,
           children: [
             for (var i = 0; i < _tabs.length; i++)
-              TickerMode(
-                enabled: clampedTab == i,
-                child: _tabs[i],
-              ),
+              _RetainedTab(selected: clampedTab == i, child: _tabs[i]),
           ],
         ),
       ),
@@ -341,6 +383,45 @@ class _MainTabbedScaffold extends StatelessWidget {
   }
 }
 
+/// Mount a tab on first visit, then keep its scroll position and form state.
+/// Switch whole pages in one frame. Avoid compositing a translucent copy of
+/// a scrolling page under the animated navigation controls on Android.
+class _RetainedTab extends StatefulWidget {
+  final bool selected;
+  final Widget child;
+  const _RetainedTab({required this.selected, required this.child});
+
+  @override
+  State<_RetainedTab> createState() => _RetainedTabState();
+}
+
+class _RetainedTabState extends State<_RetainedTab> {
+  late bool _visited = widget.selected;
+
+  @override
+  void didUpdateWidget(_RetainedTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected) _visited = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visited) return const SizedBox.shrink();
+    return TickerMode(
+      enabled: widget.selected,
+      child: ExcludeFocus(
+        excluding: !widget.selected,
+        child: RepaintBoundary(
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SplashOverlay extends StatelessWidget {
   final VoidCallback onTapSkip;
 
@@ -353,49 +434,53 @@ class _SplashOverlay extends StatelessWidget {
 
     return GestureDetector(
       onTap: onTapSkip,
+      behavior: HitTestBehavior.opaque,
       child: Material(
         color: isDark ? PolandColors.bgDark : PolandColors.bgLight,
         child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight,
-                  border: Border.all(color: extra.glassBorder, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: extra.glassShadow,
-                      blurRadius: 28,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isDark ? PolandColors.surfaceDark : PolandColors.surfaceLight,
+                    border: Border.all(color: extra.glassBorder, width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: extra.glassShadow,
+                        blurRadius: 28,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: const AnimatedPolandPanda(
+                    mood: PandaMood.eatingBamboo,
+                    size: 196,
+                  ),
                 ),
-                child: const AnimatedPolandPanda(
-                  mood: PandaMood.eatingBamboo,
-                  size: 196,
+                const SizedBox(height: 22),
+                Text(
+                  'مِسترا',
+                  style: context.tt.displaySmall?.copyWith(
+                    color: context.cs.onSurface,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 38,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                'مِسترا',
-                style: context.tt.displaySmall?.copyWith(
-                  color: context.cs.onSurface,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 38,
+                const SizedBox(height: 6),
+                Text(
+                  'همراه هوشمند یادگیری با اُرا ✨',
+                  style: context.tt.titleMedium?.copyWith(
+                    color: extra.onMuted,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'همراه هوشمند یادگیری با اُرا ✨',
-                style: context.tt.titleMedium?.copyWith(
-                  color: extra.onMuted,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

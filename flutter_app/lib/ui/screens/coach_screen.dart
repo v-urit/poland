@@ -25,6 +25,7 @@ class CoachScreen extends StatefulWidget {
 
 class _CoachScreenState extends State<CoachScreen> {
   final _chatScaffoldKey = GlobalKey<ScaffoldState>();
+  bool _preparing = false;
   final _inputCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
 
@@ -114,7 +115,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       children: [
                         Text('مربی هوشمند اُرا', style: context.tt.titleLarge),
                         Text(
-                          '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
+                          '${quota.tierLabelFa} • ${quota.usageLabel}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.bodySmall?.copyWith(
@@ -336,7 +337,6 @@ class _CoachScreenState extends State<CoachScreen> {
     CoachController coachCtrl,
     LanguageCourse course,
   ) {
-    final quota = coachCtrl.quotaStatus;
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
@@ -391,7 +391,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      '${quota.tierLabelFa}: ${quota.remainingToday} از ${quota.dailyLimit} پیام امروز • ${quota.thinkingRemainingToday} از ${quota.thinkingDailyLimit} تحلیل عمیق‌تر',
+                      'هر پیام تا ۱۰۰۰ نویسه جا دارد. بعد از دریافت پاسخ می‌توانی پیام بعدی را بفرستی.',
                       style: context.tt.bodySmall?.copyWith(
                         color: context.cs.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
@@ -510,7 +510,7 @@ class _CoachScreenState extends State<CoachScreen> {
                             style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                           ),
                           Text(
-                            '${quota.tierLabelFa} • سهمیه امروز: ${quota.remainingToday} از ${quota.dailyLimit} پیام',
+                            '${quota.tierLabelFa} • ${quota.usageLabel}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.tt.labelSmall?.copyWith(
@@ -743,6 +743,7 @@ class _CoachScreenState extends State<CoachScreen> {
                 // Per-Message Thinking Toggle (with separate daily quota) + Daily Quota Counter Row
                 Row(
                   children: [
+                    if (quota.tier != 'plus')
                     HalftoneDotRippleOverlay(
                       triggerKey: coachCtrl.thinkingForNextMessage,
                       origin: Alignment.center,
@@ -782,7 +783,9 @@ class _CoachScreenState extends State<CoachScreen> {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                quota.isThinkingLimitReached
+                                quota.unlimited
+                                    ? (coachCtrl.thinkingForNextMessage ? 'تحلیل عمیق روشن' : 'تحلیل عمیق')
+                                    : quota.isThinkingLimitReached
                                     ? 'تحلیل عمیق‌تر (۰/${quota.thinkingDailyLimit})'
                                     : coachCtrl.thinkingForNextMessage
                                         ? 'تحلیل عمیق‌تر: روشن (${quota.thinkingRemainingToday}/${quota.thinkingDailyLimit})'
@@ -806,7 +809,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       child: Text(
                         coachCtrl.cooldownSecondsLeft > 0
                             ? 'صبر (${coachCtrl.cooldownSecondsLeft} ثانیه)...'
-                            : '${quota.remainingToday} از ${quota.dailyLimit} پیام امروز',
+                            : quota.unlimited ? 'نامحدود' : '${quota.remainingToday} از ${quota.dailyLimit} پیام امروز',
                         textAlign: TextAlign.end,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -826,7 +829,7 @@ class _CoachScreenState extends State<CoachScreen> {
                     Expanded(
                       child: TextField(
                         controller: _inputCtrl,
-                        enabled: !quota.isDailyLimitReached,
+                        enabled: !_preparing && !coachCtrl.isSending && !quota.isDailyLimitReached,
                         minLines: 1,
                         maxLines: 3,
                         maxLength: CoachController.maxInputChars,
@@ -865,7 +868,7 @@ class _CoachScreenState extends State<CoachScreen> {
                       tooltip: coachCtrl.cooldownSecondsLeft > 0
                           ? 'لطفاً ${coachCtrl.cooldownSecondsLeft} ثانیه صبر کن'
                           : 'ارسال پیام',
-                      onPressed: coachCtrl.canSendNow
+                      onPressed: !_preparing && coachCtrl.canSendNow
                           ? () => _send(coachCtrl, mainCtrl, convCourse)
                           : null,
                       style: IconButton.styleFrom(
@@ -901,31 +904,42 @@ class _CoachScreenState extends State<CoachScreen> {
     LanguageCourse course,
   ) async {
     final text = _inputCtrl.text.trim();
-    if (text.isEmpty || !coachCtrl.canSendNow) return;
-    _inputCtrl.clear();
-    _scrollToBottom();
-
-    UnifiedLevelPath? unifiedPath;
-    final conv = coachCtrl.activeConversation;
-    if (conv != null && conv.contextEnabled && conv.cefrLevel.trim().isNotEmpty) {
-      final level = CourseLevel.fromName(conv.cefrLevel);
-      unifiedPath = mainCtrl.unifiedPathFor(course.id, level) ??
-          await mainCtrl.ensureUnifiedLevelPath(level, courseId: course.id);
+    if (text.isEmpty || _preparing || !coachCtrl.canSendNow) return;
+    if (text.runes.length > CoachController.maxInputChars) {
+      mainCtrl.showBanner('حداکثر طول پیام ۱۰۰۰ نویسه است.');
+      return;
     }
-
-    await coachCtrl.sendMessage(
-      rawText: text,
-      course: course,
-      completionCounts: mainCtrl.completionCounts,
-      mistakes: mainCtrl.mistakes,
-      unifiedPath: unifiedPath,
-      onMistakesDetected: (detected) async {
-        await mainCtrl.recordCoachChatMistakes(
-          courseId: course.id,
-          detectedMistakes: detected,
-        );
-      },
-    );
+    setState(() => _preparing = true);
+    try {
+      final conv = coachCtrl.activeConversation;
+      final account = coachCtrl.accountKey;
+      UnifiedLevelPath? unifiedPath;
+      if (conv != null && conv.contextEnabled && conv.cefrLevel.trim().isNotEmpty) {
+        final level = CourseLevel.fromName(conv.cefrLevel);
+        unifiedPath = mainCtrl.unifiedPathFor(course.id, level) ??
+            await mainCtrl.ensureUnifiedLevelPath(level, courseId: course.id);
+      }
+      if (!mounted || account != coachCtrl.accountKey ||
+          conv?.id != coachCtrl.activeConversation?.id || !coachCtrl.canSendNow) return;
+      _inputCtrl.clear();
+      _scrollToBottom();
+      await coachCtrl.sendMessage(
+        rawText: text,
+        course: course,
+        completionCounts: mainCtrl.completionCounts,
+        mistakes: mainCtrl.mistakes,
+        unifiedPath: unifiedPath,
+        onMistakesDetected: (detected) async {
+          await mainCtrl.recordCoachChatMistakes(
+            courseId: course.id,
+            detectedMistakes: detected,
+          );
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _preparing = false);
+    }
+    if (!mounted) return;
     _scrollToBottom();
   }
 

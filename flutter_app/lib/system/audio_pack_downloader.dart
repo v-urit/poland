@@ -81,6 +81,8 @@ class LevelPackProgress {
   final int totalClips;
   final int completedBundles;
   final int totalBundles;
+  final int imageCount;
+  final int savedImages;
   final String? errorMessageFa;
 
   const LevelPackProgress({
@@ -94,6 +96,8 @@ class LevelPackProgress {
     this.totalClips = 0,
     this.completedBundles = 0,
     this.totalBundles = 0,
+    this.imageCount = 0,
+    this.savedImages = 0,
     this.errorMessageFa,
   });
 
@@ -113,6 +117,7 @@ class LevelPackProgress {
 
   /// Smooth monotonic progress in [0.0, 1.0].
   double get progress {
+    if (imageCount > 0) return (savedImages / imageCount).clamp(0.0, 1.0);
     switch (phase) {
       case PackDownloadPhase.complete:
         return 1.0;

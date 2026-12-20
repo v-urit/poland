@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import '../models/models.dart';
 
@@ -69,6 +70,8 @@ class CefrVocabBankRepository {
   CefrVocabBankRepository._();
 
   static final Map<String, List<CefrVocabEntry>> _cache = {};
+  static final _courseEntries = <String, List<CefrVocabEntry>>{};
+  static final _requests = <String, Future<List<CefrVocabEntry>>>{};
 
   static const Map<String, Map<String, CefrVocabTarget>> officialTargets = {
     'en': {
@@ -157,19 +160,32 @@ class CefrVocabBankRepository {
     CourseLevel level,
   ) async {
     final code = levelCodeOf(level);
-    final cacheKey = '${courseId}_$code';
+    final id = courseId.trim().toLowerCase();
+    final cacheKey = '${id}_$code';
     final cached = _cache[cacheKey];
     if (cached != null) return cached;
+    return _requests.putIfAbsent(
+      cacheKey,
+      () => _readLevel(id, code, cacheKey).whenComplete(() {
+        _requests.remove(cacheKey);
+      }),
+    );
+  }
 
+  static Future<List<CefrVocabEntry>> _readLevel(String id, String code, String cacheKey) async {
     try {
-      final raw = await rootBundle.loadString('assets/vocab/$courseId/$code.json');
-      final list = parseShardJson(raw, courseId: courseId, levelCode: code);
+      final raw = await rootBundle.loadString('assets/vocab/$id/$code.json', cache: false);
+      final list = await compute(_parseLevel, (raw, id, code), debugLabel: 'vocab-$cacheKey');
       _cache[cacheKey] = list;
+      _courseEntries.remove(id);
       return list;
     } catch (_) {
       return const [];
     }
   }
+
+  static List<CefrVocabEntry> _parseLevel((String, String, String) input) =>
+      parseShardJson(input.$1, courseId: input.$2, levelCode: input.$3);
 
   /// Pure JSON parser (used both by [loadLevelVocab] and deterministic unit tests).
   static List<CefrVocabEntry> parseShardJson(
@@ -192,20 +208,24 @@ class CefrVocabBankRepository {
   /// Returns all vocabulary entries currently cached in memory for [courseId]
   /// across loaded CEFR levels (used synchronously by AnswerGrader for same-meaning synonyms).
   static List<CefrVocabEntry> cachedEntriesForCourse(String courseId) {
-    final prefix = '${courseId.trim().toLowerCase()}_';
-    final result = <CefrVocabEntry>[];
-    _cache.forEach((key, entries) {
-      if (key.startsWith(prefix)) {
-        result.addAll(entries);
-      }
-    });
-    return result;
+    final id = courseId.trim().toLowerCase();
+    return _courseEntries.putIfAbsent(
+      id,
+      () => List<CefrVocabEntry>.unmodifiable(
+        _cache.entries.where((e) => e.key.startsWith('${id}_')).expand((e) => e.value),
+      ),
+    );
   }
 
   /// Allows tests to inject a parsed shard without Flutter asset bundle overhead.
   static void seedCacheForTest(String courseId, CourseLevel level, List<CefrVocabEntry> entries) {
-    _cache['${courseId}_${levelCodeOf(level)}'] = entries;
+    final id = courseId.trim().toLowerCase();
+    _cache['${id}_${levelCodeOf(level)}'] = entries;
+    _courseEntries.remove(id);
   }
 
-  static void clearCache() => _cache.clear();
+  static void clearCache() {
+    _cache.clear();
+    _courseEntries.clear();
+  }
 }

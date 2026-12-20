@@ -1,16 +1,18 @@
 import 'dart:io';
+import 'package:poland/viewmodel/coach_controller.dart';
+import 'package:poland/data/models/coach_models.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/visual_fonts.dart';
+
 import 'package:poland/data/curriculum/cefr_vocab_bank_repository.dart';
 import 'package:poland/data/curriculum/curriculum_repository.dart';
-import 'package:poland/data/curriculum/exponential_review_engine.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
 import 'package:poland/data/local/app_preferences.dart';
 import 'package:poland/data/local/poland_database.dart';
@@ -27,24 +29,6 @@ import 'package:poland/ui/components/poland_loading_views.dart';
 import 'package:poland/ui/components/profile_avatar.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
-
-Future<void> _loadRealFonts() async {
-  Future<void> loadFont(String family, String path) async {
-    final file = File(path);
-    if (!file.existsSync()) return;
-    final bytes = await file.readAsBytes();
-    final loader = FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)));
-    await loader.load();
-  }
-
-  await loadFont('Vazirmatn', 'assets/fonts/vazirmatn.ttf');
-  await loadFont('PlusJakartaSans', 'assets/fonts/plus_jakarta_sans.ttf');
-  await loadFont('NotoSansArmenian', 'assets/fonts/noto_sans_armenian.ttf');
-  await loadFont(
-    'MaterialIcons',
-    '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-  );
-}
 
 Future<void> _captureBoundary(
   WidgetTester tester,
@@ -69,7 +53,7 @@ void main() {
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
     SharedPreferences.setMockInitialValues({});
-    await _loadRealFonts();
+    await loadVisualFonts();
     await CurriculumRepository.ensureLoaded();
     await PersianPronunciationEngine.ensureLoaded();
   });
@@ -302,7 +286,7 @@ void main() {
     // 2. Let splash timer (2200ms) + fade (550ms) finish -> Mandatory AuthScreen (no guest bypass)
     await tester.pump(const Duration(milliseconds: 2400));
     await tester.pump(const Duration(milliseconds: 650));
-    expect(find.textContaining('مهمان'), findsNothing);
+    expect(find.text('ورود به عنوان مهمان'), findsOneWidget);
     expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/04_auth.png');
 
@@ -349,6 +333,10 @@ void main() {
     expect(find.textContaining('آیکون پویا'), findsNothing);
     await _captureBoundary(tester, rootKey, '../.visual_checks/09_profile.png');
 
+    final coach = tester.element(find.byType(PolandApp)).read<CoachController>();
+    coach.quotaStatus = const CoachQuotaStatus(tier: 'pro');
+    ctrl.syncPaidAccount(ctrl.activeAccountKey);
+    await tester.pump();
     // Switch directly to Chat via the Chat orb beside Profile (1 single tap!)
     await tester.tap(find.byKey(const Key('expandable_tab_chat_orb')));
     await tester.pump();
@@ -359,16 +347,16 @@ void main() {
     // Verify BYOK API settings are completely removed and managed daily quota is displayed
     expect(find.text('تنظیمات API و مدل'), findsNothing);
     expect(find.textContaining('کلید API اختصاصی'), findsNothing);
-    expect(find.textContaining('سهمیه امروز: 10 از 10 پیام'), findsOneWidget);
+    expect(find.textContaining('گفتگوی نامحدود'), findsOneWidget);
 
     await tester.tap(find.textContaining('شروع گفتگوی جدید'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('تحلیل عمیق‌تر: خاموش'), findsOneWidget);
-    await tester.tap(find.text('تحلیل عمیق‌تر: خاموش'));
+    expect(find.text('تحلیل عمیق'), findsOneWidget);
+    await tester.tap(find.text('تحلیل عمیق'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('تحلیل عمیق‌تر: روشن'), findsOneWidget);
+    expect(find.text('تحلیل عمیق روشن'), findsOneWidget);
     await _captureBoundary(tester, rootKey, '../.visual_checks/12_coach_chat.png');
 
     // Open Curriculum Context Sidebar -> verify Select All units + inline Unit 1 lessons tree

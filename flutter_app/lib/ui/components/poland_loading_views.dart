@@ -5,7 +5,6 @@ import '../../data/models/models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../../system/audio_pack_downloader.dart';
 import '../theme/poland_colors.dart';
-import '../theme/poland_theme.dart';
 import 'animated_poland_panda.dart';
 import 'tactile_components.dart';
 
@@ -53,7 +52,17 @@ class _LtrLinearProgressBarState extends State<LtrLinearProgressBar>
     _shimmerCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _shimmerCtrl.value = 0.5;
+    } else if (!_shimmerCtrl.isAnimating) {
+      _shimmerCtrl.repeat();
+    }
   }
 
   @override
@@ -224,7 +233,17 @@ class _PolandSectionLoadingViewState extends State<PolandSectionLoadingView>
   late final AnimationController _pulseCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2000),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulseCtrl.value = 0.5;
+    } else if (!_pulseCtrl.isAnimating) {
+      _pulseCtrl.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -320,10 +339,20 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
   late final AnimationController _waveCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
-  )..repeat();
+  );
 
   Timer? _autoDismissTimer;
   bool _scheduledDismiss = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveCtrl.value = 0.5;
+    } else if (!_waveCtrl.isAnimating) {
+      _waveCtrl.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -388,7 +417,7 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                 phaseIcon = Icons.play_circle_filled_rounded;
                 phaseAccent = PolandColors.duoGreen;
               case PackDownloadPhase.downloading:
-                phaseLabelFa = 'در حال دانلود بسته صوتی...';
+                phaseLabelFa = (pack?.imageCount ?? 0) > 0 ? 'مرحلهٔ ۲ از ۲ · تصاویر' : 'مرحلهٔ ۱ از ۲ · صداها';
                 phaseIcon = Icons.downloading_rounded;
                 phaseAccent = PolandColors.duoSkyBlue;
               case PackDownloadPhase.unpacking:
@@ -396,7 +425,7 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                 phaseIcon = Icons.inventory_2_rounded;
                 phaseAccent = PolandColors.duoGreen;
               case PackDownloadPhase.complete:
-                phaseLabelFa = 'بسته صوتی سطح ${level.badge} آماده شد!';
+                phaseLabelFa = 'بستهٔ صدا و تصویر سطح ${level.badge} آماده شد!';
                 phaseIcon = Icons.check_circle_rounded;
                 phaseAccent = PolandColors.duoGreen;
               case PackDownloadPhase.paused:
@@ -409,13 +438,15 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                 phaseIcon = Icons.wifi_off_rounded;
                 phaseAccent = PolandColors.heartRuby;
               case PackDownloadPhase.idle:
-                phaseLabelFa = 'آماده‌سازی بسته صوتی...';
+                phaseLabelFa = 'آماده‌سازی بستهٔ صدا و تصویر...';
                 phaseIcon = Icons.cloud_download_rounded;
                 phaseAccent = PolandColors.duoSkyBlue;
             }
 
             final String sizeSummaryFa;
-            if (pack != null && pack.totalPackBytes > 0) {
+            if (pack != null && pack.imageCount > 0) {
+              sizeSummaryFa = '${toPersianDigits(pack.savedImages)} از ${toPersianDigits(pack.imageCount)} تصویر';
+            } else if (pack != null && pack.totalPackBytes > 0) {
               final dl = toPersianDigits(LevelPackProgress.formatBytesFa(pack.downloadedBytes))
                   .replaceAll('.', '٫');
               final tot = toPersianDigits(LevelPackProgress.formatBytesFa(pack.totalPackBytes))
@@ -537,10 +568,10 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                       // Heading with Language + Active CEFR Level
                       Text(
                         isComplete
-                            ? 'صدای ${course.nameFa} • سطح ${level.badge} آماده شد!'
+                            ? 'صدا و تصویر ${course.nameFa} • سطح ${level.badge} آماده شد!'
                             : (hasError
                                 ? 'توقف دانلود بسته ${course.nameFa} • سطح ${level.badge}'
-                                : 'بسته صوتی ${course.nameFa} • سطح ${level.badge}'),
+                                : 'بستهٔ صدا و تصویر ${course.nameFa} • سطح ${level.badge}'),
                         textAlign: TextAlign.center,
                         style: context.tt.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
@@ -687,7 +718,7 @@ class _LanguagePackDownloadScreenState extends State<LanguagePackDownloadScreen>
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'کل صداهای این سطح به‌صورت یک فایل یکپارچه و قابل ادامه دانلود می‌شود؛ حتی اگر اینترنت قطع شود یا از برنامه خارج شوی، دفعه بعد دقیقاً از ادامه دانلود می‌شود.',
+                        'بعد از صداها، تصاویر همین سطح ذخیره می‌شوند. تصاویر مشترک فقط یک بار دانلود می‌شوند.',
                         textAlign: TextAlign.center,
                         style: context.tt.bodySmall?.copyWith(
                           color: context.cs.onSurfaceVariant,

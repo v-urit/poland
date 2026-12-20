@@ -1,3 +1,13 @@
+import 'dart:typed_data';
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:poland/system/art_index.dart';
+import 'package:poland/system/audio_cache_stub.dart' as memory;
+import 'package:poland/system/audio_pack_downloader.dart';
+import 'package:poland/system/level_art_pack.dart';
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -20,10 +30,13 @@ import 'package:poland/ui/screens/lesson_screen.dart';
 import 'package:poland/ui/theme/poland_theme.dart';
 import 'package:poland/viewmodel/poland_controller.dart';
 
+import 'support/visual_fonts.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    await loadVisualFonts();
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
     SharedPreferences.setMockInitialValues({});
@@ -33,6 +46,19 @@ void main() {
   });
 
   group('VisualConceptCatalog across all 9 languages', () {
+    test('The example sense wins over homographs in the gloss', () {
+      VisualConceptId? art(String w, String m) =>
+          VisualConceptCatalog.match(targetText: w, meaningFa: m);
+      expect(art('لَحْظة', 'لحظه، دم'), isNull);
+      expect(art('secret', 'راز، سرّ'), isNull);
+      expect(art('plan', 'برنامه، نقشه'), isNull);
+      expect(art('palm', 'درخت نخل، کف دست'), VisualConceptId.u1f334);
+      expect(art('sello', 'مُهر، تمبر'), VisualConceptId.officeStamp);
+      expect(art('cajero', 'دستگاه خودپرداز، صندوقدار'), VisualConceptId.cashMachine);
+      expect(art('piqûre', 'آمپول، نیش حشره'), VisualConceptId.mosquitoBiteSpot);
+      expect(art('cabine', 'اتاق پرو، کابین'), VisualConceptId.fittingRoom);
+    });
+
     test('Maps concrete physical objects in all 9 languages + Persian and skips abstract words', () {
       const concreteSamples = <(String target, String fa, VisualConceptId expected)>[
         ('coffee', 'قهوه', VisualConceptId.coffee),
@@ -77,6 +103,161 @@ void main() {
       }
     });
 
+    test('Shared artwork resolves across courses and keeps distinct nouns separate', () {
+      expect(VisualConceptCatalog.match(meaningFa: 'پرستار'), VisualConceptId.nurse);
+      for (final word in ['nurse', 'enfermera', 'Krankenschwester', 'infirmière', 'hemşire', 'ممرضة', 'медсестра', '护士', 'բուժքույր']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.nurse, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'مهندس'), VisualConceptId.engineer);
+      for (final word in ['engineer', 'ingeniero', 'Ingenieur', 'ingénieur', 'mühendis', 'مهندس', 'инженер', '工程师', 'ինժեներ']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.engineer, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'فلفل دلمه‌ای'), VisualConceptId.bellPepper);
+      for (final word in ['bell pepper', 'pimiento morrón', 'Paprikaschote', 'poivron', 'dolmalık biber', 'فلفل حلو', 'болгарский перец', '甜椒', 'քաղցր պղպեղ']) {
+        expect(VisualConceptCatalog.match(targetText: word), VisualConceptId.bellPepper, reason: word);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'مترو'), VisualConceptId.u1f687);
+      expect(VisualConceptCatalog.match(targetText: 'subway'), VisualConceptId.u1f687);
+      expect(VisualConceptCatalog.match(meaningFa: 'قطار'), VisualConceptId.train);
+      expect(VisualConceptCatalog.match(targetText: 'garlic', meaningFa: 'سیر'), VisualConceptId.u1f9c4);
+      expect(VisualConceptCatalog.match(targetText: 'full', meaningFa: 'سیر'), isNull);
+    });
+
+    test('New illustrations match complete glosses across all courses', () {
+      for (final id in VisualConceptId.values.skip(496)) {
+        expect(VisualConceptCatalog.match(meaningFa: id.defaultLabelFa), id, reason: id.name);
+      }
+      for (final word in ['kitchen', 'cocina', 'cuisine', 'Küche', 'مَطْبَخ', 'кухня', 'mutfak', '厨房', 'խոհանոց']) {
+        expect(VisualConceptCatalog.match(targetText: word, meaningFa: 'آشپزخانه'), VisualConceptId.kitchen);
+      }
+      expect(VisualConceptCatalog.match(meaningFa: 'شیر آب'), VisualConceptId.tap);
+      expect(VisualConceptCatalog.match(meaningFa: 'دندان‌پزشک'), VisualConceptId.dentist);
+      expect(VisualConceptCatalog.match(meaningFa: 'ماشین لباس‌شویی'), VisualConceptId.washer);
+      expect(VisualConceptCatalog.match(meaningFa: 'برنامه خرید کردن'), isNull);
+    });
+
+    test('Additional illustrated words resolve from the shared Persian gloss', () {
+      for (final id in VisualConceptId.values.skip(560)) {
+        expect(VisualConceptCatalog.match(meaningFa: id.defaultLabelFa), id);
+      }
+    });
+
+    test('Distinguish a road turn from a screw and reuse synonyms', () {
+      expect(VisualConceptCatalog.match(targetText: 'поворот', meaningFa: 'پیچ، گردش'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'vida', meaningFa: 'پیچ'), VisualConceptId.cardScrew);
+      expect(VisualConceptCatalog.match(meaningFa: 'دکه'), VisualConceptId.lexNewsstand);
+    });
+
+    test('Match distinct A1 places and household items across languages', () {
+      for (final item in {
+        'داروخانه': VisualConceptId.medicineShop,
+        'بیمارستان': VisualConceptId.hospital,
+        'درمانگاه': VisualConceptId.vocabClinic,
+        'کافه': VisualConceptId.coffeeShop,
+        'رستوران': VisualConceptId.restaurant,
+        'لیوان': VisualConceptId.waterGlass,
+        'فنجان': VisualConceptId.cup,
+        'صبحانه': VisualConceptId.breakfastTray,
+        'سوپرمارکت': VisualConceptId.u1f3ea,
+      }.entries) {
+        expect(VisualConceptCatalog.match(meaningFa: item.key), item.value);
+      }
+    });
+
+    test('Reviewed vocabulary distinguishes words with identical Persian glosses', () {
+      expect(VisualConceptCatalog.match(targetText: 'comb', meaningFa: 'شانه'), VisualConceptId.hairComb);
+      expect(VisualConceptCatalog.match(targetText: 'мышь', meaningFa: 'موس رایانه / موش'), VisualConceptId.u1f5b1);
+      expect(VisualConceptCatalog.match(targetText: 'قَمَر', meaningFa: 'ماه'), VisualConceptId.moon);
+      expect(VisualConceptCatalog.match(targetText: 'month', meaningFa: 'ماه'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'bar', meaningFa: 'بار، کافه‌رستوران'), VisualConceptId.barCounter);
+      expect(VisualConceptCatalog.match(targetText: 'vez', meaningFa: 'بار، دفعه'), isNull);
+    });
+
+    test('Every HD image has a distinct content address', () {
+      expect(artIndex.keys.toSet(), VisualConceptId.values.toSet());
+      expect(artIndex.values.map((item) => item.$1).toSet().length, artIndex.length);
+    });
+
+    test('Image packs skip shared assets, recover corruption and respect pause', () async {
+      final cache = memory.AudioFileCache();
+      const id = VisualConceptId.reading;
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      final digest = sha256.convert(bytes).toString();
+      var requests = 0;
+      final client = MockClient((req) async {
+        requests++;
+        expect(req.url.path, '/art/v1/$digest');
+        return http.Response.bytes(requests == 1 ? [1, 2, 4] : bytes, 200);
+      });
+      final pack = LevelArtPack(cache, client, index: {id: (digest, bytes.length)});
+      Future<void> run(PackDownloadCancelToken token) =>
+          pack.download('https://example.org/', {id}, token, (_, __) {});
+      await run(PackDownloadCancelToken()..cancel());
+      expect(requests, 0);
+      await expectLater(run(PackDownloadCancelToken()), throwsStateError);
+      expect(await pack.read(id), isNull);
+      await Future.wait([run(PackDownloadCancelToken()), run(PackDownloadCancelToken())]);
+      expect(await pack.ready({id}), isTrue);
+      await run(PackDownloadCancelToken());
+      expect(requests, 2);
+      await cache.writeBytes('art', digest, Uint8List(3), ext: 'webp');
+      await run(PackDownloadCancelToken());
+      expect(requests, 3);
+      expect(await pack.read(id), bytes);
+      await cache.clearAll();
+      expect(await pack.ready({id}), isFalse);
+      client.close();
+    });
+
+    test('Every concept has one unique cell in a decodable atlas', () async {
+      final cells = VectorObjectArt.artwork;
+      expect(cells.keys.toSet(), VisualConceptId.values.toSet());
+      expect(cells.values.toSet(), List.generate(1364, (i) => i).toSet());
+      final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
+      expect(paths, hasLength(22));
+      for (final path in paths) {
+        final bytes = await rootBundle.load(path);
+        final codec = await ui.instantiateImageCodec(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+        final image = (await codec.getNextFrame()).image;
+        final featured = path.endsWith('vocabulary.webp');
+        expect(image.width, 640);
+        expect(image.height, featured ? 480 : 640);
+        image.dispose();
+        codec.dispose();
+      }
+    });
+
+    testWidgets('Every page renders from its first through last cell', (tester) async {
+      final cells = VectorObjectArt.artwork;
+      final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
+      for (final path in paths) {
+        final ids = cells.keys.where((id) => VectorObjectArt.assetFor(cells[id]!) == path);
+        await tester.pumpWidget(MaterialApp(home: Scaffold(body: Wrap(children: [
+          for (final id in ids) VectorObjectArt(concept: id, size: 44),
+        ]))));
+        await tester.pumpAndSettle();
+        expect(find.byType(Image), findsNWidgets(ids.length));
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    test('Pictograms use the complete meaning and avoid cross-language false positives', () {
+      expect(VisualConceptCatalog.match(targetText: 'the', meaningFa: 'حرف تعریف'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'in', meaningFa: 'در'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'lion', meaningFa: 'شیر')?.symbol, '🦁');
+      expect(VisualConceptCatalog.match(targetText: 'milk', meaningFa: 'شیر'), VisualConceptId.milk);
+      for (final target in ['elephant','Elefant','éléphant','elefante','fil','слон','فيل','大象','փիղ']) {
+        expect(VisualConceptCatalog.match(targetText: target, meaningFa: 'فیل')?.symbol, '🐘');
+      }
+      for (final concept in VisualConceptId.values) {
+        expect(VisualConceptCatalog.fromKey(concept.name), concept);
+        final choices = VisualConceptCatalog.distractorConceptsFor(correct: concept);
+        expect({...choices, concept}.length, 4);
+      }
+    });
+
     test('FillBlank matcher resolves visual concept from sentence context', () {
       final found = VisualConceptCatalog.matchForBlank(
         correctAnswer: 'Kaffee',
@@ -103,6 +284,10 @@ void main() {
       final zhTokens = WordHintResolver.tokenize('茶还是咖啡？', courseId: 'zh');
       expect(zhTokens.any((t) => t.display == '茶' && t.hasHint), isTrue);
       expect(zhTokens.any((t) => t.display == '咖啡' && t.hasHint), isTrue);
+      expect(zhTokens.last.display, '？');
+      expect(zhTokens.last.hasHint, isFalse);
+      final mixed = WordHintResolver.tokenize('茶！ 咖啡🍵', courseId: 'zh');
+      expect(mixed.map((t) => t.display), ['茶', '！', ' ', '咖啡', '🍵']);
     });
   });
 
@@ -196,22 +381,53 @@ void main() {
       }
     });
 
+    test('Ora stays on topic and gives a meaningful target-language reply', () {
+      final cafe = LessonRoundEngine.contextChat(
+        id: 'coffee', courseId: 'de', seed: 1,
+        lines: const [('Kaffee', 'قهوه'), ('Tee', 'چای')],
+      );
+      expect(cafe.speakerLineTarget, 'Tee oder Kaffee?');
+      expect(cafe.correctAnswer, 'Tee, bitte!');
+      final school = LessonRoundEngine.contextChat(
+        id: 'school', courseId: 'de', seed: 0,
+        lines: const [('Ich lese ein Buch.', 'کتابی می‌خوانم.'), ('Ich schreibe.', 'می‌نویسم.')],
+      );
+      expect(school.speakerLineFa, contains('کتابی'));
+      expect(school.correctAnswer, 'Ich lese ein Buch.');
+      expect(school.options.toSet(), hasLength(2));
+    });
+
     test('DynamicSessionEngine injects ImageSelect, ChatComplete, and isPreviousMistake reviews cleanly', () {
-      const pool = [
-        CefrVocabEntry(word: 'coffee', meaningFa: 'قهوه', topicId: 'food', exampleTarget: 'Coffee with milk, please.', exampleFa: 'قهوه با شیر، لطفاً.'),
-        CefrVocabEntry(word: 'tea', meaningFa: 'چای', topicId: 'food', exampleTarget: 'Tea or coffee?', exampleFa: 'چای یا قهوه؟'),
-        CefrVocabEntry(word: 'water', meaningFa: 'آب', topicId: 'food', exampleTarget: 'I want cold water.', exampleFa: 'آب سرد می‌خواهم.'),
-        CefrVocabEntry(word: 'milk', meaningFa: 'شیر', topicId: 'food', exampleTarget: 'Milk and sugar.', exampleFa: 'شیر و شکر.'),
-        CefrVocabEntry(word: 'sugar', meaningFa: 'شکر', topicId: 'food', exampleTarget: 'Tea with sugar.', exampleFa: 'چای با شکر.'),
-        CefrVocabEntry(word: 'bread', meaningFa: 'نان', topicId: 'food', exampleTarget: 'Fresh warm bread.', exampleFa: 'نان گرم تازه.'),
-        CefrVocabEntry(word: 'apple', meaningFa: 'سیب', topicId: 'food', exampleTarget: 'A red apple.', exampleFa: 'یک سیب قرمز.'),
-        CefrVocabEntry(word: 'book', meaningFa: 'کتاب', topicId: 'school', exampleTarget: 'Read a good book.', exampleFa: 'یک کتاب خوب بخوان.'),
+      CefrVocabEntry entry(String word, String meaning, String example, String translation) =>
+          CefrVocabEntry(
+            id: 'en_a1_$word',
+            word: word,
+            courseId: 'en',
+            levelCode: 'a1',
+            meaningFa: meaning,
+            posFa: 'اسم',
+            topicFa: word == 'book' ? 'مدرسه' : 'خوراکی‌ها',
+            pronunciationFa: '',
+            exampleTarget: example,
+            exampleFa: translation,
+          );
+      final pool = [
+        entry('coffee', 'قهوه', 'Coffee with milk, please.', 'قهوه با شیر، لطفاً.'),
+        entry('tea', 'چای', 'Tea or coffee?', 'چای یا قهوه؟'),
+        entry('water', 'آب', 'I want cold water.', 'آب سرد می‌خواهم.'),
+        entry('milk', 'شیر', 'Milk and sugar.', 'شیر و شکر.'),
+        entry('sugar', 'شکر', 'Tea with sugar.', 'چای با شکر.'),
+        entry('bread', 'نان', 'Fresh warm bread.', 'نان گرم تازه.'),
+        entry('apple', 'سیب', 'A red apple.', 'یک سیب قرمز.'),
+        entry('book', 'کتاب', 'Read a good book.', 'یک کتاب خوب بخوان.'),
       ];
       const lesson = LessonItem(
         id: 'dyn_en_u1_l1',
         unitId: 'dyn_en_u1',
         titleFa: 'کافه و نوشیدنی',
-        xpReward: 15,
+        orderIndex: 1,
+        topicFa: 'خوراکی‌ها',
+        iconType: LessonIconType.book,
         exercises: [],
         isDynamicVocab: true,
         cefrLevelCode: 'a1',
@@ -239,6 +455,8 @@ void main() {
         weakCandidates: weak,
       );
 
+      expect(r1.whereType<VocabIntroExercise>().every((e) =>
+          e.exampleTarget.isNotEmpty && e.exampleFa.isNotEmpty), isTrue);
       expect(r1.length, inInclusiveRange(12, 16));
       expect(r1.whereType<ImageSelectExercise>().length, 1);
       expect(r1.whereType<MultipleChoiceExercise>().any((m) => m.isPreviousMistake), isTrue);
@@ -248,6 +466,24 @@ void main() {
   });
 
   group('UI widget checks: TappableGlossText, ImageSelect, ChatComplete, So-Close Banner', () {
+    test('Speech retries do not lose hearts or complete the exercise', () async {
+      final ctrl = PolandController();
+      await ctrl.init();
+      final hearts = ctrl.profile.hearts;
+      ctrl.activeSession = const ActiveLessonSession(
+        titleFa: 'تمرین', subtitleFa: '', courseId: 'ru', ttsLanguageTag: 'ru-RU',
+        exercises: [SpeakingExercise(id: 'voice', promptFa: 'تکرار کن', targetText: 'Я хочу чая',
+            meaningFa: 'چای می‌خواهم', grammarTipFa: '')],
+      );
+      for (final text in ['', 'hello', 'Я хочу', 'Я хочу кофе']) {
+        expect(ctrl.speechRetryHint(text), isNotNull);
+        expect(ctrl.profile.hearts, hearts);
+        expect(ctrl.activeSession!.feedback, isNull);
+      }
+      expect(ctrl.speechRetryHint('Я хочу чая.'), isNull);
+      ctrl.dispose();
+    });
+
     testWidgets('TappableGlossText opens floating Persian gloss popover when tapped', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -295,11 +531,11 @@ void main() {
       const chatEx = ChatCompleteExercise(
         id: 'ui_chat_1',
         promptFa: 'گفت‌وگو رو کامل کن',
-        speakerLineTarget: 'Tee oder Kaffee?',
+        speakerLineTarget: 'Tea or coffee?',
         speakerLineFa: 'چای یا قهوه؟',
-        options: ['Tee, bitte!', 'Hallo!'],
-        correctAnswer: 'Tee, bitte!',
-        grammarTipFa: 'bitte یعنی لطفاً',
+        options: ['Tea, please!', 'Hello!'],
+        correctAnswer: 'Tea, please!',
+        grammarTipFa: 'please یعنی لطفاً',
         speakerAvatarSeed: 2,
       );
 
@@ -321,14 +557,18 @@ void main() {
         exercises: [imgEx, chatEx, wbEx],
       );
 
+      final lessonKey = GlobalKey();
       await tester.pumpWidget(
         ChangeNotifierProvider<PolandController>.value(
           value: ctrl,
           child: MaterialApp(
             theme: PolandTheme.light(),
-            home: const Directionality(
-              textDirection: TextDirection.rtl,
-              child: LessonScreen(),
+            home: RepaintBoundary(
+              key: lessonKey,
+              child: const Directionality(
+                textDirection: TextDirection.rtl,
+                child: LessonScreen(),
+              ),
             ),
           ),
         ),
@@ -338,8 +578,15 @@ void main() {
       // 1. ImageSelectExercise shows 4 VectorObjectArt illustrations
       expect(find.byType(VectorObjectArt), findsNWidgets(4));
 
+      await tester.pump(const Duration(milliseconds: 320));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_image.png');
+
       // Advance to ChatCompleteExercise
-      await ctrl.submitAnswer('coffee');
+      await tester.tap(find.byKey(const ValueKey('image-coffee')));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
       await tester.pump();
       expect(find.text('ادامه'), findsOneWidget);
       await ctrl.advanceExercise();
@@ -347,25 +594,46 @@ void main() {
 
       // 2. ChatCompleteExercise shows speaker bubble and reply options
       expect(find.text('گفت‌وگو رو کامل کن'), findsOneWidget);
-      expect(find.text('Tee, bitte!'), findsOneWidget);
-      expect(find.text('Hallo!'), findsOneWidget);
+      expect(find.text('Tea, please!'), findsOneWidget);
+      expect(find.text('Hello!'), findsOneWidget);
 
       // Advance to WordBankExercise with isPreviousMistake + So-Close trigger
-      await ctrl.submitAnswer('Tee, bitte!');
+      await tester.pump(const Duration(milliseconds: 260));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_dialogue.png');
+      await tester.tap(find.text('Tea, please!'));
+      await tester.pump();
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
       await tester.pump();
       await ctrl.advanceExercise();
       await tester.pump();
 
       expect(find.text('اشتباه قبلی'), findsOneWidget);
-      await ctrl.submitAnswer('Tea coffee');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Tea'));
+      await tester.pump();
+      await tester.tap(find.text('coffee'));
+      await tester.pump();
+      await tester.tap(find.text('بررسی پاسخ'));
       await tester.pump();
 
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsOneWidget);
       expect(find.text('تلاش دوباره'), findsOneWidget);
 
+      await tester.pump(const Duration(milliseconds: 320));
+      await captureVisual(tester, lessonKey, '../.visual_checks/lesson_retry.png');
       await tester.tap(find.text('تلاش دوباره'));
       await tester.pump();
       expect(find.text('نزدیک بود! دوباره امتحان کن'), findsNothing);
+      // The selected words survive the retry. Move coffee after the missing "or".
+      for (final word in ['coffee', 'or', 'coffee']) {
+        await tester.tap(find.text(word));
+        await tester.pump();
+      }
+      await tester.tap(find.text('بررسی پاسخ'));
+      await tester.pump();
+      expect(ctrl.activeSession!.feedback!.isCorrect, isTrue);
     });
   });
 }

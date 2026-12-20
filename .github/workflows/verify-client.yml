@@ -1,0 +1,118 @@
+name: Verify Mestra client
+on:
+  pull_request:
+    paths:
+      - "flutter_app/**"
+      - "scripts/verify_mestra_release.test.mjs"
+      - ".github/workflows/**"
+      - "package.json"
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      save_previews:
+        description: "Save five synthetic screenshots for visual review"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-client-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            flutter_app
+            backend
+            scripts
+            .github
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check preview services and release contracts
+        run: node --test flutter_app/*.test.mjs scripts/verify_mestra_release.test.mjs
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+          cache: true
+      - name: Install Flutter packages
+        working-directory: flutter_app
+        run: flutter pub get
+      - name: Analyze Flutter code
+        working-directory: flutter_app
+        run: flutter analyze --no-fatal-infos
+      - name: Run Flutter regression tests
+        if: ${{ !cancelled() }}
+        working-directory: flutter_app
+        run: |
+          flutter test --reporter expanded --concurrency=2 \
+            test/mestra_regression_test.dart test/duolingo_pedagogy_upgrade_test.dart \
+            test/phone_otp_auth_test.dart test/myket_review_card_test.dart \
+            test/streak_system_test.dart test/quests_and_summary_test.dart test/league_cups_test.dart \
+            test/gem_economy_test.dart test/golden_node_and_review_test.dart \
+            test/expandable_liquid_tab_bar_test.dart test/ora_kinematics_and_motion_test.dart \
+            test/answer_grader_test.dart test/duolingo_architecture_test.dart \
+            test/learn_path_widget_test.dart test/path_jump_anchor_test.dart \
+            test/coach_conversation_language_test.dart test/coach_managed_kaya_test.dart \
+            test/golden_victory_responsive_test.dart test/ora_path_choreographer_test.dart
+      - name: Verify the five synthetic UI previews
+        if: ${{ !cancelled() }}
+        run: |
+          for name in r4_auth_phone_entry_dark r4_auth_otp_verify_dark lesson_image lesson_dialogue lesson_retry; do
+            test -s ".visual_checks/$name.png"
+            file ".visual_checks/$name.png"
+          done
+      - name: Save synthetic UI previews
+        if: ${{ inputs.save_previews == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mestra-ui
+          include-hidden-files: true
+          retention-days: 3
+          path: |
+            .visual_checks/r4_auth_phone_entry_dark.png
+            .visual_checks/r4_auth_otp_verify_dark.png
+            .visual_checks/lesson_image.png
+            .visual_checks/lesson_dialogue.png
+            .visual_checks/lesson_retry.png
+      - name: Compile Flutter web and verify the preview bundle
+        if: ${{ !cancelled() }}
+        working-directory: flutter_app
+        run: |
+          flutter build web --release --no-web-resources-cdn
+          node web_bundle.mjs
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: flutter_app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+          cache: true
+      - name: Build Android and reject bundled speech models or custom ASR libraries
+        working-directory: flutter_app
+        run: |
+          flutter build apk --debug
+          unzip -Z1 build/app/outputs/flutter-apk/app-debug.apk > build/standard-files.txt
+          if grep -Ei 'lib[^/]*asr[^/]*[.]so|[.]tzf([.]gz)?$|silero_vad|assets/tiny/' build/standard-files.txt; then exit 1; fi

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/models/models.dart';
@@ -163,6 +162,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
   _AccessoryFocus _focus = _AccessoryFocus.collapsed;
   bool _themeMenuOpen = false;
+  bool _reduceMotion = false;
   int _highlightedMenuRow = -1;
   int _lastPrimaryTabIndex = 0;
 
@@ -189,6 +189,17 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
       value: _focus == _AccessoryFocus.profile ? 1.0 : 0.0,
     );
     _menuCtrl = AnimationController.unbounded(vsync: this, value: 0.0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _expansionCtrl.value = _isCollapsed ? 0.0 : 1.0;
+      _focusCtrl.value = _focus == _AccessoryFocus.profile ? 1.0 : 0.0;
+      _menuCtrl.value = _themeMenuOpen ? 1.0 : 0.0;
+    }
   }
 
   @override
@@ -233,7 +244,12 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
     double target,
     SpringDescription spring,
   ) {
-    final sim = SpringSimulation(spring, ctrl.value, target, 0.0);
+    if (_reduceMotion || (ctrl.value - target).abs() < 0.001) {
+      ctrl.value = target;
+      return;
+    }
+    // Preserve velocity when reversing an in-flight transition.
+    final sim = ScrollSpringSimulation(spring, ctrl.value, target, ctrl.velocity);
     ctrl.animateWith(sim);
   }
 
@@ -362,8 +378,10 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final hasCustomPhoto = widget.avatarUrl.trim().isNotEmpty;
 
+    final safeWidth = mq.size.width - mq.padding.horizontal;
+    final inset = ((safeWidth - 304) / 2).clamp(0.0, ExpandableBarLayout.horizontalInset);
     final layout = ExpandableBarLayout.resolve(
-      screenWidth: mq.size.width,
+      screenWidth: safeWidth,
       bottomInset: mq.padding.bottom,
     );
 
@@ -381,7 +399,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
               behavior: HitTestBehavior.translucent,
               onTap: _closeMenu,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: _reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
                 color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.10),
               ),
             ),
@@ -389,10 +407,12 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
         // Centered floating Liquid Glass stage at the bottom of the viewport
         Positioned(
-          left: ExpandableBarLayout.horizontalInset,
-          right: ExpandableBarLayout.horizontalInset,
+          left: mq.padding.left + inset,
+          right: mq.padding.right + inset,
           bottom: layout.bottomOffset,
-          child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
             child: SizedBox(
               width: layout.rowWidth,
               height: ExpandableBarLayout.barHeight + 240,
@@ -425,7 +445,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                   )!;
 
                   // Chat Orb <-> Expanded Chat Glass Pill
-                  final chatExpandedStart =
+                  const chatExpandedStart =
                       ExpandableBarLayout.barHeight + ExpandableBarLayout.barGap;
                   final chatExpandedWidth = lerpDouble(
                     layout.pillWidth,
@@ -469,8 +489,14 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
                   final stripOpacity = (1.0 - exp * 1.5).clamp(0.0, 1.0);
                   final collapsedIconOpacity = ((exp - 0.35) / 0.65).clamp(0.0, 1.0);
-                  final chatDetailOpacity = (exp * (1.0 - focus)).clamp(0.0, 1.0);
-                  final profDetailOpacity = (exp * focus).clamp(0.0, 1.0);
+                  // Spring progress can reverse mid-frame. Only mount details
+                  // once the actual segment fits its avatar, text and action.
+                  const detailStart = ExpandableBarLayout.segmentInset +
+                      ExpandableBarLayout.avatarSize + ExpandableBarLayout.detailGap;
+                  double reveal(double width, double reserved) =>
+                      ((width - detailStart - reserved) / 36).clamp(0.0, 1.0);
+                  final chatDetailOpacity = reveal(chatWidth, 12);
+                  final profDetailOpacity = reveal(profWidth, 8 + 6 + 40);
                   final presenceDotScale = (1.0 - profDetailOpacity).clamp(0.0, 1.0);
 
                   double toLeft(double start, double width) =>
@@ -615,9 +641,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                                 if (chatDetailOpacity > 0.02)
                                   Positioned.directional(
                                     textDirection: Directionality.of(context),
-                                    start: ExpandableBarLayout.segmentInset +
-                                        ExpandableBarLayout.avatarSize +
-                                        ExpandableBarLayout.detailGap,
+                                    start: detailStart,
                                     end: 12,
                                     top: 0,
                                     bottom: 0,
@@ -725,9 +749,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                                 if (profDetailOpacity > 0.02)
                                   Positioned.directional(
                                     textDirection: Directionality.of(context),
-                                    start: ExpandableBarLayout.segmentInset +
-                                        ExpandableBarLayout.avatarSize +
-                                        ExpandableBarLayout.detailGap,
+                                    start: detailStart,
                                     end: 8,
                                     top: 0,
                                     bottom: 0,
@@ -894,6 +916,21 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
   }
 }
 
+/// Android uses the existing tinted panel without sampling the page behind
+/// it. This avoids reading stale frames during rapid tab switches.
+class _NavigationSurface extends StatelessWidget {
+  final ImageFilter filter;
+  final Widget child;
+
+  const _NavigationSurface({required this.filter, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).platform == TargetPlatform.android) return child;
+    return BackdropFilter(filter: filter, child: child);
+  }
+}
+
 class _LiquidGlassSurface extends StatelessWidget {
   final double radius;
   final bool visible;
@@ -933,7 +970,7 @@ class _LiquidGlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
-        child: BackdropFilter(
+        child: _NavigationSurface(
           filter: ImageFilter.blur(
             sigmaX: 22.0 * effectiveOpacity,
             sigmaY: 22.0 * effectiveOpacity,
@@ -1209,7 +1246,7 @@ class _FloatingThemeMenu extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
+        child: _NavigationSurface(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
             padding: const EdgeInsets.all(ExpandableBarLayout.menuPadding),

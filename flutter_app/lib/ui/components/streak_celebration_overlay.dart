@@ -170,144 +170,159 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Material(
-        color: bgColor,
-        child: SafeArea(
-          child: GestureDetector(
-            key: const Key('streak_ignite_gesture_area'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _ignited ? null : _triggerIgnition,
-            onVerticalDragUpdate: _ignited
-                ? null
-                : (details) {
-                    if (details.delta.dy < 0) {
-                      setState(() {
-                        _dragUpProgress =
-                            (_dragUpProgress + (-details.delta.dy / 130.0)).clamp(0.0, 1.0);
-                      });
-                      if (_dragUpProgress >= 0.42) {
-                        _triggerIgnition();
+      child: SizedBox.expand(
+        key: const Key('streak_viewport'),
+        child: Material(
+          color: bgColor,
+          child: SafeArea(
+            child: GestureDetector(
+              key: const Key('streak_ignite_gesture_area'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _ignited ? null : _triggerIgnition,
+              onVerticalDragUpdate: _ignited
+                  ? null
+                  : (details) {
+                      if (details.delta.dy < 0) {
+                        setState(() {
+                          _dragUpProgress =
+                              (_dragUpProgress + (-details.delta.dy / 130.0)).clamp(0.0, 1.0);
+                        });
+                        if (_dragUpProgress >= 0.42) {
+                          _triggerIgnition();
+                        }
+                      } else if (details.delta.dy > 0) {
+                        setState(() {
+                          _dragUpProgress =
+                              (_dragUpProgress - (details.delta.dy / 180.0)).clamp(0.0, 1.0);
+                        });
                       }
-                    } else if (details.delta.dy > 0) {
-                      setState(() {
-                        _dragUpProgress =
-                            (_dragUpProgress - (details.delta.dy / 180.0)).clamp(0.0, 1.0);
-                      });
-                    }
-                  },
-            onVerticalDragEnd: _ignited
-                ? null
-                : (details) {
-                    if ((details.primaryVelocity ?? 0) < -140 || _dragUpProgress > 0.28) {
-                      _triggerIgnition();
-                    } else {
-                      setState(() => _dragUpProgress = 0.0);
-                    }
-                  },
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_ambientCtrl, _timelineCtrl]),
-              builder: (context, _) {
-                final t = _timelineCtrl.value;
-                final flicker = Curves.easeInOut.transform(_ambientCtrl.value);
+                    },
+              onVerticalDragEnd: _ignited
+                  ? null
+                  : (details) {
+                      if ((details.primaryVelocity ?? 0) < -140 || _dragUpProgress > 0.28) {
+                        _triggerIgnition();
+                      } else {
+                        setState(() => _dragUpProgress = 0.0);
+                      }
+                    },
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_ambientCtrl, _timelineCtrl]),
+                builder: (context, _) {
+                  final t = _timelineCtrl.value;
+                  final flicker = Curves.easeInOut.transform(_ambientCtrl.value);
 
-                // Staged progress values matching the 5-beat video choreography
-                final burstT = _interval(t, 0.00, 0.28);
-                final flameFormT = _interval(t, 0.26, 0.44);
-                final counterFlip = t >= 0.30;
-                final counterFadeT = _interval(t, 0.05, 0.16);
-                final counterPopT = _interval(t, 0.30, 0.46);
-                final bubbleT = _interval(t, 0.48, 0.60);
-                final oraT = _interval(t, 0.50, 0.64);
-                final subtitleT = _interval(t, 0.58, 0.68);
-                final stripFadeT = _interval(t, 0.68, 0.76);
-                final checkDropT = _interval(t, 0.72, 0.87);
-                final ctaT = _interval(t, 0.86, 0.99);
+                  // Staged progress values matching the 5-beat video choreography
+                  final burstT = _interval(t, 0.00, 0.28);
+                  final flameFormT = _interval(t, 0.26, 0.44);
+                  final counterFlip = t >= 0.30;
+                  final counterFadeT = _interval(t, 0.05, 0.16);
+                  final counterPopT = _interval(t, 0.30, 0.46);
+                  final bubbleT = _interval(t, 0.48, 0.60);
+                  final oraT = _interval(t, 0.50, 0.64);
+                  final subtitleT = _interval(t, 0.58, 0.68);
+                  final stripFadeT = _interval(t, 0.68, 0.76);
+                  final checkDropT = _interval(t, 0.72, 0.87);
+                  final ctaT = _interval(t, 0.86, 0.99);
 
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    return SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const SizedBox(height: 12),
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = math.min(480.0, constraints.maxWidth);
+                      final compact = width < 360 || constraints.maxHeight < 600;
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: width,
+                          height: constraints.maxHeight,
+                          child: SingleChildScrollView(
+                            physics: _ignited
+                                ? const ClampingScrollPhysics()
+                                : const NeverScrollableScrollPhysics(),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: compact ? 12 : 24, vertical: compact ? 8 : 20),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const SizedBox(height: 12),
 
-                              // ── Center Stage ──
-                              if (!_ignited)
-                                _buildPreIgniteStage(
-                                  context: context,
-                                  isDark: isDark,
-                                  isFreeze: isFreeze,
-                                  flicker: flicker,
-                                )
-                              else
-                                _buildIgnitedStage(
-                                  context: context,
-                                  isDark: isDark,
-                                  isFreeze: isFreeze,
-                                  flicker: flicker,
-                                  burstT: burstT,
-                                  flameFormT: flameFormT,
-                                  counterFlip: counterFlip,
-                                  counterFadeT: counterFadeT,
-                                  counterPopT: counterPopT,
-                                  bubbleT: bubbleT,
-                                  oraT: oraT,
-                                  subtitleT: subtitleT,
-                                  stripFadeT: stripFadeT,
-                                  checkDropT: checkDropT,
-                                  weekSlots: weekSlots,
-                                ),
+                                    // ── Center Stage ──
+                                    if (!_ignited)
+                                      _buildPreIgniteStage(
+                                        context: context,
+                                        isDark: isDark,
+                                        isFreeze: isFreeze,
+                                        flicker: flicker,
+                                      )
+                                    else
+                                      _buildIgnitedStage(
+                                        context: context,
+                                        isDark: isDark,
+                                        isFreeze: isFreeze,
+                                        flicker: flicker,
+                                        burstT: burstT,
+                                        flameFormT: flameFormT,
+                                        counterFlip: counterFlip,
+                                        counterFadeT: counterFadeT,
+                                        counterPopT: counterPopT,
+                                        bubbleT: bubbleT,
+                                        oraT: oraT,
+                                        subtitleT: subtitleT,
+                                        stripFadeT: stripFadeT,
+                                        checkDropT: checkDropT,
+                                        weekSlots: weekSlots,
+                                      ),
 
-                              // ── Bottom CTA Row (hidden until Beat 5) ──
-                              SizedBox(
-                                height: 64,
-                                child: _ignited && ctaT > 0.01
-                                    ? Opacity(
-                                        opacity: Curves.easeOut.transform(ctaT),
-                                        child: Transform.translate(
-                                          offset: Offset(
-                                            0,
-                                            16 * (1 - Curves.easeOutCubic.transform(ctaT)),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Expanded(
-                                                child: TactileButton(
-                                                  key: const Key('streak_continue_cta'),
-                                                  text: 'تا فردا می‌بینمت!',
-                                                  backgroundColor: const Color(0xFF38BDF8),
-                                                  shadowColor: const Color(0xFF0284C7),
-                                                  textColor: const Color(0xFF09090B),
-                                                  onPressed: widget.onDismiss,
+                                    // ── Bottom CTA Row (hidden until Beat 5) ──
+                                    SizedBox(
+                                      height: 64,
+                                      child: _ignited && ctaT > 0.01
+                                          ? Opacity(
+                                              opacity: Curves.easeOut.transform(ctaT),
+                                              child: Transform.translate(
+                                                offset: Offset(
+                                                  0,
+                                                  16 * (1 - Curves.easeOutCubic.transform(ctaT)),
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: TactileButton(
+                                                        key: const Key('streak_continue_cta'),
+                                                        text: 'تا فردا می‌بینمت!',
+                                                        backgroundColor: const Color(0xFF38BDF8),
+                                                        shadowColor: const Color(0xFF0284C7),
+                                                        textColor: const Color(0xFF09090B),
+                                                        onPressed: widget.onDismiss,
+                                                      ),
+                                                    ),
+                                                    if (widget.showWidgetShortcut &&
+                                                        widget.onOpenWidgetPromo != null) ...[
+                                                      const SizedBox(width: 12),
+                                                      _WidgetShortcutIconButton(
+                                                        isDark: isDark,
+                                                        onTap: widget.onOpenWidgetPromo!,
+                                                      ),
+                                                    ],
+                                                  ],
                                                 ),
                                               ),
-                                              if (widget.showWidgetShortcut &&
-                                                  widget.onOpenWidgetPromo != null) ...[
-                                                const SizedBox(width: 12),
-                                                _WidgetShortcutIconButton(
-                                                  isDark: isDark,
-                                                  onTap: widget.onOpenWidgetPromo!,
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                        ),
-                                      )
-                                    : const SizedBox.shrink(),
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -328,7 +343,7 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
       children: [
         SizedBox(
           width: 280,
-          height: 260,
+          height: (MediaQuery.sizeOf(context).height * .32).clamp(120.0, 260.0),
           child: CustomPaint(
             key: const Key('streak_flame_canvas'),
             painter: _StreakChoreographyPainter(
@@ -445,7 +460,7 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
         // Beats 1..3: Wide ribbon burst canvas + Blazing flame + Ora spring-in
         SizedBox(
           width: 300,
-          height: 218,
+          height: (MediaQuery.sizeOf(context).height * .28).clamp(160.0, 218.0),
           child: Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,
@@ -511,8 +526,8 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
 
         const SizedBox(height: 4),
 
-        SizedBox(
-          height: 34,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 34),
           child: subtitleT > 0.01
               ? Opacity(
                   opacity: Curves.easeOut.transform(subtitleT),
@@ -534,8 +549,8 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
         const SizedBox(height: 28),
 
         // Beat 4 (`00:05` → `00:06`): Clean BORDERLESS 7-day Persian week row with dropping checkmark
-        SizedBox(
-          height: 82,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 82),
           child: stripFadeT > 0.01
               ? Opacity(
                   opacity: Curves.easeOut.transform(stripFadeT),
@@ -547,10 +562,13 @@ class _StreakCelebrationOverlayState extends State<StreakCelebrationOverlay>
                       children: [
                         for (final slot in weekSlots)
                           Expanded(
-                            child: _BorderlessWeekDayCell(
-                              slot: slot,
-                              isDark: isDark,
-                              checkDropT: checkDropT,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _BorderlessWeekDayCell(
+                                slot: slot,
+                                isDark: isDark,
+                                checkDropT: checkDropT,
+                              ),
                             ),
                           ),
                       ],
@@ -598,7 +616,7 @@ class _BorderlessWeekDayCell extends StatelessWidget {
               fontWeight: FontWeight.w800,
               color: labelTodayReady ? const Color(0xFFFF9600) : labelInactive,
             ),
-            child: Text(slot.labelFa),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(slot.labelFa)),
           ),
           const SizedBox(height: 10),
           Stack(
@@ -851,7 +869,13 @@ class _StreakChoreographyPainter extends CustomPainter {
     final center = Offset(size.width * 0.50, size.height * 0.54);
 
     if (!ignited) {
+      final factor = math.min(1.0, math.min(size.height / 260, size.width / 280));
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.scale(factor);
+      canvas.translate(-center.dx, -center.dy);
       _paintPreIgnite(canvas, size, center);
+      canvas.restore();
       return;
     }
 

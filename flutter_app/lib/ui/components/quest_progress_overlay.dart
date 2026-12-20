@@ -26,6 +26,7 @@ class QuestProgressOverlay extends StatefulWidget {
 class _QuestProgressOverlayState extends State<QuestProgressOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _animCtrl;
+  final Set<String> _opened = {};
   final Set<String> _claimingIds = {};
 
   @override
@@ -52,6 +53,7 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
       final earned = await widget.onClaimQuest(delta.questId);
       if (!mounted) return;
       if (earned > 0) {
+        setState(() => _opened.add(delta.questId));
         await showQuestRewardBoxDialog(
           context,
           tier: delta.boxTier,
@@ -105,7 +107,7 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
                                 const SizedBox(height: 18),
                                 // Headline: "+N امتیاز مأموریت!"
                                 Text(
-                                  '+${ev.pointsEarnedThisLesson} امتیاز مأموریت!',
+                                  '${ev.pointsEarnedThisLesson} امتیاز ماهانه گرفتی',
                                   textAlign: TextAlign.center,
                                   style: context.tt.headlineMedium?.copyWith(
                                     color: violetAccent,
@@ -114,7 +116,7 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'روی جعبه‌های تکمیل‌شده بزن تا الماسش رو باز کنی 💎',
+                                  'برای دریافت الماس، صندوق آماده را باز کن',
                                   textAlign: TextAlign.center,
                                   style: context.tt.bodySmall?.copyWith(
                                     color: context.cs.onSurfaceVariant,
@@ -139,9 +141,9 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
                                     children: [
                                       for (var i = 0; i < ev.questDeltas.length; i++) ...[
                                         _QuestDeltaRow(
-                                          delta: ev.questDeltas[i],
+                                          delta: _opened.contains(ev.questDeltas[i].questId)
+                                              ? ev.questDeltas[i].copyWith(claimed: true) : ev.questDeltas[i],
                                           animT: t,
-                                          barColor: barFill,
                                           onTapBox: () => _handleOpenBox(ev.questDeltas[i]),
                                         ),
                                         if (i < ev.questDeltas.length - 1)
@@ -184,7 +186,7 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
                                             ),
                                             const SizedBox(height: 4),
                                             Text(
-                                              '$monthlyDisplay / ${ev.monthlyTargetPoints} امتیاز ماهانه',
+                                              '$monthlyDisplay از ${ev.monthlyTargetPoints} امتیاز ماهانه',
                                               style: context.tt.labelLarge?.copyWith(
                                                 color: violetAccent,
                                                 fontWeight: FontWeight.w800,
@@ -257,13 +259,11 @@ class _QuestProgressOverlayState extends State<QuestProgressOverlay>
 class _QuestDeltaRow extends StatelessWidget {
   final QuestProgressDelta delta;
   final double animT;
-  final Color barColor;
   final VoidCallback onTapBox;
 
   const _QuestDeltaRow({
     required this.delta,
     required this.animT,
-    required this.barColor,
     required this.onTapBox,
   });
 
@@ -274,83 +274,8 @@ class _QuestDeltaRow extends StatelessWidget {
     final animatedCount =
         (delta.previousCount + (delta.newCount - delta.previousCount) * animT).round();
     final canOpen = delta.isCompleted && !delta.claimed;
-    final tierColor = Color(delta.boxTier.primaryHex);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  delta.titleFa,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    DuolingoProgressBar(
-                      progress: animatedProgress,
-                      color: delta.isCompleted ? tierColor : barColor,
-                      height: 18,
-                      animate: false,
-                    ),
-                    Text(
-                      '$animatedCount / ${delta.targetCount}',
-                      style: context.tt.labelSmall?.copyWith(
-                        color: animatedProgress > 0.45
-                            ? Colors.white
-                            : context.cs.onSurface,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-                if (canOpen) ...[
-                  const SizedBox(height: 6),
-                  GestureDetector(
-                    onTap: onTapBox,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: tierColor.withValues(alpha: context.isDark ? 0.24 : 0.16),
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: tierColor.withValues(alpha: 0.45),
-                        ),
-                      ),
-                      child: Text(
-                        'باز کن +${delta.rewardGems} 💎',
-                        style: context.tt.labelSmall?.copyWith(
-                          color: context.isDark
-                              ? Color(delta.boxTier.highlightHex)
-                              : Color(delta.boxTier.shadowHex),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          QuestBoxBadge(
-            tier: delta.boxTier,
-            isReadyToOpen: canOpen,
-            isOpened: delta.claimed,
-            size: 54,
-            onTap: canOpen ? onTapBox : null,
-          ),
-        ],
-      ),
-    );
+    return DailyGoalRow(tier: delta.boxTier, title: delta.titleFa,
+      count: animatedCount, target: delta.targetCount, gems: delta.rewardGems,
+      progress: animatedProgress, claimed: delta.claimed, open: canOpen ? onTapBox : null);
   }
 }

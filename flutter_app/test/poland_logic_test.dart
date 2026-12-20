@@ -11,7 +11,6 @@ import 'package:poland/data/curriculum/lesson_round_engine.dart';
 import 'package:poland/data/curriculum/persian_pronunciation_engine.dart';
 import 'package:poland/data/local/app_preferences.dart';
 import 'package:poland/data/local/poland_database.dart';
-import 'package:poland/data/local/poland_entities.dart';
 import 'package:poland/data/models/coach_models.dart';
 import 'package:poland/data/models/models.dart';
 import 'package:poland/data/poland_repository.dart';
@@ -275,7 +274,7 @@ void main() {
       final u2 = a2Section.units[1];
 
       // 1. Empty unitId defaults to Select All topics & units
-      final allConv = const CoachConversation(
+      const allConv = CoachConversation(
         id: 'c_all',
         accountKey: 'u1',
         courseId: 'en',

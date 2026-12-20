@@ -101,7 +101,7 @@ class AudioFileCache implements AudioCacheStorage {
   Future<File?> _findExistingFile(String languageCode, String key) async {
     final dir = await _langDir(languageCode);
     if (dir == null) return null;
-    for (final ext in const ['mp3', 'wav']) {
+    for (final ext in const ['mp3', 'wav', 'webp']) {
       final f = File(p.join(dir.path, '$key.$ext'));
       if (await f.exists()) return f;
     }
@@ -167,7 +167,7 @@ class AudioFileCache implements AudioCacheStorage {
   }) async {
     final dir = await _langDir(languageCode);
     if (dir == null) return null;
-    final cleanExt = ext == 'wav' ? 'wav' : 'mp3';
+    final cleanExt = const {'webp', 'wav'}.contains(ext) ? ext : 'mp3';
     final file = File(p.join(dir.path, '$key.$cleanExt'));
     final tmp = File('${file.path}.tmp');
     try {

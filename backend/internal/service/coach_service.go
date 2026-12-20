@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -252,18 +253,6 @@ func NewCoachService(pool *pgxpool.Pool, cfg KayaCoachConfig, client *http.Clien
 		thinkingModel = model
 	}
 
-	freeDaily := cfg.DailyLimit
-	if freeDaily <= 0 {
-		freeDaily = 10
-	}
-	freeThinking := cfg.ThinkingDailyLimit
-	if freeThinking <= 0 {
-		freeThinking = 2
-	}
-	rateSec := cfg.RateLimitSeconds
-	if rateSec <= 0 {
-		rateSec = 5
-	}
 	maxStd := cfg.MaxTokensStandard
 	if maxStd <= 0 {
 		maxStd = 450
@@ -285,9 +274,9 @@ func NewCoachService(pool *pgxpool.Pool, cfg KayaCoachConfig, client *http.Clien
 		"free": {
 			Tier:                 "free",
 			TierLabelFa:          "طرح رایگان",
-			DailyLimit:           freeDaily,
-			ThinkingDailyLimit:   freeThinking,
-			RateLimit:            time.Duration(rateSec) * time.Second,
+			DailyLimit:           0,
+			ThinkingDailyLimit:   0,
+			RateLimit:            0,
 			MaxContextMessages:   10,
 			MaxInputTokens:       1800,
 			MaxInputChars:        1000,
@@ -301,34 +290,34 @@ func NewCoachService(pool *pgxpool.Pool, cfg KayaCoachConfig, client *http.Clien
 		"plus": {
 			Tier:                 "plus",
 			TierLabelFa:          "اشتراک پلاس",
-			DailyLimit:           60,
-			ThinkingDailyLimit:   15,
-			RateLimit:            3 * time.Second,
+			DailyLimit:           50,
+			ThinkingDailyLimit:   0,
+			RateLimit:            0,
 			MaxContextMessages:   12,
 			MaxInputTokens:       2600,
-			MaxInputChars:        1500,
+			MaxInputChars:        1000,
 			MaxSummaryChars:      600,
 			MaxCurriculumChars:   1800,
 			MaxTokensStandard:    600,
 			MaxTokensThinking:    750,
 			ThinkingBudgetTokens: 260,
-			DailyTokenLimit:      160000,
+			DailyTokenLimit:      0,
 		},
 		"pro": {
 			Tier:                 "pro",
 			TierLabelFa:          "اشتراک حرفه‌ای",
-			DailyLimit:           150,
-			ThinkingDailyLimit:   40,
-			RateLimit:            2 * time.Second,
+			DailyLimit:           -1,
+			ThinkingDailyLimit:   -1,
+			RateLimit:            0,
 			MaxContextMessages:   16,
 			MaxInputTokens:       3600,
-			MaxInputChars:        2000,
+			MaxInputChars:        1000,
 			MaxSummaryChars:      720,
 			MaxCurriculumChars:   2200,
 			MaxTokensStandard:    800,
 			MaxTokensThinking:    1000,
 			ThinkingBudgetTokens: 360,
-			DailyTokenLimit:      450000,
+			DailyTokenLimit:      0,
 		},
 	}
 
@@ -452,36 +441,31 @@ func (s *CoachService) loadPersistedUsageToday(ctx context.Context, userID, dayK
 		return ledger, nil
 	}
 
-	// Fallback if migration hasn't run yet: count coach_messages
-	var fallbackCount int
-	if err2 := s.pool.QueryRow(ctx, `
-		SELECT COUNT(*)
-		FROM coach_messages
-		WHERE user_id = $1 AND role = 'user' AND created_at_ms >= $2
-	`, userID, dayStartMs).Scan(&fallbackCount); err2 != nil {
-		return dailyUsageCounts{}, err2
-	}
-	return dailyUsageCounts{totalMessages: fallbackCount}, nil
+	return dailyUsageCounts{}, err
 }
 
 func (s *CoachService) recordUsageEvent(
-	ctx context.Context,
+	ctx context.Context, tx pgx.Tx,
 	userID, requestID, dayKey, tier string,
 	thinkingEnabled bool,
 	modelUsed string,
 	usage CoachUsageDTO,
 	createdAtMs int64,
-) {
-	if s.pool == nil || userID == "" || requestID == "" {
-		return
+) error {
+	if s.pool == nil {
+		return nil
 	}
-	_, _ = s.pool.Exec(ctx, `
+	exec := s.pool.Exec
+	if tx != nil {
+		exec = tx.Exec
+	}
+	_, err := exec(ctx, `
 		INSERT INTO coach_usage_events
 			(user_id, request_id, day_key, tier, thinking_enabled, model_used, prompt_tokens, completion_tokens, total_tokens, cached_tokens, created_at_ms)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-		ON CONFLICT (user_id, request_id) DO NOTHING
 	`, userID, requestID, dayKey, tier, thinkingEnabled, modelUsed,
 		usage.PromptTokens, usage.CompletionTokens, usage.TotalTokens, usage.CachedTokens, createdAtMs)
+	return err
 }
 
 func (s *CoachService) getOrInitStateLocked(userID, dayKey string) *userRateState {
@@ -570,7 +554,7 @@ func (s *CoachService) buildQuotaDTO(
 		ThinkingDailyLimit:     tier.ThinkingDailyLimit,
 		ThinkingUsedToday:      thinkingUsed,
 		ThinkingRemainingToday: thinkingRem,
-		ThinkingAllowed:        thinkingRem > 0 && remaining > 0,
+		ThinkingAllowed:        tier.Tier == "pro",
 		DailyTokenLimit:        tier.DailyTokenLimit,
 		TokensUsedToday:        tokensUsed,
 		CooldownSeconds:        int(tier.RateLimit.Seconds()),
@@ -678,7 +662,14 @@ func (s *CoachService) acquireUserSlot(
 		}
 	}
 
-	if totalUsed >= tier.DailyLimit {
+	if tier.Tier == "free" {
+		return tier, dayKey, nil, nil, &CoachLimitError{
+			Code: "SUBSCRIPTION_REQUIRED", RequestID: requestID,
+			Message: "برای گفتگو با اُرا اشتراک لازم است.",
+			Quota: s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
+		}
+	}
+	if tier.DailyLimit >= 0 && totalUsed >= tier.DailyLimit {
 		return tier, dayKey, nil, nil, &CoachLimitError{
 			Code:              "DAILY_QUOTA_EXCEEDED",
 			RequestID:         requestID,
@@ -688,17 +679,17 @@ func (s *CoachService) acquireUserSlot(
 		}
 	}
 
-	if thinkingEnabled && thinkingUsed >= tier.ThinkingDailyLimit {
+	if thinkingEnabled && tier.ThinkingDailyLimit >= 0 && thinkingUsed >= tier.ThinkingDailyLimit {
 		return tier, dayKey, nil, nil, &CoachLimitError{
 			Code:              "THINKING_QUOTA_EXCEEDED",
 			RequestID:         requestID,
-			Message:           fmt.Sprintf("سهمیه «تحلیل عمیق‌تر» امروز تو (%d بار در روز) تمام شده؛ اما همچنان می‌توانی در حالت سریع و عادی گفتگو کنی.", tier.ThinkingDailyLimit),
+			Message:           "حالت تحلیل عمیق فقط با اشتراک حرفه‌ای فعال است.",
 			RetryAfterSeconds: 0,
 			Quota:             s.buildQuotaDTO(tier, totalUsed, thinkingUsed, tokensUsed, 0, resetTime),
 		}
 	}
 
-	if tokensUsed >= tier.DailyTokenLimit {
+	if tier.DailyTokenLimit > 0 && tokensUsed >= tier.DailyTokenLimit {
 		return tier, dayKey, nil, nil, &CoachLimitError{
 			Code:              "DAILY_TOKEN_CAP_EXCEEDED",
 			RequestID:         requestID,
@@ -1024,7 +1015,10 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 	}
 	defer release()
 
-	text := domain.ClampString(in.Content, tier.MaxInputChars)
+	text := strings.TrimSpace(in.Content)
+	if utf8.RuneCountInString(text) > tier.MaxInputChars {
+		return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "حداکثر طول پیام ۱۰۰۰ نویسه است.")
+	}
 	if text == "" {
 		return SendCoachMessageResult{}, NewAppError(ErrInvalidInput, "متن پیام نمی‌تواند خالی باشد")
 	}
@@ -1119,11 +1113,13 @@ func (s *CoachService) SendMessage(ctx context.Context, userID, convID string, i
 	if err != nil {
 		return SendCoachMessageResult{}, err
 	}
+	if err := s.recordUsageEvent(ctx, tx, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, replyMs); err != nil {
+		return SendCoachMessageResult{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return SendCoachMessageResult{}, err
 	}
 
-	s.recordUsageEvent(ctx, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, replyMs)
 	commitLocal(usage.TotalTokens)
 
 	quota, _ := s.GetQuota(ctx, userID)
@@ -1162,7 +1158,10 @@ func (s *CoachService) SendManagedChat(ctx context.Context, userID string, in Ma
 	}
 	defer release()
 
-	text := domain.ClampString(in.Message, tier.MaxInputChars)
+	text := strings.TrimSpace(in.Message)
+	if utf8.RuneCountInString(text) > tier.MaxInputChars {
+		return ManagedChatResult{}, NewAppError(ErrInvalidInput, "حداکثر طول پیام ۱۰۰۰ نویسه است.")
+	}
 	if text == "" {
 		return ManagedChatResult{}, NewAppError(ErrInvalidInput, "متن پیام نمی‌تواند خالی باشد")
 	}
@@ -1198,7 +1197,9 @@ func (s *CoachService) SendManagedChat(ctx context.Context, userID string, in Ma
 	}
 
 	nowMs := time.Now().UTC().UnixMilli()
-	s.recordUsageEvent(ctx, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, nowMs)
+	if err := s.recordUsageEvent(ctx, nil, userID, reqID, dayKey, tier.Tier, in.ThinkingEnabled, selectedModel, usage, nowMs); err != nil {
+		return ManagedChatResult{}, err
+	}
 	commitLocal(usage.TotalTokens)
 
 	quota, _ := s.GetQuota(ctx, userID)

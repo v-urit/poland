@@ -15,6 +15,7 @@ import 'audio_cache_stub.dart'
     if (dart.library.js_interop) 'audio_cache_web.dart'
     if (dart.library.io) 'audio_cache_io.dart';
 import 'audio_pack_downloader.dart';
+import 'level_art_pack.dart';
 import 'audio_web_player_stub.dart'
     if (dart.library.js_interop) 'audio_web_player_web.dart';
 
@@ -206,7 +207,8 @@ class AudioFeedbackManager {
   AudioPlayer get _voicePlayer => _voicePlayerInstance ??= AudioPlayer();
 
   final http.Client _http = http.Client();
-  final AudioFileCache _cache = AudioFileCache();
+  final AudioFileCache _cache = LevelArtPack.storage;
+  final _art = LevelArtPack.shared;
   late final ResumableAudioPackDownloader _packDownloader =
       ResumableAudioPackDownloader(cache: _cache, httpClient: _http);
 
@@ -237,39 +239,50 @@ class AudioFeedbackManager {
 
   String? lastStudioErrorFa;
 
-  // Lazy-cached SFX WAV bytes
-  late final Uint8List _correctWav = AcousticSoundEngine.buildCorrectChimeWav();
-  late final Uint8List _wrongWav = AcousticSoundEngine.buildWrongChimeWav();
-  late final Uint8List _lessonCompleteWav = AcousticSoundEngine.buildLessonCompleteFanfareWav();
-  late final Uint8List _goldenWav = AcousticSoundEngine.buildGoldenFanfareWav();
-  late final Uint8List _chestOpenWav = AcousticSoundEngine.buildChestOpenFanfareWav();
-  late final Uint8List _streakIgniteWav = AcousticSoundEngine.buildStreakIgniteWav();
-  late final List<Uint8List> _statPopWavs = [
-    AcousticSoundEngine.buildStatCardPopWav(0),
-    AcousticSoundEngine.buildStatCardPopWav(1),
-    AcousticSoundEngine.buildStatCardPopWav(2),
-  ];
-  late final Uint8List _pairWav = AcousticSoundEngine.buildPairMatchWav();
-  late final Uint8List _tapWav = AcousticSoundEngine.buildSoftTapWav();
-  late final Uint8List _tickWav = AcousticSoundEngine.buildTickWarningWav();
+  final _effects = <String, Future<Uint8List>>{};
+  final _effectsClock = Stopwatch()..start();
+  int _quietUntil = 0;
+  int _cueGeneration = 0;
 
   static String narratorVoiceForLanguage(String languageTag) =>
       narratorForLanguage(languageTag).voiceName;
 
-  Future<void> playCorrect() => _playSfxBytes(_correctWav);
-  Future<void> playWrong() => _playSfxBytes(_wrongWav);
-  Future<void> playLessonCompleteFanfare() => _playSfxBytes(_lessonCompleteWav);
-  Future<void> playGoldenCelebration() => _playSfxBytes(_goldenWav);
-  Future<void> playChestOpenFanfare() => _playSfxBytes(_chestOpenWav);
-  Future<void> playStreakIgnite() => _playSfxBytes(_streakIgniteWav);
+  Future<void> playCorrect() => _cue('correct');
+  Future<void> playWrong() => _cue('wrong');
+  Future<void> playNearMiss() => _cue('wrong1');
+  Future<void> playTimeout() => _cue('wrong2');
+  Future<void> playVocabularySaved() => _cue('correct1');
+  Future<void> playPurchase() => _cue('correct2');
+  Future<void> playLessonCompleteFanfare() => _cue('complete');
+  Future<void> playGoldenCelebration() => _cue('mastery');
+  Future<void> playChestOpenFanfare() => _cue('chest');
+  Future<void> playStreakIgnite() => _cue('streak');
   Future<void> playStatCardPop(int step) =>
-      _playSfxBytes(_statPopWavs[step.clamp(0, _statPopWavs.length - 1)]);
-  Future<void> playPairMatch() => _playSfxBytes(_pairWav);
-  Future<void> playSoftTap() => _playSfxBytes(_tapWav);
-  Future<void> playTickWarning() => _playSfxBytes(_tickWav);
+      _cue(['stat1', 'stat', 'stat2'][step.clamp(0, 2)], subtle: true);
+  Future<void> playPairMatch() => _cue('pair');
+  Future<void> playSoftTap() => _cue('tap', subtle: true);
+  Future<void> playTickWarning() => _cue('warning', subtle: true);
 
-  Future<void> _playSfxBytes(Uint8List wav) async {
+  Future<void> _cue(String key, {bool subtle = false}) async {
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    final started = _effectsClock.elapsedMilliseconds;
+    if (subtle && started < _quietUntil) return;
+    final generation = subtle ? _cueGeneration : ++_cueGeneration;
+    final Uint8List wav;
+    try {
+      wav = await _effects.putIfAbsent(key, () => AcousticSoundEngine.loadEffect(key));
+    } catch (error) {
+      _effects.remove(key);
+      debugPrint('Could not load interface cue $key: $error');
+      return;
+    }
+    if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    // Suppress incidental taps and ticks while more important feedback plays.
+    final now = _effectsClock.elapsedMilliseconds;
+    if (generation != _cueGeneration) return;
+    if (subtle && (now < _quietUntil || now - started > 100)) return;
+    final ms = AcousticSoundEngine.effectDurationMs(wav);
+    _quietUntil = now + (subtle ? ms.clamp(90, 160) : ms + 65);
     if (WebNativeAudioPlayer.instance.isSupported) {
       await WebNativeAudioPlayer.instance.playSfxBytes(wav, mimeType: 'audio/wav');
       return;
@@ -277,6 +290,7 @@ class AudioFeedbackManager {
     try {
       final player = _nextNativeSfxPlayer();
       await player.stop();
+      if (generation != _cueGeneration || !soundEffectsEnabled) return;
       await player.play(BytesSource(wav, mimeType: 'audio/wav'));
     } catch (_) {}
   }
@@ -625,10 +639,11 @@ class AudioFeedbackManager {
       orElse: () => course.sections.first,
     );
     final expectedKeys = expectedClipKeysForSection(course, section);
-    return _packDownloader.isLevelFullyCached(
+    final audioReady = await _packDownloader.isLevelFullyCached(
       courseId: course.id,
       expectedClipKeys: expectedKeys,
     );
+    return audioReady && await _art.ready(await LevelArtPack.forSection(course.id, section));
   }
 
   void _emitLevelProgress(LevelPackProgress state) {
@@ -674,8 +689,28 @@ class AudioFeedbackManager {
       levelCode: levelCode,
     );
     final status = await _packDownloader.inspectLocalLevelStatus(manifest: manifest);
-    _emitLevelProgress(status);
-    return status;
+    if (_activeLevelCancelTokens.containsKey(packId)) return levelPacksNotifier.value[packId];
+    var combined = status;
+    if (status.isComplete) {
+      final section = course.sections.firstWhere((s) => s.level == level);
+      final ids = await LevelArtPack.forSection(lang, section);
+      final ready = await _art.ready(ids);
+      combined = _withImages(status, ready ? PackDownloadPhase.complete : PackDownloadPhase.paused,
+          ready ? ids.length : 0, ids.length);
+    }
+    if (_activeLevelCancelTokens.containsKey(packId)) return levelPacksNotifier.value[packId];
+    _emitLevelProgress(combined);
+    return combined;
+  }
+
+  LevelPackProgress _withImages(LevelPackProgress audio, PackDownloadPhase phase,
+      int saved, int total, {String? error}) {
+    return LevelPackProgress(
+      courseId: audio.courseId, levelCode: audio.levelCode, phase: phase,
+      totalClips: audio.totalClips, unpackedClips: audio.unpackedClips,
+      totalBundles: audio.totalBundles, completedBundles: audio.completedBundles,
+      savedImages: saved, imageCount: total, errorMessageFa: error,
+    );
   }
 
   /// Downloads ALL `.polpack` bundles for an entire CEFR level (`A1`..`C2`) using
@@ -742,19 +777,44 @@ class AudioFeedbackManager {
       return err;
     }
 
+    if (_activeLevelCancelTokens.containsKey(packId)) {
+      return levelPacksNotifier.value[packId] ?? LevelPackProgress(
+          courseId: lang, levelCode: levelCode, phase: PackDownloadPhase.scanning);
+    }
     final cancelToken = PackDownloadCancelToken();
     _activeLevelCancelTokens[packId] = cancelToken;
-    await refreshLanguageStat(lang, totalClips: courseTotalClips, isDownloading: true);
     try {
-      final result = await _packDownloader.downloadLevelBundles(
+      await refreshLanguageStat(lang, totalClips: courseTotalClips, isDownloading: true);
+      final audio = await _packDownloader.downloadLevelBundles(
         baseUrl: baseUrl,
         courseId: lang,
         levelCode: levelCode,
         cancelToken: cancelToken,
         onProgress: (p) {
-          _emitLevelProgress(p);
+          if (!p.isComplete) _emitLevelProgress(p);
         },
       );
+      var result = audio;
+      if (audio.isComplete) {
+        var saved = 0;
+        var count = 0;
+        try {
+          _emitLevelProgress(_withImages(audio, PackDownloadPhase.scanning, 0, 0));
+          final ids = await LevelArtPack.forSection(lang, section);
+          count = ids.length;
+          await _art.download(baseUrl, ids, cancelToken, (done, total) {
+            saved = done;
+            _emitLevelProgress(_withImages(audio, PackDownloadPhase.downloading, done, total));
+          });
+          result = _withImages(audio, cancelToken.isCancelled
+              ? PackDownloadPhase.paused : PackDownloadPhase.complete, saved, count);
+        } catch (_) {
+          result = _withImages(audio, cancelToken.isCancelled
+              ? PackDownloadPhase.paused : PackDownloadPhase.error, saved, count,
+              error: 'صداها ذخیره شدند. برای ادامهٔ دریافت تصاویر، اینترنت و فضای خالی را بررسی کن.');
+        }
+        _emitLevelProgress(result);
+      }
       await refreshLanguageStat(
         lang,
         totalClips: courseTotalClips,
@@ -777,6 +837,15 @@ class AudioFeedbackManager {
       if (entry.key.startsWith('$lang:')) {
         entry.value.cancel();
       }
+    }
+    if (lang == LevelArtPack.namespace) {
+      pauseAllLevelDownloads();
+      await _art.drain();
+      await _cache.clearLanguage(lang);
+      _art.revision.value++;
+      levelPacksNotifier.value = {};
+      await refreshGlobalCacheStat();
+      return;
     }
     await _cache.clearLanguage(lang);
     for (final lvl in CourseLevel.values) {
@@ -805,7 +874,9 @@ class AudioFeedbackManager {
   /// Clears every cached audio clip across all languages and resets live stats.
   Future<void> clearAllAudioCache() async {
     pauseAllLevelDownloads();
+    await _art.drain();
     await _cache.clearAll();
+    _art.revision.value++;
     languagePacksNotifier.value = {};
     levelPacksNotifier.value = {};
     await refreshGlobalCacheStat();

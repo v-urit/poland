@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:poland/system/practice_signal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:poland/data/curriculum/answer_grader.dart';
 import 'package:poland/data/curriculum/answer_synonym_matcher.dart';
@@ -6,6 +9,65 @@ import 'package:poland/data/models/models.dart';
 import 'package:poland/utils/answer_normalizer.dart';
 
 void main() {
+  test('Practice rejects silence, clipped recordings and short input', () {
+    expect(SpeechTrace.measure(Uint8List(32000), 16000).valid, isFalse);
+    expect(SpeechTrace.measure(Uint8List(12), 16000).valid, isFalse);
+    final loud = ByteData(32000);
+    for (var i = 0; i < loud.lengthInBytes; i += 2) {
+      loud.setInt16(i, 32767, Endian.little);
+    }
+    expect(SpeechTrace.measure(loud.buffer.asUint8List(), 16000).valid, isFalse);
+  });
+
+  test('Pitch direction, time and pauses are measured separately from transcription', () {
+    SpeechTrace tone(int hz, double duration, double slope, {bool gap = false}) {
+      final audio = ByteData(2 * (duration * hz).round());
+      for (int i = 0; i < audio.lengthInBytes ~/ 2; i++) {
+        final t = i / hz;
+        if (gap && t > .3 && t < .7) continue;
+        final phase = 2 * math.pi * (140*t + .5*slope*t*t);
+        audio.setInt16(2*i, (12000*math.sin(phase)).round(), Endian.little);
+      }
+      return SpeechTrace.measure(audio.buffer.asUint8List(), hz);
+    }
+    final rising = tone(16000, 1, 120);
+    final falling = tone(24000, 1, -50);
+    expect(rising.valid && falling.valid, isTrue);
+    expect(rising.seconds, closeTo(1, .05));
+    expect(rising.ending, greaterThan(1.8));
+    expect(falling.ending, lessThan(-1.8));
+    expect(falling.compare(rising).length, greaterThan(1));
+    expect(tone(22050, 1, 40, gap: true).pauseShare, greaterThan(.25));
+  });
+
+  test('Speaking requires the complete ordered utterance', () {
+    const prompt = SpeakingExercise(id: 's', promptFa: '', targetText: 'Tea or coffee?',
+        meaningFa: 'چای یا قهوه؟', grammarTipFa: '');
+    bool accepted(String input) => AnswerGrader.grade(
+        exercise: prompt, userAnswer: input, courseId: 'en').isCorrect;
+    expect(accepted('TEA or coffee'), isTrue);
+    for (final input in ['', 'tea', 'coffee or tea', 'tea coffee', 'tea or coffee please']) {
+      expect(accepted(input), isFalse);
+    }
+    expect(AnswerGrader.spokenPieces(['Tee', ' ', 'und', ' ', 'Tee!'], 'tee und'), {0, 2});
+    expect(AnswerGrader.spokenPieces(['你好', '世界'], '你 好'), {0});
+    expect(AnswerGrader.spokenPieces(['مَاء', 'بَارِد'], 'ماء بارد'), {0, 1});
+  });
+  test('Speech alignment handles repeated words, revisions and language-specific contrasts', () {
+    expect(AnswerGrader.spokenPieces(['go','to','the','park'], 'to the park go'), {1,2,3});
+    expect(AnswerGrader.spokenPieces(['go','go'], 'go'), {0});
+    expect(AnswerGrader.spokenPieces(['你好','世界'], '你好世', courseId: 'zh'), {0});
+    expect(AnswerGrader.speechKey("we’ll", 'en'), 'we will');
+    expect(AnswerGrader.speechKey('well', 'en'), 'well');
+    expect(AnswerGrader.speechKey('ILIK', 'tr'), 'ılık');
+    expect(AnswerGrader.speechKey('schön', 'de'), isNot('schon'));
+    expect(AnswerGrader.speechKey('año', 'es'), isNot('ano'));
+    expect(AnswerGrader.speechKey('Thé !', 'fr'), 'thé');
+    expect(AnswerGrader.speechKey('Привет!', 'ru'), 'привет');
+    expect(AnswerGrader.speechKey('Բարև։', 'hy'), AnswerGrader.speechKey('բարև', 'hy'));
+    expect(AnswerGrader.speechKey('مَرْحَبًا', 'ar'), 'مرحبا');
+  });
+
   group('normalizeAnswer Persian & multi-script robustness', () {
     test('unifies Persian ZWNJ, spacing after می, and Yeh/Waw variants', () {
       expect(normalizeAnswer('می‌خواهم'), normalizeAnswer('میخواهم'));

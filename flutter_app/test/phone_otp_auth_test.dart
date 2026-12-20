@@ -1,9 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,19 +17,12 @@ import 'package:poland/viewmodel/poland_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _capturePng(WidgetTester tester, GlobalKey key, String path) async {
-  await tester.runAsync(() async {
-    final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final img = await boundary.toImage(pixelRatio: 2.0);
-    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    final file = File(path);
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-  });
-}
+import 'support/visual_fonts.dart';
 
 void main() {
-  setUpAll(() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await loadVisualFonts();
     PolandDatabase.forceMemoryStore = true;
     SharedPreferences.setMockInitialValues({});
     final coursesJson = File('assets/curriculum/courses.json').readAsStringSync();
@@ -74,7 +65,7 @@ void main() {
     expect(AppPreferences.isSessionTokenActive(buildJwt({'sub': 'u1', 'exp': futureExp}), now: now), isTrue);
   });
 
-  test('PolandController strictly requires an active session even when onboarding_done was set', () async {
+  testWidgets('Guest entry works without a session or subscription', (tester) async {
     SharedPreferences.setMockInitialValues({
       'onboarding_done': true,
       'auth_token': '',
@@ -86,6 +77,66 @@ void main() {
 
     expect(ctrl.settings.isSignedIn, isFalse);
     expect(ctrl.shouldShowAuthOnboarding, isTrue);
+    await tester.pumpWidget(ChangeNotifierProvider<PolandController>.value(
+      value: ctrl,
+      child: MaterialApp(theme: PolandTheme.light(), home: const AuthScreen()),
+    ));
+    final guest = find.byKey(const Key('guest_entry'));
+    await tester.ensureVisible(guest);
+    await tester.tap(guest);
+    await tester.pump();
+    expect(ctrl.shouldShowAuthOnboarding, isFalse);
+    expect(ctrl.settings.isSignedIn, isFalse);
+    expect(ctrl.unlimitedHearts, isFalse);
+    ctrl.leaveGuest();
+    expect(ctrl.shouldShowAuthOnboarding, isTrue);
+  });
+
+  testWidgets('A compact phone respects the server retry delay and keeps edits usable', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var requests = 0;
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('/otp/send')) {
+        requests++;
+        return http.Response('{"error":"retry","retryAfterSeconds":3}', 429);
+      }
+      return http.Response('{}', 200);
+    });
+    final ctrl = PolandController(repository: PolandRepository(api: PolandApiClient(client: client)));
+    await ctrl.init();
+    await tester.pumpWidget(
+      ChangeNotifierProvider<PolandController>.value(
+        value: ctrl,
+        child: MaterialApp(
+          theme: PolandTheme.light(),
+          home: const Directionality(textDirection: TextDirection.rtl, child: AuthScreen()),
+        ),
+      ),
+    );
+    final input = find.byKey(const Key('auth_phone_input'));
+    final send = find.byKey(const Key('auth_send_otp_btn'));
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۹');
+    await tester.pump();
+    await tester.tap(send);
+    await tester.pump();
+    expect(find.text('دریافت کد تا 3 ثانیه دیگر'), findsOneWidget);
+    await tester.tap(send);
+    await tester.pump();
+    expect(requests, 1);
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۸');
+    await tester.pump();
+    expect(find.text('دریافت کد تأیید'), findsOneWidget);
+    expect(find.text('retry'), findsNothing);
+    await tester.enterText(input, '۰۹۱۲۳۴۵۶۷۸۹');
+    await tester.pump();
+    expect(find.textContaining('دریافت کد تا'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('دریافت کد تأیید'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('AuthScreen replaces Google login with 2-step Melipayamak Phone OTP and signs user in cleanly', (tester) async {
@@ -194,11 +245,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
 
-    // Zero Google, Email/Password, Guest bypass, cloud-save, or 6-digit SMS subtitle on AuthScreen
+    // Zero Google, Email/Password, cloud-save, or 6-digit SMS subtitle on AuthScreen
     expect(find.textContaining('گوگل'), findsNothing);
     expect(find.textContaining('ایمیل'), findsNothing);
     expect(find.textContaining('رمز عبور'), findsNothing);
-    expect(find.textContaining('مهمان'), findsNothing);
+    expect(find.text('ورود به عنوان مهمان'), findsOneWidget);
     expect(find.textContaining('ذخیره ابری'), findsNothing);
     expect(find.textContaining('پیامک می‌شود'), findsNothing);
     expect(find.text('ورود و ثبت‌نام با شماره موبایل'), findsOneWidget);
@@ -207,7 +258,7 @@ void main() {
     // Step 1: Enter Persian mobile digits and capture dark-mode PNG
     await tester.enterText(find.byKey(const Key('auth_phone_input')), '۰۹۱۲۳۴۵۶۷۸۹');
     await tester.pump();
-    await _capturePng(tester, rootKey, '../.visual_checks/r4_auth_phone_entry_dark.png');
+    await captureVisual(tester, rootKey, '../.visual_checks/r4_auth_phone_entry_dark.png');
 
     await tester.tap(find.byKey(const Key('auth_send_otp_btn')));
     await tester.pump();
@@ -220,9 +271,9 @@ void main() {
     expect(find.textContaining('ارسال مجدد کد تا'), findsOneWidget);
 
     // Step 2: Enter Persian 6-digit OTP and capture dark-mode PNG
-    await tester.enterText(find.byKey(const Key('auth_otp_input')), '۴۸۲۹۱۵');
+    await tester.enterText(find.byKey(const Key('auth_otp_input')), '۴۸۲ ۹۱۵');
     await tester.pump();
-    await _capturePng(tester, rootKey, '../.visual_checks/r4_auth_otp_verify_dark.png');
+    await captureVisual(tester, rootKey, '../.visual_checks/r4_auth_otp_verify_dark.png');
 
     await tester.tap(find.byKey(const Key('auth_verify_otp_btn')));
     await tester.pump();

@@ -26,17 +26,19 @@ function walkFiles(dir, skipDirs = new Set(['node_modules', '.git', 'build', '.d
 }
 
 test('Security: no hardcoded real API keys or keystore secrets exist in tracked files', () => {
-  const dirs = ['backend', 'flutter_app/lib', 'flutter_app/test', 'flutter_app/android/app', '.github'];
+  const dirs = ['backend', 'flutter_app/lib', 'flutter_app/test', 'flutter_app/android/app', '.github', 'scripts'];
+  // Match credential shapes rather than keeping real values as test fixtures.
   const forbiddenPatterns = [
-    'sk-llm-c358aec5d73443f59ae68bedbdd24909',
-    'b06ef933-c53f-47fa-8890-f8f40a8f9c38',
+    /\bsk-llm-[a-zA-Z0-9]{32,}\b/,
+    /MELIPAYAMAK_API_KEY\s*[:=]\s*['"]?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/i,
+    /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/,
   ];
   for (const d of dirs) {
     for (const file of walkFiles(path.join(ROOT, d))) {
       if (/\.(png|jpg|jpeg|webp|ttf|otf|polpack|mp3|jar|so)$/i.test(file)) continue;
       const content = fs.readFileSync(file, 'utf8');
-      for (const secret of forbiddenPatterns) {
-        assert.equal(content.includes(secret), false, `Secret leaked in ${file}`);
+      for (const pattern of forbiddenPatterns) {
+        assert.equal(pattern.test(content), false, `Secret leaked in ${file}`);
       }
     }
   }
@@ -46,7 +48,7 @@ test('Security: no hardcoded real API keys or keystore secrets exist in tracked 
   assert.match(gitignore, /flutter_app\/android\/key\.properties/);
 });
 
-test('Phone-only auth: Google Sign-In and legacy password routes are completely removed', () => {
+test('Phone auth with a local guest preview: Google Sign-In and legacy password routes are completely removed', () => {
   assert.equal(fs.existsSync(path.join(ROOT, 'backend/internal/auth/google.go')), false);
   assert.equal(fs.existsSync(path.join(ROOT, 'flutter_app/lib/system/google_sign_in_manager.dart')), false);
 
@@ -71,15 +73,15 @@ test('Phone-only auth: Google Sign-In and legacy password routes are completely 
   assert.match(authService, /MST-/);
 
   const authScreen = read('flutter_app/lib/ui/screens/auth_screen.dart');
-  assert.equal(authScreen.includes('continueAsGuest'), false);
+  assert.match(authScreen, /ctrl\.enterGuest/);
   assert.equal(authScreen.includes('شروع سریع به‌صورت مهمان'), false);
 
   const mainDart = read('flutter_app/lib/main.dart');
-  assert.match(mainDart, /else if \(!ctrl\.settings\.isSignedIn\)/);
+  assert.match(mainDart, /else if \(ctrl\.shouldShowAuthOnboarding\)/);
 
   const controller = read('flutter_app/lib/viewmodel/poland_controller.dart');
-  assert.equal(controller.includes('continueAsGuest'), false);
-  assert.match(controller, /bool get shouldShowAuthOnboarding => !settings\.isSignedIn;/);
+  assert.match(controller, /void leaveGuest\(\)/);
+  assert.match(controller, /bool get shouldShowAuthOnboarding => !settings\.isSignedIn && !guestMode;/);
   assert.match(controller, /verifyActiveSessionWithServer/);
 
   const prefs = read('flutter_app/lib/data/local/app_preferences.dart');
@@ -92,7 +94,8 @@ test('Android Mestra branding, HTTPS enforcement, release signing, and Myket int
   assert.match(gradle, /namespace\s*=\s*"ir\.mestra\.app"/);
   assert.match(gradle, /applicationId\s*=\s*"ir\.mestra\.app"/);
   assert.match(gradle, /key\.properties/);
-  assert.match(gradle, /System\.getenv\("CI"\) == "true"/);
+  assert.match(gradle, /check\(hasReleaseKeystore\)/);
+  assert.doesNotMatch(gradle, /signingConfigs\.getByName\("debug"\)/);
 
   const manifest = read('flutter_app/android/app/src/main/AndroidManifest.xml');
   assert.equal(manifest.includes('پولند'), false, 'Old brand پولند must not remain in AndroidManifest.xml');
@@ -100,8 +103,11 @@ test('Android Mestra branding, HTTPS enforcement, release signing, and Myket int
   assert.equal(manifest.includes('android.permission.BLUETOOTH'), false);
   assert.match(manifest, /<package android:name="ir\.mservices\.market"\s*\/>/);
   assert.match(manifest, /<data android:scheme="myket"\s*\/>/);
-  const labelMatches = manifest.match(/android:label="مِسترا"/g) ?? [];
-  assert.equal(labelMatches.length, 7, 'Application + all 6 launcher aliases must use مِسترا');
+  const labelMatches = manifest.match(/android:label="Mestra"/g) ?? [];
+  assert.equal(labelMatches.length, 8, "Application, six launcher aliases and widget must use Mestra");
+  const widget = read("flutter_app/android/app/src/main/kotlin/ir/mestra/app/MestraStreakWidgetProvider.kt");
+  assert.doesNotMatch(widget, /R\.mipmap\.ic_launcher/);
+  assert.match(widget, /OraLandscape\.draw/);
 
   assert.equal(
     fs.existsSync(path.join(ROOT, 'flutter_app/android/app/src/main/kotlin/com/aistudio/poland/kxrvqm/MainActivity.kt')),
@@ -197,6 +203,8 @@ test('Backend legal pages & VPS scripts pass bash syntax check and support Mestr
 test('GitHub Actions workflows exist, skip 1.9GB audio on APK build, and protect keystore secrets', () => {
   const ksWf = read('.github/workflows/generate-keystore.yml');
   assert.match(ksWf, /workflow_dispatch/);
+  assert.doesNotMatch(ksWf, /inputs\.keystore_password/);
+  assert.match(ksWf, /-storepass:env KS_PASS/);
   assert.match(ksWf, /::add-mask::/);
   assert.match(ksWf, /keytool -genkeypair/);
   assert.match(ksWf, /SHA256/);
@@ -204,6 +212,9 @@ test('GitHub Actions workflows exist, skip 1.9GB audio on APK build, and protect
 
   const apkWf = read('.github/workflows/build-android.yml');
   assert.match(apkWf, /sparse-checkout:/);
+  assert.match(apkWf, /permissions:\s+contents: read/);
+  assert.match(apkWf, /publish:\s+needs: build-android-apk/);
+  assert.match(apkWf, /persist-credentials: false/);
   assert.match(apkWf, /https:\/\/api\.mestra\.ir/);
   assert.match(apkWf, /ANDROID_KEYSTORE_BASE64/);
   assert.match(apkWf, /flutter build apk --release/);

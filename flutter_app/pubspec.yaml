@@ -19,7 +19,7 @@ dependencies:
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
   crypto: ^3.0.5
-  speech_to_text: ^7.0.0
+  speech_to_text: ^7.4.0
   audioplayers: ^6.1.0
   permission_handler: ^11.3.1
 
@@ -31,6 +31,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/feedback/
+    - assets/art/
     - assets/curriculum/manifest.json
     - assets/curriculum/courses/
     - assets/pronunciation/lexicons.json
@@ -43,7 +45,6 @@ flutter:
     - assets/vocab/ru/
     - assets/vocab/zh/
     - assets/vocab/hy/
-    - assets/images/
   fonts:
     - family: Vazirmatn
       fonts:

@@ -217,6 +217,19 @@ class LessonRoundEngine {
         ),
       );
     }
+    final fill = raw.whereType<FillBlankExercise>().firstOrNull;
+    final bank = raw.whereType<WordBankExercise>().firstOrNull;
+    if (fill != null) {
+      result.add(_attachVisualToFillBlank(fill));
+    } else if (bank != null) {
+      result.add(_sanitizeWordBank(bank, pairs, courseId));
+    }
+    result.add(contextChat(
+      id: '${lesson.id}_r1_chat',
+      courseId: courseId,
+      lines: matchPairs,
+      seed: lesson.id.hashCode,
+    ));
     return result;
   }
 
@@ -1365,19 +1378,58 @@ class LessonRoundEngine {
     required String courseId,
     required int seed,
   }) {
-    final templates = _chatTemplatesByCourse[courseId] ?? _chatTemplatesByCourse['en']!;
-    final tpl = templates[seed.abs() % templates.length];
-    final options = seed.isEven ? [tpl.reply, tpl.distractor] : [tpl.distractor, tpl.reply];
+    return contextChat(
+      id: id,
+      lines: pairs.map((p) => (p.target, p.fa)).toList(),
+      courseId: courseId,
+      seed: seed,
+    );
+  }
 
+  /// Pick a real exchange only when it fits this lesson. Otherwise Ora
+  /// asks the learner to express a specific idea using the current examples.
+  static ChatCompleteExercise contextChat({
+    required String id,
+    required String courseId,
+    required List<(String, String)> lines,
+    required int seed,
+  }) {
+    final templates = _chatTemplatesByCourse[courseId] ?? const <_ChatTemplate>[];
+    final words = lines.expand((l) => l.$2.split(RegExp(r'[،؟!.,؛ ]+'))).toSet();
+    bool has(List<String> terms) => terms.any(words.contains);
+    final scene = templates.where((t) => switch (t.speakerFa) {
+      'چای یا قهوه؟' => has(['چای', 'قهوه']),
+      'با شکر یا شیر؟' => has(['شکر', 'قند']) || (has(['شیر']) && has(['نوشیدنی', 'قهوه', 'چای'])),
+      'با شیر؟' => has(['شیر']) && has(['چای', 'قهوه', 'نوشیدنی']),
+      _ => has(['سلام', 'احوال', 'چطوری', 'چطوره', 'حالت']),
+    }).toList();
+    final tpl = scene.isEmpty ? null : scene[seed.abs() % scene.length];
+    const ask = {'en':'How would you say this?', 'de':'Wie sagst du das?',
+      'fr':'Comment tu dis ça ?', 'es':'¿Cómo se dice?', 'tr':'Bunu nasıl söylersin?',
+      'ar':'كيف تقول هذا؟', 'ru':'Как это сказать?', 'zh':'这个怎么说？', 'hy':'Ինչպե՞ս կասես սա։'};
+    const unsure = {'en':"I don’t know.", 'de':'Ich weiß es nicht.', 'fr':'Je ne sais pas.',
+      'es':'No lo sé.', 'tr':'Bilmiyorum.', 'ar':'لا أعرف.', 'ru':'Я не знаю.',
+      'zh':'我不知道。', 'hy':'Չգիտեմ։'};
+    final line = lines[seed.abs() % lines.length];
+    final other = lines.where((l) => l.$1.toLowerCase() != line.$1.toLowerCase() && l.$2 != line.$2).firstOrNull;
+    final answer = tpl?.reply ?? line.$1;
+    final alt = tpl?.distractor ?? other?.$1 ?? unsure[courseId] ?? unsure['en']!;
+    final wrong = alt == answer ? templates.first.reply : alt;
+    final meaning = switch (tpl?.speakerFa) {
+      'چای یا قهوه؟' => 'چای، لطفاً.',
+      'با شکر یا شیر؟' => 'با شیر، لطفاً.',
+      'با شیر؟' => 'بله، ممنون.',
+      null => line.$2,
+      _ => 'خوبم، ممنون.',
+    };
     return ChatCompleteExercise(
       id: id,
-      promptFa: 'گفت‌وگو رو کامل کن',
-      speakerLineTarget: tpl.speakerLine,
-      speakerLineFa: tpl.speakerFa,
-      options: options,
-      correctAnswer: tpl.reply,
-      grammarTipFa: tpl.tipFa,
-      speakerAvatarSeed: (seed.abs() % 6) + 1,
+      promptFa: 'جواب اُرا رو انتخاب کن',
+      speakerLineTarget: tpl?.speakerLine ?? ask[courseId] ?? ask['en']!,
+      speakerLineFa: tpl?.speakerFa ?? '«${line.$2}»',
+      options: seed.isEven ? [answer, wrong] : [wrong, answer],
+      correctAnswer: answer,
+      grammarTipFa: tpl == null ? meaning : '$meaning\n${tpl.tipFa}',
     );
   }
 }

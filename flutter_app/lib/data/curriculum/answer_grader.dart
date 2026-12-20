@@ -220,33 +220,23 @@ class AnswerGrader {
     }
 
     if (exercise is SpeakingExercise) {
-      final normUser = _canonicalWithContractions(userAnswer);
-      final normTarget = _canonicalWithContractions(exercise.targetText);
-      if (normUser.isEmpty) return const GradeOutcome(isCorrect: false);
-      if (normUser == normTarget ||
-          (normUser.length >= 3 && normTarget.contains(normUser)) ||
-          _wordOverlapRatio(normUser, normTarget) >= 0.6) {
-        return const GradeOutcome(isCorrect: true);
-      }
-      final hasConstraint = AnswerSynonymMatcher.hasExplicitWordConstraint(
-        promptFa: exercise.promptFa,
-        sourceText: exercise.meaningFa,
+      final heard = speechKey(userAnswer, courseId);
+      final target = speechKey(exercise.targetText, courseId);
+      if (heard.isEmpty) return const GradeOutcome(isCorrect: false);
+      if (heard == target) return const GradeOutcome(isCorrect: true);
+      final words = courseId == 'zh'
+          ? target.runes.map(String.fromCharCode).toList()
+          : target.split(' ');
+      final matched = spokenPieces(words, heard, courseId: courseId);
+      final missing = [for (var i = 0; i < words.length; i++) if (!matched.contains(i)) words[i]];
+      return GradeOutcome(
+        isCorrect: false,
+        isSoClose: matched.isNotEmpty && missing.length <= 1,
+        missingTokens: missing,
+        positiveNoteFa: missing.isEmpty
+            ? 'یک بار دیگر فقط عبارت روی کارت را بگو.'
+            : 'دوباره روی «${missing.take(3).join('، ')}» تمرکز کن.',
       );
-      if (!hasConstraint &&
-          AnswerSynonymMatcher.areTargetAnswersEquivalent(
-            userAnswer: userAnswer,
-            acceptedAnswer: exercise.targetText,
-            courseId: courseId,
-            sourceMeaningFa: exercise.meaningFa,
-          )) {
-        return GradeOutcome(
-          isCorrect: true,
-          isAcceptedSynonym: true,
-          positiveNoteFa:
-              'آفرین! «${userAnswer.trim()}» هم هم‌معنی و کاملاً درسته (عبارت اصلی درس: «${exercise.targetText}»)',
-        );
-      }
-      return const GradeOutcome(isCorrect: false);
     }
 
     final exact = normalizeAnswer(userAnswer) == normalizeAnswer(exercise.correctAnswer);
@@ -653,12 +643,61 @@ class AnswerGrader {
     return expanded.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
-  static double _wordOverlapRatio(String a, String b) {
-    final wa = a.split(' ').where((w) => w.isNotEmpty).toSet();
-    final wb = b.split(' ').where((w) => w.isNotEmpty).toSet();
-    if (wb.isEmpty) return 0;
-    final hits = wa.intersection(wb).length;
-    return hits / wb.length;
+  static String speechKey(String raw, String courseId) {
+    var text = raw.replaceAll(RegExp(r'[–—…，、：؛«»“”]'), ' ').replaceAll('’', "'").trim();
+    if (courseId == 'en') {
+      // Only expand real contractions, never the ordinary words well, were or ill.
+      text = text.replaceAllMapped(RegExp(r"[a-zA-Z]+'[a-zA-Z]+"), (m) {
+        final word = m[0]!.toLowerCase();
+        return _englishContractions[word.replaceAll("'", '')] ?? word;
+      });
+    }
+    if (courseId == 'tr') text = text.replaceAll('I', 'ı').replaceAll('İ', 'i');
+    if (const {'tr', 'de', 'fr', 'es'}.contains(courseId)) {
+      return text.toLowerCase().replaceAll('ß', 'ss')
+          .replaceAll(RegExp(r'''[.,!?;:'"¿¡()«»]'''), '')
+          .replaceAll(RegExp(r'[\s-]+'), ' ').trim();
+    }
+    return normalizeAnswer(text);
+  }
+
+  /// Ordered word alignment for live revisions, insertions and repeated tokens.
+  static Set<int> spokenPieces(List<String> pieces, String transcript, {String courseId = 'en'}) {
+    final heard = speechKey(transcript, courseId);
+    if (heard.isEmpty) return {};
+    final han = RegExp(r'[一-鿿]').hasMatch(heard);
+    List<String> units(String s) => han ? s.runes.map(String.fromCharCode).toList() : s.split(' ');
+    final input = units(heard).take(256).toList();
+    final expected = <String>[];
+    final owners = <int>[];
+    for (var i = 0; i < pieces.length; ++i) {
+      final token = speechKey(pieces[i], courseId);
+      if (token.isEmpty) continue;
+      final parts = units(token);
+      if (expected.length + parts.length > 256) break;
+      expected.addAll(parts);
+      owners.addAll(List.filled(parts.length, i));
+    }
+    final dp = List.generate(expected.length + 1, (_) => List.filled(input.length + 1, 0));
+    for (int i = expected.length - 1; i >= 0; i--) {
+      for (int j = input.length - 1; j >= 0; j--) {
+        dp[i][j] = expected[i] == input[j] ? 1 + dp[i+1][j+1]
+            : dp[i+1][j] >= dp[i][j+1] ? dp[i+1][j] : dp[i][j+1];
+      }
+    }
+    final result = owners.toSet();
+    var i = 0, j = 0;
+    while (i < expected.length) {
+      if (j < input.length && expected[i] == input[j]) {
+        i++;
+        j++;
+      } else if (j < input.length && dp[i][j+1] > dp[i+1][j]) {
+        j++;
+      } else {
+        result.remove(owners[i++]);
+      }
+    }
+    return result;
   }
 
   static int _levenshtein(String a, String b) {

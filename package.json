@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "node flutter_app/serve_web.mjs",
     "start": "node flutter_app/serve_web.mjs",
-    "build": "node -e \"const fs=require('node:fs'); if(!fs.existsSync('flutter_app/web_dist/index.html') && !fs.existsSync('flutter_app/build/web/index.html')){console.error('Missing built Flutter web bundle'); process.exit(1);} console.log('Poland Flutter web bundle ready');\"",
-    "lint": "node --check flutter_app/serve_web.mjs"
+    "build": "node flutter_app/web_bundle.mjs",
+    "lint": "node --check flutter_app/serve_web.mjs",
+    "test": "node --test flutter_app/*.test.mjs scripts/verify_mestra_release.test.mjs"
   },
   "description": "",
   "main": "index.js",

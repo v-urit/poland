@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { KayaCoachGateway, clampText } from './kaya_coach_gateway.mjs';
 import { MelipayamakOtpService } from './melipayamak_otp_service.mjs';
+import { resolveWebDir } from './web_bundle.mjs';
 import { loadServerEnv } from './env_loader.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,15 +20,14 @@ loadServerEnv({
 
 const kayaCoach = new KayaCoachGateway();
 const melipayamakOtp = new MelipayamakOtpService();
-const distDir = path.join(__dirname, 'web_dist');
-const buildDir = path.join(__dirname, 'build', 'web');
+let webDir = resolveWebDir();
 const nginxPort = Number(process.env.NGINX_PORT || 8080);
 const requestedPort = Number(
   process.env.APP_PORT ||
     process.env.DEFAULT_APP_PORT ||
     (process.env.PORT && Number(process.env.PORT) !== nginxPort ? process.env.PORT : 3000)
 );
-const port = Number.isFinite(requestedPort) && requestedPort > 0 ? requestedPort : 3000;
+const port = Number.isFinite(requestedPort) && requestedPort >= 0 ? requestedPort : 3000;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -49,6 +49,34 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.polpack': 'application/octet-stream',
 };
+
+// Serve exactly the same content-addressed WebPs as the Go API. Keep
+// offsets only, so a preview does not retain the full HD library in RAM.
+let artIndex;
+function lookupArt(digest) {
+  if (!artIndex) {
+    const dir = path.join(__dirname, '../backend/internal/transport/http/artpacks');
+    const entries = new Map();
+    for (const name of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      if (!name.endsWith('.pack')) continue;
+      const file = path.join(dir, name);
+      const data = fs.readFileSync(file);
+      for (let start = 0; start < data.length;) {
+        const end = start + 8 + data.readUInt32LE(start + 4);
+        if (end > data.length || end - start < 12 ||
+            data.toString('ascii', start, start + 4) !== 'RIFF' ||
+            data.toString('ascii', start + 8, start + 12) !== 'WEBP') {
+          throw new Error('Invalid image shard ' + name);
+        }
+        const key = crypto.createHash('sha256').update(data.subarray(start, end)).digest('hex');
+        entries.set(key, {file, start, end});
+        start = end;
+      }
+    }
+    artIndex = entries;
+  }
+  return artIndex.get(digest);
+}
 
 const AUDIO_ROOTS = [
   path.join(__dirname, '..', 'public', 'audio'),
@@ -137,7 +165,7 @@ function readJsonBody(req, maxBytes = 32 * 1024) {
       total += chunk.length;
       if (total > maxBytes) {
         reject(Object.assign(new Error('Payload too large'), { statusCode: 413 }));
-        req.destroy();
+        chunks.length = 0;
         return;
       }
       chunks.push(chunk);
@@ -145,24 +173,17 @@ function readJsonBody(req, maxBytes = 32 * 1024) {
     req.on('end', () => {
       try {
         const raw = Buffer.concat(chunks).toString('utf8').trim();
-        resolve(raw ? JSON.parse(raw) : {});
+        const payload = raw ? JSON.parse(raw) : {};
+        if (!payload || Array.isArray(payload) || typeof payload !== 'object') {
+          throw new TypeError('Expected JSON object');
+        }
+        resolve(payload);
       } catch {
         reject(Object.assign(new Error('Invalid JSON'), { statusCode: 400 }));
       }
     });
     req.on('error', reject);
   });
-}
-
-function resolveCoachUserKey(req, bodyAccountKey = '') {
-  const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  const remoteIp = forwarded || req.socket?.remoteAddress || 'unknown';
-  const hdrAccount = clampText(
-    req.headers['x-coach-user'] || req.headers['x-mestra-account'] || bodyAccountKey || '',
-    80
-  );
-  // Scope quota by both account identifier and client IP so quota cannot be trivialized
-  return hdrAccount ? `${hdrAccount}::${remoteIp}` : `ip::${remoteIp}`;
 }
 
 function resolveRequestId(req, bodyRequestId = '') {
@@ -284,14 +305,12 @@ function serveByteRange(req, res, { filePath, baseOffset = 0, totalSize, content
   );
 }
 
-function resolveWebDir() {
-  if (fs.existsSync(path.join(buildDir, 'index.html'))) return buildDir;
-  if (fs.existsSync(path.join(distDir, 'index.html'))) return distDir;
-  return null;
-}
-
 const server = http.createServer(async (req, res) => {
   try {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
+    if (req.url?.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
     const parsedUrl = new URL(req.url || '/', 'http://127.0.0.1');
     const urlPath = parsedUrl.pathname;
 
@@ -394,67 +413,22 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { profile });
     }
 
-    // Managed Kaya AI (GLM 5.3 Flash) Coach Quota & Chat Proxy Routes
+    // Match Go's authenticated coach routes and count quota by verified user.
+    let userKey;
+    if (urlPath.startsWith('/api/v1/coach/')) {
+      const profile = melipayamakOtp.getProfileByToken(req.headers.authorization);
+      if (!profile) {
+        return sendJson(res, 401, { error: 'برای استفاده از مربی دوباره وارد شوید.' });
+      }
+      userKey = profile.id;
+    }
+
     if (req.method === 'GET' && urlPath === '/api/v1/coach/quota') {
-      const accountKey = parsedUrl.searchParams.get('accountKey') || '';
-      const userKey = resolveCoachUserKey(req, accountKey);
       return sendJson(res, 200, kayaCoach.getQuotaSnapshot(userKey, 'free'));
     }
 
     if (req.method === 'POST' && urlPath === '/api/v1/coach/managed-chat') {
-      let body;
-      try {
-        body = await readJsonBody(req, 32 * 1024);
-      } catch (e) {
-        return sendJson(res, e.statusCode || 400, {
-          error: e.statusCode === 413 ? 'حجم پیام بیش از حد مجاز است.' : 'ساختار درخواست نامعتبر است.',
-        });
-      }
-      const userKey = resolveCoachUserKey(req, typeof body.accountKey === 'string' ? body.accountKey : '');
-      const requestId = resolveRequestId(req, typeof body.requestId === 'string' ? body.requestId : '');
-      // Tier is always server-authoritative (free in preview mode; PostgreSQL users.subscription_tier in Go backend)
-      const result = await kayaCoach.sendChat({
-        userKey,
-        tier: 'free',
-        requestId,
-        targetLanguage: body.targetLanguage,
-        message: body.message ?? body.content,
-        history: body.history,
-        learnerSummary: body.learnerSummary,
-        contextPrompt: body.contextPrompt,
-        thinkingEnabled: body.thinkingEnabled === true,
-      });
-      const headers = { 'X-Request-Id': result.requestId || requestId };
-      if (!result.ok) {
-        return sendJson(
-          res,
-          result.status,
-          {
-            error: result.error,
-            code: result.code,
-            requestId: result.requestId || requestId,
-            retryAfterSeconds: result.retryAfterSeconds ?? 0,
-            quota: result.quota,
-          },
-          headers
-        );
-      }
-      return sendJson(
-        res,
-        200,
-        {
-          requestId: result.requestId || requestId,
-          reply: result.reply,
-          detectedMistakes: Array.isArray(result.detectedMistakes) ? result.detectedMistakes : [],
-          thinkingContent: result.thinkingContent,
-          thinkingUsed: result.thinkingUsed === true,
-          modelUsed: result.modelUsed,
-          providerUsed: result.providerUsed,
-          usage: result.usage,
-          quota: result.quota,
-        },
-        headers
-      );
+      return sendJson(res, 403, { code: 'SUBSCRIPTION_REQUIRED', error: 'گفتگو در پیش‌نمایش رایگان فعال نیست.' });
     }
 
     if (req.method === 'POST' && urlPath === '/api/v1/coach/explain') {
@@ -464,7 +438,6 @@ const server = http.createServer(async (req, res) => {
       } catch (e) {
         return sendJson(res, e.statusCode || 400, { error: 'ساختار درخواست نامعتبر است.' });
       }
-      const userKey = resolveCoachUserKey(req, typeof body.accountKey === 'string' ? body.accountKey : '');
       const requestId = resolveRequestId(req, typeof body.requestId === 'string' ? body.requestId : '');
       const prompt = [
         `زبان هدف: ${clampText(body.targetLanguage, 50)}`,
@@ -524,6 +497,20 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if ((req.method === 'GET' || req.method === 'HEAD') && urlPath.startsWith('/art/v1/')) {
+      const item = lookupArt(urlPath.slice('/art/v1/'.length));
+      if (!item) return sendJson(res, 404, {error: 'Image unavailable'});
+      res.writeHead(200, {
+        'Content-Type': 'image/webp',
+        'Content-Length': item.end - item.start,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      });
+      if (req.method === 'HEAD') return res.end();
+      fs.createReadStream(item.file, {start: item.start, end: item.end - 1})
+        .on('error', () => res.destroy()).pipe(res);
+      return;
+    }
+
     if ((req.method === 'GET' || req.method === 'HEAD') && urlPath.startsWith('/audio/')) {
       const audioFile = resolveStaticAudioFile(urlPath);
       if (audioFile) {
@@ -564,7 +551,13 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const webDir = resolveWebDir();
+    if (urlPath.startsWith('/api/')) {
+      return sendJson(res, 404, { error: 'مسیر درخواستی در پیش‌نمایش موجود نیست.' });
+    }
+    if (!['GET', 'HEAD'].includes(req.method)) {
+      return sendJson(res, 405, { error: 'روش نامعتبر است.' }, { Allow: 'GET, HEAD' });
+    }
+    webDir ??= resolveWebDir();
     if (!webDir) {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
@@ -606,11 +599,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (decodedPath.includes('\0') || decodedPath.split('/').some((part) => part.startsWith('.'))) {
+      return sendJson(res, 404, { error: 'پیدا نشد.' });
+    }
     let safePath = path.normalize(decodedPath).replace(/^(\.\.[/\\])+/, '');
     if (safePath === '/' || safePath === '') safePath = '/index.html';
 
     let filePath = path.join(webDir, safePath);
     if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (path.extname(safePath) || safePath.startsWith('/assets/')) {
+        return sendJson(res, 404, { error: 'فایل پیدا نشد.' });
+      }
       filePath = path.join(webDir, 'index.html');
     }
 
@@ -639,7 +638,7 @@ const server = http.createServer(async (req, res) => {
     }
     pipeStreamSafely(fs.createReadStream(filePath), res);
   } catch (err) {
-    console.error('Request handling error:', err);
+    console.error('Request handling error', err.name);
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
     }
@@ -650,14 +649,15 @@ const server = http.createServer(async (req, res) => {
 server.on('error', (err) => {
   if (err && err.code === 'EADDRINUSE') {
     console.log(`Preview server already listening on port ${port}`);
-    process.exit(0);
+    process.exit(1);
   }
   console.error('Poland Flutter Web preview server error:', err);
   process.exit(1);
 });
 
-server.listen(port, '0.0.0.0', () => {
-  console.log(`Poland Flutter Web preview serving on http://0.0.0.0:${port}`);
+const host = process.env.APP_HOST || '0.0.0.0';
+server.listen(port, host, () => {
+  console.log(`Poland Flutter Web preview serving on http://${host}:${server.address().port}`);
 });
 
 function shutdown(signal) {

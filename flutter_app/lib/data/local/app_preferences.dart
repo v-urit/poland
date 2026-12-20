@@ -207,11 +207,54 @@ class AppPreferences {
   static const _kMonthlyGrandBoxClaimed = 'monthly_grand_box_claimed_v1';
   static const _kClaimedPathRewardBoxes = 'claimed_path_reward_boxes_v1';
 
-  SharedPreferences? _prefs;
+  // Keep the theme, audio preferences and server address device-wide. The
+  // learner's progress, rewards and one-time prompts follow the account.
+  static const _learnerKeys = [
+    _kLastLessonDay,
+    _kPandaStage,
+    _kAvatarPose,
+    _kPathUnitAnchors,
+    _kPathLevelByCourse,
+    _kMyketReviewPromptShown,
+    _kStreakActiveDays,
+    _kLastStreakCelebrationDay,
+    _kStreakWidgetPromoShown,
+    _kMonthlyQuestKey,
+    _kMonthlyQuestPoints,
+    _kMonthlyGrandBoxClaimed,
+    _kClaimedPathRewardBoxes,
+  ];
 
-  Future<SharedPreferences> _getPrefs() async {
-    _prefs ??= await SharedPreferences.getInstance();
-    return _prefs!;
+  static String _key(SharedPreferences p, String key) {
+    final owner = p.getString(_kRemoteUserId) ?? '';
+    return owner.isEmpty ? key : 'learner.$owner.$key';
+  }
+
+  Future<SharedPreferences> _getPrefs() => SharedPreferences.getInstance();
+
+  // An upgrade can attribute unscoped values only to an already signed-in
+  // learner. Never transfer them to a new login after a legacy sign-out.
+  Future<void> _migrateLearnerKeys(SharedPreferences p) async {
+    if ((p.getString(_kRemoteUserId) ?? '').isEmpty) return;
+    for (final key in _learnerKeys) {
+      final value = p.get(key);
+      if (value == null) continue;
+      final dest = _key(p, key);
+      final saved = p.containsKey(dest) || switch (value) {
+        String v => await p.setString(dest, v),
+        int v => await p.setInt(dest, v),
+        bool v => await p.setBool(dest, v),
+        _ => false,
+      };
+      if (saved) await p.remove(key);
+    }
+  }
+
+  Future<void> clearLearnerPreferences() async {
+    final p = await _getPrefs();
+    for (final key in _learnerKeys) {
+      await p.remove(_key(p, key));
+    }
   }
 
   Set<int> _decodeIntSet(String? raw) {
@@ -259,6 +302,7 @@ class AppPreferences {
 
   Future<AppSettingsSnapshot> load() async {
     final p = await _getPrefs();
+    await _migrateLearnerKeys(p);
     final savedUrl = p.getString(_kApiBaseUrl);
     final effectiveUrl =
         (savedUrl != null && savedUrl.trim().isNotEmpty) ? savedUrl.trim() : defaultConfiguredApiBaseUrl;
@@ -276,19 +320,19 @@ class AppPreferences {
       remoteUserId: p.getString(_kRemoteUserId) ?? '',
       onboardingDone: p.getBool(_kOnboardingDone) ?? false,
       lastSyncedMillis: p.getInt(_kLastSynced) ?? 0,
-      lastLessonEpochDay: p.getInt(_kLastLessonDay) ?? currentEpochDay(),
-      currentPandaIconStage: PandaIconStage.fromStageNumber(p.getInt(_kPandaStage) ?? 1),
-      avatarPoseId: p.getString(_kAvatarPose) ?? 'bamboo',
-      pathUnitAnchors: _decodeStringMap(p.getString(_kPathUnitAnchors)),
-      pathLevelByCourse: _decodeStringMap(p.getString(_kPathLevelByCourse)),
-      myketReviewPromptShown: p.getBool(_kMyketReviewPromptShown) ?? false,
-      streakActiveEpochDays: _decodeIntSet(p.getString(_kStreakActiveDays)),
-      lastStreakCelebrationEpochDay: p.getInt(_kLastStreakCelebrationDay) ?? 0,
-      streakWidgetPromoShown: p.getBool(_kStreakWidgetPromoShown) ?? false,
-      monthlyQuestKey: p.getString(_kMonthlyQuestKey) ?? '',
-      monthlyQuestPoints: p.getInt(_kMonthlyQuestPoints) ?? 0,
-      monthlyGrandBoxClaimed: p.getBool(_kMonthlyGrandBoxClaimed) ?? false,
-      claimedPathRewardBoxIds: _decodeStringSet(p.getString(_kClaimedPathRewardBoxes)),
+      lastLessonEpochDay: p.getInt(_key(p, _kLastLessonDay)) ?? currentEpochDay(),
+      currentPandaIconStage: PandaIconStage.fromStageNumber(p.getInt(_key(p, _kPandaStage)) ?? 1),
+      avatarPoseId: p.getString(_key(p, _kAvatarPose)) ?? 'bamboo',
+      pathUnitAnchors: _decodeStringMap(p.getString(_key(p, _kPathUnitAnchors))),
+      pathLevelByCourse: _decodeStringMap(p.getString(_key(p, _kPathLevelByCourse))),
+      myketReviewPromptShown: p.getBool(_key(p, _kMyketReviewPromptShown)) ?? false,
+      streakActiveEpochDays: _decodeIntSet(p.getString(_key(p, _kStreakActiveDays))),
+      lastStreakCelebrationEpochDay: p.getInt(_key(p, _kLastStreakCelebrationDay)) ?? 0,
+      streakWidgetPromoShown: p.getBool(_key(p, _kStreakWidgetPromoShown)) ?? false,
+      monthlyQuestKey: p.getString(_key(p, _kMonthlyQuestKey)) ?? '',
+      monthlyQuestPoints: p.getInt(_key(p, _kMonthlyQuestPoints)) ?? 0,
+      monthlyGrandBoxClaimed: p.getBool(_key(p, _kMonthlyGrandBoxClaimed)) ?? false,
+      claimedPathRewardBoxIds: _decodeStringSet(p.getString(_key(p, _kClaimedPathRewardBoxes))),
     );
   }
 
@@ -302,21 +346,21 @@ class AppPreferences {
     final lvl = levelCode.trim().toLowerCase();
     if (cid.isEmpty || lvl.isEmpty) return;
 
-    final levels = Map<String, String>.from(_decodeStringMap(p.getString(_kPathLevelByCourse)));
+    final levels = Map<String, String>.from(_decodeStringMap(p.getString(_key(p, _kPathLevelByCourse))));
     levels[cid] = lvl;
-    await p.setString(_kPathLevelByCourse, jsonEncode(levels));
+    await p.setString(_key(p, _kPathLevelByCourse), jsonEncode(levels));
 
     if (unitId != null && unitId.trim().isNotEmpty) {
-      final units = Map<String, String>.from(_decodeStringMap(p.getString(_kPathUnitAnchors)));
+      final units = Map<String, String>.from(_decodeStringMap(p.getString(_key(p, _kPathUnitAnchors))));
       units['${cid}_$lvl'] = unitId.trim();
-      await p.setString(_kPathUnitAnchors, jsonEncode(units));
+      await p.setString(_key(p, _kPathUnitAnchors), jsonEncode(units));
     }
   }
 
   Future<void> clearPathAnchors() async {
     final p = await _getPrefs();
-    await p.remove(_kPathUnitAnchors);
-    await p.remove(_kPathLevelByCourse);
+    await p.remove(_key(p, _kPathUnitAnchors));
+    await p.remove(_key(p, _kPathLevelByCourse));
   }
 
   Future<void> setThemeMode(ThemeModeSetting mode) async {
@@ -341,7 +385,7 @@ class AppPreferences {
 
   Future<void> setAvatarPoseId(String poseId) async {
     final p = await _getPrefs();
-    await p.setString(_kAvatarPose, poseId);
+    await p.setString(_key(p, _kAvatarPose), poseId);
   }
 
   Future<void> setOnboardingDone(bool done) async {
@@ -364,19 +408,28 @@ class AppPreferences {
     String authProvider = 'password',
   }) async {
     final p = await _getPrefs();
-    await p.setString(_kAuthToken, token);
+    if ((p.getString(_kRemoteUserId) ?? '').isEmpty) {
+      for (final key in _learnerKeys) {
+        if (p.containsKey(key)) await p.remove(key);
+      }
+    } else {
+      await _migrateLearnerKeys(p);
+    }
+    await p.remove(_kAuthToken);
     await p.setString(_kUsername, username);
     await p.setString(_kRemoteUserId, userId);
     await p.setString(_kEmail, email);
     await p.setString(_kPhone, phone);
     await p.setString(_kAvatarUrl, avatarUrl);
     await p.setString(_kAuthProvider, authProvider);
+    await p.setString(_kAuthToken, token);
     await p.setBool(_kOnboardingDone, true);
     await p.setInt(_kLastSynced, DateTime.now().millisecondsSinceEpoch);
   }
 
   Future<void> clearAuthSession({bool resetOnboarding = false}) async {
     final p = await _getPrefs();
+    await _migrateLearnerKeys(p);
     await p.remove(_kAuthToken);
     await p.remove(_kUsername);
     await p.remove(_kEmail);
@@ -398,22 +451,22 @@ class AppPreferences {
   Future<void> recordLessonActivityToday() async {
     final p = await _getPrefs();
     final today = currentEpochDay();
-    await p.setInt(_kLastLessonDay, today);
-    await p.setInt(_kPandaStage, PandaIconStage.day1Sleep.stageNumber);
-    final days = Set<int>.from(_decodeIntSet(p.getString(_kStreakActiveDays)))..add(today);
+    await p.setInt(_key(p, _kLastLessonDay), today);
+    await p.setInt(_key(p, _kPandaStage), PandaIconStage.day1Sleep.stageNumber);
+    final days = Set<int>.from(_decodeIntSet(p.getString(_key(p, _kStreakActiveDays))))..add(today);
     // Keep only the most recent 21 days to keep preferences tiny
     final trimmed = days.where((d) => today - d <= 21).toList()..sort();
-    await p.setString(_kStreakActiveDays, jsonEncode(trimmed));
+    await p.setString(_key(p, _kStreakActiveDays), jsonEncode(trimmed));
   }
 
   Future<void> markStreakCelebratedToday([int? epochDay]) async {
     final p = await _getPrefs();
-    await p.setInt(_kLastStreakCelebrationDay, epochDay ?? currentEpochDay());
+    await p.setInt(_key(p, _kLastStreakCelebrationDay), epochDay ?? currentEpochDay());
   }
 
   Future<void> markStreakWidgetPromoShown() async {
     final p = await _getPrefs();
-    await p.setBool(_kStreakWidgetPromoShown, true);
+    await p.setBool(_key(p, _kStreakWidgetPromoShown), true);
   }
 
   /// Adds quest points toward the active Persian month's 30-point challenge.
@@ -423,44 +476,44 @@ class AppPreferences {
     required int deltaPoints,
   }) async {
     final p = await _getPrefs();
-    final savedKey = p.getString(_kMonthlyQuestKey) ?? '';
-    var currentPoints = savedKey == monthKey ? (p.getInt(_kMonthlyQuestPoints) ?? 0) : 0;
+    final savedKey = p.getString(_key(p, _kMonthlyQuestKey)) ?? '';
+    var currentPoints = savedKey == monthKey ? (p.getInt(_key(p, _kMonthlyQuestPoints)) ?? 0) : 0;
     if (savedKey != monthKey) {
-      await p.setString(_kMonthlyQuestKey, monthKey);
-      await p.setBool(_kMonthlyGrandBoxClaimed, false);
+      await p.setString(_key(p, _kMonthlyQuestKey), monthKey);
+      await p.setBool(_key(p, _kMonthlyGrandBoxClaimed), false);
     }
     if (deltaPoints > 0) {
       currentPoints = (currentPoints + deltaPoints)
           .clamp(0, MonthlyChallengeSnapshot.defaultTargetPoints);
-      await p.setInt(_kMonthlyQuestPoints, currentPoints);
+      await p.setInt(_key(p, _kMonthlyQuestPoints), currentPoints);
     }
     return currentPoints;
   }
 
   Future<void> markMonthlyGrandBoxClaimed(String monthKey) async {
     final p = await _getPrefs();
-    await p.setString(_kMonthlyQuestKey, monthKey);
-    await p.setBool(_kMonthlyGrandBoxClaimed, true);
+    await p.setString(_key(p, _kMonthlyQuestKey), monthKey);
+    await p.setBool(_key(p, _kMonthlyGrandBoxClaimed), true);
   }
 
   Future<void> markPathRewardBoxClaimed(String boxId) async {
     final clean = boxId.trim();
     if (clean.isEmpty) return;
     final p = await _getPrefs();
-    final ids = Set<String>.from(_decodeStringSet(p.getString(_kClaimedPathRewardBoxes)))
+    final ids = Set<String>.from(_decodeStringSet(p.getString(_key(p, _kClaimedPathRewardBoxes))))
       ..add(clean);
-    await p.setString(_kClaimedPathRewardBoxes, jsonEncode(ids.toList()..sort()));
+    await p.setString(_key(p, _kClaimedPathRewardBoxes), jsonEncode(ids.toList()..sort()));
   }
 
   Future<void> setPandaIconStage(PandaIconStage stage) async {
     final p = await _getPrefs();
-    await p.setInt(_kPandaStage, stage.stageNumber);
+    await p.setInt(_key(p, _kPandaStage), stage.stageNumber);
   }
 
   /// Permanently marks that the one-time Myket rating prompt has already been shown.
   Future<void> markMyketReviewPromptShown() async {
     final p = await _getPrefs();
-    await p.setBool(_kMyketReviewPromptShown, true);
+    await p.setBool(_key(p, _kMyketReviewPromptShown), true);
   }
 
   static final AppPreferences instance = AppPreferences._();

@@ -1,6 +1,15 @@
 import '../models/models.dart';
 import 'cefr_vocab_bank_repository.dart';
 
+/// A chapter-local unit points at the original lessons. Completion, anchors,
+/// chest ownership and lesson IDs remain compatible with existing accounts.
+class ChapterUnit {
+  final int pathIndex;
+  final int start;
+  final List<LessonItem> lessons;
+  const ChapterUnit(this.pathIndex, this.start, this.lessons);
+}
+
 /// Navigation jump target for the Learn Path's Topic Quick-Jump sheet.
 class TopicJumpGroup {
   final String id;
@@ -10,6 +19,25 @@ class TopicJumpGroup {
   final int unitCount;
   final int totalWords;
   final List<String> lessonIds;
+
+  List<ChapterUnit> unitsIn(List<UnitItem> path) {
+    final units = <ChapterUnit>[];
+    for (var i = firstUnitIndex; i < firstUnitIndex + unitCount; i++) {
+      final lessons = path[i].lessons;
+      if (!isCoreGrammar || lessons.length <= 3) {
+        units.add(ChapterUnit(i, 0, lessons));
+        continue;
+      }
+      // Balance authored lessons across units so a final word isn't left alone.
+      final count = (lessons.length / 3).ceil();
+      for (var j = 0; j < count; j++) {
+        final start = (j * lessons.length / count).ceil();
+        final end = ((j + 1) * lessons.length / count).ceil();
+        units.add(ChapterUnit(i, start, lessons.sublist(start, end)));
+      }
+    }
+    return units;
+  }
 
   const TopicJumpGroup({
     required this.id,
@@ -57,6 +85,9 @@ class UnifiedLevelPath {
   List<CefrVocabEntry> entriesForUnit(String unitId) =>
       _unitEntriesById[unitId] ?? const [];
 
+  TopicJumpGroup chapterAt(int pathIndex) => topicGroups.firstWhere(
+      (g) => pathIndex >= g.firstUnitIndex && pathIndex < g.firstUnitIndex + g.unitCount);
+
   LessonItem? findLesson(String lessonId) {
     for (final u in allUnits) {
       for (final l in u.lessons) {
@@ -85,13 +116,13 @@ class UnifiedLevelPath {
 }
 
 /// Deterministic builder that transforms a CEFR level's vocabulary shard into
-/// Duolingo-style 6-node thematic units (5 lessons x 8 new words + 1 Unit Mastery Review)
+/// Short thematic units with cumulative practice and a final review
 /// appended seamlessly after the level's curated Grammar & Conversation core units.
 class DynamicVocabPathBuilder {
   DynamicVocabPathBuilder._();
 
-  static const int wordsPerLesson = 8;
-  static const int vocabLessonsPerUnit = 5; // 5 x 8 = 40 words + 1 Mastery Review = 6 nodes/unit
+  static const int newWords = 4;
+  static const int maxWordsPerUnit = 2 * newWords;
 
   static const _lessonIcons = <LessonIconType>[
     LessonIconType.star,
@@ -113,19 +144,18 @@ class DynamicVocabPathBuilder {
     final lessonEntriesById = <String, List<CefrVocabEntry>>{};
     final unitEntriesById = <String, List<CefrVocabEntry>>{};
 
-    // Group 0: Core Grammar & Conversation Units
-    if (coreUnits.isNotEmpty) {
-      topicGroups.add(
-        TopicJumpGroup(
-          id: 'core_${courseId}_$levelCode',
-          titleFa: 'گرامر و مکالمه پایه (${section.level.badge})',
-          isCoreGrammar: true,
-          firstUnitIndex: 0,
-          unitCount: coreUnits.length,
-          totalWords: 0,
-          lessonIds: coreUnits.expand((u) => u.lessons.map((l) => l.id)).toList(growable: false),
-        ),
-      );
+    // Every authored theme is a chapter, just like every bank topic below.
+    for (var i = 0; i < coreUnits.length; i++) {
+      final unit = coreUnits[i];
+      topicGroups.add(TopicJumpGroup(
+        id: 'core_${unit.id}',
+        titleFa: unit.titleFa,
+        isCoreGrammar: true,
+        firstUnitIndex: i,
+        unitCount: 1,
+        totalWords: 0,
+        lessonIds: unit.lessons.map((l) => l.id).toList(growable: false),
+      ));
     }
 
     // Preserve exact topic order from the CEFR shard
@@ -144,7 +174,7 @@ class DynamicVocabPathBuilder {
         ? coreUnits.map((u) => u.number).reduce((a, b) => a > b ? a : b) + 1
         : 1;
 
-    final maxWordsPerUnit = wordsPerLesson * vocabLessonsPerUnit; // 40 words
+
 
     for (var topicIdx = 0; topicIdx < topicOrder.length; topicIdx++) {
       final topicName = topicOrder[topicIdx];
@@ -160,18 +190,19 @@ class DynamicVocabPathBuilder {
         final sliceEnd = (sliceStart + maxWordsPerUnit).clamp(0, topicWords.length);
         final unitWords = topicWords.sublist(sliceStart, sliceEnd);
 
-        final unitId = 'dv_${courseId}_${levelCode}_t${topicIdx + 1}_p${partIdx + 1}';
+        // A previous 40-word unit had five lessons of eight words each.
+        // Keep the completion key for the same eight words, never another topic slice.
+        final legacyId = 'dv_${courseId}_${levelCode}_t${topicIdx + 1}_p${partIdx ~/ 5 + 1}_l${partIdx % 5 + 1}';
+        final unitId = '${legacyId}_focus';
         final lessons = <LessonItem>[];
-
-        final lessonCount = (unitWords.length / wordsPerLesson).ceil();
+        final lessonCount = (unitWords.length / newWords).ceil();
         for (var lIdx = 0; lIdx < lessonCount; lIdx++) {
-          final wStart = lIdx * wordsPerLesson;
-          final wEnd = (wStart + wordsPerLesson).clamp(0, unitWords.length);
-          final chunk = unitWords.sublist(wStart, wEnd);
-          final lessonId = '${unitId}_l${lIdx + 1}';
-
-          final samplePreview = chunk.take(2).map((e) => e.word).join('، ');
-          final lessonTitle = 'درس ${lIdx + 1}: $samplePreview';
+          final start = lIdx * newWords;
+          final wEnd = (start + newWords).clamp(0, unitWords.length);
+          final chunk = unitWords.sublist(0, wEnd);
+          final lessonId = lIdx == lessonCount - 1 ? legacyId : '${legacyId}_intro';
+          final preview = chunk.skip(start).take(2).map((e) => e.word).join('، ');
+          final lessonTitle = lIdx == 0 ? 'آشنایی با $preview' : 'مرور و کاربرد · $preview';
 
           lessons.add(
             LessonItem(
@@ -184,7 +215,7 @@ class DynamicVocabPathBuilder {
               exercises: const [], // Dynamically generated on session start!
               isDynamicVocab: true,
               cefrLevelCode: levelCode,
-              vocabStartIndex: sliceStart + wStart,
+              vocabStartIndex: sliceStart,
               vocabEndIndex: sliceStart + wEnd,
             ),
           );
@@ -199,7 +230,7 @@ class DynamicVocabPathBuilder {
             id: masteryId,
             unitId: unitId,
             orderIndex: lessons.length,
-            titleFa: 'آزمون پایان یونیت $nextUnitNumber',
+            titleFa: partIdx == partCount - 1 ? 'مرور پایانی · $topicName' : 'مرور یونیت ${partIdx + 1}',
             topicFa: topicName,
             iconType: LessonIconType.trophy,
             exercises: const [],
@@ -226,6 +257,9 @@ class DynamicVocabPathBuilder {
         for (final w in unitWords.take(10)) {
           final pron = w.pronunciationFa.isNotEmpty ? ' (${w.pronunciationFa})' : '';
           guideBuffer.writeln('• ${w.word}$pron — ${w.meaningFa}');
+          if (w.exampleTarget.isNotEmpty && w.exampleFa.isNotEmpty) {
+            guideBuffer.writeln('${w.exampleTarget}\n${w.exampleFa}');
+          }
         }
 
         final unit = UnitItem(

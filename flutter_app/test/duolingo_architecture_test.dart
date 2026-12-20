@@ -1,3 +1,6 @@
+import 'package:poland/system/art_index.dart';
+import 'package:poland/system/level_art_pack.dart';
+import 'package:poland/data/curriculum/visual_concept_catalog.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -31,6 +34,37 @@ List<CefrVocabEntry> _makeSyntheticEntries({int wordCount = 86}) {
 }
 
 void main() {
+  for (final course in ['en', 'es', 'fr', 'de', 'ar', 'ru', 'tr', 'zh', 'hy']) {
+    test('Visual vocabulary audit $course', () {
+      final parsed = LanguageCourse.fromJson(jsonDecode(
+        File('assets/curriculum/courses/$course.json').readAsStringSync(),
+      ) as Map<String, dynamic>);
+      var total = 0;
+      var hits = 0;
+      final concepts = <VisualConceptId>{};
+      for (final level in ['a1', 'a2', 'b1', 'b2', 'c1', 'c2']) {
+        final raw = File('assets/vocab/$course/$level.json').readAsStringSync();
+        final words = CefrVocabBankRepository.parseShardJson(raw, courseId: course, levelCode: level);
+        final section = parsed.sections.firstWhere((s) => s.level.badge.toLowerCase() == level);
+        final images = LevelArtPack.forLevel(words, section);
+        final bytes = images.fold<int>(0, (sum, id) => sum + artIndex[id]!.$2);
+        // ignore: avoid_print
+        print('ART_PACK $course $level ${images.length} $bytes');
+        expect(bytes, greaterThan(0));
+        total += words.length;
+        for (final word in words) {
+          final concept = VisualConceptCatalog.match(targetText: word.word, meaningFa: word.meaningFa);
+          if (concept != null) {
+            hits++;
+            concepts.add(concept);
+          }
+        }
+      }
+      // ignore: avoid_print
+      print('VISUAL_AUDIT $course $hits/$total concepts=${concepts.length}');
+      expect(concepts, isNotEmpty);
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
   group('1. Per-Language Sharded Manifest & Lazy Loading', () {
     test('manifest.json and all 9 per-language course shards exist and parse cleanly', () {
       final manifestFile = File('assets/curriculum/manifest.json');
@@ -75,7 +109,7 @@ void main() {
       enCourse = LanguageCourse.fromJson(jsonDecode(enJson) as Map<String, dynamic>);
     });
 
-    test('builds unified path preserving core units + exact 8-word dynamic lessons + mastery review', () {
+    test('builds unified path preserving core units + cumulative four-word waves + mastery review', () {
       final section = enCourse.sections.first;
       final entries = _makeSyntheticEntries(wordCount: 86);
 
@@ -88,11 +122,13 @@ void main() {
       expect(path.coreUnits.length, section.units.length);
       expect(path.vocabUnits.isNotEmpty, isTrue);
       expect(path.allUnits.length, path.coreUnits.length + path.vocabUnits.length);
+      expect(path.topicGroups.expand((g) => g.unitsIn(path.allUnits)).expand((u) => u.lessons).map((l) => l.id),
+          orderedEquals(path.allUnits.expand((u) => u.lessons).map((l) => l.id)));
       // Core Grammar group + 3 distinct vocabulary topics = 4 groups
       expect(path.topicGroups.where((g) => !g.isCoreGrammar).length, 3);
 
       // Every non-mastery dynamic lesson has 1..8 words, covering 100% of entries
-      int coveredWords = 0;
+      final coveredWords = <String>{};
       for (final unit in path.vocabUnits) {
         expect(unit.isDynamicVocab, isTrue);
         expect(unit.sourceKind, UnitSourceKind.vocab);
@@ -101,14 +137,19 @@ void main() {
 
         final regularLessons = unit.lessons.where((l) => !l.isUnitMasteryReview).toList();
         expect(regularLessons.length, inInclusiveRange(1, 5));
+        final seen = <String>{};
         for (final lesson in regularLessons) {
           expect(lesson.id.startsWith('dv_en_a1_'), isTrue);
           final lessonWords = path.entriesForLesson(lesson.id);
           expect(lessonWords.length, inInclusiveRange(1, 8));
-          coveredWords += lessonWords.length;
+          final ids = lessonWords.map((e) => e.id).toSet();
+          expect(ids.containsAll(seen), isTrue);
+          expect(ids.difference(seen).length, inInclusiveRange(1, 4));
+          seen.addAll(ids);
+          coveredWords.addAll(ids);
         }
       }
-      expect(coveredWords, entries.length);
+      expect(coveredWords.length, entries.length);
     });
 
     test('real English A1 1000-word CEFR shard builds ~25+ thematic vocab units cleanly', () {
@@ -175,20 +216,20 @@ void main() {
   group('3. DynamicSessionEngine (12-16 exercises, Rounds 1-4, Weak-Word Interleaving)', () {
     final pool = _makeSyntheticEntries(wordCount: 48);
     final lessonEntries = pool.take(8).toList();
-    final sampleLesson = const LessonItem(
+    const sampleLesson = LessonItem(
       id: 'dv_en_a1_t0_p0_l0',
       unitId: 'dv_en_a1_t0_p0',
       orderIndex: 0,
       titleFa: 'درس ۱: سلام و احوالپرسی',
       topicFa: 'سلام و احوالپرسی',
       iconType: LessonIconType.star,
-      exercises: const [],
+      exercises: [],
       isDynamicVocab: true,
       cefrLevelCode: 'a1',
       vocabStartIndex: 0,
       vocabEndIndex: 8,
     );
-    final weakWords = const [
+    const weakWords = [
       WeakWordCandidate(
         targetWord: 'airport',
         meaningFa: 'فرودگاه',

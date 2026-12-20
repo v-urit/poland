@@ -4,10 +4,8 @@ import '../../data/models/models.dart';
 import '../../system/audio_cache_models.dart';
 import '../../system/audio_pack_downloader.dart';
 import '../theme/poland_colors.dart';
-import '../theme/poland_theme.dart';
 import 'halftone_dot_ripple.dart';
 import 'poland_loading_views.dart';
-import 'tactile_components.dart';
 
 /// Compact, non-blocking full-level offline audio download status bar rendered
 /// right beneath the CEFR level selector on `LearnPathScreen`.
@@ -74,14 +72,19 @@ class LevelAudioPackBanner extends StatelessWidget {
     final String subtitleText;
 
     if (isComplete) {
-      titleText = 'صداهای سطح $badge کامل و آماده پخش آفلاین است';
+      titleText = 'صدا و تصویر سطح $badge آماده است';
       final sizeLabel = (p != null && p.totalPackBytes > 0)
           ? '${toPersianDigits(LevelPackProgress.formatBytesFa(p.totalPackBytes))} · '
           : '';
       final clipsLabel = (p != null && p.totalClips > 0)
           ? '${toPersianDigits(p.totalClips)} فایل صوتی ذخیره شد'
           : 'همه درس‌ها و واژگان این سطح آماده است';
-      subtitleText = '$sizeLabel$clipsLabel';
+      subtitleText = p != null && p.imageCount > 0
+          ? '${toPersianDigits(p.totalClips)} صدا و ${toPersianDigits(p.imageCount)} تصویر آفلاین'
+          : '$sizeLabel$clipsLabel';
+    } else if (isActive && p != null && p.imageCount > 0) {
+      titleText = 'مرحلهٔ ۲ از ۲ · تصاویر سطح $badge';
+      subtitleText = '${toPersianDigits(p.savedImages)} از ${toPersianDigits(p.imageCount)} تصویر آماده است';
     } else if (isActive && p != null) {
       final isUnpacking = phase == PackDownloadPhase.unpacking;
       final isResuming = phase == PackDownloadPhase.resuming && p.wasResumed;
@@ -89,7 +92,7 @@ class LevelAudioPackBanner extends StatelessWidget {
           ? 'در حال آماده‌سازی صداهای سطح $badge...'
           : isResuming
               ? 'ادامه دانلود کامل سطح $badge'
-              : 'دانلود کامل صداهای سطح $badge';
+              : 'مرحلهٔ ۱ از ۲ · صداهای سطح $badge';
       final bytesPart = p.totalPackBytes > 0
           ? '${toPersianDigits(LevelPackProgress.formatBytesFa(p.downloadedBytes))} از ${toPersianDigits(LevelPackProgress.formatBytesFa(p.totalPackBytes))}'
           : 'در حال بررسی بسته‌ها...';
@@ -110,10 +113,10 @@ class LevelAudioPackBanner extends StatelessWidget {
         subtitleText = 'با زدن ادامه دانلود بدون از دست رفتن پیشرفت ادامه می‌یابد';
       }
     } else {
-      titleText = 'بسته صوتی کامل سطح $badge';
+      titleText = 'بستهٔ صدا و تصویر سطح $badge';
       subtitleText = (p != null && p.totalPackBytes > 0)
-          ? 'حجم کل سطح: ${toPersianDigits(LevelPackProgress.formatBytesFa(p.totalPackBytes))} · پخش آفلاین همه درس‌ها'
-          : 'دانلود یک‌باره کل سطح برای پخش سریع و آفلاین';
+          ? 'حجم صداها: ${toPersianDigits(LevelPackProgress.formatBytesFa(p.totalPackBytes))} · پخش آفلاین همه درس‌ها'
+          : 'صداها و تصاویر باکیفیت را برای تمرین آفلاین بگیر';
     }
 
     final borderCol = isComplete
@@ -343,8 +346,8 @@ class OfflineAudioStorageCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       cacheStat.totalClips > 0
-                          ? '${toPersianDigits(cacheStat.totalClips)} فایل صوتی آفلاین · بدون محدودیت حجم'
-                          : 'با انتخاب هر سطح (A1 تا C2)، بسته صوتی کامل آن ذخیره می‌شود',
+                          ? '${toPersianDigits(cacheStat.totalClips)} فایل آفلاین · صدا و تصویر'
+                          : 'با انتخاب هر سطح (A1 تا C2)، صدا و تصویر آن ذخیره می‌شود',
                       style: tt.bodySmall?.copyWith(
                         color: cs.onSurfaceVariant,
                       ),
@@ -370,7 +373,7 @@ class OfflineAudioStorageCard extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: cacheStat.totalClips > 0 ? onClearAll : null,
             icon: const Icon(Icons.cleaning_services_rounded, size: 18),
-            label: const Text('پاک کردن همه بسته‌های صوتی'),
+            label: const Text('پاک کردن همهٔ صداها و تصاویر'),
             style: OutlinedButton.styleFrom(
               foregroundColor: PolandColors.heartRuby,
               side: BorderSide(
@@ -407,7 +410,7 @@ class _LanguageStorageRow extends StatelessWidget {
           orElse: () => null,
         );
     final flag = summary?.flagEmoji ?? '🌐';
-    final nameFa = summary?.nameFa ?? stat.languageCode.toUpperCase();
+    final nameFa = stat.languageCode == 'art' ? 'تصاویر مشترک' : (summary?.nameFa ?? stat.languageCode.toUpperCase());
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -424,7 +427,7 @@ class _LanguageStorageRow extends StatelessWidget {
                   style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '$sizeLabel · ${toPersianDigits(stat.clips)} فایل صوتی',
+                  '$sizeLabel · ${toPersianDigits(stat.clips)} ${stat.languageCode == 'art' ? 'تصویر' : 'فایل صوتی'}',
                   style: context.tt.bodySmall?.copyWith(
                     color: context.cs.onSurfaceVariant,
                   ),

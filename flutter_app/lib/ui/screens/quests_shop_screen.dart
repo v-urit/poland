@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'membership.dart';
 import 'package:provider/provider.dart';
 import '../../data/curriculum/curriculum_repository.dart';
 import '../../data/local/poland_entities.dart';
@@ -106,7 +107,8 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<PolandController>();
-    final offers = CurriculumRepository.shopOffers;
+    final offers = CurriculumRepository.shopOffers.where((offer) =>
+        !ctrl.unlimitedHearts || !(offer.id.contains('heart') || offer.id.contains('refill')));
     final monthly = ctrl.monthlyChallenge;
     final difficulty = ctrl.currentQuestDifficulty;
     final hoursLeft = PersianMonthInfo.hoursRemainingToday();
@@ -114,11 +116,13 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 98),
       children: [
+        const MembershipLink(),
+        const SizedBox(height: 14),
         // ── 1. Monthly Ora Challenge Hero Banner ─────────────────────────────
         _MonthlyOraChallengeBanner(
           monthly: monthly,
           gems: ctrl.profile.gems,
-          hearts: ctrl.profile.hearts,
+          hearts: ctrl.unlimitedHearts ? -1 : ctrl.profile.hearts,
           maxHearts: ctrl.profile.maxHearts,
           onOpenGrandBox: () => _handleOpenMonthlyBox(ctrl, monthly),
         ),
@@ -175,7 +179,11 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
         ),
         const SizedBox(height: 10),
 
-        // ── 3. Unified Stacked Daily Quests Card with 3 Tiered Gem Boxes ─────
+        Text(
+          'پاداش با سختی و تداوم تمرین بیشتر می‌شود. دقت ۸۵٪ و ۹۵٪ در درس‌های مؤثر، دو سطح پاداش اضافه دارد.',
+          style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant, height: 1.65),
+        ),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
             color: context.cs.surface,
@@ -416,7 +424,7 @@ class _MonthlyOraChallengeBanner extends StatelessWidget {
                           text: '$gems 💎',
                         ),
                         _DarkHeroChip(
-                          text: '$hearts/$maxHearts ❤️',
+                          text: hearts < 0 ? '∞ ❤️' : '$hearts/$maxHearts ❤️',
                         ),
                       ],
                     ),
@@ -509,10 +517,10 @@ class _MonthlyOraChallengeBanner extends StatelessWidget {
                 if (monthly.canClaimGrandBox) ...[
                   const SizedBox(height: 12),
                   TactileButton(
-                    text: 'باز کردن جعبه بزرگ ماهانه (+${QuestBoxTier.monthlyGrand.rewardGems} الماس) 💎',
+                    text: 'صندوق ماهانه · ${QuestBoxTier.monthlyGrand.rewardGems} الماس',
                     height: 44,
-                    backgroundColor: PolandColors.duoGold,
-                    shadowColor: PolandColors.duoGoldShadow,
+                    backgroundColor: const Color(0xffe6d5b6),
+                    shadowColor: const Color(0xffae9977),
                     textColor: const Color(0xFF2B1D00),
                     onPressed: onOpenGrandBox,
                   ),
@@ -583,106 +591,8 @@ class _DailyQuestTierRow extends StatelessWidget {
         : (quest.currentCount / quest.targetCount).clamp(0.0, 1.0);
     final done = quest.currentCount >= quest.targetCount;
     final canOpen = done && !quest.claimed;
-    final tierPrimary = Color(tier.primaryHex);
-    final tierShadow = Color(tier.shadowHex);
-    final tierHighlight = Color(tier.highlightHex);
-    final isGold = tier == QuestBoxTier.radiantGold;
-
-    return HalftoneDotRippleOverlay(
-      triggerKey: quest.claimed,
-      origin: Alignment.centerLeft,
-      borderRadius: BorderRadius.circular(18),
-      palette: HalftoneWavePalette.amberVictory,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        quest.titleFa,
-                        style: context.tt.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            '${tier.titleFa} • +${quest.rewardGems} 💎',
-                            style: context.tt.labelSmall?.copyWith(
-                              color: context.isDark ? tierHighlight : tierShadow,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            '• +${tier.questPoints} امتیاز ماهانه',
-                            style: context.tt.labelSmall?.copyWith(
-                              color: context.cs.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          DuolingoProgressBar(
-                            progress: pct,
-                            color: done ? tierPrimary : const Color(0xFFA855F7),
-                            height: 19,
-                          ),
-                          Text(
-                            '${quest.currentCount} / ${quest.targetCount}',
-                            style: context.tt.labelSmall?.copyWith(
-                              color: pct > 0.45 ? Colors.white : context.cs.onSurface,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                QuestBoxBadge(
-                  tier: tier,
-                  isReadyToOpen: canOpen,
-                  isOpened: quest.claimed,
-                  size: 56,
-                  onTap: canOpen ? onOpenBox : null,
-                ),
-              ],
-            ),
-            if (done) ...[
-              const SizedBox(height: 12),
-              TactileButton(
-                text: quest.claimed
-                    ? 'جعبه باز شد ✅ (+${quest.rewardGems} 💎)'
-                    : 'باز کردن ${tier.titleFa} (+${quest.rewardGems} الماس) 💎',
-                height: 43,
-                backgroundColor: quest.claimed ? context.polandColors.border : tierPrimary,
-                shadowColor:
-                    quest.claimed ? context.polandColors.borderShadow : tierShadow,
-                textColor: quest.claimed
-                    ? context.polandColors.onMuted
-                    : (isGold ? const Color(0xFF2B1D00) : Colors.white),
-                onPressed: quest.claimed ? null : onOpenBox,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
+    return DailyGoalRow(tier: tier, title: quest.titleFa, count: quest.currentCount,
+      target: quest.targetCount, gems: quest.rewardGems, progress: pct,
+      claimed: quest.claimed, open: canOpen ? onOpenBox : null);
   }
 }
