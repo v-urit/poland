@@ -41,8 +41,10 @@ void main() {
       await tester.tap(images.at(i));
       await tester.pump();
       expect(tester.binding.transientCallbackCount, greaterThan(0));
-      await tester.pump(const Duration(milliseconds: 720));
-      await tester.pump(const Duration(milliseconds: 630));
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull, reason: 'Cup $i, frame $frame');
+      }
       expect(tester.takeException(), isNull);
     }
     await tester.pumpAndSettle();
