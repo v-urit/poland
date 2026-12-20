@@ -281,7 +281,7 @@ class AudioFeedbackManager {
     final now = _effectsClock.elapsedMilliseconds;
     if (generation != _cueGeneration) return;
     if (subtle && (now < _quietUntil || now - started > 100)) return;
-    final ms = (wav.length - 44) ~/ 48;
+    final ms = AcousticSoundEngine.effectDurationMs(wav);
     _quietUntil = now + (subtle ? ms.clamp(90, 160) : ms + 65);
     if (WebNativeAudioPlayer.instance.isSupported) {
       await WebNativeAudioPlayer.instance.playSfxBytes(wav, mimeType: 'audio/wav');

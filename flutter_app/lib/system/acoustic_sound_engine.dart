@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:typed_data';
 
-/// Offline Wyzowl SFX Kit assets and a separate PCM wrapper for speech.
+/// Offline interface effects and a separate PCM wrapper for speech.
 class AcousticSoundEngine {
   AcousticSoundEngine._();
 
@@ -33,6 +33,14 @@ class AcousticSoundEngine {
     out.setRange(0, 44, header.buffer.asUint8List());
     out.setRange(44, 44 + dataLen, pcmBytes);
     return out;
+  }
+
+  /// Bundled PCM WAVs have a 44-byte header and use either 24 or 48 kHz.
+  static int effectDurationMs(Uint8List wav) {
+    final header = ByteData.sublistView(wav, 0, 44);
+    final bytesPerSecond = header.getUint32(28, Endian.little);
+    final dataBytes = header.getUint32(40, Endian.little);
+    return dataBytes * 1000 ~/ bytesPerSecond;
   }
 
   static Future<Uint8List> loadEffect(String key) async {

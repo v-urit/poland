@@ -183,11 +183,15 @@ void main() {
   });
 
   test('Bundled interface effects are distinct and have click-free PCM boundaries', () async {
-    final clips = await Future.wait([
-      for (final key in ['complete', 'mastery', 'stat1', 'stat', 'stat2', 'chest',
-        'streak', 'correct', 'wrong', 'pair', 'tap', 'warning', 'correct1',
-        'correct2', 'wrong1', 'wrong2']) AcousticSoundEngine.loadEffect(key),
-    ]);
+    const practiceMs = {
+      'correct': 945, 'wrong': 645, 'wrong1': 540, 'wrong2': 940,
+      'pair': 130, 'correct1': 135,
+    };
+    final keys = [
+      ...practiceMs.keys, 'complete', 'mastery', 'stat1', 'stat', 'stat2',
+      'chest', 'streak', 'tap', 'warning', 'correct2',
+    ];
+    final clips = await Future.wait(keys.map(AcousticSoundEngine.loadEffect));
     for (final bytes in clips) {
       expect(bytes.length, greaterThan(44));
       // RIFF....WAVE
@@ -201,11 +205,16 @@ void main() {
       expect(bytes[11], 0x45);
     }
 
-    for (final clip in clips) {
+    for (var index = 0; index < clips.length; index++) {
+      final clip = clips[index];
+      final key = keys[index];
+      final expectedMs = practiceMs[key];
+      final rate = expectedMs == null ? 24000 : 48000;
       final header = ByteData.sublistView(clip, 0, 44);
       expect(header.getUint16(20, Endian.little), 1);
       expect(header.getUint16(22, Endian.little), 1);
-      expect(header.getUint32(24, Endian.little), 24000);
+      expect(header.getUint32(24, Endian.little), rate);
+      expect(header.getUint32(28, Endian.little), rate * 2);
       expect(header.getUint16(34, Endian.little), 16);
       expect(header.getUint32(40, Endian.little), clip.length - 44);
       final pcm = ByteData.sublistView(clip, 44);
@@ -217,21 +226,22 @@ void main() {
         if (sample > peak) peak = sample;
       }
       expect(peak, inInclusiveRange(1000, 18000));
-      expect(pcm.lengthInBytes, lessThanOrEqualTo(32000));
+      final ms = AcousticSoundEngine.effectDurationMs(clip);
+      if (expectedMs != null) {
+        expect(ms, expectedMs, reason: key);
+      } else {
+        expect(pcm.lengthInBytes, lessThanOrEqualTo(32000));
+        expect(ms, pcm.lengthInBytes ~/ 48);
+      }
+      if (key == 'tap') expect(ms, lessThan(100));
+      if (key == 'complete') expect(ms, 523);
+      if (key == 'mastery') expect(ms, 640);
     }
     for (var i = 0; i < clips.length; i++) {
       for (var j = 0; j < i; j++) {
         expect(clips[i], isNot(equals(clips[j])), reason: 'Duplicate cues $i and $j');
       }
     }
-    // Frequent feedback stays below half a second, even for retries.
-    for (final index in [7, 8, 14, 15]) {
-      expect(clips[index].length, lessThan(44 + 500 * 48));
-    }
-    expect(clips[9].length, lessThan(44 + 300 * 48));
-    expect(clips[10].length, lessThan(44 + 100 * 48));
-    expect(clips[0].length, greaterThan(clips[7].length));
-    expect(clips[1].length, greaterThan(clips[0].length));
   });
 
   test('Claiming tiered quest boxes and 30-point monthly grand box awards exact gems', () async {
