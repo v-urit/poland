@@ -1,23 +1,24 @@
-# Mestra Air
+# Mestra interface audio
 
-These original interface sounds use smooth pitch contours, short fades and
-quiet, overlapping harmonics. No Apple recordings or external samples are
-included. Each file is 24 kHz mono 16-bit PCM with a 44-byte WAV header.
-Speech uses a separate player.
+These are pre-made cues from [THISUX Sound Kit](https://github.com/thisuxhq/soundkit), low-volume-20db edition. Source tree `1e1556d7835828a325cf0f4b6cdd68d463164132`. See the bundled [MIT license](assets/feedback/LICENSE.txt). The upstream publisher created the sounds with DSP. No Apple recordings are included.
 
-| Feedback | Length (ms) | Role |
-|---|---:|---|
-| correct | 256 | Two soft ascending tones |
-| wrong | 193 | Single falling contour |
-| tap | 46 | Selection |
-| pair | 118 | Intermediate match only |
-| warning | 110 | Last three seconds |
-| complete | 374 | Lesson completion |
-| mastery | 462 | Mastery |
-| chest | 345 | Reward reveal |
-| streak | 298 | Streak activation |
-| stat | 63 | Summary detail |
+The source M4A files are transcoded to 24 kHz mono PCM WAV for the shared native and web player. The first and last PCM samples are zeroed. No layering, pitch edits, time compression or new synthesis.
 
-Correct, wrong and stat each have three closely related variants. Suppress
-incidental sounds during foreground feedback and discard obsolete pending
-requests if a newer answer arrives while the asset is loading.
+|Mestra asset|Source file|
+|---|---|
+|correct.wav|success-1.m4a|
+|wrong.wav|cancel-1.m4a|
+|tap.wav|button-3.m4a|
+|pair.wav|tab-3.m4a|
+|warning.wav|button-1.m4a|
+|complete.wav|complete-1.m4a|
+|mastery.wav|notification-2.m4a|
+|chest.wav|notification-6.m4a|
+|streak.wav|expand.m4a|
+|stat.wav|tab-2.m4a|
+|correct1.wav|success-2.m4a|
+|correct2.wav|success-3.m4a|
+|wrong1.wav|cancel-2.m4a|
+|wrong2.wav|collapse.m4a|
+|stat1.wav|tab-1.m4a|
+|stat2.wav|button-2.m4a|
