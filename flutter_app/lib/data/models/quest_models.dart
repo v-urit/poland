@@ -15,7 +15,7 @@ enum QuestBoxTier {
   ),
   sapphire(
     tierOrder: 1,
-    titleFa: 'جعبه آبی و طلایی',
+    titleFa: 'صندوق یاقوت کبود',
     rewardGems: 15,
     questPoints: 1,
     primaryHex: 0xFF1CB0F6,
@@ -25,7 +25,7 @@ enum QuestBoxTier {
   ),
   amethyst(
     tierOrder: 2,
-    titleFa: 'جعبه بنفش و طلایی',
+    titleFa: 'صندوق آمتیست',
     rewardGems: 30,
     questPoints: 1,
     primaryHex: 0xFF9B51E0,
@@ -35,7 +35,7 @@ enum QuestBoxTier {
   ),
   radiantGold(
     tierOrder: 3,
-    titleFa: 'جعبه طلایی افسانه‌ای',
+    titleFa: 'صندوق طلا',
     rewardGems: 50,
     questPoints: 2,
     primaryHex: 0xFFFF7A1A,
@@ -73,6 +73,17 @@ enum QuestBoxTier {
     required this.shadowHex,
     required this.accentHex,
   });
+
+  int get dailySpread => switch (this) {
+    QuestBoxTier.sapphire => 5,
+    QuestBoxTier.amethyst => 5,
+    QuestBoxTier.radiantGold => 10,
+    _ => 0,
+  };
+
+  int get minimumGems => rewardGems - dailySpread;
+  int get maximumGems => rewardGems + dailySpread;
+  String get rangeFa => '$minimumGems تا $maximumGems الماس';
 
   /// Gem reward granted when this chest tier is opened directly along the learning path.
   int get pathRewardGems {
@@ -324,122 +335,30 @@ class ProgressiveQuestGenerator {
       totalXp: totalXp,
     );
 
-    switch (difficulty) {
-      case QuestDifficultyTier.starter:
-        return [
-          DailyQuestEntity(
-            id: 'quest_xp_t1_$todayEpochDay',
-            titleFa: 'کسب ۲۰ امتیاز XP امروز',
-            subtitleFa: 'شروع آسان · با یک درس کوتاه تکمیل می‌شه',
-            targetCount: 20,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.sapphire.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          DailyQuestEntity(
-            id: 'quest_lessons_t2_$todayEpochDay',
-            titleFa: 'تکمیل ۱ درس در مسیر یادگیری',
-            subtitleFa: 'اولین قدم امروزت رو همراه اُرا بردار',
-            targetCount: 1,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.amethyst.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          DailyQuestEntity(
-            id: 'quest_correct_t3_$todayEpochDay',
-            titleFa: 'پاسخ درست به ۶ تمرین',
-            subtitleFa: 'با دقت پاسخ بده و جعبه طلایی اُرا رو باز کن',
-            targetCount: 6,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.radiantGold.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-        ];
-
-      case QuestDifficultyTier.growing:
-        return [
-          DailyQuestEntity(
-            id: 'quest_xp_t1_$todayEpochDay',
-            titleFa: 'کسب ۴۵ امتیاز XP امروز',
-            subtitleFa: 'ریتم یادگیریت رو با امتیاز روزانه حفظ کن',
-            targetCount: 45,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.sapphire.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          DailyQuestEntity(
-            id: 'quest_lessons_t2_$todayEpochDay',
-            titleFa: 'تکمیل ۲ درس یا تمرین',
-            subtitleFa: 'دو مرحله از مسیر رو امروز کامل کن',
-            targetCount: 2,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.amethyst.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          DailyQuestEntity(
-            id: 'quest_correct_t3_$todayEpochDay',
-            titleFa: 'پاسخ درست به ۱۲ تمرین',
-            subtitleFa: 'تمرکزت رو بالا نگه دار و جعبه طلایی بگیر',
-            targetCount: 12,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.radiantGold.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-        ];
-
-      case QuestDifficultyTier.master:
-        final useAccuracyQuest = todayEpochDay % 2 == 0;
-        return [
-          DailyQuestEntity(
-            id: 'quest_xp_t1_$todayEpochDay',
-            titleFa: 'کسب ۷۵ امتیاز XP امروز',
-            subtitleFa: 'چالش سطح حرفه‌ای برای امتیاز بالا',
-            targetCount: 75,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.sapphire.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          DailyQuestEntity(
-            id: 'quest_lessons_t2_$todayEpochDay',
-            titleFa: 'تکمیل ۳ درس در امروز',
-            subtitleFa: 'سه درس کامل برای تثبیت عمیق زبان',
-            targetCount: 3,
-            currentCount: 0,
-            rewardGems: QuestBoxTier.amethyst.rewardGems,
-            claimed: false,
-            dateEpochDay: todayEpochDay,
-          ),
-          if (useAccuracyQuest)
-            DailyQuestEntity(
-              id: 'quest_accuracy_t3_$todayEpochDay',
-              titleFa: 'تکمیل ۱ درس با دقت ۹۰٪ یا بیشتر',
-              subtitleFa: 'درس رو با کمترین اشتباه تموم کن و جعبه طلایی بگیر',
-              targetCount: 1,
-              currentCount: 0,
-              rewardGems: QuestBoxTier.radiantGold.rewardGems,
-              claimed: false,
-              dateEpochDay: todayEpochDay,
-            )
-          else
-            DailyQuestEntity(
-              id: 'quest_correct_t3_$todayEpochDay',
-              titleFa: 'پاسخ درست به ۱۸ تمرین',
-              subtitleFa: 'پاسخ‌های دقیق پشت سر هم برای جعبه طلایی اُرا',
-              targetCount: 18,
-              currentCount: 0,
-              rewardGems: QuestBoxTier.radiantGold.rewardGems,
-              claimed: false,
-              dateEpochDay: todayEpochDay,
-            ),
-        ];
-    }
+    // Freeze goals and the reward roll when the repository creates the day.
+    final level = difficulty.index;
+    final wave = todayEpochDay % 3;
+    final weeks = (streakDays ~/ 7).clamp(0, 6);
+    final xp = [15, 35, 55][level] + wave * 5 + weeks * 5;
+    final lessons = 2 + level + weeks ~/ 3 + todayEpochDay % 2;
+    final qualityLessons = lessons + 1 + weeks ~/ 4;
+    final accuracy = [80, 85, 90][wave];
+    final random = Random();
+    DailyQuestEntity goal(QuestBoxTier tier, String key, String title, int target) =>
+        DailyQuestEntity(
+          id: 'quest_${key}_t${tier.tierOrder}_$todayEpochDay',
+          titleFa: title,
+          subtitleFa: tier.rangeFa,
+          targetCount: target,
+          rewardGems: tier.minimumGems + random.nextInt(2 * tier.dailySpread + 1),
+          dateEpochDay: todayEpochDay,
+        );
+    return [
+      goal(QuestBoxTier.sapphire, 'xp', 'کسب $xp امتیاز تجربه', xp),
+      goal(QuestBoxTier.amethyst, 'lessons', 'تکمیل $lessons درس', lessons),
+      goal(QuestBoxTier.radiantGold, 'accuracy_$accuracy',
+          '$qualityLessons درس با دقت حداقل $accuracy٪', qualityLessons),
+    ];
   }
 
   /// Applies lesson results to today's quests and returns the updated entities
@@ -479,7 +398,8 @@ class ProgressiveQuestGenerator {
       } else if (id.startsWith('quest_lessons_')) {
         add = lessonsDelta;
       } else if (id.startsWith('quest_accuracy_')) {
-        add = accuracyPercent >= 90 ? 1 : 0;
+        final threshold = int.tryParse(id.split('_')[2]) ?? 90;
+        add = accuracyPercent >= threshold && lessonsDelta > 0 ? 1 : 0;
       } else if (id.startsWith('quest_correct_') || id.startsWith('quest_perfect_')) {
         add = correctDelta;
       }

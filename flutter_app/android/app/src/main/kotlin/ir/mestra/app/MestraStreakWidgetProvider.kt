@@ -27,12 +27,21 @@ class MestraStreakWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager,
+        id: Int, options: android.os.Bundle) {
+        updateSingleWidget(context, manager, id)
+    }
+
     companion object {
         private const val PREFS_NAME = "mestra_streak_widget_prefs"
         private const val KEY_STREAK_DAYS = "streak_days"
         private const val KEY_COMPLETED_TODAY = "completed_today"
         private const val KEY_STREAK_FREEZES = "streak_freezes"
         private const val KEY_IS_COMEBACK = "is_comeback"
+
+        private fun day() = java.util.Calendar.getInstance().run {
+            get(java.util.Calendar.YEAR) * 366 + get(java.util.Calendar.DAY_OF_YEAR)
+        }
 
         fun saveAndRefresh(
             context: Context,
@@ -43,6 +52,7 @@ class MestraStreakWidgetProvider : AppWidgetProvider() {
         ) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
+                .putInt("saved_day", day())
                 .putInt(KEY_STREAK_DAYS, streakDays.coerceAtLeast(0))
                 .putBoolean(KEY_COMPLETED_TODAY, completedToday)
                 .putInt(KEY_STREAK_FREEZES, streakFreezes.coerceAtLeast(0))
@@ -86,33 +96,23 @@ class MestraStreakWidgetProvider : AppWidgetProvider() {
         ) {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val streakDays = prefs.getInt(KEY_STREAK_DAYS, 0)
-            val completedToday = prefs.getBoolean(KEY_COMPLETED_TODAY, false)
+            val today = day()
+            val completedToday = prefs.getInt("saved_day", -1) == today && prefs.getBoolean(KEY_COMPLETED_TODAY, false)
             val isComeback = prefs.getBoolean(KEY_IS_COMEBACK, false)
 
             val views = RemoteViews(context.packageName, R.layout.mestra_streak_widget)
-            views.setTextViewText(R.id.widget_streak_count, toPersianDigits(streakDays))
-
-            val (bgRes, statusFa, mascotRes) = when {
-                streakDays > 0 && completedToday -> Triple(
-                    R.drawable.bg_widget_streak_active,
-                    if (isComeback) "خوش برگشتی! شعله روشنه 🔥" else "شعله امروز روشنه 🔥",
-                    R.mipmap.ic_launcher
-                )
-                streakDays > 0 && !completedToday -> Triple(
-                    R.drawable.bg_widget_streak_warning,
-                    "نذار زنجیره‌ات خاموش شه!",
-                    R.mipmap.ic_launcher_day3
-                )
-                else -> Triple(
-                    R.drawable.bg_widget_streak_idle,
-                    "بیا امروز شروع کنیم ✨",
-                    R.mipmap.ic_launcher_day5
-                )
-            }
-
-            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes)
-            views.setTextViewText(R.id.widget_streak_status, statusFa)
-            views.setImageViewResource(R.id.widget_mascot_icon, mascotRes)
+            views.setTextViewText(R.id.widget_streak_count, toPersianDigits(streakDays) + " روز")
+            views.setTextViewText(R.id.widget_streak_status, when {
+                completedToday && isComeback -> "خوش برگشتی"
+                completedToday -> "تمرین امروز انجام شد"
+                streakDays > 0 -> "شعله‌ات را روشن نگه دار"
+                else -> "اولین درس را شروع کن"
+            })
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 150)
+            views.setImageViewBitmap(R.id.widget_scene,
+                OraLandscape.draw(today, completedToday, width, height))
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

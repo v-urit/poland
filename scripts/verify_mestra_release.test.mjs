@@ -103,8 +103,11 @@ test('Android Mestra branding, HTTPS enforcement, release signing, and Myket int
   assert.equal(manifest.includes('android.permission.BLUETOOTH'), false);
   assert.match(manifest, /<package android:name="ir\.mservices\.market"\s*\/>/);
   assert.match(manifest, /<data android:scheme="myket"\s*\/>/);
-  const labelMatches = manifest.match(/android:label="مِسترا"/g) ?? [];
-  assert.equal(labelMatches.length, 7, 'Application + all 6 launcher aliases must use مِسترا');
+  const labelMatches = manifest.match(/android:label="Mestra"/g) ?? [];
+  assert.equal(labelMatches.length, 8, "Application, six launcher aliases and widget must use Mestra");
+  const widget = read("flutter_app/android/app/src/main/kotlin/ir/mestra/app/MestraStreakWidgetProvider.kt");
+  assert.doesNotMatch(widget, /R\.mipmap\.ic_launcher/);
+  assert.match(widget, /OraLandscape\.draw/);
 
   assert.equal(
     fs.existsSync(path.join(ROOT, 'flutter_app/android/app/src/main/kotlin/com/aistudio/poland/kxrvqm/MainActivity.kt')),

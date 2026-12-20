@@ -3,7 +3,7 @@
 <gradient android:type="radial" android:centerX="44" android:centerY="36" android:gradientRadius="49">
 <item android:offset="0" android:color="#FFFFFF"/>
 <item android:offset="0.53" android:color="#F1F4FF"/>
-<item android:offset="0.88" android:color="#ADB4E7"/>
+<item android:offset="0.88" android:color="#949FE2"/>
 <item android:offset="1" android:color="#D2FFF6"/>
 </gradient></aapt:attr></path>
-<path android:fillColor="#FFFFFF" android:pathData="M32,45Q36,30 54,29Q39,33 32,45Z"/><path android:pathData="M45,50v8" android:strokeColor="#191B30" android:strokeWidth="7" android:strokeLineCap="round"/><path android:pathData="M63,50v8" android:strokeColor="#191B30" android:strokeWidth="7" android:strokeLineCap="round"/></vector>
+<path android:fillColor="#FFFFFF" android:pathData="M32,45Q36,30 54,29Q39,33 32,45Z"/><group android:pivotX="60" android:pivotY="54" android:rotation="-7"><path android:pathData="M53,50v8" android:strokeColor="#101536" android:strokeWidth="7" android:strokeLineCap="round"/><path android:pathData="M69,50v8" android:strokeColor="#101536" android:strokeWidth="7" android:strokeLineCap="round"/></group></vector>

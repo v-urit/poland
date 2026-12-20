@@ -195,558 +195,56 @@ class _CleanVectorChestPainter extends CustomPainter {
     this.shimmerPhase = 0.0,
   });
 
-  ({
-    Color panelTop,
-    Color panelBottom,
-    Color interior,
-    Color trimMain,
-    Color trimHighlight,
-    Color trimShadow,
-    Color claspOuter,
-    Color claspInner,
-  }) _palette() {
-    if (isLocked) {
-      return isDark
-          ? (
-              panelTop: const Color(0xFF333D47),
-              panelBottom: const Color(0xFF252D35),
-              interior: const Color(0xFF181E24),
-              trimMain: const Color(0xFF505D6B),
-              trimHighlight: const Color(0xFF667585),
-              trimShadow: const Color(0xFF3B4652),
-              claspOuter: const Color(0xFF64748B),
-              claspInner: const Color(0xFF94A3B8),
-            )
-          : (
-              panelTop: const Color(0xFFCBD5E1),
-              panelBottom: const Color(0xFFB3C0D0),
-              interior: const Color(0xFF94A3B8),
-              trimMain: const Color(0xFFE2E8F0),
-              trimHighlight: const Color(0xFFF1F5F9),
-              trimShadow: const Color(0xFF94A3B8),
-              claspOuter: const Color(0xFFCBD5E1),
-              claspInner: const Color(0xFFF8FAFC),
-            );
-    }
-
-    switch (tier) {
-      case QuestBoxTier.bronze:
-        return (
-          panelTop: const Color(0xFFC8742D),
-          panelBottom: const Color(0xFFA0531A),
-          interior: const Color(0xFF6E380F),
-          trimMain: const Color(0xFFF5CCA8),
-          trimHighlight: const Color(0xFFFFE5CC),
-          trimShadow: const Color(0xFFD59B6C),
-          claspOuter: const Color(0xFFF5CCA8),
-          claspInner: const Color(0xFFFFFFFF),
-        );
-      case QuestBoxTier.sapphire:
-        return (
-          panelTop: const Color(0xFF22B8FF),
-          panelBottom: const Color(0xFF0E90D9),
-          interior: const Color(0xFF0A4F7A),
-          trimMain: const Color(0xFFFFD43B),
-          trimHighlight: const Color(0xFFFFEA8A),
-          trimShadow: const Color(0xFFE59E00),
-          claspOuter: const Color(0xFFFFD43B),
-          claspInner: const Color(0xFFFFFBEA),
-        );
-      case QuestBoxTier.amethyst:
-        return (
-          panelTop: const Color(0xFFA855F7),
-          panelBottom: const Color(0xFF7E22CE),
-          interior: const Color(0xFF431173),
-          trimMain: const Color(0xFFFFD43B),
-          trimHighlight: const Color(0xFFFFEA8A),
-          trimShadow: const Color(0xFFE59E00),
-          claspOuter: const Color(0xFFFFD43B),
-          claspInner: const Color(0xFFFFFBEA),
-        );
-      case QuestBoxTier.radiantGold:
-        return (
-          panelTop: const Color(0xFFFF7A1A),
-          panelBottom: const Color(0xFFE55300),
-          interior: const Color(0xFF7A2800),
-          trimMain: const Color(0xFFFFE047),
-          trimHighlight: const Color(0xFFFFF5A8),
-          trimShadow: const Color(0xFFF09D00),
-          claspOuter: const Color(0xFFFFE047),
-          claspInner: const Color(0xFFFFFFFF),
-        );
-      case QuestBoxTier.monthlyGrand:
-        return (
-          panelTop: const Color(0xFF6D28D9),
-          panelBottom: const Color(0xFF3B0764),
-          interior: const Color(0xFF210540),
-          trimMain: const Color(0xFFFFD84D),
-          trimHighlight: const Color(0xFFFFF3A3),
-          trimShadow: const Color(0xFFD98A00),
-          claspOuter: const Color(0xFFFFD84D),
-          claspInner: const Color(0xFFFFFFFF),
-        );
-    }
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final p = _palette();
-    final openT = openProgress.clamp(0.0, 1.0);
-
-    // 0. Soft radial aura behind ready-to-open chests (pure feathered gradient, zero hard edge)
-    if (!isLocked && openT < 0.1 && shimmerPhase > 0.02) {
-      final auraCenter = Offset(w * 0.50, h * 0.52);
-      final auraR = w * 0.64;
-      canvas.drawCircle(
-        auraCenter,
-        auraR,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              p.trimHighlight.withValues(alpha: (0.28 * shimmerPhase).clamp(0.0, 0.32)),
-              p.panelTop.withValues(alpha: (0.12 * shimmerPhase).clamp(0.0, 0.16)),
-              Colors.transparent,
-            ],
-            stops: const [0.0, 0.52, 1.0],
-          ).createShader(Rect.fromCircle(center: auraCenter, radius: auraR)),
-      );
-    }
-
-    // 1. Soft grounded shadow under the chest
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.13, h * 0.81, w * 0.74, h * 0.12),
-        Radius.circular(h * 0.06),
-      ),
-      Paint()..color = Colors.black.withValues(alpha: isDark ? 0.36 : 0.14),
-    );
-
-    // 2. When lid opens, paint the hinged back-lid behind the base cavity first!
-    if (openT > 0.04) {
-      _paintOpenedLidBack(canvas, w, h, p, openT);
-    }
-
-    // 3. Tapered chest base (crisp flat-3D wooden/colored panel + dark interior cavity when open)
-    final baseTopY = h * (0.46 + 0.02 * openT);
-    final baseBotY = h * 0.86;
-    final basePath = Path()
-      ..moveTo(w * 0.14, baseTopY)
-      ..lineTo(w * 0.86, baseTopY)
-      ..lineTo(w * 0.81, baseBotY - h * 0.06)
-      ..quadraticBezierTo(w * 0.80, baseBotY, w * 0.73, baseBotY)
-      ..lineTo(w * 0.27, baseBotY)
-      ..quadraticBezierTo(w * 0.20, baseBotY, w * 0.19, baseBotY - h * 0.06)
-      ..close();
-
-    // Base fill
-    canvas.drawPath(
-      basePath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [p.panelTop, p.panelBottom],
-        ).createShader(Rect.fromLTWH(0, baseTopY, w, baseBotY - baseTopY)),
-    );
-
-    // Clean recessed interior panel visible when opened (like Screenshot 1 row 1 & Screenshot 2!)
-    if (openT > 0.12) {
-      final cavityTop = baseTopY + h * 0.02;
-      final cavityBot = baseTopY + h * (0.24 * openT);
-      final cavityRect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.23, cavityTop, w * 0.54, cavityBot - cavityTop),
-        Radius.circular(w * 0.03),
-      );
-      canvas.drawRRect(cavityRect, Paint()..color = p.interior);
-
-      // Warm golden inner gleam rising from inside the open chest
-      if (!isLocked) {
-        canvas.drawRRect(
-          cavityRect,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [
-                p.trimHighlight.withValues(alpha: 0.32 * openT),
-                Colors.transparent,
-              ],
-            ).createShader(cavityRect.outerRect),
-        );
-      }
-    }
-
-    // Diagonal crisp glossy facet on front panel (when closed)
-    if (openT < 0.45 && !isLocked) {
-      final sheenAlpha = (1.0 - openT / 0.45) * 0.22;
-      canvas.save();
-      canvas.clipPath(basePath);
-      final sheen = Path()
-        ..moveTo(w * 0.26, baseTopY)
-        ..lineTo(w * 0.48, baseTopY)
-        ..lineTo(w * 0.34, baseBotY)
-        ..lineTo(w * 0.18, baseBotY)
-        ..close();
-      canvas.drawPath(sheen, Paint()..color = Colors.white.withValues(alpha: sheenAlpha));
-      canvas.restore();
-    }
-
-    // Thick vertical metallic corner straps on base left & right
-    final strapW = w * 0.105;
-    final leftStrap = Path()
-      ..moveTo(w * 0.14, baseTopY)
-      ..lineTo(w * 0.14 + strapW, baseTopY)
-      ..lineTo(w * 0.19 + strapW, baseBotY)
-      ..lineTo(w * 0.21, baseBotY)
-      ..quadraticBezierTo(w * 0.18, baseBotY, w * 0.175, baseBotY - h * 0.05)
-      ..close();
-    final rightStrap = Path()
-      ..moveTo(w * 0.86 - strapW, baseTopY)
-      ..lineTo(w * 0.86, baseTopY)
-      ..lineTo(w * 0.825, baseBotY - h * 0.05)
-      ..quadraticBezierTo(w * 0.82, baseBotY, w * 0.79, baseBotY)
-      ..lineTo(w * 0.81 - strapW, baseBotY)
-      ..close();
-
-    final strapPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [p.trimHighlight, p.trimMain, p.trimShadow],
-      ).createShader(Rect.fromLTWH(0, baseTopY, w, baseBotY - baseTopY));
-
-    canvas.drawPath(leftStrap, strapPaint);
-    canvas.drawPath(rightStrap, strapPaint);
-
-    // Clean bottom metallic trim rim (gives the chest crisp grounded polish)
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.18, baseBotY - h * 0.075, w * 0.64, h * 0.075),
-        Radius.circular(h * 0.035),
-      ),
-      Paint()..color = p.trimShadow,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.19, baseBotY - h * 0.082, w * 0.62, h * 0.048),
-        Radius.circular(h * 0.024),
-      ),
-      Paint()..color = p.trimMain,
-    );
-
-    // 4. Closed / Hinge-Opening Front Lid
-    if (openT < 0.78) {
-      final lidAlpha = openT < 0.35 ? 1.0 : (1.0 - (openT - 0.35) / 0.43).clamp(0.0, 1.0);
-      canvas.save();
-      // Squash lid upward smoothly as it swings back open
-      final squashY = (1.0 - openT * 0.85).clamp(0.15, 1.0);
-      final liftY = -h * 0.16 * openT;
-      canvas.translate(w * 0.50, baseTopY + liftY);
-      canvas.scale(1.0 + 0.03 * openT, squashY);
-      canvas.translate(-w * 0.50, -baseTopY);
-      _paintClosedLid(canvas, w, h, baseTopY, p, lidAlpha);
-      canvas.restore();
-    } else {
-      // Crisp top lip rim on the opened chest base + open clasp latch
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.12, baseTopY - h * 0.04, w * 0.76, h * 0.085),
-          Radius.circular(h * 0.042),
-        ),
-        Paint()..color = p.trimMain,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.13, baseTopY - h * 0.04, w * 0.74, h * 0.035),
-          Radius.circular(h * 0.02),
-        ),
-        Paint()..color = p.trimHighlight,
-      );
-      _paintCenterClasp(canvas, Offset(w * 0.50, baseTopY + h * 0.005), w * 0.115, p);
-    }
-
-    if (!isLocked) {
-      // A cut gemstone set in the clasp catches the light as the lid lifts.
-      final center = Offset(w * .5, baseTopY + h * .005);
-      final radius = w * .083;
-      final jewel = Path()
-        ..moveTo(center.dx, center.dy - radius)
-        ..lineTo(center.dx + radius * .82, center.dy)
-        ..lineTo(center.dx, center.dy + radius)
-        ..lineTo(center.dx - radius * .82, center.dy)
-        ..close();
-      canvas.drawPath(jewel, Paint()..shader = const LinearGradient(
-        begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: [Color(0xffefffff), Color(0xff41e6fa), Color(0xff3151bc)],
-      ).createShader(jewel.getBounds()));
-      canvas.drawPath(jewel, Paint()..style = PaintingStyle.stroke
-        ..strokeWidth = w * .014
-        ..color = p.trimHighlight);
-      if (openT > 0 && openT < 1) {
-        final lift = math.sin(openT * math.pi);
-        for (final side in [-1, 1]) {
-          _drawFourPointStar(canvas, Offset(w * (.5 + side * (.14 + .22 * openT)),
-            h * (.39 - .30 * openT)), w * .073 * lift, Paint()..color = p.trimHighlight);
-        }
-      }
-    }
-
-    // 5. Crisp 4-point shimmer sparkle when ready to open or Radiant Gold / Monthly Grand
-    if (!isLocked && (shimmerPhase > 0.02 || tier.tierOrder >= 3)) {
-      final sAlpha = shimmerPhase > 0.02
-          ? (0.55 + 0.45 * math.sin(shimmerPhase * math.pi))
-          : 0.78;
-      _drawFourPointStar(
-        canvas,
-        Offset(w * 0.84, h * 0.17),
-        w * (0.07 + 0.02 * shimmerPhase),
-        Paint()..color = Colors.white.withValues(alpha: sAlpha.clamp(0.0, 1.0)),
-      );
-      if (tier.tierOrder >= 3) {
-        _drawFourPointStar(
-          canvas,
-          Offset(w * 0.17, h * 0.24),
-          w * 0.052,
-          Paint()..color = p.trimHighlight.withValues(alpha: sAlpha.clamp(0.0, 1.0)),
-        );
-      }
-    }
-  }
-
-  /// Domed closed chest lid with left/right curved gold/bronze straps, horizontal seam bar,
-  /// diagonal shine stripe, and iconic central rounded emblem clasp.
-  void _paintClosedLid(
-    Canvas canvas,
-    double w,
-    double h,
-    double seamY,
-    ({
-      Color panelTop,
-      Color panelBottom,
-      Color interior,
-      Color trimMain,
-      Color trimHighlight,
-      Color trimShadow,
-      Color claspOuter,
-      Color claspInner,
-    }) p,
-    double alpha,
-  ) {
-    final lidTop = h * 0.17;
-    final lidPath = Path()
-      ..moveTo(w * 0.11, seamY)
-      ..lineTo(w * .11, lidTop + h * .18)
-      ..cubicTo(w * .11, lidTop + h * .04, w * .27, lidTop - h * .025, w * .5, lidTop - h * .025)
-      ..cubicTo(w * .73, lidTop - h * .025, w * .89, lidTop + h * .04, w * .89, lidTop + h * .18)
-      ..lineTo(w * 0.89, seamY)
-      ..close();
-
-    // Lid panel fill
-    canvas.drawPath(
-      lidPath,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            p.panelTop.withValues(alpha: alpha),
-            p.panelBottom.withValues(alpha: alpha),
-          ],
-        ).createShader(Rect.fromLTWH(0, lidTop, w, seamY - lidTop)),
-    );
-
-    canvas.drawPath(lidPath, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = w * .018
-      ..color = p.trimHighlight.withValues(alpha: alpha * .75));
-
-    // Clean diagonal glossy reflection on lid
-    if (!isLocked) {
-      canvas.save();
-      canvas.clipPath(lidPath);
-      final sweep = .09 * math.sin(shimmerPhase * math.pi * 2);
-      canvas.translate(w * sweep, 0);
-      final shine = Path()
-        ..moveTo(w * 0.34, lidTop)
-        ..lineTo(w * 0.56, lidTop)
-        ..lineTo(w * 0.42, seamY)
-        ..lineTo(w * 0.24, seamY)
-        ..close();
-      canvas.drawPath(shine, Paint()..color = Colors.white.withValues(alpha: 0.24 * alpha));
-      canvas.restore();
-    }
-
-    // Thick left & right arched metallic trim straps wrapping smoothly over the lid
-    final strapW = w * 0.12;
     canvas.save();
-    canvas.clipPath(lidPath);
-    final trimGrad = LinearGradient(
-      begin: Alignment.topCenter,
-      end: Alignment.bottomCenter,
-      colors: [
-        p.trimHighlight.withValues(alpha: alpha),
-        p.trimMain.withValues(alpha: alpha),
-      ],
-    );
-    final leftBand = Rect.fromLTWH(w * 0.10, lidTop, strapW + w * 0.02, seamY - lidTop);
-    final rightBand = Rect.fromLTWH(w * 0.88 - strapW, lidTop, strapW + w * 0.02, seamY - lidTop);
-    canvas.drawRect(leftBand, Paint()..shader = trimGrad.createShader(leftBand));
-    canvas.drawRect(rightBand, Paint()..shader = trimGrad.createShader(rightBand));
+    canvas.scale(size.width / 100, size.height / 100);
+    final accent = isLocked ? const Color(0xff8795a7) : [
+      const Color(0xffe6a275), const Color(0xff61caff),
+      const Color(0xffbb95ff), const Color(0xffffc369), const Color(0xff91efdf),
+    ][tier.index];
+    const ink = Color(0xff111727);
+    final edge = Color.lerp(accent, Colors.white, .57)!;
+    final metal = Color.lerp(ink, accent, .44)!;
+    final p = Paint();
+    void panel(Rect rect, double radius, List<Color> colors) {
+      p.shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: colors).createShader(rect);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)), p);
+      p.shader = null;
+    }
+    void facet(Color color, List<Offset> points) {
+      canvas.drawPath(Path()..addPolygon(points, true), p..color = color);
+    }
+    canvas.drawOval(const Rect.fromLTWH(10, 81, 80, 9),
+        p..color = Colors.black.withValues(alpha: isDark ? .4 : .15));
+    panel(const Rect.fromLTRB(9, 39, 91, 85), 10, [metal, ink, metal]);
+    panel(const Rect.fromLTRB(12, 43, 88, 82), 8, [metal, ink, ink]);
+    for (final x in [18.0, 76.0]) {
+      panel(Rect.fromLTWH(x, 48, 6, 34), 2, [metal, accent, metal]);
+    }
+    panel(const Rect.fromLTRB(12, 37, 88, 50), 6, [ink, metal, ink]);
+    final lift = openProgress.clamp(0.0, 1.0);
+    final glow = .12 + .2 * shimmerPhase + .52 * lift;
+    canvas.drawOval(const Rect.fromLTRB(17, 34, 83, 54),
+        Paint()..color = accent.withValues(alpha: glow.clamp(0.0, 1.0))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    canvas.save();
+    canvas.translate(0, -18 * lift);
+    panel(const Rect.fromLTRB(7, 21, 93, 49), 9, [edge, metal, ink]);
+    panel(const Rect.fromLTRB(9, 23, 91, 46), 8, [metal, ink]);
+    facet(metal, const [Offset(10,34),Offset(18,23),Offset(82,23),Offset(90,34)]);
+    for (final x in [18.0, 76.0]) {
+      panel(Rect.fromLTWH(x, 22, 6, 24), 2, [edge, accent, metal]);
+    }
+    panel(const Rect.fromLTRB(7, 45, 93, 49), 2, [metal, edge, accent, metal]);
     canvas.restore();
-
-    // Subtle top domed rim highlight
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.25, lidTop + h * 0.025, w * 0.50, h * 0.036),
-        Radius.circular(h * 0.018),
-      ),
-      Paint()..color = Colors.white.withValues(alpha: (isLocked ? 0.12 : 0.32) * alpha),
-    );
-
-    // Horizontal metallic seam bar across the lid lip (overhanging slightly like Screenshot 1 & 2)
-    final barShadow = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.095, seamY - h * 0.03, w * 0.81, h * 0.105),
-      Radius.circular(h * 0.05),
-    );
-    canvas.drawRRect(barShadow, Paint()..color = p.trimShadow.withValues(alpha: alpha));
-
-    final barTop = RRect.fromRectAndRadius(
-      Rect.fromLTWH(w * 0.095, seamY - h * 0.055, w * 0.81, h * 0.095),
-      Radius.circular(h * 0.048),
-    );
-    canvas.drawRRect(
-      barTop,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            p.trimHighlight.withValues(alpha: alpha),
-            p.trimMain.withValues(alpha: alpha),
-          ],
-        ).createShader(barTop.outerRect),
-    );
-
-    // Centered crisp emblem clasp
-    _paintCenterClasp(canvas, Offset(w * 0.50, seamY + h * 0.01), w * 0.125, p, alpha: alpha);
-  }
-
-  /// Hinged opened lid visible rising cleanly behind the open chest cavity
-  /// (matching Screenshot 1 Row 1 & Screenshot 2's opened wooden chest!).
-  void _paintOpenedLidBack(
-    Canvas canvas,
-    double w,
-    double h,
-    ({
-      Color panelTop,
-      Color panelBottom,
-      Color interior,
-      Color trimMain,
-      Color trimHighlight,
-      Color trimShadow,
-      Color claspOuter,
-      Color claspInner,
-    }) p,
-    double openT,
-  ) {
-    final lidHeight = h * (0.31 * openT);
-    final lidTop = h * 0.45 - lidHeight;
-    final lidBottom = h * 0.48;
-
-    final openLidRect = RRect.fromRectAndCorners(
-      Rect.fromLTWH(w * 0.14, lidTop, w * 0.72, lidBottom - lidTop),
-      topLeft: Radius.circular(w * 0.14),
-      topRight: Radius.circular(w * 0.14),
-    );
-
-    // Back lid panel
-    canvas.drawRRect(
-      openLidRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [p.panelTop, p.panelBottom],
-        ).createShader(openLidRect.outerRect),
-    );
-
-    // Left & right metallic trim rails on open lid
-    final railW = w * 0.105;
-    canvas.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(w * 0.14, lidTop, railW, lidBottom - lidTop),
-        topLeft: Radius.circular(w * 0.09),
-        topRight: Radius.circular(w * 0.04),
-      ),
-      Paint()..color = p.trimMain,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(w * 0.86 - railW, lidTop, railW, lidBottom - lidTop),
-        topLeft: Radius.circular(w * 0.04),
-        topRight: Radius.circular(w * 0.09),
-      ),
-      Paint()..color = p.trimMain,
-    );
-
-    // Bright top lip edge of the hinged lid
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.15, lidTop, w * 0.70, h * 0.048 * openT),
-        Radius.circular(h * 0.024),
-      ),
-      Paint()..color = p.trimHighlight,
-    );
-  }
-
-  /// Iconic centered rounded shield-gem clasp right on the chest seam.
-  void _paintCenterClasp(
-    Canvas canvas,
-    Offset c,
-    double r,
-    ({
-      Color panelTop,
-      Color panelBottom,
-      Color interior,
-      Color trimMain,
-      Color trimHighlight,
-      Color trimShadow,
-      Color claspOuter,
-      Color claspInner,
-    }) p, {
-    double alpha = 1.0,
-  }) {
-    // Subtle drop shadow under clasp
-    canvas.drawCircle(
-      c.translate(0, r * 0.18),
-      r * 1.04,
-      Paint()..color = p.trimShadow.withValues(alpha: 0.85 * alpha),
-    );
-    // Outer metallic ring
-    canvas.drawCircle(
-      c,
-      r * 1.02,
-      Paint()..color = p.claspOuter.withValues(alpha: alpha),
-    );
-    // Crisp bright inner core
-    canvas.drawCircle(
-      c,
-      r * 0.68,
-      Paint()..color = p.claspInner.withValues(alpha: alpha),
-    );
-  }
-
-  void _drawFourPointStar(Canvas canvas, Offset c, double r, Paint paint) {
-    final path = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
-      ..close();
-    canvas.drawPath(path, paint);
+    final gem = lift > .45 ? edge : accent;
+    facet(ink, const [Offset(50,35),Offset(65,49),Offset(50,66),Offset(35,49)]);
+    facet(gem, const [Offset(50,39),Offset(61,49),Offset(50,61),Offset(39,49)]);
+    facet(edge, const [Offset(50,39),Offset(50,49),Offset(39,49)]);
+    facet(metal, const [Offset(61,49),Offset(50,49),Offset(50,61)]);
+    canvas.restore();
   }
 
   @override
@@ -1077,7 +575,7 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
-                                              const Text('💎', style: TextStyle(fontSize: 24)),
+                                              const Icon(Icons.diamond_outlined, color: Color(0xff8adfff)),
                                             ],
                                           ),
                                         ),
@@ -1154,7 +652,7 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
                             offset: Offset(0, 18 * (1 - ctaT)),
                             child: TactileButton(
                               key: const Key('chest_opening_collect_cta'),
-                              text: 'برداشت +${_toPersianDigits(widget.rewardGems)} الماس 💎',
+                              text: 'ادامه',
                               backgroundColor: btnBg,
                               shadowColor: btnShadow,
                               textColor: btnText,
@@ -1306,4 +804,59 @@ class _FullScreenChestBurstPainter extends CustomPainter {
       oldDelegate.burstT != burstT ||
       oldDelegate.ambient != ambient ||
       oldDelegate.tier != tier;
+}
+
+/// Keep the shop and post-lesson view consistent, including hidden rewards.
+class DailyGoalRow extends StatelessWidget {
+  final QuestBoxTier tier;
+  final String title;
+  final int count, target, gems;
+  final double progress;
+  final bool claimed;
+  final VoidCallback? open;
+
+  const DailyGoalRow({super.key, required this.tier, required this.title,
+    required this.count, required this.target, required this.gems,
+    required this.progress, required this.claimed, required this.open});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final tint = Color.lerp(Color(tier.primaryHex), colors.onSurface, .22)!;
+    final action = open != null;
+    final label = claimed ? '$gems الماس دریافت شد' : tier.rangeFa;
+    return Material(
+      color: action ? tint.withValues(alpha: .07) : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 9),
+              Row(children: [
+                Expanded(child: LinearProgressIndicator(value: progress, color: tint,
+                  minHeight: 5, borderRadius: BorderRadius.circular(4),
+                  backgroundColor: colors.onSurface.withValues(alpha: .09))),
+                const SizedBox(width: 10),
+                Text('$count / $target', textDirection: TextDirection.ltr,
+                  style: Theme.of(context).textTheme.labelSmall),
+              ]),
+              const SizedBox(height: 8),
+              Text(action ? 'باز کردن صندوق  ·  $label' : label,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: action ? tint : colors.onSurfaceVariant)),
+              if (!claimed) Text('${tier.questPoints} امتیاز ماهانه',
+                style: Theme.of(context).textTheme.labelSmall),
+            ])),
+            const SizedBox(width: 10),
+            QuestBoxBadge(tier: tier, size: 56, isOpened: claimed, isReadyToOpen: action),
+          ]),
+        ),
+      ),
+    );
+  }
 }

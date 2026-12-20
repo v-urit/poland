@@ -796,10 +796,9 @@ class PolandRepository {
         messageFa: 'ابتدا هدف ماموریت را کامل کن!',
       );
     }
-    await _db.upsertQuests([target.copyWith(claimed: true)]);
-    final p = await _db.getProfile();
-    if (p != null) {
-      await _db.upsertProfile(p.copyWith(gems: p.gems + target.rewardGems));
+    if (!await _db.claimDailyBox(target)) {
+      return (claimed: false, rewardGems: 0, tier: tier,
+          messageFa: 'این صندوق قبلاً باز شده است.');
     }
     _syncInBackground();
     return (

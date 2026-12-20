@@ -37,168 +37,79 @@ class AcousticSoundEngine {
     return out;
   }
 
-  static Uint8List buildCorrectChimeWav() => _renderLayeredNotes([
-        (freq: 523.25, start: 0.00, dur: 0.16, vol: 0.30, glide: 1.0, shimmer: false), // C5
-        (freq: 659.25, start: 0.07, dur: 0.22, vol: 0.32, glide: 1.0, shimmer: false), // E5
-        (freq: 783.99, start: 0.14, dur: 0.30, vol: 0.32, glide: 1.0, shimmer: true), // G5
-      ]);
+  // Frequency (Hz), onset and decay window (ms), amplitude.
+  static Uint8List buildCorrectChimeWav() => _play([
+    (659, 0, 155, .42), (988, 68, 238, .39), (494, 72, 196, .16),
+  ], glass: .46);
 
-  static Uint8List buildWrongChimeWav() => _renderLayeredNotes([
-        (freq: 293.66, start: 0.00, dur: 0.18, vol: 0.30, glide: 0.96, shimmer: false), // D4
-        (freq: 233.08, start: 0.12, dur: 0.28, vol: 0.28, glide: 0.94, shimmer: false), // Bb3
-      ]);
+  static Uint8List buildWrongChimeWav() => _play([
+    (370, 0, 152, .34), (294, 90, 188, .31),
+  ], bend: .08);
 
-  /// Bright, upbeat joyful fanfare played right when a regular lesson finishes.
-  static Uint8List buildLessonCompleteFanfareWav() => _renderLayeredNotes([
-        // Warm rising arpeggio
-        (freq: 523.25, start: 0.00, dur: 0.16, vol: 0.26, glide: 1.0, shimmer: false), // C5
-        (freq: 659.25, start: 0.08, dur: 0.18, vol: 0.28, glide: 1.0, shimmer: false), // E5
-        (freq: 783.99, start: 0.16, dur: 0.20, vol: 0.30, glide: 1.0, shimmer: false), // G5
-        (freq: 880.00, start: 0.25, dur: 0.22, vol: 0.28, glide: 1.0, shimmer: false), // A5
-        // Climax chord + sparkling overtone
-        (freq: 261.63, start: 0.34, dur: 0.72, vol: 0.22, glide: 1.0, shimmer: false), // C4 bass warmth
-        (freq: 392.00, start: 0.34, dur: 0.68, vol: 0.18, glide: 1.0, shimmer: false), // G4 fifth
-        (freq: 659.25, start: 0.34, dur: 0.68, vol: 0.20, glide: 1.0, shimmer: true), // E5 third
-        (freq: 1046.50, start: 0.34, dur: 0.78, vol: 0.34, glide: 0.96, shimmer: true), // C6 lead
-        // Playful celesta double-sparkle tail
-        (freq: 1318.51, start: 0.48, dur: 0.38, vol: 0.16, glide: 1.0, shimmer: true), // E6
-        (freq: 1567.98, start: 0.58, dur: 0.48, vol: 0.14, glide: 1.0, shimmer: true), // G6
-      ]);
+  static Uint8List buildLessonCompleteFanfareWav() => _play([
+    (294, 0, 300, .29), (440, 0, 270, .28), (587, 103, 289, .32),
+    (740, 202, 322, .31), (880, 351, 508, .38), (440, 355, 470, .23),
+    (1109, 392, 423, .14),
+  ], glass: .53);
 
-  /// Grand golden mastery fanfare played when a lesson turns gold (4/4).
-  static Uint8List buildGoldenFanfareWav() => _renderLayeredNotes([
-        (freq: 349.23, start: 0.00, dur: 0.18, vol: 0.24, glide: 1.0, shimmer: false), // F4
-        (freq: 440.00, start: 0.08, dur: 0.18, vol: 0.26, glide: 1.0, shimmer: false), // A4
-        (freq: 523.25, start: 0.16, dur: 0.20, vol: 0.28, glide: 1.0, shimmer: false), // C5
-        (freq: 698.46, start: 0.24, dur: 0.22, vol: 0.30, glide: 1.0, shimmer: false), // F5
-        (freq: 880.00, start: 0.33, dur: 0.24, vol: 0.28, glide: 1.0, shimmer: false), // A5
-        // Lush F-major + Lydian shimmer climax
-        (freq: 349.23, start: 0.42, dur: 0.88, vol: 0.22, glide: 1.0, shimmer: false), // F4
-        (freq: 523.25, start: 0.42, dur: 0.82, vol: 0.18, glide: 1.0, shimmer: false), // C5
-        (freq: 880.00, start: 0.42, dur: 0.82, vol: 0.20, glide: 1.0, shimmer: true), // A5
-        (freq: 1046.50, start: 0.42, dur: 0.86, vol: 0.26, glide: 0.96, shimmer: true), // C6
-        (freq: 1396.91, start: 0.54, dur: 0.72, vol: 0.20, glide: 1.0, shimmer: true), // F6 sparkle
-      ]);
+  static Uint8List buildGoldenFanfareWav() => _play([
+    (220, 0, 420, .3), (440, 0, 290, .31), (554, 90, 275, .27),
+    (659, 182, 274, .27), (988, 278, 281, .24), (880, 414, 272, .24),
+    (294, 560, 610, .28), (740, 562, 542, .25), (1175, 584, 590, .32),
+    (1760, 692, 428, .09),
+  ], glass: .76);
 
-  /// Crisp melodic marimba pop-bloop played as each post-lesson stat card lands.
-  static Uint8List buildStatCardPopWav(int step) {
-    const pitches = [523.25, 659.25, 783.99]; // C5, E5, G5
-    final safeStep = step < 0 ? 0 : (step > 2 ? 2 : step);
-    final baseFreq = pitches[safeStep];
-    return _renderLayeredNotes([
-      (freq: baseFreq * 0.5, start: 0.00, dur: 0.14, vol: 0.16, glide: 0.82, shimmer: false),
-      (freq: baseFreq, start: 0.00, dur: 0.20, vol: 0.21, glide: 0.94, shimmer: false),
-    ]);
-  }
+  static Uint8List buildStatCardPopWav(int step) =>
+      _play([([440, 554, 659][step.clamp(0, 2)], 0, 137, .33)], bend: .15);
 
-  /// Magical chest anticipation ticks + sparkling emerald/gold gem reveal chord.
-  static Uint8List buildChestOpenFanfareWav() => _renderLayeredNotes([
-        (freq: 293.66, start: 0.00, dur: 0.12, vol: 0.13, glide: 0.89, shimmer: false),
-        (freq: 392.00, start: 0.12, dur: 0.21, vol: 0.17, glide: 0.97, shimmer: false),
-        (freq: 493.88, start: 0.22, dur: 0.29, vol: 0.18, glide: 1.0, shimmer: false),
-        (freq: 587.33, start: 0.31, dur: 0.42, vol: 0.20, glide: 1.0, shimmer: true),
-        (freq: 783.99, start: 0.42, dur: 0.66, vol: 0.18, glide: 1.0, shimmer: true),
-        (freq: 196.00, start: 0.31, dur: 0.72, vol: 0.14, glide: 1.0, shimmer: false),
-      ]);
+  static Uint8List buildChestOpenFanfareWav() => _play([
+    (175, 0, 116, .4), (349, 36, 98, .16), (587, 160, 213, .25),
+    (740, 212, 262, .27), (880, 268, 308, .25), (1175, 354, 427, .28),
+    (1480, 427, 363, .15),
+  ], glass: .95);
 
-  /// Warm ascending ember ignition chime for Day-1 / Comeback / Freeze streak sparks.
-  static Uint8List buildStreakIgniteWav() => _renderLayeredNotes(
-        [
-          (freq: 293.66, start: 0.04, dur: 0.24, vol: 0.24, glide: 0.92, shimmer: false), // D4
-          (freq: 440.00, start: 0.12, dur: 0.26, vol: 0.26, glide: 1.0, shimmer: false), // A4
-          (freq: 587.33, start: 0.20, dur: 0.34, vol: 0.28, glide: 1.0, shimmer: true), // D5
-          (freq: 739.99, start: 0.28, dur: 0.42, vol: 0.26, glide: 1.0, shimmer: true), // F#5
-          (freq: 880.00, start: 0.36, dur: 0.74, vol: 0.32, glide: 0.97, shimmer: true), // A5
-          (freq: 1174.66, start: 0.46, dur: 0.62, vol: 0.20, glide: 1.0, shimmer: true), // D6
-        ],
-        warmWhooshSec: 0.26,
-      );
+  static Uint8List buildStreakIgniteWav() => _play([
+    (196, 0, 244, .31), (392, 64, 250, .28), (587, 132, 302, .31),
+    (784, 248, 381, .31), (988, 275, 305, .17),
+  ], bend: -.19, glass: .3);
 
-  static Uint8List buildPairMatchWav() => _renderLayeredNotes([
-        (freq: 587.33, start: 0.0, dur: 0.11, vol: 0.26, glide: 1.0, shimmer: false), // D5
-        (freq: 880.00, start: 0.06, dur: 0.18, vol: 0.28, glide: 1.0, shimmer: true), // A5
-      ]);
+  static Uint8List buildPairMatchWav() =>
+      _play([(740, 0, 98, .27), (988, 41, 136, .23)], glass: .32);
+  static Uint8List buildSoftTapWav() => _play([(520, 0, 54, .20)], bend: .41);
+  static Uint8List buildTickWarningWav() =>
+      _play([(784, 0, 83, .21), (392, 3, 92, .16)], bend: .12);
 
-  static Uint8List buildSoftTapWav() => _renderLayeredNotes([
-        (freq: 440.0, start: 0.0, dur: 0.075, vol: 0.12, glide: 0.92, shimmer: false),
-      ]);
-
-  static Uint8List buildTickWarningWav() => _renderLayeredNotes([
-        (freq: 880.0, start: 0.0, dur: 0.06, vol: 0.22, glide: 1.0, shimmer: false),
-      ]);
-
-  /// Multi-harmonic synthesis with soft attack, exponential decay, pitch glide, and celesta shimmer.
-  static Uint8List _renderLayeredNotes(
-    List<({double freq, double start, double dur, double vol, double glide, bool shimmer})> notes, {
-    double warmWhooshSec = 0.0,
-  }) {
-    var totalSec = warmWhooshSec;
-    for (final n in notes) {
-      final end = n.start + n.dur;
-      if (end > totalSec) totalSec = end;
-    }
-    final numSamples = max(1, (totalSec * defaultSampleRate).ceil());
-    final mix = Float64List(numSamples);
-
-    if (warmWhooshSec > 0) {
-      final whooshCount = (warmWhooshSec * defaultSampleRate).floor();
-      var lp = 0.0;
-      var seed = 0x5A17C0DE;
-      for (var i = 0; i < whooshCount && i < numSamples; i++) {
-        seed = (seed * 1664525 + 1013904223) & 0x7fffffff;
-        final white = (seed / 0x3fffffff) - 1.0;
-        final progress = i / whooshCount;
-        // Soft low-passed swell rising into the ignition note
-        final alpha = 0.06 + 0.18 * progress;
-        lp = lp + alpha * (white - lp);
-        final env = sin(pi * progress) * 0.14;
-        mix[i] += lp * env;
-      }
-    }
-
-    for (final n in notes) {
-      final sIdx = (n.start * defaultSampleRate).floor();
-      final count = (n.dur * defaultSampleRate).floor();
-      var phase = 0.0;
-      final glideWindow = min(0.026, n.dur * 0.35);
-
-      for (var i = 0; i < count; i++) {
-        final idx = sIdx + i;
-        if (idx >= numSamples) break;
-        final t = i / defaultSampleRate;
-        final attack = t < 0.008 ? t / 0.008 : 1.0;
-        final release = ((count - i - 1) / (defaultSampleRate * 0.012)).clamp(0.0, 1.0);
-        final env = attack * release * exp(-t * (4.4 / n.dur));
-
-        final fMult = (n.glide != 1.0 && t < glideWindow)
-            ? n.glide + (1.0 - n.glide) * (t / glideWindow)
-            : 1.0;
-        final instFreq = n.freq * fMult;
-        phase += (2 * pi * instFreq) / defaultSampleRate;
-
-        // Warm marimba/celesta blend: fundamental + octave + soft 3rd harmonic
-        var wave = sin(phase) * 0.72 +
-            sin(phase * 2.0) * 0.21 +
-            sin(phase * 3.0) * 0.07;
-
-        if (n.shimmer) {
-          // Subtle detuned bell sparkle overtone modulated softly
-          final shimmerBeat = 0.85 + 0.15 * cos(2 * pi * 5.5 * t);
-          wave += sin(phase * 2.008) * 0.10 * shimmerBeat * exp(-t * 3.0);
+  static Uint8List _play(List<(int, int, int, double)> notes,
+      {double glass = 0, double bend = .012}) {
+    const rate = defaultSampleRate;
+    const perMs = rate ~/ 1000;
+    final end = notes.map((n) => n.$2 + n.$3).reduce(max);
+    final mix = Float64List(perMs * (end + (glass > 0 ? 72 : 0)));
+    for (final (hz, start, duration, level) in notes) {
+      final length = duration * perMs;
+      for (var i = 0; i < length; i++) {
+        final t = i / rate;
+        final u = i / length;
+        final phase = 2 * pi * hz * (t + .018 * bend * (1 - exp(-t / .018)));
+        final attack = min(1.0, t / .006);
+        final env = attack * attack * (3 - 2 * attack) *
+            exp(-3.1 * u) * min(1.0, (1 - u) * 9);
+        final body = sin(phase) + .16 * sin(phase * 2) * exp(-15 * t);
+        final air = .14 * sin(phase * 3.014) * exp(-21 * t) + .18 * sin(phase * 1.004);
+        final sample = level * env * (body + glass * air);
+        final k = start * perMs + i;
+        mix[k] += sample;
+        if (glass > 0) {
+          mix[k + 43 * perMs] += .11 * glass * sample;
+          mix[k + 71 * perMs] += .06 * glass * sample;
         }
-
-        mix[idx] += wave * env * n.vol;
       }
     }
-
-    final pcm = ByteData(numSamples * 2);
-    for (var i = 0; i < numSamples; i++) {
-      // Soft knee limiting so rich chords never clip harshly
-      final raw = mix[i];
-      final limited = raw / (1.0 + raw.abs() * 0.25);
-      final clamped = limited.clamp(-0.98, 0.98);
-      pcm.setInt16(i * 2, (clamped * 32767).round(), Endian.little);
+    final pcm = ByteData(mix.length * 2);
+    for (var i = 0; i < mix.length; i++) {
+      final x = mix[i];
+      pcm.setInt16(i * 2, (30500 * x / (1 + x.abs())).round(), Endian.little);
     }
-    return wrapPcm16ToWav(pcm.buffer.asUint8List(), sampleRate: defaultSampleRate);
+    return wrapPcm16ToWav(pcm.buffer.asUint8List());
   }
 }
