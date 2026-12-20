@@ -1205,6 +1205,38 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.cardMolybdenite: 1181, // مولیبدنیت
     VisualConceptId.cardPyroxene: 1182, // پیروکسن
     VisualConceptId.cardPlagioclase: 1183, // پلاژیوکلاز
+    VisualConceptId.breadRoll: 1184, // نان گرد کوچک
+    VisualConceptId.ankleBoot: 1185, // نیم‌بوت
+    VisualConceptId.dressShoes: 1186, // کفش مجلسی یا رسمی
+    VisualConceptId.baseballCap: 1187, // کلاه نقاب‌دار
+    VisualConceptId.handbag: 1188, // کیف دستی
+    VisualConceptId.vitamins: 1189, // ویتامین
+    VisualConceptId.bookcase: 1190, // قفسه کتاب
+    VisualConceptId.furniture: 1191, // مبلمان
+    VisualConceptId.facultyBuilding: 1192, // دانشکده
+    VisualConceptId.exhibitionHall: 1193, // نمایشگاه
+    VisualConceptId.companyOffice: 1194, // شرکت
+    VisualConceptId.brimmedHat: 1195, // کلاه لبه‌دار
+    VisualConceptId.trafficJam: 1196, // ترافیک
+    VisualConceptId.wallClock: 1197, // ساعت دیواری
+    VisualConceptId.cookedRice: 1198, // برنج پخته
+    VisualConceptId.baguetteSandwich: 1199, // ساندویچ باگت
+    VisualConceptId.framedLandscape: 1200, // تابلو نقاشی
+    VisualConceptId.hostGreeting: 1201, // میزبان
+    VisualConceptId.neighbors: 1202, // همسایه
+    VisualConceptId.classmates: 1203, // همکلاسی
+    VisualConceptId.grandparents: 1204, // پدربزرگ و مادربزرگ
+    VisualConceptId.elderlyPerson: 1205, // سالمند
+    VisualConceptId.siblings: 1206, // خواهر و برادرها
+    VisualConceptId.civilServant: 1207, // کارمند دولت
+    VisualConceptId.medicineShop: 1208, // داروخانه
+    VisualConceptId.coffeeShop: 1209, // کافه
+    VisualConceptId.waterGlass: 1210, // لیوان
+    VisualConceptId.breakfastTray: 1211, // صبحانه
+    VisualConceptId.mixedVegetables: 1212, // سبزیجات
+    VisualConceptId.mixedDrinks: 1213, // نوشیدنی
+    VisualConceptId.ceramicMug: 1214, // ماگ
+    VisualConceptId.dessertCup: 1215, // دسر
   };
   final VisualConceptId concept;
   final double size;
