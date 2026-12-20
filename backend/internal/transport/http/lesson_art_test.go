@@ -11,7 +11,7 @@ import (
 
 func TestLessonArt(t *testing.T) {
 	index := lessonArtIndex()
-	if len(index) != 842 {
+	if len(index) != 1058 {
 		t.Fatalf("unexpected artwork count %d", len(index))
 	}
 	app := fiber.New()
