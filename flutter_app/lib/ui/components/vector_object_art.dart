@@ -1319,6 +1319,36 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.operatingRoom: 1295, // عمل جراحی
     VisualConceptId.musicBand: 1296, // گروه موسیقی
     VisualConceptId.theatreStage: 1297, // صحنه تئاتر
+    VisualConceptId.officeStamp: 1298, // مهر اداری
+    VisualConceptId.gothicCathedral: 1299, // کلیسای جامع
+    VisualConceptId.musicInstruments: 1300, // ساز موسیقی
+    VisualConceptId.briocheBun: 1301, // نان شیرین بریوش
+    VisualConceptId.thinCrepe: 1302, // کرپ
+    VisualConceptId.toastedBread: 1303, // نان تست
+    VisualConceptId.raisinPastry: 1304, // شیرینی خمیری
+    VisualConceptId.salmonFillet: 1305, // ماهی سالمون
+    VisualConceptId.cannedTuna: 1306, // ماهی تن
+    VisualConceptId.lambRack: 1307, // گوشت بره
+    VisualConceptId.uncookedRice: 1308, // برنج خام
+    VisualConceptId.greenTeaCup: 1309, // چای سبز
+    VisualConceptId.blackTeaCup: 1310, // چای سیاه
+    VisualConceptId.chamomileFlowers: 1311, // گل بابونه
+    VisualConceptId.carSteeringWheel: 1312, // فرمان خودرو
+    VisualConceptId.carTyre: 1313, // لاستیک خودرو
+    VisualConceptId.carBattery: 1314, // باتری خودرو
+    VisualConceptId.gearStick: 1315, // دنده خودرو
+    VisualConceptId.firstAidBox: 1316, // جعبه کمک‌های اولیه
+    VisualConceptId.wallpaperRolls: 1317, // کاغذ دیواری
+    VisualConceptId.dirtyDishes: 1318, // ظرف‌های کثیف
+    VisualConceptId.foodContainer: 1319, // ظرف درب‌دار
+    VisualConceptId.redPaste: 1320, // رب گوجه‌فرنگی
+    VisualConceptId.bakedRicePudding: 1321, // شیربرنج تنوری
+    VisualConceptId.candleCake: 1322, // کیک تولد
+    VisualConceptId.quarkCheese: 1323, // پنیر کوارک
+    VisualConceptId.fishMarketShop: 1324, // ماهی‌فروشی
+    VisualConceptId.pastryWindow: 1325, // قنادی
+    VisualConceptId.clinicWaitingRoom: 1326, // اتاق انتظار مطب
+    VisualConceptId.hospitalEmergency: 1327, // بخش اورژانس
   };
   final VisualConceptId concept;
   final double size;
