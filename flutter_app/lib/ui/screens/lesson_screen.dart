@@ -1358,7 +1358,10 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
       pickedRight: right,
     );
     if (outcome.isMatch) {
-      AudioFeedbackManager.instance.playPairMatch();
+      // The final pair already receives the answer confirmation.
+      if (_matchedLeft.length + 1 < ex.pairs.length) {
+        AudioFeedbackManager.instance.playPairMatch();
+      }
       setState(() {
         _matchedLeft.add(left);
         _matchedRight.add(right);

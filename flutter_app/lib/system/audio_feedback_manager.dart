@@ -243,6 +243,7 @@ class AudioFeedbackManager {
   int _correctIndex = 0, _wrongIndex = 0;
   final _effectsClock = Stopwatch()..start();
   int _quietUntil = 0;
+  int _cueGeneration = 0;
 
   static String narratorVoiceForLanguage(String languageTag) =>
       narratorForLanguage(languageTag).voiceName;
@@ -261,6 +262,9 @@ class AudioFeedbackManager {
 
   Future<void> _cue(String key, {bool subtle = false}) async {
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    final started = _effectsClock.elapsedMilliseconds;
+    if (subtle && started < _quietUntil) return;
+    final generation = subtle ? _cueGeneration : ++_cueGeneration;
     final Uint8List wav;
     try {
       wav = await _effects.putIfAbsent(key, () => AcousticSoundEngine.loadEffect(key));
@@ -272,8 +276,10 @@ class AudioFeedbackManager {
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
     // Suppress incidental taps and ticks while more important feedback plays.
     final now = _effectsClock.elapsedMilliseconds;
-    if (subtle && now < _quietUntil) return;
-    _quietUntil = now + (wav.length - 44) ~/ 48;
+    if (generation != _cueGeneration) return;
+    if (subtle && (now < _quietUntil || now - started > 100)) return;
+    final ms = (wav.length - 44) ~/ 48;
+    _quietUntil = now + (subtle ? ms.clamp(90, 160) : ms + 65);
     if (WebNativeAudioPlayer.instance.isSupported) {
       await WebNativeAudioPlayer.instance.playSfxBytes(wav, mimeType: 'audio/wav');
       return;
@@ -281,6 +287,7 @@ class AudioFeedbackManager {
     try {
       final player = _nextNativeSfxPlayer();
       await player.stop();
+      if (generation != _cueGeneration || !soundEffectsEnabled) return;
       await player.play(BytesSource(wav, mimeType: 'audio/wav'));
     } catch (_) {}
   }

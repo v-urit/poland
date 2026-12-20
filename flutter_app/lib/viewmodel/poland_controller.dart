@@ -1046,7 +1046,7 @@ class PolandController extends ChangeNotifier {
         );
         notifyListeners();
       } else {
-        if (left <= 10) {
+        if (left <= 3) {
           AudioFeedbackManager.instance.playTickWarning();
         }
         activeSession = s.copyWith(timedSecondsLeft: left);

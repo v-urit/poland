@@ -216,8 +216,9 @@ void main() {
     expect(clips[12], isNot(equals(clips[7])));
     expect(clips[15], isNot(equals(clips[8])));
     expect(clips[7], isNot(equals(clips[8])));
-    expect(clips[7].length, lessThan(44 + 24000));
-    expect(clips[8].length, lessThan(44 + 24000));
+    expect(clips[7].length, lessThan(44 + 300 * 48));
+    expect(clips[8].length, lessThan(44 + 220 * 48));
+    expect(clips[10].length, lessThan(44 + 60 * 48));
     expect(clips[0].length, greaterThan(clips[7].length));
     expect(clips[1].length, greaterThan(clips[0].length));
     expect(clips[2], isNot(equals(clips[3])));
