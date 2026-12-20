@@ -77,18 +77,18 @@ void main() {
 
     // Verify Topic Quick-Jump & Vocab Bank action bar rendered cleanly with zero exceptions
     expect(tester.takeException(), isNull);
-    expect(find.text('پرش موضوعی'), findsOneWidget);
+    expect(find.text('فصل‌ها'), findsOneWidget);
     expect(find.text('واژه‌نامه A1'), findsOneWidget);
 
     // Tap Topic Quick-Jump button -> verify bottom sheet opens with Core Grammar + CEFR topics
-    await tester.tap(find.text('پرش موضوعی'));
+    await tester.tap(find.text('فصل‌ها'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(tester.takeException(), isNull);
-    expect(find.text('یونیت‌های گرامر و مکالمه پایه'), findsOneWidget);
+    expect(find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.textContaining('فصل ۱ ·')).first, findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
 
     // Close sheet and start a real Dynamic CEFR Vocab Lesson directly via controller
-    Navigator.of(tester.element(find.text('یونیت‌های گرامر و مکالمه پایه'))).pop();
+    Navigator.of(tester.element(find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.textContaining('فصل ۱ ·')).first)).pop();
     await tester.pump(const Duration(milliseconds: 250));
 
     final unified = ctrl.unifiedPathFor('en', CourseLevel.basic)!;

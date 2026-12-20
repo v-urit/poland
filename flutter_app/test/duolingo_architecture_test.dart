@@ -122,6 +122,8 @@ void main() {
       expect(path.coreUnits.length, section.units.length);
       expect(path.vocabUnits.isNotEmpty, isTrue);
       expect(path.allUnits.length, path.coreUnits.length + path.vocabUnits.length);
+      expect(path.topicGroups.expand((g) => g.unitsIn(path.allUnits)).expand((u) => u.lessons).map((l) => l.id),
+          orderedEquals(path.allUnits.expand((u) => u.lessons).map((l) => l.id)));
       // Core Grammar group + 3 distinct vocabulary topics = 4 groups
       expect(path.topicGroups.where((g) => !g.isCoreGrammar).length, 3);
 

@@ -3137,6 +3137,20 @@ class VisualConceptCatalog {
 
   // Approved word and gloss pairs from scripts/lesson_art/a1.json.
   static const _reviewedPairs = <(String, String), VisualConceptId>{
+    ("مُغَلَّف", "پاکت نامه"): VisualConceptId.letter,
+    ("كاميرا", "دوربین عکاسی"): VisualConceptId.camera,
+    ("Knoblauch", "سیر"): VisualConceptId.u1f9c4,
+    ("Fotoapparat", "دوربین عکاسی"): VisualConceptId.camera,
+    ("envelope", "پاکت نامه"): VisualConceptId.letter,
+    ("garlic", "سیر"): VisualConceptId.u1f9c4,
+    ("cámara", "دوربین عکاسی"): VisualConceptId.camera,
+    ("ail", "سیر"): VisualConceptId.u1f9c4,
+    ("enveloppe", "پاکت نامه"): VisualConceptId.letter,
+    ("ծրար", "پاکت نامه"): VisualConceptId.letter,
+    ("чеснок", "سیر"): VisualConceptId.u1f9c4,
+    ("sarımsak", "سیر"): VisualConceptId.u1f9c4,
+    ("照相机", "دوربین عکاسی"): VisualConceptId.camera,
+    ("大蒜", "سیر"): VisualConceptId.u1f9c4,
     ("Badewanne", "وان حمام"): VisualConceptId.bathTub,
     ("Band", "گروه موسیقی"): VisualConceptId.musicBand,
     ("Baustelle", "کارگاه ساختمانی / راهسازی"): VisualConceptId.buildingSite,

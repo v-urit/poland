@@ -368,6 +368,22 @@ void main() {
       }
     });
 
+    test('Ora stays on topic and gives a meaningful target-language reply', () {
+      final cafe = LessonRoundEngine.contextChat(
+        id: 'coffee', courseId: 'de', seed: 1,
+        lines: const [('Kaffee', 'قهوه'), ('Tee', 'چای')],
+      );
+      expect(cafe.speakerLineTarget, 'Tee oder Kaffee?');
+      expect(cafe.correctAnswer, 'Tee, bitte!');
+      final school = LessonRoundEngine.contextChat(
+        id: 'school', courseId: 'de', seed: 0,
+        lines: const [('Ich lese ein Buch.', 'کتابی می‌خوانم.'), ('Ich schreibe.', 'می‌نویسم.')],
+      );
+      expect(school.speakerLineFa, contains('کتابی'));
+      expect(school.correctAnswer, 'Ich lese ein Buch.');
+      expect(school.options.toSet(), hasLength(2));
+    });
+
     test('DynamicSessionEngine injects ImageSelect, ChatComplete, and isPreviousMistake reviews cleanly', () {
       CefrVocabEntry entry(String word, String meaning, String example, String translation) =>
           CefrVocabEntry(
@@ -426,6 +442,8 @@ void main() {
         weakCandidates: weak,
       );
 
+      expect(r1.whereType<VocabIntroExercise>().every((e) =>
+          e.exampleTarget.isNotEmpty && e.exampleFa.isNotEmpty), isTrue);
       expect(r1.length, inInclusiveRange(12, 16));
       expect(r1.whereType<ImageSelectExercise>().length, 1);
       expect(r1.whereType<MultipleChoiceExercise>().any((m) => m.isPreviousMistake), isTrue);

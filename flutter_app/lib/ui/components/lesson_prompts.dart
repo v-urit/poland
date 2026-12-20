@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/curriculum/visual_concept_catalog.dart';
 import '../../data/models/models.dart';
 import '../theme/poland_colors.dart';
+import 'animated_poland_panda.dart';
 import 'pronunciation_text.dart';
 import 'tactile_components.dart';
 import 'tappable_gloss_text.dart';
@@ -162,8 +163,12 @@ class DialoguePrompt extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(exercise.promptFa, style: context.tt.titleLarge),
-        const SizedBox(height: 18),
+        Row(children: [
+          const AnimatedPolandPanda(mood: PandaMood.speaking, size: 68),
+          const SizedBox(width: 12),
+          Expanded(child: Text(exercise.promptFa, style: context.tt.titleLarge)),
+        ]),
+        const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 26),
           child: DecoratedBox(

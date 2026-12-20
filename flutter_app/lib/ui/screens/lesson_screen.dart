@@ -607,6 +607,33 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
                     style: context.tt.headlineSmall?.copyWith(color: context.polandColors.onlineInk),
                     textAlign: TextAlign.center,
                   ),
+                  if (ex.exampleTarget.isNotEmpty) ...[
+                    const Divider(height: 32),
+                    Row(
+                      children: [
+                        const AnimatedPolandPanda(mood: PandaMood.speaking, size: 52),
+                        const SizedBox(width: 8),
+                        Expanded(child: TappableGlossText(text: ex.exampleTarget, courseId: session.courseId)),
+                      ],
+                    ),
+                    if (ex.exampleFa.isNotEmpty)
+                      Text(ex.exampleFa, textAlign: TextAlign.center, style: context.tt.bodyMedium),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'شنیدن مثال',
+                          onPressed: () => _speak(ex.exampleTarget, session.ttsLanguageTag),
+                          icon: const Icon(Icons.volume_up_rounded),
+                        ),
+                        IconButton(
+                          tooltip: 'شنیدن آهستهٔ مثال',
+                          onPressed: () => _speak(ex.exampleTarget, session.ttsLanguageTag, slow: true),
+                          icon: const Icon(Icons.slow_motion_video_rounded),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (ex.grammarTipFa.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -807,7 +834,7 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
               child: Column(
                 children: [
                   if (concept != null) ...[
-                    VectorObjectArt(concept: concept),
+                    VectorObjectArt(concept: concept, size: (MediaQuery.sizeOf(context).shortestSide * .39).clamp(94.0, 174.0).toDouble()),
                     const SizedBox(height: 10),
                   ],
                   PronunciationText(
@@ -858,6 +885,8 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
             Row(
               children: [
                 Expanded(child: Text(ex.promptFa, style: context.tt.titleLarge)),
+                if (!isSpelling)
+                  const AnimatedPolandPanda(mood: PandaMood.speaking, size: 54),
                 if (isSpelling)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -1203,6 +1232,15 @@ class _LessonScreenState extends State<LessonScreen> with WidgetsBindingObserver
               ),
               child: Column(
                 children: [
+                  if (ex.cueTarget.isNotEmpty)
+                    Row(children: [
+                      IconButton(
+                        tooltip: 'شنیدن سؤال اُرا',
+                        onPressed: () => _speak(ex.cueTarget, session.ttsLanguageTag),
+                        icon: const Icon(Icons.record_voice_over_rounded),
+                      ),
+                      Expanded(child: TappableGlossText(text: ex.cueTarget, courseId: session.courseId)),
+                    ]),
                   AnimatedPolandPanda(
                     mood: _sttListening ? PandaMood.listening : PandaMood.eatingBamboo,
                     size: 74,
@@ -1796,8 +1834,8 @@ class _VictoryViewState extends State<_VictoryView>
   ];
 
   static const List<String> _goldenSubtitles = [
-    'هر ۴ دورش رو عالی رد کردی؛ دیگه این درس کامل تو ذهنت مونده.',
-    'تمام مراحلش رو با دقت تموم کردی و حالا این درس طلایی شده.',
+    'هر وقت خواستی، می‌تونی دوباره مرورش کنی.',
+    'حالا می‌تونی بری سراغ تمرین بعدی.',
     'عالی جمعش کردی؛ این بخش دیگه کاملاً مال خودته.',
   ];
 
@@ -1886,7 +1924,7 @@ class _VictoryViewState extends State<_VictoryView>
     final seed = session.victoryPoseSeed.abs();
 
     final headline = isGolden
-        ? 'این درس طلایی شد!'
+        ? 'آفرین، هر چهار دور رو تموم کردی!'
         : _regularHeadlines[seed % _regularHeadlines.length];
     final subtitle = isGolden
         ? '${session.titleFa} — ${_goldenSubtitles[seed % _goldenSubtitles.length]}'

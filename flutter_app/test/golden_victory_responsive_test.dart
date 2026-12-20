@@ -78,7 +78,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 520));
 
         expect(tester.takeException(), isNull, reason: 'No overflow on $label');
-        expect(find.text('این درس طلایی شد!'), findsOneWidget);
+        expect(find.text('آفرین، هر چهار دور رو تموم کردی!'), findsOneWidget);
         expect(find.text('ادامه مسیر'), findsOneWidget);
 
         final panda = tester.widget<AnimatedPolandPanda>(find.byType(AnimatedPolandPanda));
@@ -215,7 +215,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 420));
 
         expect(tester.takeException(), isNull, reason: 'No overflow on golden $label');
-        expect(find.text('این درس طلایی شد!'), findsOneWidget);
+        expect(find.text('آفرین، هر چهار دور رو تموم کردی!'), findsOneWidget);
         expect(find.text('تسلط کامل (۴ از ۴)'), findsOneWidget);
         final panda = tester.widget<AnimatedPolandPanda>(find.byType(AnimatedPolandPanda));
         expect(panda.mood.isCelebration, isTrue);

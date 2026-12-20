@@ -1,6 +1,15 @@
 import '../models/models.dart';
 import 'cefr_vocab_bank_repository.dart';
 
+/// A chapter-local unit points at the original lessons. Completion, anchors,
+/// chest ownership and lesson IDs remain compatible with existing accounts.
+class ChapterUnit {
+  final int pathIndex;
+  final int start;
+  final List<LessonItem> lessons;
+  const ChapterUnit(this.pathIndex, this.start, this.lessons);
+}
+
 /// Navigation jump target for the Learn Path's Topic Quick-Jump sheet.
 class TopicJumpGroup {
   final String id;
@@ -10,6 +19,25 @@ class TopicJumpGroup {
   final int unitCount;
   final int totalWords;
   final List<String> lessonIds;
+
+  List<ChapterUnit> unitsIn(List<UnitItem> path) {
+    final units = <ChapterUnit>[];
+    for (var i = firstUnitIndex; i < firstUnitIndex + unitCount; i++) {
+      final lessons = path[i].lessons;
+      if (!isCoreGrammar || lessons.length <= 3) {
+        units.add(ChapterUnit(i, 0, lessons));
+        continue;
+      }
+      // Balance authored lessons across units so a final word isn't left alone.
+      final count = (lessons.length / 3).ceil();
+      for (var j = 0; j < count; j++) {
+        final start = (j * lessons.length / count).ceil();
+        final end = ((j + 1) * lessons.length / count).ceil();
+        units.add(ChapterUnit(i, start, lessons.sublist(start, end)));
+      }
+    }
+    return units;
+  }
 
   const TopicJumpGroup({
     required this.id,
@@ -56,6 +84,9 @@ class UnifiedLevelPath {
 
   List<CefrVocabEntry> entriesForUnit(String unitId) =>
       _unitEntriesById[unitId] ?? const [];
+
+  TopicJumpGroup chapterAt(int pathIndex) => topicGroups.firstWhere(
+      (g) => pathIndex >= g.firstUnitIndex && pathIndex < g.firstUnitIndex + g.unitCount);
 
   LessonItem? findLesson(String lessonId) {
     for (final u in allUnits) {
@@ -113,19 +144,18 @@ class DynamicVocabPathBuilder {
     final lessonEntriesById = <String, List<CefrVocabEntry>>{};
     final unitEntriesById = <String, List<CefrVocabEntry>>{};
 
-    // Group 0: Core Grammar & Conversation Units
-    if (coreUnits.isNotEmpty) {
-      topicGroups.add(
-        TopicJumpGroup(
-          id: 'core_${courseId}_$levelCode',
-          titleFa: 'گرامر و مکالمه پایه (${section.level.badge})',
-          isCoreGrammar: true,
-          firstUnitIndex: 0,
-          unitCount: coreUnits.length,
-          totalWords: 0,
-          lessonIds: coreUnits.expand((u) => u.lessons.map((l) => l.id)).toList(growable: false),
-        ),
-      );
+    // Every authored theme is a chapter, just like every bank topic below.
+    for (var i = 0; i < coreUnits.length; i++) {
+      final unit = coreUnits[i];
+      topicGroups.add(TopicJumpGroup(
+        id: 'core_${unit.id}',
+        titleFa: unit.titleFa,
+        isCoreGrammar: true,
+        firstUnitIndex: i,
+        unitCount: 1,
+        totalWords: 0,
+        lessonIds: unit.lessons.map((l) => l.id).toList(growable: false),
+      ));
     }
 
     // Preserve exact topic order from the CEFR shard
@@ -200,7 +230,7 @@ class DynamicVocabPathBuilder {
             id: masteryId,
             unitId: unitId,
             orderIndex: lessons.length,
-            titleFa: 'آزمون پایان یونیت $nextUnitNumber',
+            titleFa: partIdx == partCount - 1 ? 'مرور پایانی · $topicName' : 'مرور یونیت ${partIdx + 1}',
             topicFa: topicName,
             iconType: LessonIconType.trophy,
             exercises: const [],
@@ -227,6 +257,9 @@ class DynamicVocabPathBuilder {
         for (final w in unitWords.take(10)) {
           final pron = w.pronunciationFa.isNotEmpty ? ' (${w.pronunciationFa})' : '';
           guideBuffer.writeln('• ${w.word}$pron — ${w.meaningFa}');
+          if (w.exampleTarget.isNotEmpty && w.exampleFa.isNotEmpty) {
+            guideBuffer.writeln('${w.exampleTarget}\n${w.exampleFa}');
+          }
         }
 
         final unit = UnitItem(

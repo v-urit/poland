@@ -581,6 +581,8 @@ class VocabIntroExercise extends Exercise {
   final String grammarTipFa;
   final String indexLabelFa;
   final String? visualConceptKey;
+  final String exampleTarget;
+  final String exampleFa;
 
   const VocabIntroExercise({
     required this.id,
@@ -590,6 +592,8 @@ class VocabIntroExercise extends Exercise {
     required this.grammarTipFa,
     this.indexLabelFa = '',
     this.visualConceptKey,
+    this.exampleTarget = '',
+    this.exampleFa = '',
   });
 
   @override
@@ -766,6 +770,7 @@ class SpeakingExercise extends Exercise {
   @override
   final String targetText;
   final String meaningFa;
+  final String cueTarget;
   @override
   final String grammarTipFa;
 
@@ -774,6 +779,7 @@ class SpeakingExercise extends Exercise {
     required this.promptFa,
     required this.targetText,
     required this.meaningFa,
+    this.cueTarget = '',
     required this.grammarTipFa,
   });
 

@@ -1335,7 +1335,7 @@ class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
                                   ),
                                   SizedBox(height: isCompactHeight ? 8 : 12),
                                   Text(
-                                    'این درس طلایی شد!',
+                                    'آفرین، هر چهار دور رو تموم کردی!',
                                     textAlign: TextAlign.center,
                                     style: (isNarrowWidth
                                             ? context.tt.titleLarge
@@ -1347,7 +1347,7 @@ class _GoldenCelebrationOverlayState extends State<GoldenCelebrationOverlay>
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    'هر ۴ دورِ «${widget.lessonTitleFa}» رو عالی رد کردی. دیگه این بخش کامل تو ذهنت مونده.',
+                                    '«${widget.lessonTitleFa}» رو با موفقیت به پایان رسوندی.',
                                     textAlign: TextAlign.center,
                                     style: context.tt.bodyMedium?.copyWith(
                                       color: context.cs.onSurfaceVariant,

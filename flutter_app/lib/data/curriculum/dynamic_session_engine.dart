@@ -346,15 +346,28 @@ class DynamicSessionEngine {
     }
 
     if (wave2.isEmpty && lesson.unitId.endsWith('_focus')) {
+      final scene = _makeChatComplete('${lesson.id}_r1_chat', courseId, rng, entries);
       out.add(_makeImageSelect('${lesson.id}_picture', entries, courseId, rng) ??
           _makeReverseMc('${lesson.id}_recall', entries.last, targetPool, targetToFaMap, courseId, rng));
-      out.add(_makeTileSpelling('${lesson.id}_spell', entries.last, courseId, rng));
+      out.add(_makeSentenceOrSpellingBank('${lesson.id}_sentence', entries.last, targetPool, courseId, rng));
       out.add(_makeListening('${lesson.id}_listen', entries.first, faPool, courseId, rng));
-      out.add(_makeSpeaking('${lesson.id}_voice', entries[entries.length ~/ 2]));
+      out.add(scene);
+      out.add(SpeakingExercise(
+        id: '${lesson.id}_voice',
+        promptFa: 'حالا جواب اُرا رو با صدای بلند بگو',
+        cueTarget: scene.speakerLineTarget,
+        targetText: scene.correctAnswer,
+        meaningFa: scene.grammarTipFa.split('\n').first,
+        grammarTipFa: scene.grammarTipFa,
+      ));
     }
 
     // Listening + Contextual Example check
-    out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, courseId, rng));
+    if (cumulative) {
+      out.add(_makeChatComplete('${lesson.id}_r1_chat', courseId, rng, entries));
+    } else {
+      out.add(_makeListening('${lesson.id}_r1_lis_0', entries[entries.length > 2 ? 2 : 0], faPool, courseId, rng));
+    }
 
     final exampleEntry = entries.firstWhere(
       (e) => _canMakeFillBlank(e),
@@ -665,9 +678,6 @@ class DynamicSessionEngine {
     final tipParts = <String>[];
     if (e.posFa.isNotEmpty) tipParts.add('نقش: ${e.posFa}');
     if (e.pronunciationFa.isNotEmpty) tipParts.add('تلفظ: ${e.pronunciationFa}');
-    if (e.exampleTarget.isNotEmpty) {
-      tipParts.add('مثال: ${e.exampleTarget}${e.exampleFa.isNotEmpty ? ' — ${e.exampleFa}' : ''}');
-    }
     final visual = VisualConceptCatalog.match(
       targetText: e.word,
       meaningFa: e.meaningFa,
@@ -677,6 +687,8 @@ class DynamicSessionEngine {
       promptFa: 'کلمه جدید رو ببین و به تلفظش گوش بده:',
       targetText: e.word,
       meaningFa: e.meaningFa,
+      exampleTarget: e.exampleTarget,
+      exampleFa: e.exampleFa,
       grammarTipFa: tipParts.join('\n'),
       indexLabelFa: 'واژه $num از $total',
       visualConceptKey: visual?.name,
@@ -762,7 +774,20 @@ class DynamicSessionEngine {
     final ex = e.exampleTarget.trim();
     final w = e.word.trim();
     if (ex.isEmpty || w.isEmpty || ex.length <= w.length + 4) return false;
-    return ex.toLowerCase().contains(w.toLowerCase());
+    return _wordIndex(ex, w) >= 0;
+  }
+
+  static int _wordIndex(String sentence, String word) {
+    final cjk = RegExp(r'[\u3400-\u9fff]').hasMatch(word);
+    final token = RegExp(RegExp.escape(word), caseSensitive: false, unicode: true);
+    final letter = RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true);
+    for (final m in token.allMatches(sentence)) {
+      if (cjk || ((m.start == 0 || !letter.hasMatch(sentence[m.start - 1])) &&
+          (m.end == sentence.length || !letter.hasMatch(sentence[m.end])))) {
+        return m.start;
+      }
+    }
+    return -1;
   }
 
   static FillBlankExercise _makeFillBlank(
@@ -775,12 +800,13 @@ class DynamicSessionEngine {
   ) {
     final ex = e.exampleTarget.trim();
     final w = e.word.trim();
-    final idx = ex.toLowerCase().indexOf(w.toLowerCase());
+    final idx = _wordIndex(ex, w);
     final matched = idx >= 0 ? ex.substring(idx, idx + w.length) : w;
     final blanked = idx >= 0
         ? '${ex.substring(0, idx)}___${ex.substring(idx + w.length)}'
         : '$ex ___';
-    final visual = VisualConceptCatalog.matchForBlank(
+    final visual = VisualConceptCatalog.match(targetText: w, meaningFa: e.meaningFa) ??
+        VisualConceptCatalog.matchForBlank(
       correctAnswer: matched,
       sentenceWithBlank: blanked,
       translationFa: e.exampleFa.isNotEmpty ? e.exampleFa : e.meaningFa,
@@ -836,7 +862,7 @@ class DynamicSessionEngine {
       final words = ex.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
       if (words.length >= 3 && words.length <= 8) {
         final dist = <String>[];
-        for (var tries = 0; tries < 20 && dist.length < 2; tries++) {
+        for (var tries = 0; targetPool.isNotEmpty && tries < 20 && dist.length < 2; tries++) {
           final cand = targetPool[rng.nextInt(targetPool.length)].split(' ').first.trim();
           if (cand.isNotEmpty && !words.contains(cand) && !dist.contains(cand)) {
             dist.add(cand);
@@ -980,36 +1006,18 @@ class DynamicSessionEngine {
     Random rng,
     List<CefrVocabEntry> entries,
   ) {
-    final words = entries.toList()..shuffle(rng);
-    final first = words.first;
-    final second = words.firstWhere(
-      (e) => e.word.toLowerCase() != first.word.toLowerCase() && e.meaningFa != first.meaningFa,
-      orElse: () => first,
-    );
-    final single = first == second;
-    const connectors = {'en': 'or', 'fr': 'ou', 'de': 'oder', 'es': 'o', 'tr': 'yoksa',
-      'ru': 'или', 'ar': 'أم', 'zh': '还是', 'hy': 'թե'};
-    const yes = {'en': 'Yes', 'fr': 'Oui', 'de': 'Ja', 'es': 'Sí', 'tr': 'Evet',
-      'ru': 'Да', 'ar': 'نعم', 'zh': '是', 'hy': 'Այո'};
-    const no = {'en': 'No', 'fr': 'Non', 'de': 'Nein', 'es': 'No', 'tr': 'Hayır',
-      'ru': 'Нет', 'ar': 'لا', 'zh': '不是', 'hy': 'Ոչ'};
-    final pick = rng.nextBool() ? first : second;
-    final sep = courseId == 'zh' ? '' : ' ';
-    final query = single ? first.word :
-        '${first.word}$sep${connectors[courseId] ?? 'or'}$sep${second.word}';
-    final answer = single ? (yes[courseId] ?? 'Yes') : pick.word;
-    final options = single ? [answer, no[courseId] ?? 'No'] : [first.word, second.word];
-    options.shuffle(rng);
-    return ChatCompleteExercise(
+    return LessonRoundEngine.contextChat(
       id: id,
-      promptFa: single ? 'پاسخ مثبت بده' : 'در جواب «${pick.meaningFa}» را انتخاب کن',
-      speakerLineTarget: courseId == 'es' ? '¿$query?' :
-          courseId == 'zh' ? '$query？' : courseId == 'ar' ? '$query؟' : '$query?',
-      speakerLineFa: single ? '${first.meaningFa}؟' : '${first.meaningFa} یا ${second.meaningFa}؟',
-      options: options,
-      correctAnswer: answer,
-      grammarTipFa: _buildTip(pick),
-      speakerAvatarSeed: 1 + rng.nextInt(5),
+      courseId: courseId,
+      seed: rng.nextInt(100000),
+      lines: [
+        for (final e in entries)
+          if (e.exampleTarget.trim().isNotEmpty && e.exampleFa.trim().isNotEmpty &&
+              e.exampleTarget.runes.length <= 78)
+            (e.exampleTarget, e.exampleFa)
+          else
+            (e.word, e.meaningFa),
+      ],
     );
   }
 
