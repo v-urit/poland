@@ -157,6 +157,11 @@ void main() {
       AcousticSoundEngine.buildStatCardPopWav(2),
       AcousticSoundEngine.buildChestOpenFanfareWav(),
       AcousticSoundEngine.buildStreakIgniteWav(),
+      AcousticSoundEngine.buildCorrectChimeWav(),
+      AcousticSoundEngine.buildWrongChimeWav(),
+      AcousticSoundEngine.buildPairMatchWav(),
+      AcousticSoundEngine.buildSoftTapWav(),
+      AcousticSoundEngine.buildTickWarningWav(),
     ];
 
     for (final bytes in clips) {
@@ -173,6 +178,9 @@ void main() {
     }
 
     // Golden fanfare is longer/richer than quick stat pops, and stat card steps have distinct waveforms
+    expect(clips[7], isNot(equals(clips[8])));
+    expect(clips[7].length, lessThan(44 + 24000));
+    expect(clips[8].length, lessThan(44 + 24000));
     expect(clips[0].length, greaterThan(40000));
     expect(clips[1].length, greaterThan(clips[0].length));
     expect(clips[2], isNot(equals(clips[3])));
@@ -429,7 +437,9 @@ void main() {
     expect(find.text('امتیاز کل'), findsOneWidget);
     expect(find.text('73٪'), findsOneWidget);
     expect(find.text('2:55'), findsOneWidget);
-    expect(find.text('+2 امتیاز مأموریت!'), findsOneWidget);
+    expect(find.text('2 امتیاز ماهانه گرفتی'), findsOneWidget);
+    expect(find.textContaining('25 تا 35 الماس'), findsWidgets);
+    expect(find.textContaining('15 الماس دریافت شد'), findsOneWidget);
     expect(find.textContaining('مأموریت‌های روزانه'), findsOneWidget);
     expect(find.textContaining('🎋'), findsNothing);
     expect(find.textContaining('صندوقچه'), findsNothing);

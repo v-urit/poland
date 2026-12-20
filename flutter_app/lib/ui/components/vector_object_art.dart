@@ -1254,6 +1254,7 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.thunderStorm: 1230, // طوفان همراه با رعدوبرق
     VisualConceptId.groundLayer: 1231, // سطح زمین
     VisualConceptId.transitPass: 1232, // کارت حمل‌ونقل شهری
+    VisualConceptId.hairComb: 1233, // شانه مو
   };
   final VisualConceptId concept;
   final double size;

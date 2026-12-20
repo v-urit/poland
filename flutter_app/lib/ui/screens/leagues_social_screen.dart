@@ -24,7 +24,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
     final nextTier = tier.nextTier();
     final members = List<SocialMemberEntity>.from(ctrl.socialMembers)
       ..sort((a, b) => b.weeklyXp.compareTo(a.weeklyXp));
-    final friends = members.where((m) => m.isFriend || m.isCurrentUser).toList();
+    final friends = members.where((m) => m.isCurrentUser || (m.isFriend && !m.id.startsWith('bot_'))).toList();
 
     final progressToNext = nextTier == null
         ? 1.0
@@ -150,7 +150,7 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
               final rank = idx + 1;
               return Column(
                 children: [
-                  if (_tab == 0 && idx == 3)
+                  if (_tab == 0 && idx == 0 && members.length >= 3)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
@@ -214,7 +214,9 @@ class _LeaguesSocialScreenState extends State<LeaguesSocialScreen> {
                                 m.isCurrentUser ? '${m.name} (شما)' : m.name,
                                 style: context.tt.titleSmall,
                               ),
-                              Text('${m.streakDays} روز پیاپی', style: context.tt.labelSmall),
+                              Text(m.id.startsWith('bot_')
+                                  ? 'تمرینی · ${m.streakDays} روز پیاپی'
+                                  : '${m.streakDays} روز پیاپی', style: context.tt.labelSmall),
                             ],
                           ),
                         ),

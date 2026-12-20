@@ -1235,4 +1235,5 @@ const artIndex = <VisualConceptId, (String, int)>{
   VisualConceptId.thunderStorm: ('cb8fe5031bd8531a2d627d4c57371a5b763cd2a0226585bc451ef555fb561fe9', 123010),
   VisualConceptId.groundLayer: ('d5221a75be2bceaeec13643601558484d82407091d8adddec9313f32c1b30b7b', 196450),
   VisualConceptId.transitPass: ('880f17761ca194c9ca089ca315ab4b068f9679174236fb0642e5f745060c9884', 55106),
+  VisualConceptId.hairComb: ('d0d28af0b66cef3f51d565073aef7a72442820ec1843d6fca717642258d023f6', 56650),
 };

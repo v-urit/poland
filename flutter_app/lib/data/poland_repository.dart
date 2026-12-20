@@ -158,7 +158,7 @@ class PolandRepository {
           friendCode: 'PLD-7312',
           weeklyXp: 340,
           streakDays: 14,
-          isFriend: true,
+          isFriend: false,
           avatarColorHex: 0xFF1CB0F6,
         ),
         const SocialMemberEntity(
@@ -167,7 +167,7 @@ class PolandRepository {
           friendCode: 'PLD-2948',
           weeklyXp: 285,
           streakDays: 9,
-          isFriend: true,
+          isFriend: false,
           avatarColorHex: 0xFFFF9600,
         ),
         const SocialMemberEntity(
@@ -925,6 +925,7 @@ class PolandRepository {
     final members = await _db.getAllSocialMembers();
     final existing = members.where((m) => m.friendCode.toUpperCase() == code).firstOrNull;
     if (existing != null) {
+      if (existing.id.startsWith('bot_')) return 'این حساب تمرینی است.';
       if (existing.isCurrentUser) return 'این کد دوستی خودت هست! ✨';
       await _db.upsertSocialMember(
         SocialMemberEntity(
