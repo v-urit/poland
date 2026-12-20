@@ -1365,6 +1365,22 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.internetModem: 1341, // مودم اینترنت
     VisualConceptId.dripCoffeeMaker: 1342, // قهوه‌ساز
     VisualConceptId.puffyDuvet: 1343, // لحاف
+    VisualConceptId.skinCreamJar: 1344, // کرم پوست
+    VisualConceptId.eyeDropBottle: 1345, // قطره چشمی
+    VisualConceptId.gauzeBandage: 1346, // باند پانسمان
+    VisualConceptId.amberAmpoule: 1347, // آمپول شیشه‌ای
+    VisualConceptId.alloyWheel: 1348, // چرخ خودرو
+    VisualConceptId.carHeadlight: 1349, // چراغ جلوی خودرو
+    VisualConceptId.railwayTrack: 1350, // راه‌آهن
+    VisualConceptId.openCarTrunk: 1351, // صندوق عقب خودرو
+    VisualConceptId.hairSalonInterior: 1352, // آرایشگاه
+    VisualConceptId.movieAuditorium: 1353, // سالن سینما
+    VisualConceptId.liveMusicShow: 1354, // کنسرت موسیقی
+    VisualConceptId.shoeStorefront: 1355, // کفش‌فروشی
+    VisualConceptId.flowerStorefront: 1356, // گلفروشی
+    VisualConceptId.jewelStorefront: 1357, // جواهرفروشی
+    VisualConceptId.stationeryStorefront: 1358, // لوازم‌التحریرفروشی
+    VisualConceptId.hardwareStorefront: 1359, // ابزارفروشی
   };
   final VisualConceptId concept;
   final double size;

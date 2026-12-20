@@ -199,7 +199,7 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1344, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1360, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
       expect(paths, hasLength(22));
       for (final path in paths) {
