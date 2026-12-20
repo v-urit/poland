@@ -151,6 +151,13 @@ void main() {
       }
     });
 
+    test('Reviewed vocabulary distinguishes words with identical Persian glosses', () {
+      expect(VisualConceptCatalog.match(targetText: 'قَمَر', meaningFa: 'ماه'), VisualConceptId.moon);
+      expect(VisualConceptCatalog.match(targetText: 'month', meaningFa: 'ماه'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'bar', meaningFa: 'بار، کافه‌رستوران'), VisualConceptId.barCounter);
+      expect(VisualConceptCatalog.match(targetText: 'vez', meaningFa: 'بار، دفعه'), isNull);
+    });
+
     test('Every HD image has a distinct content address', () {
       expect(artIndex.keys.toSet(), VisualConceptId.values.toSet());
       expect(artIndex.values.map((item) => item.$1).toSet().length, artIndex.length);
@@ -190,7 +197,7 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1216, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1233, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
       expect(paths, hasLength(20));
       for (final path in paths) {

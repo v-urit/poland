@@ -1,0 +1,1106 @@
+[
+ [
+  "ar",
+  "شَهْر",
+  "ماه",
+  "time"
+ ],
+ [
+  "ar",
+  "قَمَر",
+  "ماه",
+  "moon"
+ ],
+ [
+  "de",
+  "Monat",
+  "ماه",
+  "time"
+ ],
+ [
+  "en",
+  "month",
+  "ماه",
+  "time"
+ ],
+ [
+  "es",
+  "mes",
+  "ماه",
+  "time"
+ ],
+ [
+  "fr",
+  "mois",
+  "ماه",
+  "time"
+ ],
+ [
+  "hy",
+  "ամիս",
+  "ماه",
+  "time"
+ ],
+ [
+  "zh",
+  "月",
+  "ماه",
+  "time"
+ ],
+ [
+  "ar",
+  "حَفيد",
+  "نوه (پسر)",
+  "grandchild"
+ ],
+ [
+  "es",
+  "nieto",
+  "نوه (پسر)",
+  "grandchild"
+ ],
+ [
+  "fr",
+  "petit-fils",
+  "نوه (پسر)",
+  "grandchild"
+ ],
+ [
+  "ar",
+  "زَوْج",
+  "شوهر، همسر (مرد)",
+  "vocabAdultCouple"
+ ],
+ [
+  "fr",
+  "mari",
+  "شوهر، همسر (مرد)",
+  "vocabAdultCouple"
+ ],
+ [
+  "zh",
+  "丈夫",
+  "شوهر، همسر (مرد)",
+  "vocabAdultCouple"
+ ],
+ [
+  "ar",
+  "زَوْجة",
+  "همسر (زن)",
+  "vocabAdultCouple"
+ ],
+ [
+  "es",
+  "esposa",
+  "همسر (زن)",
+  "vocabAdultCouple"
+ ],
+ [
+  "zh",
+  "妻子",
+  "همسر (زن)",
+  "vocabAdultCouple"
+ ],
+ [
+  "ar",
+  "اِبْنُ العَمّ",
+  "پسرعمو",
+  "youngCousins"
+ ],
+ [
+  "ar",
+  "شابّ",
+  "جوان (مرد)",
+  "youngPerson"
+ ],
+ [
+  "ar",
+  "إِنْسان",
+  "انسان، آدم",
+  "humanBeing"
+ ],
+ [
+  "ar",
+  "شَخْص",
+  "شخص، نفر",
+  "humanBeing"
+ ],
+ [
+  "fr",
+  "personne",
+  "شخص، نفر",
+  "humanBeing"
+ ],
+ [
+  "ar",
+  "سَقْف",
+  "سقف",
+  "vocabRoomCeilingLamp"
+ ],
+ [
+  "es",
+  "techo",
+  "سقف",
+  "vocabRoomCeilingLamp"
+ ],
+ [
+  "ru",
+  "потолок",
+  "سقف",
+  "vocabRoomCeilingLamp"
+ ],
+ [
+  "ar",
+  "طابَق",
+  "طبقه ساختمان",
+  "buildingFloor"
+ ],
+ [
+  "hy",
+  "հարկ",
+  "طبقه ساختمان",
+  "buildingFloor"
+ ],
+ [
+  "tr",
+  "kat",
+  "طبقه ساختمان",
+  "buildingFloor"
+ ],
+ [
+  "ar",
+  "حَليب",
+  "شیر",
+  "milk"
+ ],
+ [
+  "ar",
+  "ثَوْم",
+  "سیر",
+  "u1f9c4"
+ ],
+ [
+  "es",
+  "ajo",
+  "سیر",
+  "u1f9c4"
+ ],
+ [
+  "hy",
+  "սխտոր",
+  "سیر",
+  "u1f9c4"
+ ],
+ [
+  "ar",
+  "مَحَطّة",
+  "ایستگاه",
+  "u1f689"
+ ],
+ [
+  "en",
+  "station",
+  "ایستگاه",
+  "u1f689"
+ ],
+ [
+  "ar",
+  "فاتورة",
+  "قبض، فاکتور خرید",
+  "u1f9fe"
+ ],
+ [
+  "ar",
+  "حَيَوان",
+  "حیوان، جانور",
+  "animalGroup"
+ ],
+ [
+  "ru",
+  "животное",
+  "حیوان، جانور",
+  "animalGroup"
+ ],
+ [
+  "ar",
+  "أَسَد",
+  "شیر (حیوان)",
+  "u1f981"
+ ],
+ [
+  "en",
+  "lion",
+  "شیر (حیوان)",
+  "u1f981"
+ ],
+ [
+  "es",
+  "león",
+  "شیر (حیوان)",
+  "u1f981"
+ ],
+ [
+  "hy",
+  "առյուծ",
+  "شیر (حیوان)",
+  "u1f981"
+ ],
+ [
+  "tr",
+  "aslan",
+  "شیر (حیوان)",
+  "u1f981"
+ ],
+ [
+  "de",
+  "Ehemann",
+  "شوهر / همسر مرد",
+  "vocabAdultCouple"
+ ],
+ [
+  "de",
+  "Ehefrau",
+  "همسر زن",
+  "vocabAdultCouple"
+ ],
+ [
+  "de",
+  "Mensch",
+  "انسان / آدم",
+  "humanBeing"
+ ],
+ [
+  "tr",
+  "insan",
+  "انسان / آدم",
+  "humanBeing"
+ ],
+ [
+  "de",
+  "Person",
+  "شخص / نفر",
+  "humanBeing"
+ ],
+ [
+  "de",
+  "Partner",
+  "شریک / همراه",
+  "vocabAdultCouple"
+ ],
+ [
+  "de",
+  "Partnerin",
+  "شریک (مؤنث)",
+  "vocabAdultCouple"
+ ],
+ [
+  "de",
+  "Gruppe",
+  "گروه",
+  "u1f465"
+ ],
+ [
+  "en",
+  "group",
+  "گروه",
+  "u1f465"
+ ],
+ [
+  "es",
+  "grupo",
+  "گروه",
+  "u1f465"
+ ],
+ [
+  "de",
+  "Erwachsene",
+  "بزرگسال",
+  "adultPerson"
+ ],
+ [
+  "en",
+  "adult",
+  "بزرگسال",
+  "adultPerson"
+ ],
+ [
+  "es",
+  "adulto",
+  "بزرگسال",
+  "adultPerson"
+ ],
+ [
+  "fr",
+  "adulte",
+  "بزرگسال",
+  "adultPerson"
+ ],
+ [
+  "hy",
+  "մեծահասակ",
+  "بزرگسال",
+  "adultPerson"
+ ],
+ [
+  "de",
+  "Bekannter",
+  "آشنا",
+  "abstract"
+ ],
+ [
+  "ru",
+  "знакомый",
+  "آشنا",
+  "abstract"
+ ],
+ [
+  "de",
+  "Mahlzeit",
+  "وعده غذایی",
+  "platedMeal"
+ ],
+ [
+  "en",
+  "meal",
+  "وعده غذایی",
+  "platedMeal"
+ ],
+ [
+  "fr",
+  "repas",
+  "وعده غذایی",
+  "platedMeal"
+ ],
+ [
+  "de",
+  "Stock",
+  "طبقه (ساختمان)",
+  "buildingFloor"
+ ],
+ [
+  "fr",
+  "étage",
+  "طبقه (ساختمان)",
+  "buildingFloor"
+ ],
+ [
+  "de",
+  "Boden",
+  "کف (اتاق) / زمین",
+  "vocabParquetFloor"
+ ],
+ [
+  "de",
+  "Ecke",
+  "گوشه / نبش خیابان",
+  "streetCorner"
+ ],
+ [
+  "de",
+  "Euro",
+  "یورو",
+  "money"
+ ],
+ [
+  "en",
+  "euro",
+  "یورو",
+  "money"
+ ],
+ [
+  "es",
+  "euro",
+  "یورو",
+  "money"
+ ],
+ [
+  "fr",
+  "euro",
+  "یورو",
+  "money"
+ ],
+ [
+  "de",
+  "Gleis",
+  "سکو / خط قطار",
+  "railPlatform"
+ ],
+ [
+  "de",
+  "Fahrplan",
+  "برنامه حرکت",
+  "timetable"
+ ],
+ [
+  "de",
+  "Weg",
+  "راه / مسیر",
+  "footPath"
+ ],
+ [
+  "de",
+  "Deutschland",
+  "آلمان",
+  "geography"
+ ],
+ [
+  "de",
+  "Österreich",
+  "اتریش",
+  "geography"
+ ],
+ [
+  "de",
+  "Schweiz",
+  "سوئیس",
+  "geography"
+ ],
+ [
+  "de",
+  "Unterschrift",
+  "امضا",
+  "abstract"
+ ],
+ [
+  "hy",
+  "ստորագրություն",
+  "امضا",
+  "abstract"
+ ],
+ [
+  "de",
+  "Krankenkasse",
+  "بیمه درمانی",
+  "abstract"
+ ],
+ [
+  "de",
+  "Tier",
+  "حیوان",
+  "animalGroup"
+ ],
+ [
+  "en",
+  "animal",
+  "حیوان",
+  "animalGroup"
+ ],
+ [
+  "es",
+  "animal",
+  "حیوان",
+  "animalGroup"
+ ],
+ [
+  "fr",
+  "animal",
+  "حیوان",
+  "animalGroup"
+ ],
+ [
+  "en",
+  "person",
+  "شخص، فرد",
+  "humanBeing"
+ ],
+ [
+  "es",
+  "persona",
+  "شخص، فرد",
+  "humanBeing"
+ ],
+ [
+  "en",
+  "parent",
+  "والد (پدر یا مادر)",
+  "vocabTwoParentsWithChild"
+ ],
+ [
+  "en",
+  "husband",
+  "شوهر، همسر",
+  "vocabAdultCouple"
+ ],
+ [
+  "ru",
+  "муж",
+  "شوهر، همسر",
+  "vocabAdultCouple"
+ ],
+ [
+  "en",
+  "cousin",
+  "پسرعمو، دخترخاله و...",
+  "youngCousins"
+ ],
+ [
+  "en",
+  "visitor",
+  "بازدیدکننده",
+  "visitorPerson"
+ ],
+ [
+  "en",
+  "floor",
+  "کف، طبقه",
+  "vocabParquetFloor"
+ ],
+ [
+  "en",
+  "object",
+  "شیء",
+  "abstract"
+ ],
+ [
+  "en",
+  "card",
+  "کارت",
+  "u1f4b3"
+ ],
+ [
+  "en",
+  "dollar",
+  "دلار",
+  "money"
+ ],
+ [
+  "en",
+  "stop",
+  "ایستگاه (اتوبوس)، توقف",
+  "u1f68f"
+ ],
+ [
+  "en",
+  "center",
+  "مرکز",
+  "vocabDowntown"
+ ],
+ [
+  "ru",
+  "центр",
+  "مرکز",
+  "vocabDowntown"
+ ],
+ [
+  "en",
+  "post",
+  "پست",
+  "postOffice"
+ ],
+ [
+  "en",
+  "way",
+  "راه، روش",
+  "abstract"
+ ],
+ [
+  "en",
+  "page",
+  "صفحه",
+  "vocabSingleBookPage"
+ ],
+ [
+  "es",
+  "página",
+  "صفحه",
+  "vocabSingleBookPage"
+ ],
+ [
+  "fr",
+  "page",
+  "صفحه",
+  "vocabSingleBookPage"
+ ],
+ [
+  "en",
+  "ground",
+  "زمین، سطح زمین",
+  "groundLayer"
+ ],
+ [
+  "en",
+  "club",
+  "باشگاه، انجمن",
+  "abstract"
+ ],
+ [
+  "es",
+  "vez",
+  "بار، دفعه",
+  "abstract"
+ ],
+ [
+  "es",
+  "joven",
+  "جوان",
+  "youngPerson"
+ ],
+ [
+  "fr",
+  "jeune",
+  "جوان",
+  "youngPerson"
+ ],
+ [
+  "es",
+  "nieta",
+  "نوه (دختر)",
+  "grandchild"
+ ],
+ [
+  "fr",
+  "petite-fille",
+  "نوه (دختر)",
+  "grandchild"
+ ],
+ [
+  "es",
+  "primo",
+  "پسرعمو، پسردایی، پسرعمه، پسرخاله",
+  "youngCousins"
+ ],
+ [
+  "fr",
+  "cousin",
+  "پسرعمو، پسردایی، پسرعمه، پسرخاله",
+  "youngCousins"
+ ],
+ [
+  "es",
+  "prima",
+  "دخترعمو، دختردایی، دخترعمه، دخترخاله",
+  "youngCousins"
+ ],
+ [
+  "fr",
+  "cousine",
+  "دخترعمو، دختردایی، دخترعمه، دخترخاله",
+  "youngCousins"
+ ],
+ [
+  "es",
+  "sobrino",
+  "برادرزاده یا خواهرزاده (پسر)",
+  "siblingChild"
+ ],
+ [
+  "fr",
+  "neveu",
+  "برادرزاده یا خواهرزاده (پسر)",
+  "siblingChild"
+ ],
+ [
+  "es",
+  "sobrina",
+  "برادرزاده یا خواهرزاده (دختر)",
+  "siblingChild"
+ ],
+ [
+  "fr",
+  "nièce",
+  "برادرزاده یا خواهرزاده (دختر)",
+  "siblingChild"
+ ],
+ [
+  "es",
+  "marido",
+  "شوهر",
+  "vocabAdultCouple"
+ ],
+ [
+  "tr",
+  "koca",
+  "شوهر",
+  "vocabAdultCouple"
+ ],
+ [
+  "es",
+  "esposo",
+  "همسر (مرد)",
+  "vocabAdultCouple"
+ ],
+ [
+  "es",
+  "novio",
+  "نامزد، دوست‌پسر",
+  "vocabAdultCouple"
+ ],
+ [
+  "es",
+  "novia",
+  "نامزد، دوست‌دختر",
+  "vocabAdultCouple"
+ ],
+ [
+  "es",
+  "señorita",
+  "دوشیزه، خانم جوان",
+  "youngPerson"
+ ],
+ [
+  "fr",
+  "mademoiselle",
+  "دوشیزه، خانم جوان",
+  "youngPerson"
+ ],
+ [
+  "zh",
+  "小姐",
+  "دوشیزه، خانم جوان",
+  "youngPerson"
+ ],
+ [
+  "es",
+  "centro",
+  "مرکز (شهر)",
+  "vocabDowntown"
+ ],
+ [
+  "es",
+  "bar",
+  "بار، کافه‌رستوران",
+  "barCounter"
+ ],
+ [
+  "es",
+  "tarjeta",
+  "کارت (بانکی/عضویت)",
+  "u1f4b3"
+ ],
+ [
+  "es",
+  "parada",
+  "ایستگاه (اتوبوس)",
+  "u1f68f"
+ ],
+ [
+  "es",
+  "camino",
+  "راه، مسیر",
+  "footPath"
+ ],
+ [
+  "es",
+  "recepción",
+  "پذیرش (هتل)",
+  "hotelReception"
+ ],
+ [
+  "es",
+  "horario",
+  "برنامه زمانی",
+  "timetable"
+ ],
+ [
+  "fr",
+  "parent",
+  "والد، پدر یا مادر",
+  "vocabTwoParentsWithChild"
+ ],
+ [
+  "fr",
+  "groupe",
+  "گروه، دسته",
+  "u1f465"
+ ],
+ [
+  "fr",
+  "coin",
+  "گوشه، نبش خیابان",
+  "streetCorner"
+ ],
+ [
+  "fr",
+  "courses",
+  "خرید روزانه خواربار",
+  "abstract"
+ ],
+ [
+  "fr",
+  "horaire",
+  "برنامه زمانی، جدول حرکت",
+  "timetable"
+ ],
+ [
+  "ru",
+  "расписание",
+  "برنامه زمانی، جدول حرکت",
+  "timetable"
+ ],
+ [
+  "hy",
+  "օրիորդ",
+  "دوشیزه",
+  "youngPerson"
+ ],
+ [
+  "hy",
+  "ծնող",
+  "والد / پدر یا مادر",
+  "vocabTwoParentsWithChild"
+ ],
+ [
+  "hy",
+  "ամուսին",
+  "شوهر / همسر",
+  "vocabAdultCouple"
+ ],
+ [
+  "hy",
+  "մարդ",
+  "انسان / شخص",
+  "humanBeing"
+ ],
+ [
+  "hy",
+  "ընկերուհի",
+  "دوست دختر / هم‌صحبت زن",
+  "u1f46b"
+ ],
+ [
+  "hy",
+  "բարեկամ",
+  "خویشاوند / فامیل",
+  "u1f46a"
+ ],
+ [
+  "tr",
+  "akraba",
+  "خویشاوند / فامیل",
+  "u1f46a"
+ ],
+ [
+  "hy",
+  "թոռ",
+  "نوه",
+  "grandchild"
+ ],
+ [
+  "tr",
+  "torun",
+  "نوه",
+  "grandchild"
+ ],
+ [
+  "hy",
+  "զարմիկ",
+  "پسرعمو / پسردایی / پسرخاله / پسرعمه",
+  "youngCousins"
+ ],
+ [
+  "hy",
+  "զարմուհի",
+  "دخترعمو / دختردایی / دخترخاله / دخترعمه",
+  "youngCousins"
+ ],
+ [
+  "hy",
+  "դրամ",
+  "درام (واحد پول ارمنستان)",
+  "money"
+ ],
+ [
+  "hy",
+  "կենդանի",
+  "حیوان / جانور",
+  "animalGroup"
+ ],
+ [
+  "tr",
+  "hayvan",
+  "حیوان / جانور",
+  "animalGroup"
+ ],
+ [
+  "ru",
+  "месяц",
+  "ماه (تقویم)",
+  "time"
+ ],
+ [
+  "ru",
+  "внук",
+  "نوه پسر",
+  "grandchild"
+ ],
+ [
+  "ru",
+  "внучка",
+  "نوه دختر",
+  "grandchild"
+ ],
+ [
+  "ru",
+  "человек",
+  "انسان، شخص",
+  "humanBeing"
+ ],
+ [
+  "zh",
+  "人",
+  "انسان، شخص",
+  "humanBeing"
+ ],
+ [
+  "ru",
+  "иностранец",
+  "خارجی، بیگانه",
+  "abstract"
+ ],
+ [
+  "ru",
+  "этаж",
+  "طبقه",
+  "buildingFloor"
+ ],
+ [
+  "ru",
+  "станция",
+  "ایستگاه (مترو یا قطار)",
+  "u1f689"
+ ],
+ [
+  "ru",
+  "платформа",
+  "سکو (قطار)",
+  "railPlatform"
+ ],
+ [
+  "ru",
+  "рубль",
+  "روبل (واحد پول روسیه)",
+  "money"
+ ],
+ [
+  "ru",
+  "сдача",
+  "بقیه پول",
+  "u1fa99"
+ ],
+ [
+  "ru",
+  "гроза",
+  "طوفان همراه با رعدوبرق",
+  "thunderStorm"
+ ],
+ [
+  "tr",
+  "eş",
+  "همسر (زن یا شوهر)",
+  "vocabAdultCouple"
+ ],
+ [
+  "tr",
+  "kuzen",
+  "پسرعمو / دخترخاله و دیگر فرزندان عمو و خاله",
+  "youngCousins"
+ ],
+ [
+  "tr",
+  "yeğen",
+  "خواهرزاده / برادرزاده",
+  "siblingChild"
+ ],
+ [
+  "tr",
+  "tavan",
+  "سقف (داخلی)",
+  "vocabRoomCeilingLamp"
+ ],
+ [
+  "tr",
+  "köşe",
+  "گوشه / سر نبش",
+  "streetCorner"
+ ],
+ [
+  "tr",
+  "kart",
+  "کارت (به‌ویژه کارت حمل‌ونقل شهری)",
+  "transitPass"
+ ],
+ [
+  "tr",
+  "manzara",
+  "منظره / چشم‌انداز",
+  "scenicView"
+ ],
+ [
+  "tr",
+  "lira",
+  "لیر (واحد پول ترکیه)",
+  "money"
+ ],
+ [
+  "tr",
+  "kuruş",
+  "قروش (یک‌صدم لیر)",
+  "u1fa99"
+ ],
+ [
+  "tr",
+  "fatura",
+  "قبض / فاکتور",
+  "u1f9fe"
+ ],
+ [
+  "tr",
+  "dosya",
+  "پرونده / فایل",
+  "u1f4c1"
+ ],
+ [
+  "zh",
+  "中国",
+  "چین",
+  "geography"
+ ],
+ [
+  "zh",
+  "伊朗",
+  "ایران",
+  "geography"
+ ],
+ [
+  "zh",
+  "爱人",
+  "همسر، معشوق",
+  "vocabAdultCouple"
+ ],
+ [
+  "zh",
+  "年轻人",
+  "جوان، فرد جوان",
+  "youngPerson"
+ ],
+ [
+  "zh",
+  "亲戚",
+  "خویشاوند، فامیل",
+  "u1f46a"
+ ],
+ [
+  "zh",
+  "男朋友",
+  "دوست‌پسر",
+  "vocabAdultCouple"
+ ],
+ [
+  "zh",
+  "女朋友",
+  "دوست‌دختر",
+  "vocabAdultCouple"
+ ],
+ [
+  "zh",
+  "车站",
+  "ایستگاه (اتوبوس یا قطار)",
+  "u1f689"
+ ],
+ [
+  "zh",
+  "腿",
+  "ساق و ران پا",
+  "u1f9b5"
+ ]
+]

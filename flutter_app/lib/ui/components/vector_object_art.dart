@@ -1237,6 +1237,23 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.mixedDrinks: 1213, // نوشیدنی
     VisualConceptId.ceramicMug: 1214, // ماگ
     VisualConceptId.dessertCup: 1215, // دسر
+    VisualConceptId.adultPerson: 1216, // بزرگسال
+    VisualConceptId.youngPerson: 1217, // جوان
+    VisualConceptId.humanBeing: 1218, // انسان
+    VisualConceptId.animalGroup: 1219, // حیوان
+    VisualConceptId.grandchild: 1220, // نوه
+    VisualConceptId.youngCousins: 1221, // فرزندان فامیل
+    VisualConceptId.siblingChild: 1222, // برادرزاده یا خواهرزاده
+    VisualConceptId.buildingFloor: 1223, // طبقه ساختمان
+    VisualConceptId.timetable: 1224, // برنامه حرکت
+    VisualConceptId.visitorPerson: 1225, // بازدیدکننده
+    VisualConceptId.platedMeal: 1226, // وعده غذایی
+    VisualConceptId.barCounter: 1227, // بار و کافه
+    VisualConceptId.footPath: 1228, // مسیر پیاده
+    VisualConceptId.scenicView: 1229, // منظره
+    VisualConceptId.thunderStorm: 1230, // طوفان همراه با رعدوبرق
+    VisualConceptId.groundLayer: 1231, // سطح زمین
+    VisualConceptId.transitPass: 1232, // کارت حمل‌ونقل شهری
   };
   final VisualConceptId concept;
   final double size;

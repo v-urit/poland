@@ -1,0 +1,7 @@
+# Mestra illustration review
+
+Use the extracted Mestra-levels folder as the persistent review state. Run `python3 scripts/lesson_art/queue.py /path/to/Mestra-levels` in a full checkout. This refreshes the reports offline, without editing the app. Each source file is checked by Git blob ID. Only changed vocabulary files are parsed. A decision follows the language, level, word, part of speech, topic and Persian meaning even when entries move. A change to example sentences alone needs a separate contextual check.
+
+Work through A1, A2, B1, B2, C1 and C2 in order. Edit ledger.csv in the active level. The reports are derived, so edits to them are overwritten. Review review.csv for unresolved meanings and verify.csv for provisional text matches. Use the actual lesson examples for ambiguous words. For existing artwork record استفاده مجدد with its ID. For new illustrations assign a stable concept ID and mark ساخت. Reuse IDs across languages and levels. Count distinct new IDs before generation. Only mark ساخته‌شده after the asset and lookup have been verified. Re-run the command to refresh produce.csv and summary.csv. A zero production queue alone does not establish completion.
+
+a1.json records the 184 previously unresolved rows in the first review. The fourth field holds a concept ID or the disposition time, geography or abstract. Country names were set aside for a separate geography decision. Generic terms without a distinct visual were excluded. Reviewed pairs in the app require an exact source word and gloss.
