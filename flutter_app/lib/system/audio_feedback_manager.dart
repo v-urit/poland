@@ -240,7 +240,6 @@ class AudioFeedbackManager {
   String? lastStudioErrorFa;
 
   final _effects = <String, Future<Uint8List>>{};
-  int _correctIndex = 0, _wrongIndex = 0;
   final _effectsClock = Stopwatch()..start();
   int _quietUntil = 0;
   int _cueGeneration = 0;
@@ -248,8 +247,12 @@ class AudioFeedbackManager {
   static String narratorVoiceForLanguage(String languageTag) =>
       narratorForLanguage(languageTag).voiceName;
 
-  Future<void> playCorrect() => _cue(['correct', 'correct1', 'correct2'][_correctIndex++ % 3]);
-  Future<void> playWrong() => _cue(['wrong', 'wrong1', 'wrong2'][_wrongIndex++ % 3]);
+  Future<void> playCorrect() => _cue('correct');
+  Future<void> playWrong() => _cue('wrong');
+  Future<void> playNearMiss() => _cue('wrong1');
+  Future<void> playTimeout() => _cue('wrong2');
+  Future<void> playVocabularySaved() => _cue('correct1');
+  Future<void> playPurchase() => _cue('correct2');
   Future<void> playLessonCompleteFanfare() => _cue('complete');
   Future<void> playGoldenCelebration() => _cue('mastery');
   Future<void> playChestOpenFanfare() => _cue('chest');

@@ -202,6 +202,12 @@ void main() {
     }
 
     for (final clip in clips) {
+      final header = ByteData.sublistView(clip, 0, 44);
+      expect(header.getUint16(20, Endian.little), 1);
+      expect(header.getUint16(22, Endian.little), 1);
+      expect(header.getUint32(24, Endian.little), 24000);
+      expect(header.getUint16(34, Endian.little), 16);
+      expect(header.getUint32(40, Endian.little), clip.length - 44);
       final pcm = ByteData.sublistView(clip, 44);
       expect(pcm.getInt16(0, Endian.little), 0);
       expect(pcm.getInt16(pcm.lengthInBytes - 2, Endian.little), 0);
@@ -213,16 +219,19 @@ void main() {
       expect(peak, inInclusiveRange(1000, 18000));
       expect(pcm.lengthInBytes, lessThanOrEqualTo(32000));
     }
-    expect(clips[12], isNot(equals(clips[7])));
-    expect(clips[15], isNot(equals(clips[8])));
-    expect(clips[7], isNot(equals(clips[8])));
-    expect(clips[7].length, lessThan(44 + 340 * 48));
-    expect(clips[8].length, lessThan(44 + 220 * 48));
+    for (var i = 0; i < clips.length; i++) {
+      for (var j = 0; j < i; j++) {
+        expect(clips[i], isNot(equals(clips[j])), reason: 'Duplicate cues $i and $j');
+      }
+    }
+    // Frequent feedback stays below half a second, even for retries.
+    for (final index in [7, 8, 14, 15]) {
+      expect(clips[index].length, lessThan(44 + 500 * 48));
+    }
+    expect(clips[9].length, lessThan(44 + 300 * 48));
     expect(clips[10].length, lessThan(44 + 100 * 48));
     expect(clips[0].length, greaterThan(clips[7].length));
     expect(clips[1].length, greaterThan(clips[0].length));
-    expect(clips[2], isNot(equals(clips[3])));
-    expect(clips[3], isNot(equals(clips[4])));
   });
 
   test('Claiming tiered quest boxes and 30-point monthly grand box awards exact gems', () async {

@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:typed_data';
 
-/// Offline Sound Kit assets and a separate PCM wrapper for speech.
+/// Offline Wyzowl SFX Kit assets and a separate PCM wrapper for speech.
 class AcousticSoundEngine {
   AcousticSoundEngine._();
 

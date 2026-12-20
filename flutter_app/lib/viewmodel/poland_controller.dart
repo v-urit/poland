@@ -1038,7 +1038,7 @@ class PolandController extends ChangeNotifier {
       final left = (s.timedSecondsLeft ?? 0) - 1;
       if (left <= 0) {
         timer.cancel();
-        AudioFeedbackManager.instance.playWrong();
+        AudioFeedbackManager.instance.playTimeout();
         activeSession = s.copyWith(
           timedSecondsLeft: 0,
           timedOut: true,
@@ -1176,7 +1176,7 @@ class PolandController extends ChangeNotifier {
       notifyListeners();
     } else if (verdict.isSoClose && s.soCloseRetriesForCurrent < 2) {
       // Duolingo-style orange "So close!" partial answer prompt: 0 heart penalty, immediate retry!
-      AudioFeedbackManager.instance.playSoftTap();
+      AudioFeedbackManager.instance.playNearMiss();
       if (activeSession?.currentExercise != ex) return;
       activeSession = s.copyWith(
         soCloseRetriesForCurrent: s.soCloseRetriesForCurrent + 1,
@@ -1618,7 +1618,7 @@ class PolandController extends ChangeNotifier {
     );
     await _reloadSnapshot();
     if (added > 0) {
-      AudioFeedbackManager.instance.playCorrect();
+      AudioFeedbackManager.instance.playVocabularySaved();
       if (entries.length == 1 && added == 1) {
         showBanner('واژه «${entries.first.word}» به مرور اضافه شد ✨');
       } else {
@@ -1657,7 +1657,7 @@ class PolandController extends ChangeNotifier {
     final balance = profile.gems;
     final msg = await _repo.buyShopOffer(offer);
     await _reloadSnapshot();
-    if (profile.gems < balance) AudioFeedbackManager.instance.playPairMatch();
+    if (profile.gems < balance) AudioFeedbackManager.instance.playPurchase();
     showBanner(msg);
   }
 
