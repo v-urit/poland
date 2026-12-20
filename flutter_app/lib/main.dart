@@ -69,7 +69,7 @@ class PolandApp extends StatelessWidget {
 
     return MaterialApp(
       scaffoldMessengerKey: _polandMessengerKey,
-      title: 'مِسترا • Mestra',
+      title: 'Mestra',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
       supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
