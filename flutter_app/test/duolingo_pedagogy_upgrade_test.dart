@@ -129,6 +129,12 @@ void main() {
       }
     });
 
+    test('Distinguish a road turn from a screw and reuse synonyms', () {
+      expect(VisualConceptCatalog.match(targetText: 'поворот', meaningFa: 'پیچ، گردش'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'vida', meaningFa: 'پیچ'), VisualConceptId.cardScrew);
+      expect(VisualConceptCatalog.match(meaningFa: 'دکه'), VisualConceptId.lexNewsstand);
+    });
+
     test('Every HD image has a distinct content address', () {
       expect(artIndex.keys.toSet(), VisualConceptId.values.toSet());
       expect(artIndex.values.map((item) => item.$1).toSet().length, artIndex.length);
@@ -168,9 +174,9 @@ void main() {
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1058, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1184, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(17));
+      expect(paths, hasLength(19));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(
