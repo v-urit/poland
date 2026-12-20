@@ -58,7 +58,7 @@ jobs:
           flutter test --reporter expanded --concurrency=2 \
             test/mestra_regression_test.dart test/duolingo_pedagogy_upgrade_test.dart \
             test/phone_otp_auth_test.dart test/myket_review_card_test.dart \
-            test/streak_system_test.dart test/quests_and_summary_test.dart \
+            test/streak_system_test.dart test/quests_and_summary_test.dart test/league_cups_test.dart \
             test/gem_economy_test.dart test/golden_node_and_review_test.dart \
             test/expandable_liquid_tab_bar_test.dart test/ora_kinematics_and_motion_test.dart \
             test/answer_grader_test.dart test/duolingo_architecture_test.dart \
