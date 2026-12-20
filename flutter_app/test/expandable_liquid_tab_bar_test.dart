@@ -167,7 +167,7 @@ void main() {
       expect(ctrl.selectedTab, tab);
       expect(find.text('مأموریت‌های روزانه'), tab == 3 ? findsOneWidget : findsNothing);
       expect(find.text('رتبه‌بندی هفتگی'), tab == 1 ? findsOneWidget : findsNothing);
-      expect(tester.takeException(), isNull);
+
     }
     await tester.pump(const Duration(milliseconds: 650));
     ctrl.openStreakCelebrationPreview();

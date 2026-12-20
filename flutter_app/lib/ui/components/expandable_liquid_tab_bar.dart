@@ -489,8 +489,14 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
 
                   final stripOpacity = (1.0 - exp * 1.5).clamp(0.0, 1.0);
                   final collapsedIconOpacity = ((exp - 0.35) / 0.65).clamp(0.0, 1.0);
-                  final chatDetailOpacity = (exp * (1.0 - focus)).clamp(0.0, 1.0);
-                  final profDetailOpacity = (exp * focus).clamp(0.0, 1.0);
+                  // Spring progress can reverse mid-frame. Only mount details
+                  // once the actual segment fits its avatar, text and action.
+                  const detailStart = ExpandableBarLayout.segmentInset +
+                      ExpandableBarLayout.avatarSize + ExpandableBarLayout.detailGap;
+                  double reveal(double width, double reserved) =>
+                      ((width - detailStart - reserved) / 36).clamp(0.0, 1.0);
+                  final chatDetailOpacity = reveal(chatWidth, 12);
+                  final profDetailOpacity = reveal(profWidth, 8 + 6 + 40);
                   final presenceDotScale = (1.0 - profDetailOpacity).clamp(0.0, 1.0);
 
                   double toLeft(double start, double width) =>
@@ -635,9 +641,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                                 if (chatDetailOpacity > 0.02)
                                   Positioned.directional(
                                     textDirection: Directionality.of(context),
-                                    start: ExpandableBarLayout.segmentInset +
-                                        ExpandableBarLayout.avatarSize +
-                                        ExpandableBarLayout.detailGap,
+                                    start: detailStart,
                                     end: 12,
                                     top: 0,
                                     bottom: 0,
@@ -745,9 +749,7 @@ class _ExpandableLiquidTabBarState extends State<ExpandableLiquidTabBar>
                                 if (profDetailOpacity > 0.02)
                                   Positioned.directional(
                                     textDirection: Directionality.of(context),
-                                    start: ExpandableBarLayout.segmentInset +
-                                        ExpandableBarLayout.avatarSize +
-                                        ExpandableBarLayout.detailGap,
+                                    start: detailStart,
                                     end: 8,
                                     top: 0,
                                     bottom: 0,
