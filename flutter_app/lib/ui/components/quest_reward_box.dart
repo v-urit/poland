@@ -4,7 +4,7 @@ import '../../data/models/quest_models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../theme/poland_colors.dart';
 
-/// A stitched travel case, drawn at the same scale on the path and receipt.
+/// A domed treasure chest, drawn at the same scale on the path and receipt.
 class QuestBoxBadge extends StatelessWidget {
   final QuestBoxTier tier;
   final bool isReadyToOpen;
@@ -34,7 +34,7 @@ class QuestBoxBadge extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         child: CustomPaint(
           size: Size.square(size),
-          painter: _CasePainter(tier, isOpened ? 1 : 0, locked: isLocked, ready: isReadyToOpen),
+          painter: _TreasureChestPainter(tier, isOpened ? 1 : 0, locked: isLocked, ready: isReadyToOpen),
         ),
       ),
     );
@@ -103,92 +103,109 @@ class PathRewardChestNode extends StatelessWidget {
   }
 }
 
-class _CasePainter extends CustomPainter {
+class _TreasureChestPainter extends CustomPainter {
   final QuestBoxTier tier;
   final double opened;
   final bool locked, ready;
-  const _CasePainter(this.tier, this.opened, {this.locked = false, this.ready = false});
+  const _TreasureChestPainter(this.tier, this.opened, {this.locked = false, this.ready = false});
 
   static const finishes = [
-    Color(0xff9a6045), Color(0xff376179), Color(0xff73576e),
-    Color(0xff916636), Color(0xff305f55),
+    Color(0xffbb6833), Color(0xff246cb0), Color(0xff8355b6),
+    Color(0xffb4452f), Color(0xff198174),
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 120, size.height / 120);
-    final leather = locked
-        ? Color.lerp(finishes[tier.index], const Color(0xff61666a), .55)!
-        : finishes[tier.index];
-    const ink = Color(0xff18191c);
-    const linen = Color(0xfffff2da);
-    final deep = Color.lerp(leather, ink, .63)!;
-    final grain = Color.lerp(leather, linen, .26)!;
-    final brass = locked || tier == QuestBoxTier.sapphire
-        ? const Color(0xffbfc9cc) : const Color(0xffd5b17b);
-    final metal = [linen, brass, Color.lerp(brass, ink, .36)!, brass];
-    const top = Alignment.topCenter;
-    const bottom = Alignment.bottomCenter;
-    void block(double x, double y, double w, double h, double r, List<Color> colors) {
-      final rect = Rect.fromLTWH(x, y, w, h);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(r)), Paint()
-        ..shader = LinearGradient(begin: top, end: bottom, colors: colors).createShader(rect));
+    const night = Color(0xff171629);
+    const gold = Color(0xffe6aa49);
+    const pale = Color(0xffffebac);
+    const bronze = Color(0xff844821);
+    final wood = locked ? Color.lerp(finishes[tier.index], night, .42)! : finishes[tier.index];
+    final dark = Color.lerp(wood, night, .62)!;
+    final highlight = Color.lerp(wood, Colors.white, .34)!;
+    final trim = locked ? const [Color(0xffc7c9cd),Color(0xff858896),Color(0xff515463)]
+        : const [pale, gold, bronze];
+    Paint gradient(Rect box, List<Color> colors, {bool across = false}) => Paint()
+      ..shader = LinearGradient(
+        begin: across ? Alignment.centerLeft : Alignment.topCenter,
+        end: across ? Alignment.centerRight : Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(box);
+    void panel(double x,double y,double w,double h,double r,List<Color> colors,{bool across=false}) {
+      final rect = Rect.fromLTWH(x,y,w,h);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect,Radius.circular(r)),
+          gradient(rect,colors,across:across));
     }
-    void line(double x, double y, double dx, double dy, Color color, double width) {
-      canvas.drawLine(Offset(x,y), Offset(dx,dy), Paint()
-        ..strokeCap = StrokeCap.round..strokeWidth = width..color = color);
+    void jewel(double x, double y, double radius, Color color) {
+      final facet = Path()..moveTo(x-radius,y)..lineTo(x-radius*.54,y-radius*.65)
+        ..lineTo(x+radius*.54,y-radius*.65)..lineTo(x+radius,y)
+        ..lineTo(x,y+radius)..close();
+      canvas.drawPath(facet,gradient(facet.getBounds(),[Colors.white,color,Color.lerp(color,night,.52)!]));
+      canvas.drawPath(Path()..moveTo(x-radius,y)..lineTo(x,y+radius)
+        ..lineTo(x-radius*.34,y)..close(),Paint()..color = Colors.white38);
     }
     final t = opened;
-    // The lining and folded note stay behind the moving lid and front lip.
-    block(8, 48, 104, 55, 14, [deep, ink]);
-    block(9, 48, 102, 50, 12, [grain, leather, deep]);
-    block(12, 47, 96, 20, 8, [ink, deep]);
+    // The barrel lid recedes toward the rear hinge. No handle or exterior strap.
     canvas.save();
-    canvas.translate(0, -22 * t);
-    block(39, 27, 42, 18, 8, [brass, deep]);
-    block(44, 32, 32, 13, 5, [deep, ink]);
-    block(45, 26, 30, 7, 3, [grain, leather, deep]);
-    block(7, 36, 106, 31, 12, [grain, leather, deep]);
-    block(9, 39, 102, 24, 10, [grain, leather]);
-    if (t > 0) block(13, 62 - 19*t, 94, 20*t, 6, [deep, ink]);
+    canvas.translate(0, -19*t);
+    final dome = Path()..moveTo(9,60)..lineTo(9,47)
+      ..quadraticBezierTo(10,21,34,21)..lineTo(86,21)
+      ..quadraticBezierTo(110,21,111,47)..lineTo(111,60)..close();
+    canvas.drawPath(dome,gradient(dome.getBounds(),[highlight,wood,dark]));
+    canvas.clipPath(dome);
+    for (final y in [35.0,46.0]) {
+      panel(8,y,104,2,0,[dark,wood]);
+    }
+    for (final x in [9.0,94.0]) {
+      panel(x,20,17,40,1,trim);
+    }
+    panel(22,21,76,3,1,[trim.first,trim[1]]);
+    if (t > 0) panel(18,55-27*t,84,29*t,7,[night,dark]);
     canvas.restore();
+    panel(11,56,98,50,8,[wood,dark,night]);
+    panel(15,60,90,40,4,[wood,dark]);
+    for (final y in [73.0,86.0]) {
+      panel(17,y,86,2,0,[night,wood]);
+    }
+    for (final x in [12.0,96.0]) {
+      panel(x,61,12,41,2,trim,across:true);
+    }
+    panel(9,96,102,9,4,trim);
     if (t > 0) {
       canvas.save();
-      canvas.translate(60, 67 - 26*t);
-      canvas.rotate(-.08*t);
-      block(-24, -6, 48, 35, 4, [linen, const Color(0xffd9c7aa)]);
-      line(-6, 5, -2, 9, deep, 2.6);
-      line(-2, 9, 7, 0, deep, 2.6);
+      canvas.clipRect(const Rect.fromLTRB(5,0,115,60));
+      canvas.translate(0,30*(1-t));
+      for (final x in [29.0,45.0,76.0,89.0]) {
+        panel(x-10,46+(x%7),20,20,10,trim);
+      }
+      jewel(60,40,17,const Color(0xff52c8ea));
+      jewel(37,49,10,const Color(0xff91ddc7));
+      jewel(83,49,10,const Color(0xffad98fc));
       canvas.restore();
     }
-    block(9, 62, 102, 38, 12, [leather, deep]);
-    block(9, 62, 102, 5, 2, [deep, grain, leather]);
-    for (final x in [18.0, 93.0]) {
-      block(x, 65, 9, 34, 3, [deep, leather, deep]);
-      block(x, 38 - 22*t, 9, 24, 3, [grain, leather, deep]);
-      canvas.drawCircle(Offset(x+4.5, 89), 1.65, Paint()..color = brass);
-    }
-    if (size.width >= 90) {
-      for (double x = 30; x < 90; x += 4) {
-        line(x, 93, x+1.6, 93, grain.withValues(alpha: .64), .85);
-        line(x, 43-22*t, x+1.6, 43-22*t, linen.withValues(alpha: .40), .85);
+    panel(6,54,108,10,3,trim);
+    panel(6,50-19*t,108,6,2,trim);
+    for (final x in [18.0,102.0]) {
+      for (final y in [59.0,100.0]) {
+        canvas.drawCircle(Offset(x,y),2.1,Paint()..color=trim.last);
       }
     }
-    block(48, 54-22*t, 24, 20, 5, [deep, ink]);
-    block(49, 53-22*t, 22, 19, 5, metal);
-    block(53, 58-22*t, 14, 8, 3, [deep, ink]);
-    block(55, 59-22*t, 10, 4, 2, metal);
-    if (t > 0) block(52, 65, 16, 5, 2, metal);
-    if (ready && !locked && t == 0) {
-      canvas.drawCircle(const Offset(103,37), 9, Paint()..color = deep);
-      canvas.drawCircle(const Offset(103,37), 6, Paint()..color = linen);
+    panel(44,51,32,31,8,[bronze,night]);
+    panel(45,50,30,29,7,trim);
+    if (locked) {
+      canvas.drawCircle(const Offset(60,61),5,Paint()..color=night);
+      panel(57,61,6,11,2,[night,night]);
+    } else {
+      panel(49,54,22,20,5,[dark,night]);
+      jewel(60,63,9,ready || t > 0 ? const Color(0xff64e2f4) : highlight);
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_CasePainter old) => old.tier != tier || old.opened != opened ||
+  bool shouldRepaint(_TreasureChestPainter old) => old.tier != tier || old.opened != opened ||
       old.locked != locked || old.ready != ready;
 }
 
@@ -264,7 +281,7 @@ class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialo
                 curve: Curves.easeOutCubic,
                 builder: (_, value, __) => CustomPaint(
                   key: const Key('chest_opening_hero_canvas'),
-                  painter: _CasePainter(widget.tier, value),
+                  painter: _TreasureChestPainter(widget.tier, value),
                   size: Size.square((MediaQuery.sizeOf(context).height * .22).clamp(100.0, 178.0)),
                 ),
               ),
@@ -307,7 +324,7 @@ class DailyGoalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final tint = Color.lerp(_CasePainter.finishes[tier.index], colors.onSurface, .46)!;
+    final tint = Color.lerp(_TreasureChestPainter.finishes[tier.index], colors.onSurface, .46)!;
     final action = open != null;
     final label = claimed ? '$gems الماس دریافت شد' : tier.rangeFa;
     return Material(

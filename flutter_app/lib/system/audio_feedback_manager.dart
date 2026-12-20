@@ -239,41 +239,36 @@ class AudioFeedbackManager {
 
   String? lastStudioErrorFa;
 
-  // Lazy-cached SFX WAV bytes
+  final _effects = <String, Future<Uint8List>>{};
   int _correctIndex = 0, _wrongIndex = 0;
-  late final _correctSounds = List.generate(3, AcousticSoundEngine.buildCorrectChimeWav);
-  late final _wrongSounds = List.generate(3, AcousticSoundEngine.buildWrongChimeWav);
   final _effectsClock = Stopwatch()..start();
   int _quietUntil = 0;
-  late final Uint8List _lessonCompleteWav = AcousticSoundEngine.buildLessonCompleteFanfareWav();
-  late final Uint8List _goldenWav = AcousticSoundEngine.buildGoldenFanfareWav();
-  late final Uint8List _chestOpenWav = AcousticSoundEngine.buildChestOpenFanfareWav();
-  late final Uint8List _streakIgniteWav = AcousticSoundEngine.buildStreakIgniteWav();
-  late final List<Uint8List> _statPopWavs = [
-    AcousticSoundEngine.buildStatCardPopWav(0),
-    AcousticSoundEngine.buildStatCardPopWav(1),
-    AcousticSoundEngine.buildStatCardPopWav(2),
-  ];
-  late final Uint8List _pairWav = AcousticSoundEngine.buildPairMatchWav();
-  late final Uint8List _tapWav = AcousticSoundEngine.buildSoftTapWav();
-  late final Uint8List _tickWav = AcousticSoundEngine.buildTickWarningWav();
 
   static String narratorVoiceForLanguage(String languageTag) =>
       narratorForLanguage(languageTag).voiceName;
 
-  Future<void> playCorrect() => _playSfxBytes(_correctSounds[_correctIndex++ % 3]);
-  Future<void> playWrong() => _playSfxBytes(_wrongSounds[_wrongIndex++ % 3]);
-  Future<void> playLessonCompleteFanfare() => _playSfxBytes(_lessonCompleteWav);
-  Future<void> playGoldenCelebration() => _playSfxBytes(_goldenWav);
-  Future<void> playChestOpenFanfare() => _playSfxBytes(_chestOpenWav);
-  Future<void> playStreakIgnite() => _playSfxBytes(_streakIgniteWav);
+  Future<void> playCorrect() => _cue(['correct', 'correct1', 'correct2'][_correctIndex++ % 3]);
+  Future<void> playWrong() => _cue(['wrong', 'wrong1', 'wrong2'][_wrongIndex++ % 3]);
+  Future<void> playLessonCompleteFanfare() => _cue('complete');
+  Future<void> playGoldenCelebration() => _cue('mastery');
+  Future<void> playChestOpenFanfare() => _cue('chest');
+  Future<void> playStreakIgnite() => _cue('streak');
   Future<void> playStatCardPop(int step) =>
-      _playSfxBytes(_statPopWavs[step.clamp(0, _statPopWavs.length - 1)], subtle: true);
-  Future<void> playPairMatch() => _playSfxBytes(_pairWav);
-  Future<void> playSoftTap() => _playSfxBytes(_tapWav, subtle: true);
-  Future<void> playTickWarning() => _playSfxBytes(_tickWav, subtle: true);
+      _cue(['stat1', 'stat', 'stat2'][step.clamp(0, 2)], subtle: true);
+  Future<void> playPairMatch() => _cue('pair');
+  Future<void> playSoftTap() => _cue('tap', subtle: true);
+  Future<void> playTickWarning() => _cue('warning', subtle: true);
 
-  Future<void> _playSfxBytes(Uint8List wav, {bool subtle = false}) async {
+  Future<void> _cue(String key, {bool subtle = false}) async {
+    if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    final Uint8List wav;
+    try {
+      wav = await _effects.putIfAbsent(key, () => AcousticSoundEngine.loadEffect(key));
+    } catch (error) {
+      _effects.remove(key);
+      debugPrint('Could not load interface cue $key: $error');
+      return;
+    }
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
     // Suppress incidental taps and ticks while more important feedback plays.
     final now = _effectsClock.elapsedMilliseconds;

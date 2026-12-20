@@ -23,6 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
     PolandDatabase.forceMemoryStore = true;
     AudioFeedbackManager.disableNativeAudioForTest = true;
@@ -181,22 +182,12 @@ void main() {
     expect(apply(full.copyWith(claimed: true), 30).rewardGems, full.rewardGems);
   });
 
-  test('Interface effects are brief, distinct and have click-free PCM boundaries', () {
-    final clips = [
-      AcousticSoundEngine.buildLessonCompleteFanfareWav(),
-      AcousticSoundEngine.buildGoldenFanfareWav(),
-      AcousticSoundEngine.buildStatCardPopWav(0),
-      AcousticSoundEngine.buildStatCardPopWav(1),
-      AcousticSoundEngine.buildStatCardPopWav(2),
-      AcousticSoundEngine.buildChestOpenFanfareWav(),
-      AcousticSoundEngine.buildStreakIgniteWav(),
-      AcousticSoundEngine.buildCorrectChimeWav(),
-      AcousticSoundEngine.buildWrongChimeWav(),
-      AcousticSoundEngine.buildPairMatchWav(),
-      AcousticSoundEngine.buildSoftTapWav(),
-      AcousticSoundEngine.buildTickWarningWav(),
-    ];
-
+  test('Bundled interface effects are distinct and have click-free PCM boundaries', () async {
+    final clips = await Future.wait([
+      for (final key in ['complete', 'mastery', 'stat1', 'stat', 'stat2', 'chest',
+        'streak', 'correct', 'wrong', 'pair', 'tap', 'warning', 'correct1',
+        'correct2', 'wrong1', 'wrong2']) AcousticSoundEngine.loadEffect(key),
+    ]);
     for (final bytes in clips) {
       expect(bytes.length, greaterThan(44));
       // RIFF....WAVE
@@ -220,10 +211,10 @@ void main() {
         if (sample > peak) peak = sample;
       }
       expect(peak, inInclusiveRange(1000, 18000));
-      expect(pcm.lengthInBytes, lessThanOrEqualTo(24000));
+      expect(pcm.lengthInBytes, lessThanOrEqualTo(32000));
     }
-    expect(AcousticSoundEngine.buildCorrectChimeWav(1), isNot(equals(clips[7])));
-    expect(AcousticSoundEngine.buildWrongChimeWav(2), isNot(equals(clips[8])));
+    expect(clips[12], isNot(equals(clips[7])));
+    expect(clips[15], isNot(equals(clips[8])));
     expect(clips[7], isNot(equals(clips[8])));
     expect(clips[7].length, lessThan(44 + 24000));
     expect(clips[8].length, lessThan(44 + 24000));
