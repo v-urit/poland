@@ -1561,7 +1561,6 @@ class PolandController extends ChangeNotifier {
       if (pendingQuestProgress != null) {
         pendingQuestProgress = pendingQuestProgress!.markQuestClaimed(questId);
       }
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1574,7 +1573,6 @@ class PolandController extends ChangeNotifier {
     final res = await _repo.claimMonthlyChallengeGrandBox();
     await _reloadSnapshot();
     if (res.claimed) {
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1590,7 +1588,6 @@ class PolandController extends ChangeNotifier {
     final res = await _repo.claimPathRewardBox(chest);
     await _reloadSnapshot();
     if (res.claimed) {
-      AudioFeedbackManager.instance.playSoftTap();
       notifyListeners();
     }
     if (showSnackbar) {
@@ -1657,9 +1654,10 @@ class PolandController extends ChangeNotifier {
   }
 
   Future<void> buyOffer(ShopOffer offer) async {
+    final balance = profile.gems;
     final msg = await _repo.buyShopOffer(offer);
     await _reloadSnapshot();
-    AudioFeedbackManager.instance.playCorrect();
+    if (profile.gems < balance) AudioFeedbackManager.instance.playPairMatch();
     showBanner(msg);
   }
 

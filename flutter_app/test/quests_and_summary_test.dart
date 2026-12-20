@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -148,7 +149,39 @@ void main() {
     expect(LessonPerformanceFormatter.speedLabelFa(175), 'خوش‌ریتم');
   });
 
-  test('AcousticSoundEngine synthesizes valid multi-layered RIFF/WAVE fanfares and distinct stat pops', () {
+  test('Daily quality is credited once per interval, within the tier budget', () {
+    for (final tier in [QuestBoxTier.sapphire, QuestBoxTier.amethyst, QuestBoxTier.radiantGold]) {
+      expect(tier.qualityCredit(0, 7, 7, 84), 0);
+      expect(tier.qualityCredit(0, 7, 7, 85), tier.qualityBudget ~/ 2);
+      expect(tier.qualityCredit(0, 7, 7, 95), tier.qualityBudget);
+      for (var split = 0; split <= 7; split++) {
+        final first = tier.qualityCredit(0, split, 7, 95);
+        expect(first + tier.qualityCredit(split, 7, 7, 100), tier.qualityBudget);
+        expect(first + tier.qualityCredit(split, 7, 7, 85), lessThanOrEqualTo(tier.qualityBudget));
+      }
+    }
+  });
+
+  test('Daily gems persist across lessons and freeze on completion', () {
+    final day = ProgressiveQuestGenerator.generateDailyQuests(
+        todayEpochDay: 20500, activeDaysCount: 1, streakDays: 1, totalXp: 0);
+    final first = day.first;
+    final month = PersianMonthInfo.fromDateTime(DateTime(2026, 12, 16));
+    DailyQuestEntity apply(DailyQuestEntity q, int xp) {
+      final result = ProgressiveQuestGenerator.evaluateLessonProgress(
+        currentQuests: [q], xpDelta: xp, lessonsDelta: 1, correctDelta: 8,
+        accuracyPercent: 100, monthlyPointsBefore: 0, monthInfo: month);
+      return DailyQuestEntity.fromMap(result.updatedQuests.single.toMap());
+    }
+    final partial = apply(first, first.targetCount ~/ 2);
+    expect(partial.rewardGems, greaterThan(first.rewardGems));
+    final full = apply(partial, first.targetCount);
+    expect(full.rewardGems, first.rewardGems + QuestBoxTier.sapphire.qualityBudget);
+    expect(apply(full, 30).rewardGems, full.rewardGems);
+    expect(apply(full.copyWith(claimed: true), 30).rewardGems, full.rewardGems);
+  });
+
+  test('Interface effects are brief, distinct and have click-free PCM boundaries', () {
     final clips = [
       AcousticSoundEngine.buildLessonCompleteFanfareWav(),
       AcousticSoundEngine.buildGoldenFanfareWav(),
@@ -177,11 +210,24 @@ void main() {
       expect(bytes[11], 0x45);
     }
 
-    // Golden fanfare is longer/richer than quick stat pops, and stat card steps have distinct waveforms
+    for (final clip in clips) {
+      final pcm = ByteData.sublistView(clip, 44);
+      expect(pcm.getInt16(0, Endian.little), 0);
+      expect(pcm.getInt16(pcm.lengthInBytes - 2, Endian.little), 0);
+      var peak = 0;
+      for (var i = 0; i < pcm.lengthInBytes; i += 2) {
+        final sample = pcm.getInt16(i, Endian.little).abs();
+        if (sample > peak) peak = sample;
+      }
+      expect(peak, inInclusiveRange(1000, 18000));
+      expect(pcm.lengthInBytes, lessThanOrEqualTo(24000));
+    }
+    expect(AcousticSoundEngine.buildCorrectChimeWav(1), isNot(equals(clips[7])));
+    expect(AcousticSoundEngine.buildWrongChimeWav(2), isNot(equals(clips[8])));
     expect(clips[7], isNot(equals(clips[8])));
     expect(clips[7].length, lessThan(44 + 24000));
     expect(clips[8].length, lessThan(44 + 24000));
-    expect(clips[0].length, greaterThan(40000));
+    expect(clips[0].length, greaterThan(clips[7].length));
     expect(clips[1].length, greaterThan(clips[0].length));
     expect(clips[2], isNot(equals(clips[3])));
     expect(clips[3], isNot(equals(clips[4])));

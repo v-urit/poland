@@ -1,18 +1,11 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/models/quest_models.dart';
 import '../../system/audio_feedback_manager.dart';
 import '../theme/poland_colors.dart';
-import 'animated_poland_panda.dart';
-import 'tactile_components.dart';
 
-/// Clean, tactile flat-3D Vector Reward Chest used across Quests and the Learning Path.
-///
-/// Supports 5 distinct tiers (`bronze`, `sapphire`, `amethyst`, `radiantGold`, `monthlyGrand`)
-/// plus `isLocked`, `isReadyToOpen` (animated breathing bob + shimmer halo), and `isOpened`
-/// (hinged open lid revealing the recessed interior).
-class QuestBoxBadge extends StatefulWidget {
+/// A stitched travel case, drawn at the same scale on the path and receipt.
+class QuestBoxBadge extends StatelessWidget {
   final QuestBoxTier tier;
   final bool isReadyToOpen;
   final bool isOpened;
@@ -31,89 +24,23 @@ class QuestBoxBadge extends StatefulWidget {
   });
 
   @override
-  State<QuestBoxBadge> createState() => _QuestBoxBadgeState();
-}
-
-class _QuestBoxBadgeState extends State<QuestBoxBadge>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1450),
-    );
-    if (_shouldAnimate) {
-      _pulseCtrl.repeat(reverse: true);
-    }
-  }
-
-  bool get _shouldAnimate => widget.isReadyToOpen && !widget.isOpened && !widget.isLocked;
-
-  @override
-  void didUpdateWidget(covariant QuestBoxBadge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_shouldAnimate && !_pulseCtrl.isAnimating) {
-      _pulseCtrl.repeat(reverse: true);
-    } else if (!_shouldAnimate && _pulseCtrl.isAnimating) {
-      _pulseCtrl.stop();
-      _pulseCtrl.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-
-    return GestureDetector(
-      onTap: widget.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedBuilder(
-        animation: _pulseCtrl,
-        builder: (context, _) {
-          final t = MediaQuery.disableAnimationsOf(context) ? 0.0 : Curves.easeInOutSine.transform(_pulseCtrl.value);
-          final bob = _shouldAnimate ? math.sin(t * math.pi) * -2.6 : 0.0;
-          final tilt = _shouldAnimate ? math.sin(t * math.pi * 2) * 0.022 : 0.0;
-          final scale = _shouldAnimate ? 1.0 + math.sin(t * math.pi) * 0.055 : 1.0;
-
-          return Transform.translate(
-            offset: Offset(0, bob),
-            child: Transform.rotate(
-              angle: tilt,
-              child: Transform.scale(
-                scale: scale,
-                child: SizedBox(
-                  width: widget.size,
-                  height: widget.size,
-                  child: CustomPaint(
-                    size: Size.square(widget.size),
-                    painter: _CleanVectorChestPainter(
-                      tier: widget.tier,
-                      openProgress: widget.isOpened ? 1.0 : 0.0,
-                      isLocked: widget.isLocked,
-                      isDark: isDark,
-                      shimmerPhase: _shouldAnimate ? (0.35 + 0.65 * t) : 0.0,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+    final status = isOpened ? 'دریافت شده' : isLocked ? 'قفل' : isReadyToOpen ? 'آماده' : 'در حال تکمیل';
+    return Semantics(
+      label: '${tier.titleFa}، $status',
+      button: onTap != null,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: _CasePainter(tier, isOpened ? 1 : 0, locked: isLocked, ready: isReadyToOpen),
+        ),
       ),
     );
   }
 }
 
-/// Dedicated Learning Path node for tiered reward chests sitting along the winding S-curve.
 class PathRewardChestNode extends StatelessWidget {
   final PathRewardChestSpec chest;
   final bool isUnlocked;
@@ -143,7 +70,7 @@ class PathRewardChestNode extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               margin: const EdgeInsets.only(bottom: 4),
               decoration: BoxDecoration(
-                color: Color(chest.tier.highlightHex),
+                color: const Color(0xFFE9DFCF),
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: [
                   BoxShadow(
@@ -154,7 +81,7 @@ class PathRewardChestNode extends StatelessWidget {
                 ],
               ),
               child: Text(
-                'باز کن!',
+                'باز کردن',
                 style: context.tt.labelSmall?.copyWith(
                   color: const Color(0xFF1F1300),
                   fontWeight: FontWeight.w900,
@@ -176,108 +103,109 @@ class PathRewardChestNode extends StatelessWidget {
   }
 }
 
-/// Crisp, high-craft flat-3D vector treasure chest painter inspired by clean modern
-/// playful iconography: tapered trapezoidal body, thick rounded metallic side straps,
-/// domed lid with diagonal specular highlight, centered shield-heart clasp, and smooth
-/// hinged lid opening revealing the dark interior and inner glow.
-class _CleanVectorChestPainter extends CustomPainter {
+class _CasePainter extends CustomPainter {
   final QuestBoxTier tier;
-  final double openProgress; // 0.0 closed -> 1.0 fully open
-  final bool isLocked;
-  final bool isDark;
-  final double shimmerPhase;
+  final double opened;
+  final bool locked, ready;
+  const _CasePainter(this.tier, this.opened, {this.locked = false, this.ready = false});
 
-  const _CleanVectorChestPainter({
-    required this.tier,
-    required this.openProgress,
-    this.isLocked = false,
-    this.isDark = true,
-    this.shimmerPhase = 0.0,
-  });
+  static const finishes = [
+    Color(0xff9a6045), Color(0xff376179), Color(0xff73576e),
+    Color(0xff916636), Color(0xff305f55),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.scale(size.width / 100, size.height / 100);
-    final accent = isLocked ? const Color(0xff8795a7) : [
-      const Color(0xffe6a275), const Color(0xff61caff),
-      const Color(0xffbb95ff), const Color(0xffffc369), const Color(0xff91efdf),
-    ][tier.index];
-    const ink = Color(0xff111727);
-    final edge = Color.lerp(accent, Colors.white, .57)!;
-    final metal = Color.lerp(ink, accent, .44)!;
-    final p = Paint();
-    void panel(Rect rect, double radius, List<Color> colors) {
-      p.shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-        colors: colors).createShader(rect);
-      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)), p);
-      p.shader = null;
+    canvas.scale(size.width / 120, size.height / 120);
+    final leather = locked
+        ? Color.lerp(finishes[tier.index], const Color(0xff61666a), .55)!
+        : finishes[tier.index];
+    const ink = Color(0xff18191c);
+    const linen = Color(0xfffff2da);
+    final deep = Color.lerp(leather, ink, .63)!;
+    final grain = Color.lerp(leather, linen, .26)!;
+    final brass = locked || tier == QuestBoxTier.sapphire
+        ? const Color(0xffbfc9cc) : const Color(0xffd5b17b);
+    final metal = [linen, brass, Color.lerp(brass, ink, .36)!, brass];
+    const top = Alignment.topCenter;
+    const bottom = Alignment.bottomCenter;
+    void block(double x, double y, double w, double h, double r, List<Color> colors) {
+      final rect = Rect.fromLTWH(x, y, w, h);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(r)), Paint()
+        ..shader = LinearGradient(begin: top, end: bottom, colors: colors).createShader(rect));
     }
-    void facet(Color color, List<Offset> points) {
-      canvas.drawPath(Path()..addPolygon(points, true), p..color = color);
+    void line(double x, double y, double dx, double dy, Color color, double width) {
+      canvas.drawLine(Offset(x,y), Offset(dx,dy), Paint()
+        ..strokeCap = StrokeCap.round..strokeWidth = width..color = color);
     }
-    canvas.drawOval(const Rect.fromLTWH(10, 81, 80, 9),
-        p..color = Colors.black.withValues(alpha: isDark ? .4 : .15));
-    panel(const Rect.fromLTRB(9, 39, 91, 85), 10, [metal, ink, metal]);
-    panel(const Rect.fromLTRB(12, 43, 88, 82), 8, [metal, ink, ink]);
-    for (final x in [18.0, 76.0]) {
-      panel(Rect.fromLTWH(x, 48, 6, 34), 2, [metal, accent, metal]);
-    }
-    panel(const Rect.fromLTRB(12, 37, 88, 50), 6, [ink, metal, ink]);
-    final lift = openProgress.clamp(0.0, 1.0);
-    final glow = .12 + .2 * shimmerPhase + .52 * lift;
-    const halo = Rect.fromLTRB(10, 28, 90, 60);
-    canvas.drawOval(halo, Paint()..shader = RadialGradient(
-      radius: 1.2,
-      colors: [
-        accent.withValues(alpha: glow.clamp(0.0, 1.0)),
-        accent.withValues(alpha: 0),
-      ],
-    ).createShader(halo));
+    final t = opened;
+    // The lining and folded note stay behind the moving lid and front lip.
+    block(8, 48, 104, 55, 14, [deep, ink]);
+    block(9, 48, 102, 50, 12, [grain, leather, deep]);
+    block(12, 47, 96, 20, 8, [ink, deep]);
     canvas.save();
-    canvas.translate(0, -18 * lift);
-    panel(const Rect.fromLTRB(7, 21, 93, 49), 9, [edge, metal, ink]);
-    panel(const Rect.fromLTRB(9, 23, 91, 46), 8, [metal, ink]);
-    facet(metal, const [Offset(10,34),Offset(18,23),Offset(82,23),Offset(90,34)]);
-    for (final x in [18.0, 76.0]) {
-      panel(Rect.fromLTWH(x, 22, 6, 24), 2, [edge, accent, metal]);
-    }
-    panel(const Rect.fromLTRB(7, 45, 93, 49), 2, [metal, edge, accent, metal]);
+    canvas.translate(0, -22 * t);
+    block(39, 27, 42, 18, 8, [brass, deep]);
+    block(44, 32, 32, 13, 5, [deep, ink]);
+    block(45, 26, 30, 7, 3, [grain, leather, deep]);
+    block(7, 36, 106, 31, 12, [grain, leather, deep]);
+    block(9, 39, 102, 24, 10, [grain, leather]);
+    if (t > 0) block(13, 62 - 19*t, 94, 20*t, 6, [deep, ink]);
     canvas.restore();
-    final gem = lift > .45 ? edge : accent;
-    facet(ink, const [Offset(50,35),Offset(65,49),Offset(50,66),Offset(35,49)]);
-    facet(gem, const [Offset(50,39),Offset(61,49),Offset(50,61),Offset(39,49)]);
-    facet(edge, const [Offset(50,39),Offset(50,49),Offset(39,49)]);
-    facet(metal, const [Offset(61,49),Offset(50,49),Offset(50,61)]);
+    if (t > 0) {
+      canvas.save();
+      canvas.translate(60, 67 - 26*t);
+      canvas.rotate(-.08*t);
+      block(-24, -6, 48, 35, 4, [linen, const Color(0xffd9c7aa)]);
+      line(-6, 5, -2, 9, deep, 2.6);
+      line(-2, 9, 7, 0, deep, 2.6);
+      canvas.restore();
+    }
+    block(9, 62, 102, 38, 12, [leather, deep]);
+    block(9, 62, 102, 5, 2, [deep, grain, leather]);
+    for (final x in [18.0, 93.0]) {
+      block(x, 65, 9, 34, 3, [deep, leather, deep]);
+      block(x, 38 - 22*t, 9, 24, 3, [grain, leather, deep]);
+      canvas.drawCircle(Offset(x+4.5, 89), 1.65, Paint()..color = brass);
+    }
+    if (size.width >= 90) {
+      for (double x = 30; x < 90; x += 4) {
+        line(x, 93, x+1.6, 93, grain.withValues(alpha: .64), .85);
+        line(x, 43-22*t, x+1.6, 43-22*t, linen.withValues(alpha: .40), .85);
+      }
+    }
+    block(48, 54-22*t, 24, 20, 5, [deep, ink]);
+    block(49, 53-22*t, 22, 19, 5, metal);
+    block(53, 58-22*t, 14, 8, 3, [deep, ink]);
+    block(55, 59-22*t, 10, 4, 2, metal);
+    if (t > 0) block(52, 65, 16, 5, 2, metal);
+    if (ready && !locked && t == 0) {
+      canvas.drawCircle(const Offset(103,37), 9, Paint()..color = deep);
+      canvas.drawCircle(const Offset(103,37), 6, Paint()..color = linen);
+    }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _CleanVectorChestPainter oldDelegate) =>
-      oldDelegate.tier != tier ||
-      oldDelegate.openProgress != openProgress ||
-      oldDelegate.isLocked != isLocked ||
-      oldDelegate.isDark != isDark ||
-      oldDelegate.shimmerPhase != shimmerPhase;
+  bool shouldRepaint(_CasePainter old) => old.tier != tier || old.opened != opened ||
+      old.locked != locked || old.ready != ready;
 }
 
-/// Launches the full-screen dramatic Chest Opening Celebration matching the vibrant
-/// full-bleed animation style (anticipation wiggle -> hinged lid pop -> volumetric light
-/// rays & diamond fountain -> glowing gem reward pill + tactile CTA).
 Future<void> showQuestRewardBoxDialog(
   BuildContext context, {
   required QuestBoxTier tier,
   required int rewardGems,
   required String questTitleFa,
 }) async {
-  HapticFeedback.mediumImpact();
+  HapticFeedback.selectionClick();
   AudioFeedbackManager.instance.playChestOpenFanfare();
   await showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: 'بستن پنجره جایزه',
     barrierColor: Colors.black.withValues(alpha: 0.78),
-    transitionDuration: const Duration(milliseconds: 240),
+    transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 150),
     pageBuilder: (dialogContext, _, __) {
       return QuestRewardBoxOpeningDialog(
         tier: tier,
@@ -308,507 +236,59 @@ class QuestRewardBoxOpeningDialog extends StatefulWidget {
       _QuestRewardBoxOpeningDialogState();
 }
 
-class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialog>
-    with TickerProviderStateMixin {
-  late final AnimationController _openCtrl;
-  late final AnimationController _ambientCtrl;
-  bool _hapticFired = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _ambientCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
-
-    _openCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1450),
-    )
-      ..addListener(() {
-        if (!_hapticFired && _openCtrl.value >= 0.32) {
-          _hapticFired = true;
-          HapticFeedback.mediumImpact();
-        }
-      })
-      ..forward();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _hapticFired = true;
-      _ambientCtrl.stop();
-      _openCtrl.value = 1;
-    } else if (!_ambientCtrl.isAnimating) {
-      _ambientCtrl.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _openCtrl.dispose();
-    _ambientCtrl.dispose();
-    super.dispose();
-  }
-
-  double _interval(double value, double begin, double end) {
-    if (value <= begin) return 0.0;
-    if (value >= end) return 1.0;
-    return ((value - begin) / (end - begin)).clamp(0.0, 1.0);
-  }
-
-  String _toPersianDigits(int value) {
-    const en = '0123456789';
-    const fa = '۰۱۲۳۴۵۶۷۸۹';
-    final raw = value.toString();
-    final sb = StringBuffer();
-    for (var i = 0; i < raw.length; i++) {
-      final idx = en.indexOf(raw[i]);
-      sb.write(idx >= 0 ? fa[idx] : raw[i]);
-    }
-    return sb.toString();
-  }
-
-  (Color topBg, Color bottomBg, Color buttonBg, Color buttonShadow, Color buttonText)
-      _stageColors() {
-    switch (widget.tier) {
-      case QuestBoxTier.bronze:
-        return (
-          const Color(0xFF2B1A0E),
-          const Color(0xFF160E09),
-          const Color(0xFFF5B87A),
-          const Color(0xFFB56E32),
-          const Color(0xFF1F1105),
-        );
-      case QuestBoxTier.sapphire:
-        return (
-          const Color(0xFF1CB0F6),
-          const Color(0xFF0A7EC2),
-          Colors.white,
-          const Color(0xFFBAE6FD),
-          const Color(0xFF075985),
-        );
-      case QuestBoxTier.amethyst:
-        return (
-          const Color(0xFF7C3AED),
-          const Color(0xFF4C1D95),
-          Colors.white,
-          const Color(0xFFDDD6FE),
-          const Color(0xFF4C1D95),
-        );
-      case QuestBoxTier.radiantGold:
-        return (
-          const Color(0xFFF59E0B),
-          const Color(0xFFB45309),
-          Colors.white,
-          const Color(0xFFFDE68A),
-          const Color(0xFF78350F),
-        );
-      case QuestBoxTier.monthlyGrand:
-        return (
-          const Color(0xFF5B21B6),
-          const Color(0xFF1E1B4B),
-          const Color(0xFFFFD84D),
-          const Color(0xFFD98A00),
-          const Color(0xFF2B1800),
-        );
-    }
-  }
-
+class _QuestRewardBoxOpeningDialogState extends State<QuestRewardBoxOpeningDialog> {
   @override
   Widget build(BuildContext context) {
-    final (topBg, bottomBg, btnBg, btnShadow, btnText) = _stageColors();
-    final highlight = Color(widget.tier.highlightHex);
-    final isGrandOrGold = widget.tier.tierOrder >= 3;
-
+    final colors = Theme.of(context).colorScheme;
+    final type = Theme.of(context).textTheme;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final amount = widget.rewardGems.toString().split('').map((d) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(d)]).join();
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Material(
-        color: Colors.transparent,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_openCtrl, _ambientCtrl]),
-          builder: (context, _) {
-            final v = _openCtrl.value;
-            final ambient = Curves.easeInOut.transform(_ambientCtrl.value);
-
-            // Beat 1 (0.00..0.30): Squash & excited anticipation shake
-            final chargeT = _interval(v, 0.00, 0.30);
-            // Beat 2 (0.30..0.56): Lid springs wide open + burst rays & diamond fountain
-            final openT = Curves.easeOutCubic.transform(_interval(v, 0.30, 0.56));
-            final burstT = _interval(v, 0.30, 0.92);
-            // Beat 3 (0.50..0.82): Glowing reward pill + title pop up cleanly
-            final revealT = Curves.easeOutBack.transform(_interval(v, 0.48, 0.76));
-            final ctaT = Curves.easeOutCubic.transform(_interval(v, 0.56, 0.80));
-
-            var scaleX = 1.0;
-            var scaleY = 1.0;
-            var rotZ = 0.0;
-            var offsetY = 0.0;
-
-            if (v < 0.30) {
-              // Anticipation squash + playful rattle
-              final wobble = math.sin(chargeT * math.pi * 6);
-              rotZ = wobble * 0.055 * math.sin(math.pi * chargeT);
-              scaleX = 1.0 + 0.10 * math.sin(chargeT * math.pi);
-              scaleY = 1.0 - 0.08 * math.sin(chargeT * math.pi);
-              offsetY = 6.0 * math.sin(chargeT * math.pi);
-            } else {
-              // Pop-open spring recoil
-              final popBounce = math.sin(_interval(v, 0.30, 0.50) * math.pi);
-              scaleX = 1.0 + 0.08 * popBounce;
-              scaleY = 1.0 + 0.12 * popBounce;
-              offsetY = -14.0 * popBounce;
-            }
-
-            return Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.06),
-                  radius: 1.05,
-                  colors: [topBg, bottomBg],
+      child: Dialog(
+        backgroundColor: colors.surface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(widget.tier.titleFa, style: type.titleMedium),
+              const SizedBox(height: 6),
+              Text(widget.questTitleFa, textAlign: TextAlign.center,
+                style: type.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: reduced ? Duration.zero : const Duration(milliseconds: 520),
+                curve: Curves.easeOutCubic,
+                builder: (_, value, __) => CustomPaint(
+                  key: const Key('chest_opening_hero_canvas'),
+                  painter: _CasePainter(widget.tier, value),
+                  size: Size.square((MediaQuery.sizeOf(context).height * .22).clamp(100.0, 178.0)),
                 ),
               ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // Top tier label pill
-                      Opacity(
-                        opacity: _interval(v, 0.05, 0.25),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Text(
-                            widget.tier.titleFa,
-                            style: context.tt.labelLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      // Center Opening Stage: Volumetric rays + Flying gems + Big crisp Chest + Reward Badge
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 310,
-                            height: 290,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              clipBehavior: Clip.none,
-                              children: [
-                                // Full volumetric sunburst & flying blue diamonds fountain
-                                Positioned.fill(
-                                  child: CustomPaint(
-                                    key: const Key('chest_opening_burst_canvas'),
-                                    painter: _FullScreenChestBurstPainter(
-                                      tier: widget.tier,
-                                      burstT: burstT,
-                                      ambient: ambient,
-                                    ),
-                                  ),
-                                ),
-
-                                // Ora cheering playfully on top-right for Gold / Monthly Grand
-                                if (isGrandOrGold && revealT > 0.05)
-                                  Positioned(
-                                    top: 4,
-                                    right: 20,
-                                    child: Opacity(
-                                      opacity: revealT.clamp(0.0, 1.0),
-                                      child: Transform.scale(
-                                        scale: (0.65 + 0.35 * revealT).clamp(0.0, 1.15),
-                                        child: const AnimatedPolandPanda(
-                                          mood: PandaMood.happySpinCheer,
-                                          size: 68,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                // Glowing floating Diamond Reward pill emerging from inside the chest!
-                                if (revealT > 0.04)
-                                  Positioned(
-                                    top: 24 + 34 * (1 - revealT.clamp(0.0, 1.0)),
-                                    child: Opacity(
-                                      opacity: revealT.clamp(0.0, 1.0),
-                                      child: Transform.scale(
-                                        scale: (0.65 + 0.35 * revealT).clamp(0.0, 1.2),
-                                        child: Container(
-                                          key: const Key('chest_reward_amount_pill'),
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 20,
-                                            vertical: 10,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF0E1318),
-                                            borderRadius: BorderRadius.circular(20),
-                                            border: Border.all(
-                                              color: highlight,
-                                              width: 2.2,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: highlight.withValues(alpha: 0.45),
-                                                blurRadius: 24,
-                                                spreadRadius: 1,
-                                              ),
-                                            ],
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                '\u200E+${_toPersianDigits(widget.rewardGems)}',
-                                                style: const TextStyle(
-                                                  fontSize: 28,
-                                                  fontWeight: FontWeight.w900,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              const Icon(Icons.diamond_outlined, color: Color(0xff8adfff)),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-
-                                // Hero Crisp Vector Chest (`168×168`)
-                                Positioned(
-                                  bottom: 14,
-                                  child: Transform.translate(
-                                    offset: Offset(0, offsetY),
-                                    child: Transform.rotate(
-                                      angle: rotZ,
-                                      child: Transform(
-                                        alignment: Alignment.bottomCenter,
-                                        transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0),
-                                        child: CustomPaint(
-                                          key: const Key('chest_opening_hero_canvas'),
-                                          size: const Size(168, 168),
-                                          painter: _CleanVectorChestPainter(
-                                            tier: widget.tier,
-                                            openProgress: openT.clamp(0.0, 1.0),
-                                            isDark: true,
-                                            shimmerPhase: ambient,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          Opacity(
-                            opacity: revealT.clamp(0.0, 1.0),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'آفرین! ${_toPersianDigits(widget.rewardGems)} الماس گرفتی',
-                                  textAlign: TextAlign.center,
-                                  style: context.tt.headlineSmall?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  widget.questTitleFa,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.tt.bodyMedium?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.86),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      // Bottom Tactile Continue Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: Opacity(
-                          opacity: ctaT.clamp(0.0, 1.0),
-                          child: Transform.translate(
-                            offset: Offset(0, 18 * (1 - ctaT)),
-                            child: TactileButton(
-                              key: const Key('chest_opening_collect_cta'),
-                              text: 'ادامه',
-                              backgroundColor: btnBg,
-                              shadowColor: btnShadow,
-                              textColor: btnText,
-                              onPressed: () => Navigator.of(context).pop(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              Semantics(
+                liveRegion: true,
+                child: Text('$amount الماس', key: const Key('chest_reward_amount_pill'),
+                  textAlign: TextAlign.center,
+                  style: type.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
               ),
-            );
-          },
+              const SizedBox(height: 4),
+              Text('به موجودی‌ات اضافه شد', style: type.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+              const SizedBox(height: 24),
+              SizedBox(width: double.infinity, child: FilledButton(
+                key: const Key('chest_opening_collect_cta'),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: () => Navigator.of(context).maybePop(),
+                child: const Text('ادامه'),
+              )),
+            ]),
+          ),
         ),
       ),
     );
   }
-}
-
-/// Paints volumetric rising light beams, expanding golden shockwave ring, 4-point diamond
-/// stars, and a fountain of faceted sky-blue diamonds bursting upward out of the opened chest!
-class _FullScreenChestBurstPainter extends CustomPainter {
-  final QuestBoxTier tier;
-  final double burstT;
-  final double ambient;
-
-  const _FullScreenChestBurstPainter({
-    required this.tier,
-    required this.burstT,
-    required this.ambient,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final origin = Offset(size.width * 0.50, size.height * 0.62);
-    final highlight = Color(tier.highlightHex);
-
-    // Ambient floating corner sparkles even before lid opens
-    final ambPaint = Paint()..color = Colors.white.withValues(alpha: 0.45 + 0.35 * ambient);
-    _drawFourPointStar(canvas, Offset(size.width * 0.12, size.height * 0.72), 6.5, ambPaint);
-    _drawFourPointStar(canvas, Offset(size.width * 0.88, size.height * 0.64), 8.0, ambPaint);
-    _drawFourPointStar(canvas, Offset(size.width * 0.20, size.height * 0.24), 5.5, ambPaint);
-
-    if (burstT <= 0.01) return;
-
-    final ease = Curves.easeOutCubic.transform(burstT);
-
-    // 1. Volumetric rotating light cone fanning upward out of the chest cavity
-    final beamAlpha = (0.36 * math.sin(math.min(burstT * 1.4, 1.0) * math.pi * 0.5)).clamp(0.0, 0.36);
-    for (var i = -2; i <= 2; i++) {
-      final spread = i * 0.23 + (ambient - 0.5) * 0.04;
-      final rayPath = Path()
-        ..moveTo(origin.dx, origin.dy)
-        ..lineTo(
-          origin.dx + math.sin(spread - 0.09) * 190 * ease,
-          origin.dy - math.cos(spread - 0.09) * 190 * ease,
-        )
-        ..lineTo(
-          origin.dx + math.sin(spread + 0.09) * 190 * ease,
-          origin.dy - math.cos(spread + 0.09) * 190 * ease,
-        )
-        ..close();
-
-      canvas.drawPath(
-        rayPath,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [
-              Colors.white.withValues(alpha: beamAlpha),
-              highlight.withValues(alpha: beamAlpha * 0.4),
-              Colors.transparent,
-            ],
-          ).createShader(Rect.fromCircle(center: origin, radius: 190)),
-      );
-    }
-
-    // 2. Crisp expanding shockwave ring
-    if (burstT < 0.72) {
-      final ringT = (burstT / 0.72).clamp(0.0, 1.0);
-      canvas.drawCircle(
-        origin,
-        34 + 108 * Curves.easeOutCubic.transform(ringT),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5.0 * (1.0 - ringT)
-          ..color = Colors.white.withValues(alpha: 0.75 * (1.0 - ringT)),
-      );
-    }
-
-    // 3. Celebratory fountain of faceted blue diamonds & 4-point golden stars arcing outward
-    const particleCount = 12;
-    for (var i = 0; i < particleCount; i++) {
-      final norm = (i / (particleCount - 1)) * 2 - 1; // -1..+1
-      final angle = norm * 1.25; // upward fan
-      final velocity = 115.0 + (i % 3) * 34.0;
-      final px = origin.dx + math.sin(angle) * velocity * ease;
-      // Parabolic arc with gentle gravity
-      final py = origin.dy - math.cos(angle) * velocity * ease + 48.0 * burstT * burstT;
-      final alpha = burstT < 0.70 ? 1.0 : (1.0 - (burstT - 0.70) / 0.30).clamp(0.0, 1.0);
-
-      if (i % 2 == 0) {
-        // Crisp faceted sky-blue diamond
-        _drawFacetedDiamond(canvas, Offset(px, py), 8.5 + (i % 3) * 2.0, alpha);
-      } else {
-        // Bright 4-point sparkle star
-        _drawFourPointStar(
-          canvas,
-          Offset(px, py),
-          8.0 + (i % 2) * 3.5,
-          Paint()..color = (i % 3 == 0 ? Colors.white : highlight).withValues(alpha: alpha),
-        );
-      }
-    }
-  }
-
-  void _drawFacetedDiamond(Canvas canvas, Offset c, double r, double alpha) {
-    final outer = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..lineTo(c.dx + r * 0.82, c.dy - r * 0.15)
-      ..lineTo(c.dx, c.dy + r)
-      ..lineTo(c.dx - r * 0.82, c.dy - r * 0.15)
-      ..close();
-    canvas.drawPath(outer, Paint()..color = const Color(0xFF38BDF8).withValues(alpha: alpha));
-
-    final topFacet = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..lineTo(c.dx + r * 0.45, c.dy - r * 0.15)
-      ..lineTo(c.dx - r * 0.45, c.dy - r * 0.15)
-      ..close();
-    canvas.drawPath(topFacet, Paint()..color = const Color(0xFFE0F2FE).withValues(alpha: alpha));
-  }
-
-  void _drawFourPointStar(Canvas canvas, Offset c, double r, Paint paint) {
-    final path = Path()
-      ..moveTo(c.dx, c.dy - r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
-      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
-      ..close();
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _FullScreenChestBurstPainter oldDelegate) =>
-      oldDelegate.burstT != burstT ||
-      oldDelegate.ambient != ambient ||
-      oldDelegate.tier != tier;
 }
 
 /// Keep the shop and post-lesson view consistent, including hidden rewards.
@@ -827,7 +307,7 @@ class DailyGoalRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final tint = Color.lerp(Color(tier.primaryHex), colors.onSurface, .22)!;
+    final tint = Color.lerp(_CasePainter.finishes[tier.index], colors.onSurface, .46)!;
     final action = open != null;
     final label = claimed ? '$gems الماس دریافت شد' : tier.rangeFa;
     return Material(
@@ -854,11 +334,13 @@ class DailyGoalRow extends StatelessWidget {
               Text(action ? 'باز کردن صندوق  ·  $label' : label,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: action ? tint : colors.onSurfaceVariant)),
+              if (!claimed && !action && count > 0)
+                Text('تا اینجا $gems الماس در صندوق', style: Theme.of(context).textTheme.labelSmall),
               if (!claimed) Text('${tier.questPoints} امتیاز ماهانه',
                 style: Theme.of(context).textTheme.labelSmall),
             ])),
             const SizedBox(width: 10),
-            QuestBoxBadge(tier: tier, size: 56, isOpened: claimed, isReadyToOpen: action),
+            QuestBoxBadge(tier: tier, size: 56, isOpened: claimed, isReadyToOpen: action, isLocked: !action && !claimed),
           ]),
         ),
       ),

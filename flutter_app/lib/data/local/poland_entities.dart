@@ -233,6 +233,7 @@ class DailyQuestEntity {
 
   DailyQuestEntity copyWith({
     int? currentCount,
+    int? rewardGems,
     bool? claimed,
   }) =>
       DailyQuestEntity(
@@ -241,7 +242,7 @@ class DailyQuestEntity {
         subtitleFa: subtitleFa,
         targetCount: targetCount,
         currentCount: currentCount ?? this.currentCount,
-        rewardGems: rewardGems,
+        rewardGems: rewardGems ?? this.rewardGems,
         claimed: claimed ?? this.claimed,
         dateEpochDay: dateEpochDay,
       );

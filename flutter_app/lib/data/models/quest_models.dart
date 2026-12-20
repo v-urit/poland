@@ -5,7 +5,7 @@ import '../local/poland_entities.dart';
 enum QuestBoxTier {
   bronze(
     tierOrder: 0,
-    titleFa: 'جعبه برنزی',
+    titleFa: 'صندوق برنز',
     rewardGems: 10,
     questPoints: 0,
     primaryHex: 0xFFC0702D,
@@ -15,7 +15,7 @@ enum QuestBoxTier {
   ),
   sapphire(
     tierOrder: 1,
-    titleFa: 'صندوق یاقوت کبود',
+    titleFa: 'صندوق یاقوت',
     rewardGems: 15,
     questPoints: 1,
     primaryHex: 0xFF1CB0F6,
@@ -45,7 +45,7 @@ enum QuestBoxTier {
   ),
   monthlyGrand(
     tierOrder: 4,
-    titleFa: 'جعبه بزرگ ماهانه اُرا',
+    titleFa: 'صندوق ماهانه',
     rewardGems: 150,
     questPoints: 0,
     primaryHex: 0xFF6D28D9,
@@ -84,6 +84,28 @@ enum QuestBoxTier {
   int get minimumGems => rewardGems - dailySpread;
   int get maximumGems => rewardGems + dailySpread;
   String get rangeFa => '$minimumGems تا $maximumGems الماس';
+
+  // Divide only the variable portion. Existing path and monthly contracts
+  // are independent of daily performance.
+  int get qualityBudget => dailySpread * 4 ~/ 5;
+
+  int startingGems(Random random, int difficulty, int streakWeeks) {
+    final challenge = (dailySpread * (difficulty * 3 + streakWeeks) / 30).round();
+    final surprise = random.nextInt(qualityBudget + 1);
+    return minimumGems + challenge + surprise;
+  }
+
+  /// Award only the share of the quality budget crossed by this lesson.
+  /// Adjacent intervals telescope, so splitting XP cannot multiply rewards.
+  int qualityCredit(int before, int after, int target, int accuracy) {
+    if (target <= 0 || after <= before || accuracy < 85) return 0;
+    // Count full-credit milestones first, then select every other one
+    // for the lower band so switching bands cannot exceed the budget.
+    int milestones(int progress) => qualityBudget * progress ~/ target;
+    final lo = milestones(before);
+    final hi = milestones(after);
+    return accuracy >= 95 ? hi - lo : hi ~/ 2 - lo ~/ 2;
+  }
 
   /// Gem reward granted when this chest tier is opened directly along the learning path.
   int get pathRewardGems {
@@ -350,7 +372,7 @@ class ProgressiveQuestGenerator {
           titleFa: title,
           subtitleFa: tier.rangeFa,
           targetCount: target,
-          rewardGems: tier.minimumGems + random.nextInt(2 * tier.dailySpread + 1),
+          rewardGems: tier.startingGems(random, level, weeks),
           dateEpochDay: todayEpochDay,
         );
     return [
@@ -416,7 +438,14 @@ class ProgressiveQuestGenerator {
         pointsEarned += tier.questPoints;
       }
 
-      final nextEntity = q.copyWith(currentCount: next);
+      // Preserve already-completed boxes, including older fixed-value ones.
+      final bonus = !wasComplete && !q.claimed && lessonsDelta > 0 && correctDelta > 0
+          ? tier.qualityCredit(prev, next, q.targetCount, accuracyPercent)
+          : 0;
+      final nextEntity = q.copyWith(
+        currentCount: next,
+        rewardGems: bonus == 0 ? q.rewardGems : min(tier.maximumGems, q.rewardGems + bonus),
+      );
       updated.add(nextEntity);
       deltas.add(
         QuestProgressDelta(
@@ -425,7 +454,7 @@ class ProgressiveQuestGenerator {
           previousCount: prev,
           newCount: next,
           targetCount: q.targetCount,
-          rewardGems: q.rewardGems,
+          rewardGems: nextEntity.rewardGems,
           claimed: q.claimed,
           justCompleted: justCompleted,
           boxTier: tier,

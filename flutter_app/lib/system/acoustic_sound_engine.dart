@@ -1,9 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-/// Pure-Dart procedural acoustic synthesizer & PCM16-to-WAV encoder.
-/// Generates crisp, warm Marimba/Bell chimes matching Poland's Android AcousticSoundEngine
-/// without requiring external binary audio assets.
+/// Short, offline interface sounds built from damped resonances and surface noise.
 class AcousticSoundEngine {
   AcousticSoundEngine._();
 
@@ -37,78 +35,88 @@ class AcousticSoundEngine {
     return out;
   }
 
-  // Frequency (Hz), onset and decay window (ms), amplitude.
-  static Uint8List buildCorrectChimeWav() => _play([
-    (659, 0, 155, .42), (988, 68, 238, .39), (494, 72, 196, .16),
-  ], glass: .46);
+  // Each contact excites a material, not a series of pitched notes.
+  // Onset (ms), resonance (Hz), decay constant (ms), impact, friction.
+  static Uint8List buildCorrectChimeWav([int variation = 0]) => _surface([
+    (0, 568 + 7 * variation, 33, .29, .036),
+    (7, 338, 42, .13, .022),
+  ], 208, seed: 31 + variation);
 
-  static Uint8List buildWrongChimeWav() => _play([
-    (370, 0, 152, .34), (294, 90, 188, .31),
-  ], bend: .08);
+  static Uint8List buildWrongChimeWav([int variation = 0]) => _surface([
+    (0, 243 + 4 * variation, 24, .26, .084),
+    (23, 186, 27, .12, .07),
+  ], 174, seed: 77 + variation);
 
-  static Uint8List buildLessonCompleteFanfareWav() => _play([
-    (294, 0, 300, .29), (440, 0, 270, .28), (587, 103, 289, .32),
-    (740, 202, 322, .31), (880, 351, 508, .38), (440, 355, 470, .23),
-    (1109, 392, 423, .14),
-  ], glass: .53);
+  static Uint8List buildSoftTapWav() => _surface([
+    (0, 417, 10, .145, .045),
+  ], 62, seed: 9);
 
-  static Uint8List buildGoldenFanfareWav() => _play([
-    (220, 0, 420, .3), (440, 0, 290, .31), (554, 90, 275, .27),
-    (659, 182, 274, .27), (988, 278, 281, .24), (880, 414, 272, .24),
-    (294, 560, 610, .28), (740, 562, 542, .25), (1175, 584, 590, .32),
-    (1760, 692, 428, .09),
-  ], glass: .76);
+  static Uint8List buildPairMatchWav() => _surface([
+    (0, 485, 16, .21, .044), (26, 756, 12, .098, .036),
+  ], 106, seed: 20);
 
-  static Uint8List buildStatCardPopWav(int step) =>
-      _play([([440, 554, 659][step.clamp(0, 2)], 0, 137, .33)], bend: .15);
+  static Uint8List buildTickWarningWav() => _surface([
+    (0, 322, 14, .18, .07),
+  ], 85, seed: 14);
 
-  static Uint8List buildChestOpenFanfareWav() => _play([
-    (175, 0, 116, .4), (349, 36, 98, .16), (587, 160, 213, .25),
-    (740, 212, 262, .27), (880, 268, 308, .25), (1175, 354, 427, .28),
-    (1480, 427, 363, .15),
-  ], glass: .95);
+  static Uint8List buildStatCardPopWav(int step) => _surface([
+    (0, [395, 444, 471][step.clamp(0, 2)], 14, .13, .036),
+  ], 86, seed: 11 + step);
 
-  static Uint8List buildStreakIgniteWav() => _play([
-    (196, 0, 244, .31), (392, 64, 250, .28), (587, 132, 302, .31),
-    (784, 248, 381, .31), (988, 275, 305, .17),
-  ], bend: -.19, glass: .3);
+  // Latch release, sliding lining and a muted stop.
+  static Uint8List buildChestOpenFanfareWav() => _surface([
+    (0, 816, 14, .19, .086), (32, 402, 25, .22, .052),
+    (58, 275, 48, .05, .109), (191, 229, 34, .18, .046),
+  ], 402, seed: 83);
 
-  static Uint8List buildPairMatchWav() =>
-      _play([(740, 0, 98, .27), (988, 41, 136, .23)], glass: .32);
-  static Uint8List buildSoftTapWav() => _play([(520, 0, 54, .20)], bend: .41);
-  static Uint8List buildTickWarningWav() =>
-      _play([(784, 0, 83, .21), (392, 3, 92, .16)], bend: .12);
+  static Uint8List buildStreakIgniteWav() => _surface([
+    (0, 260, 37, .08, .069), (49, 324, 58, .12, .14),
+    (111, 477, 35, .089, .065),
+  ], 365, seed: 42);
 
-  static Uint8List _play(List<(int, int, int, double)> notes,
-      {double glass = 0, double bend = .012}) {
+  static Uint8List buildLessonCompleteFanfareWav() => _surface([
+    (0, 231, 62, .18, .051), (8, 461, 70, .225, .03),
+    (27, 694, 50, .09, .018),
+  ], 394, seed: 55);
+
+  static Uint8List buildGoldenFanfareWav() => _surface([
+    (0, 192, 65, .19, .046), (12, 384, 87, .21, .048),
+    (17, 577, 70, .136, .02), (38, 961, 48, .049, .025),
+  ], 498, seed: 97);
+
+  static Uint8List _surface(List<(int, int, int, double, double)> contacts,
+      int lengthMs, {required int seed}) {
     const rate = defaultSampleRate;
     const perMs = rate ~/ 1000;
-    final end = notes.map((n) => n.$2 + n.$3).reduce(max);
-    final mix = Float64List(perMs * (end + (glass > 0 ? 72 : 0)));
-    for (final (hz, start, duration, level) in notes) {
-      final length = duration * perMs;
-      for (var i = 0; i < length; i++) {
-        final t = i / rate;
-        final u = i / length;
-        final phase = 2 * pi * hz * (t + .018 * bend * (1 - exp(-t / .018)));
-        final attack = min(1.0, t / .006);
-        final env = attack * attack * (3 - 2 * attack) *
-            exp(-3.1 * u) * min(1.0, (1 - u) * 9);
-        final body = sin(phase) + .16 * sin(phase * 2) * exp(-15 * t);
-        final air = .14 * sin(phase * 3.014) * exp(-21 * t) + .18 * sin(phase * 1.004);
-        final sample = level * env * (body + glass * air);
-        final k = start * perMs + i;
-        mix[k] += sample;
-        if (glass > 0) {
-          mix[k + 43 * perMs] += .11 * glass * sample;
-          mix[k + 71 * perMs] += .06 * glass * sample;
-        }
+    final mix = Float64List(lengthMs * perMs);
+    final random = Random(seed);
+    for (final (start, hz, decay, impact, friction) in contacts) {
+      final offset = start * perMs;
+      final frames = min(mix.length - offset, decay * perMs * 6);
+      // Two low-pass states leave a soft band of friction without DC rumble.
+      var smooth = 0.0;
+      var slow = 0.0;
+      var energy = 1.0;
+      final loss = exp(-1 / (decay * perMs));
+      final pulse = 2 * pi * hz / rate;
+      for (var i = 0; i < frames; i++) {
+        smooth += .37 * (random.nextDouble() * 2 - 1 - smooth);
+        slow += .065 * (smooth - slow);
+        final phase = pulse * i;
+        final attack = min(1.0, i / (perMs * 2.4));
+        final envelope = attack * (2 - attack) * energy;
+        final body = sin(phase) + energy * (.24 * sin(phase * 2.73) +
+            .13 * sin(phase * 4.19) * energy);
+        final rub = (smooth - slow) * (1 + (1 - energy) * 2);
+        mix[offset + i] += (body * impact + rub * friction) * envelope;
+        energy *= loss;
       }
     }
     final pcm = ByteData(mix.length * 2);
     for (var i = 0; i < mix.length; i++) {
-      final x = mix[i];
-      pcm.setInt16(i * 2, (30500 * x / (1 + x.abs())).round(), Endian.little);
+      final fade = min(1.0, (mix.length - i - 1) / (perMs * 12));
+      final sample = mix[i] * fade;
+      pcm.setInt16(i * 2, (30500 * sample / (1 + sample.abs())).round(), Endian.little);
     }
     return wrapPcm16ToWav(pcm.buffer.asUint8List());
   }

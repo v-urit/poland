@@ -240,8 +240,11 @@ class AudioFeedbackManager {
   String? lastStudioErrorFa;
 
   // Lazy-cached SFX WAV bytes
-  late final Uint8List _correctWav = AcousticSoundEngine.buildCorrectChimeWav();
-  late final Uint8List _wrongWav = AcousticSoundEngine.buildWrongChimeWav();
+  int _correctIndex = 0, _wrongIndex = 0;
+  late final _correctSounds = List.generate(3, AcousticSoundEngine.buildCorrectChimeWav);
+  late final _wrongSounds = List.generate(3, AcousticSoundEngine.buildWrongChimeWav);
+  final _effectsClock = Stopwatch()..start();
+  int _quietUntil = 0;
   late final Uint8List _lessonCompleteWav = AcousticSoundEngine.buildLessonCompleteFanfareWav();
   late final Uint8List _goldenWav = AcousticSoundEngine.buildGoldenFanfareWav();
   late final Uint8List _chestOpenWav = AcousticSoundEngine.buildChestOpenFanfareWav();
@@ -258,20 +261,24 @@ class AudioFeedbackManager {
   static String narratorVoiceForLanguage(String languageTag) =>
       narratorForLanguage(languageTag).voiceName;
 
-  Future<void> playCorrect() => _playSfxBytes(_correctWav);
-  Future<void> playWrong() => _playSfxBytes(_wrongWav);
+  Future<void> playCorrect() => _playSfxBytes(_correctSounds[_correctIndex++ % 3]);
+  Future<void> playWrong() => _playSfxBytes(_wrongSounds[_wrongIndex++ % 3]);
   Future<void> playLessonCompleteFanfare() => _playSfxBytes(_lessonCompleteWav);
   Future<void> playGoldenCelebration() => _playSfxBytes(_goldenWav);
   Future<void> playChestOpenFanfare() => _playSfxBytes(_chestOpenWav);
   Future<void> playStreakIgnite() => _playSfxBytes(_streakIgniteWav);
   Future<void> playStatCardPop(int step) =>
-      _playSfxBytes(_statPopWavs[step.clamp(0, _statPopWavs.length - 1)]);
+      _playSfxBytes(_statPopWavs[step.clamp(0, _statPopWavs.length - 1)], subtle: true);
   Future<void> playPairMatch() => _playSfxBytes(_pairWav);
-  Future<void> playSoftTap() => _playSfxBytes(_tapWav);
-  Future<void> playTickWarning() => _playSfxBytes(_tickWav);
+  Future<void> playSoftTap() => _playSfxBytes(_tapWav, subtle: true);
+  Future<void> playTickWarning() => _playSfxBytes(_tickWav, subtle: true);
 
-  Future<void> _playSfxBytes(Uint8List wav) async {
+  Future<void> _playSfxBytes(Uint8List wav, {bool subtle = false}) async {
     if (!soundEffectsEnabled || disableNativeAudioForTest) return;
+    // Suppress incidental taps and ticks while more important feedback plays.
+    final now = _effectsClock.elapsedMilliseconds;
+    if (subtle && now < _quietUntil) return;
+    _quietUntil = now + (wav.length - 44) ~/ 48;
     if (WebNativeAudioPlayer.instance.isSupported) {
       await WebNativeAudioPlayer.instance.playSfxBytes(wav, mimeType: 'audio/wav');
       return;

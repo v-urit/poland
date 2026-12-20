@@ -179,7 +179,11 @@ class _QuestsShopScreenState extends State<QuestsShopScreen> {
         ),
         const SizedBox(height: 10),
 
-        // ── 3. Unified Stacked Daily Quests Card with 3 Tiered Gem Boxes ─────
+        Text(
+          'پاداش با سختی و تداوم تمرین بیشتر می‌شود. دقت ۸۵٪ و ۹۵٪ در درس‌های مؤثر، دو سطح پاداش اضافه دارد.',
+          style: context.tt.bodySmall?.copyWith(color: context.cs.onSurfaceVariant, height: 1.65),
+        ),
+        const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
             color: context.cs.surface,
@@ -513,10 +517,10 @@ class _MonthlyOraChallengeBanner extends StatelessWidget {
                 if (monthly.canClaimGrandBox) ...[
                   const SizedBox(height: 12),
                   TactileButton(
-                    text: 'باز کردن جعبه بزرگ ماهانه (+${QuestBoxTier.monthlyGrand.rewardGems} الماس) 💎',
+                    text: 'صندوق ماهانه · ${QuestBoxTier.monthlyGrand.rewardGems} الماس',
                     height: 44,
-                    backgroundColor: PolandColors.duoGold,
-                    shadowColor: PolandColors.duoGoldShadow,
+                    backgroundColor: const Color(0xffe6d5b6),
+                    shadowColor: const Color(0xffae9977),
                     textColor: const Color(0xFF2B1D00),
                     onPressed: onOpenGrandBox,
                   ),
