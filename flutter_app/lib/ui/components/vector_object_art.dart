@@ -1477,6 +1477,38 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.artRespiratorySystem: 1453, // دستگاه تنفسی
     VisualConceptId.artConcreteFrame: 1454, // اسکلت بتنی مسلح
     VisualConceptId.artRocketEngine: 1455, // موتور موشک سوخت مایع
+    VisualConceptId.artSchoolCafeteria: 1456, // غذاخوری مدرسه
+    VisualConceptId.artGovernmentOffice: 1457, // اداره دولتی
+    VisualConceptId.artGroceries: 1458, // خواربار
+    VisualConceptId.artIngredients: 1459, // مواد اولیه آشپزی
+    VisualConceptId.artOneWay: 1460, // بلیت یک‌طرفه
+    VisualConceptId.artRoundTrip: 1461, // بلیت رفت‌وبرگشت
+    VisualConceptId.artPackaging: 1462, // بسته‌بندی
+    VisualConceptId.artPhotocopy: 1463, // فتوکپی
+    VisualConceptId.artCrossword: 1464, // جدول کلمات متقاطع
+    VisualConceptId.artCookbook: 1465, // کتاب آشپزی
+    VisualConceptId.artTaraz: 1466, // لباس سنتی ارمنی
+    VisualConceptId.artRuralGuesthouse: 1467, // مهمان‌خانه روستایی
+    VisualConceptId.artWrist: 1468, // مچ دست
+    VisualConceptId.artFingernail: 1469, // ناخن
+    VisualConceptId.artCarFerry: 1470, // کشتی خودروبر
+    VisualConceptId.artTurnSignal: 1471, // چراغ راهنمای خودرو
+    VisualConceptId.artInfoDesk: 1472, // میز راهنما
+    VisualConceptId.artQueueTicket: 1473, // شماره نوبت
+    VisualConceptId.artSchoolYard: 1474, // حیاط ورزش مدرسه
+    VisualConceptId.artSchoolKiosk: 1475, // بوفه مدرسه
+    VisualConceptId.artMerchandise: 1476, // کالاهای فروشگاهی
+    VisualConceptId.artCashChange: 1477, // بقیه پول
+    VisualConceptId.artWorkstation: 1478, // میز کار
+    VisualConceptId.artGroundFloor: 1479, // طبقه همکف
+    VisualConceptId.artObservatory: 1480, // رصدخانه
+    VisualConceptId.artSecurityCamera: 1481, // دوربین مداربسته
+    VisualConceptId.artScaffold: 1482, // داربست ساختمانی
+    VisualConceptId.artSafetyEquipment: 1483, // تجهیزات ایمنی فردی
+    VisualConceptId.artAutonomousCar: 1484, // خودروی خودران
+    VisualConceptId.artEvBattery: 1485, // باتری خودروی برقی
+    VisualConceptId.artHydropower: 1486, // نیروگاه برق‌آبی
+    VisualConceptId.artWastewaterPlant: 1487, // تصفیه‌خانه فاضلاب
   };
   final VisualConceptId concept;
   final double size;
