@@ -43,7 +43,18 @@ async function request(style,description,key) {
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
     method:'POST',redirect:'error',headers:{'Content-Type':'application/json','x-goog-api-key':key},
     body:JSON.stringify(body),signal:AbortSignal.timeout(180000)})
-  if(!r.ok) throw Error('Google HTTP '+r.status)
+  if(!r.ok) {
+    const err=(await r.json().catch(()=>({}))).error||{}
+    const safe=x=>String(x||'').replaceAll(key,'***').replace(/[^a-zA-Z0-9._/-]/g,'').slice(0,120)
+    console.error('Google status',r.status,safe(err.status))
+    for(const d of err.details||[]){
+      if(d.retryDelay) console.error('Retry after',safe(d.retryDelay))
+      if(d.reason) console.error('Reason',safe(d.reason))
+      for(const v of d.violations||[]) console.error('Quota',safe(v.quotaId),safe(v.quotaMetric),safe(v.quotaValue))
+    }
+    if(/limit:\s*0\b/i.test(err.message||'')) console.error('Zero quota confirmed')
+    throw Error('Google HTTP '+r.status)
+  }
   const part=(await r.json()).candidates?.[0]?.content?.parts?.find(p=>!p.thought && p.inlineData?.mimeType?.startsWith('image/'))
   assert(part,'No image returned')
   return Buffer.from(part.inlineData.data,'base64')
