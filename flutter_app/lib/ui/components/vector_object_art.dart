@@ -1429,6 +1429,54 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.a2TicketMachine: 1405, // دستگاه فروش بلیت
     VisualConceptId.a2Metal: 1406, // فلز
     VisualConceptId.a2Plastic: 1407, // پلاستیک
+    VisualConceptId.artDoorIntercom: 1408, // آیفون درِ ساختمان
+    VisualConceptId.artHousePaint: 1409, // رنگ ساختمانی
+    VisualConceptId.artCleaningCloth: 1410, // دستمال نظافت
+    VisualConceptId.artDishes: 1411, // ظروف آشپزخانه
+    VisualConceptId.artUtensils: 1412, // وسایل آشپزخانه
+    VisualConceptId.artAppliances: 1413, // لوازم برقی خانگی
+    VisualConceptId.artDiningRoom: 1414, // اتاق غذاخوری
+    VisualConceptId.artPantry: 1415, // انباری خانه
+    VisualConceptId.artHotelKey: 1416, // کارت کلید اتاق هتل
+    VisualConceptId.artTravelGuide: 1417, // کتاب راهنمای سفر
+    VisualConceptId.artLuggageLockers: 1418, // امانات چمدان
+    VisualConceptId.artStoreAisle: 1419, // راهروی فروشگاه
+    VisualConceptId.artDepartmentStore: 1420, // فروشگاه بزرگ چندطبقه
+    VisualConceptId.artStudioFlat: 1421, // آپارتمان استودیویی
+    VisualConceptId.artLectureHall: 1422, // سالن آمفی‌تئاتر دانشگاه
+    VisualConceptId.artCoveredBazaar: 1423, // بازار سرپوشیده
+    VisualConceptId.artWindowSill: 1424, // طاقچه پنجره
+    VisualConceptId.artApartmentBlock: 1425, // ساختمان مسکونی
+    VisualConceptId.artBookFair: 1426, // نمایشگاه کتاب
+    VisualConceptId.artHeadquarters: 1427, // دفتر مرکزی
+    VisualConceptId.artCheque: 1428, // چک بانکی
+    VisualConceptId.artInvoice: 1429, // صورتحساب خرید
+    VisualConceptId.artPork: 1430, // گوشت خوک
+    VisualConceptId.artGlassPane: 1431, // صفحه شیشه‌ای
+    VisualConceptId.artSmartwatch: 1432, // ساعت هوشمند
+    VisualConceptId.artChargingCable: 1433, // کابل شارژ
+    VisualConceptId.artPrinter3d: 1434, // چاپگر سه‌بعدی
+    VisualConceptId.artMicrochip: 1435, // تراشه الکترونیکی
+    VisualConceptId.artOud: 1436, // ساز عود
+    VisualConceptId.artQanun: 1437, // ساز قانون
+    VisualConceptId.artSpaceStation: 1438, // ایستگاه فضایی
+    VisualConceptId.artSpacecraft: 1439, // فضاپیما
+    VisualConceptId.artElectricCar: 1440, // خودروی برقی
+    VisualConceptId.artDam: 1441, // سد آبی
+    VisualConceptId.artCoralReef: 1442, // صخره‌های مرجانی
+    VisualConceptId.artVentilator: 1443, // دستگاه تنفس مصنوعی
+    VisualConceptId.artOpticalFiber: 1444, // کابل فیبر نوری
+    VisualConceptId.artIndustrialRobot: 1445, // ربات صنعتی
+    VisualConceptId.artWindTurbine: 1446, // توربین بادی
+    VisualConceptId.artSolarPlant: 1447, // نیروگاه خورشیدی
+    VisualConceptId.artQuantumComputer: 1448, // رایانه کوانتومی
+    VisualConceptId.artInfraredTelescope: 1449, // تلسکوپ فروسرخ فضایی
+    VisualConceptId.artBaton: 1450, // چوب رهبری ارکستر
+    VisualConceptId.artBellTower: 1451, // برج ناقوس کلیسا
+    VisualConceptId.artDigestiveSystem: 1452, // دستگاه گوارش
+    VisualConceptId.artRespiratorySystem: 1453, // دستگاه تنفسی
+    VisualConceptId.artConcreteFrame: 1454, // اسکلت بتنی مسلح
+    VisualConceptId.artRocketEngine: 1455, // موتور موشک سوخت مایع
   };
   final VisualConceptId concept;
   final double size;
