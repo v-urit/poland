@@ -209,12 +209,86 @@ void main() {
       client.close();
     });
 
+    test('A2 lesson vocabulary selects the reviewed downloadable art', () {
+      const pairs = [
+        ('infusión', 'دمنوش گیاهی', VisualConceptId.a2HerbalTea),
+        ('lata', 'قوطی کنسرو', VisualConceptId.a2TinCan),
+        ('سَخّان ماء', 'آبگرمکن', VisualConceptId.a2WaterHeater),
+        ('Badehose', 'مایو مردانه', VisualConceptId.a2SwimShorts),
+        ('Brettspiel', 'بازی رومیزی', VisualConceptId.a2BoardGame),
+        ('volet', 'کرکره پنجره', VisualConceptId.a2Shutters),
+        ('قاعةُ القِراءة', 'سالن مطالعه', VisualConceptId.a2ReadingRoom),
+        ('placard', 'کمد دیواری', VisualConceptId.a2BuiltInWardrobe),
+        ('villa', 'ویلا', VisualConceptId.a2Villa),
+        ('péage', 'عوارضی جاده', VisualConceptId.a2TollBooth),
+        ('cancha', 'زمین بازی', VisualConceptId.a2SportsCourt),
+        ('parque de atracciones', 'شهربازی', VisualConceptId.a2AmusementPark),
+        ('դհոլ', 'دهل ارمنی', VisualConceptId.a2Dhol),
+        ('թոնիր', 'تنور سنتی', VisualConceptId.a2Tonir),
+        ('костёр', 'آتش اردوگاه', VisualConceptId.a2Campfire),
+        ('купе', 'کوپه قطار', VisualConceptId.a2TrainCompartment),
+        ('дача', 'ویلای ییلاقی، باغ‌ویلا', VisualConceptId.a2Dacha),
+        ('virage', 'پیچ جاده', VisualConceptId.a2RoadBend),
+        ('navigasyon', 'مسیریاب', VisualConceptId.a2Gps),
+        ('örgü', 'بافتنی', VisualConceptId.a2Knitting),
+        ('meşe', 'درخت بلوط', VisualConceptId.a2OakTree),
+        ('çınar', 'درخت چنار', VisualConceptId.a2PlaneTree),
+        ('itfaiye', 'آتش‌نشانی', VisualConceptId.a2FireStation),
+        ('comisaría', 'کلانتری', VisualConceptId.a2PoliceStation),
+        ('Denkmal', 'بنای یادبود', VisualConceptId.a2Monument),
+        ('monument', 'بنای یادبود، اثر تاریخی', VisualConceptId.a2Monument),
+        ('monumento', 'بنای تاریخی، یادبود', VisualConceptId.a2Monument),
+        ('monument', 'بنای تاریخی', VisualConceptId.a2Monument),
+        ('կավագործություն', 'سفالگری', VisualConceptId.a2Pottery),
+        ('seramik', 'سفالگری / سرامیک', VisualConceptId.a2Pottery),
+        ('体育馆', 'سالن ورزشی، ورزشگاه سرپوشیده', VisualConceptId.a2IndoorArena),
+        ('taksi durağı', 'ایستگاه تاکسی', VisualConceptId.a2TaxiRank),
+        ('hız sınırı', 'محدودیت سرعت', VisualConceptId.a2SpeedLimit),
+        ('levha', 'تابلوی راهنمایی و رانندگی', VisualConceptId.a2TrafficSign),
+        ('señal', 'تابلو راهنمایی، علامت', VisualConceptId.a2TrafficSign),
+        ('panneau', 'تابلوی راهنمایی', VisualConceptId.a2TrafficSign),
+        ('korna', 'بوق خودرو', VisualConceptId.a2CarHorn),
+        ('étiquette', 'برچسب قیمت', VisualConceptId.a2PriceTag),
+        ('etiqueta', 'برچسب قیمت/مشخصات', VisualConceptId.a2PriceTag),
+        ('պիտակ', 'برچسب قیمت / اتیکت', VisualConceptId.a2PriceTag),
+        ('etiket', 'برچسب قیمت یا مشخصات', VisualConceptId.a2PriceTag),
+        ('تَهْوِية', 'تهویه هوا', VisualConceptId.a2Ventilation),
+        ('تَحْليل دَم', 'آزمایش خون', VisualConceptId.a2BloodTest),
+        ('frost', 'یخبندان سبک، شبنم یخ‌زده', VisualConceptId.a2Frost),
+        ('Frost', 'یخبندان / سرمازدگی', VisualConceptId.a2Frost),
+        ('霜', 'شبنم یخ‌زده، یخبندان صبحگاهی', VisualConceptId.a2Frost),
+        ('Beilage', 'دورچین غذا', VisualConceptId.a2SideDish),
+        ('гарнир', 'دورچین، مخلفات کنار غذا', VisualConceptId.a2SideDish),
+        ('moustache', 'سبیل', VisualConceptId.a2Moustache),
+        ('bıyık', 'سبیل', VisualConceptId.a2Moustache),
+        ('nota', 'نت موسیقی', VisualConceptId.a2MusicalNote),
+        ('Altpapier', 'کاغذ باطله (بازیافتی)', VisualConceptId.a2WastePaper),
+        ('Glasflasche', 'بطری شیشه‌ای', VisualConceptId.a2GlassBottle),
+        ('shuttle', 'شاتل، اتوبوس رفت‌وبرگشت فرودگاه', VisualConceptId.a2AirportShuttle),
+        ('Automat', 'دستگاه خودکار', VisualConceptId.a2TicketMachine),
+        ('metal', 'فلز', VisualConceptId.a2Metal),
+        ('Plastik', 'پلاستیک', VisualConceptId.a2Plastic),
+        ('plástico', 'پلاستیک', VisualConceptId.a2Plastic),
+        ('plastik', 'پلاستیک', VisualConceptId.a2Plastic),
+      ];
+      for (final (word, gloss, concept) in pairs) {
+        final entry = CefrVocabEntry(
+          id: 'a2_$word', courseId: 'test', levelCode: 'a2',
+          word: word, meaningFa: gloss, posFa: 'اسم', topicFa: '',
+          pronunciationFa: '', exampleTarget: '', exampleFa: '',
+        );
+        expect(LevelArtPack.select([entry], const []), {concept}, reason: word);
+        expect(artIndex, contains(concept));
+        expect(VectorObjectArt.artwork, contains(concept));
+      }
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1364, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1408, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(22));
+      expect(paths, hasLength(23));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(

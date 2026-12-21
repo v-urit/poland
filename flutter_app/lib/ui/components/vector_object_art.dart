@@ -1385,6 +1385,50 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.hipJointBone: 1361, // مفصل ران
     VisualConceptId.roundTablets: 1362, // قرص دارو
     VisualConceptId.mosquitoBiteSpot: 1363, // نیش پشه
+    VisualConceptId.a2HerbalTea: 1364, // دمنوش گیاهی
+    VisualConceptId.a2TinCan: 1365, // قوطی کنسرو
+    VisualConceptId.a2WaterHeater: 1366, // آبگرمکن
+    VisualConceptId.a2SwimShorts: 1367, // مایو مردانه
+    VisualConceptId.a2BoardGame: 1368, // بازی رومیزی
+    VisualConceptId.a2Shutters: 1369, // کرکره پنجره
+    VisualConceptId.a2ReadingRoom: 1370, // سالن مطالعه
+    VisualConceptId.a2BuiltInWardrobe: 1371, // کمد دیواری
+    VisualConceptId.a2Villa: 1372, // ویلا
+    VisualConceptId.a2TollBooth: 1373, // عوارضی جاده
+    VisualConceptId.a2SportsCourt: 1374, // زمین ورزشی
+    VisualConceptId.a2AmusementPark: 1375, // شهربازی
+    VisualConceptId.a2Dhol: 1376, // دهل ارمنی
+    VisualConceptId.a2Tonir: 1377, // تنور سنتی
+    VisualConceptId.a2Campfire: 1378, // آتش اردوگاه
+    VisualConceptId.a2TrainCompartment: 1379, // کوپه قطار
+    VisualConceptId.a2Dacha: 1380, // ویلای ییلاقی
+    VisualConceptId.a2RoadBend: 1381, // پیچ جاده
+    VisualConceptId.a2Gps: 1382, // مسیریاب
+    VisualConceptId.a2Knitting: 1383, // بافتنی
+    VisualConceptId.a2OakTree: 1384, // درخت بلوط
+    VisualConceptId.a2PlaneTree: 1385, // درخت چنار
+    VisualConceptId.a2FireStation: 1386, // آتش‌نشانی
+    VisualConceptId.a2PoliceStation: 1387, // کلانتری
+    VisualConceptId.a2Monument: 1388, // بنای یادبود
+    VisualConceptId.a2Pottery: 1389, // سفالگری
+    VisualConceptId.a2IndoorArena: 1390, // سالن ورزشی
+    VisualConceptId.a2TaxiRank: 1391, // ایستگاه تاکسی
+    VisualConceptId.a2SpeedLimit: 1392, // محدودیت سرعت
+    VisualConceptId.a2TrafficSign: 1393, // تابلوی راهنمایی
+    VisualConceptId.a2CarHorn: 1394, // بوق خودرو
+    VisualConceptId.a2PriceTag: 1395, // برچسب قیمت
+    VisualConceptId.a2Ventilation: 1396, // تهویه هوا
+    VisualConceptId.a2BloodTest: 1397, // آزمایش خون
+    VisualConceptId.a2Frost: 1398, // شبنم یخ‌زده
+    VisualConceptId.a2SideDish: 1399, // دورچین غذا
+    VisualConceptId.a2Moustache: 1400, // سبیل
+    VisualConceptId.a2MusicalNote: 1401, // نت موسیقی
+    VisualConceptId.a2WastePaper: 1402, // کاغذ باطله
+    VisualConceptId.a2GlassBottle: 1403, // بطری شیشه‌ای
+    VisualConceptId.a2AirportShuttle: 1404, // شاتل فرودگاه
+    VisualConceptId.a2TicketMachine: 1405, // دستگاه فروش بلیت
+    VisualConceptId.a2Metal: 1406, // فلز
+    VisualConceptId.a2Plastic: 1407, // پلاستیک
   };
   final VisualConceptId concept;
   final double size;
