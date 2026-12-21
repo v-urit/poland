@@ -1,0 +1,38 @@
+name: Mestra Nano Banana 2 pilot (10)
+on:
+  push:
+    branches: [codex/mestra-nano-pilot-10]
+    paths: ['.github/workflows/mestra-art-pilot.yml']
+permissions:
+  contents: read
+concurrency: mestra-art-pilot
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /mestra-pilot.cjs
+            /flutter_app/lib/system/art_index.dart
+            /backend/internal/transport/http/artpacks/03.pack
+            /backend/internal/transport/http/artpacks/04.pack
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/mestra" --ignore-scripts --no-audit --no-fund sharp@0.34.5
+      - name: Verify references and generate at most ten samples
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NODE_PATH: ${{ runner.temp }}/mestra/node_modules
+        run: node mestra-pilot.cjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('pilot-review/**') != ''
+        with:
+          name: mestra-nano-review
+          path: pilot-review/
+          retention-days: 7
+          compression-level: 0
