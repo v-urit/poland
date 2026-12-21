@@ -1565,7 +1565,12 @@ enum VisualConceptId {
   artQrTile('رمزینه پاسخ سریع'),
   artTourismLeaflet('بروشور گردشگری'),
   artClassified('آگهی استخدام'),
-  artWeeklyGrid('برنامه هفتگی کلاس‌ها');
+  artWeeklyGrid('برنامه هفتگی کلاس‌ها'),
+  artBasil('ریحان'),
+  artCilantro('گشنیز'),
+  artTarragon('ترخون'),
+  artBlackberry('تمشک سیاه'),
+  artRaspberry('تمشک سرخ');
 
   final String defaultLabelFa;
   final String? symbol;
@@ -1593,6 +1598,11 @@ class VisualConceptCatalog {
   VisualConceptCatalog._();
 
   static const List<_ConceptSpec> _specs = <_ConceptSpec>[
+    _ConceptSpec(id: VisualConceptId.artBasil, category: 'food', faTokens: ['ریحان'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.artCilantro, category: 'food', faTokens: ['گشنیز'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.artTarragon, category: 'food', faTokens: ['ترخون'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.artBlackberry, category: 'food', faTokens: ['تمشک سیاه'], targetTokens: []),
+    _ConceptSpec(id: VisualConceptId.artRaspberry, category: 'food', faTokens: ['تمشک سرخ'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.artMountainPass, category: 'places', faTokens: ['گردنه کوهستانی'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.artPlateau, category: 'places', faTokens: ['ییلاق کوهستانی'], targetTokens: []),
     _ConceptSpec(id: VisualConceptId.artThermalSpring, category: 'places', faTokens: ['چشمه آب‌گرم درمانی'], targetTokens: []),
@@ -3647,6 +3657,7 @@ class VisualConceptCatalog {
   // These specific glosses describe an abstract sense. Do not select
   // artwork using a second meaning such as a cat's tail for a moment.
   static const _nonvisualSenses = <(String, String)>{
+    ("herbes aromatiques fraîches et bouquet garni de Provence", "گیاهان معطر تازه و دسته سبزی‌های معطر آشپزی مدیترانه‌ای و ایرانی کاربرد آویشن، رزماری، ترخون، ریحان، جعفری و برگ بو برای عطربخشی طبیعی به خوراک‌ها همراه با خواص ضدالتهابی و گوارشی کم‌نظیر"),
     ("script", "فیلمنامه، متن گفتاری، خط نوشتاری"),
     ("chat", "گپ زدن، گفتگو کردن"),
     ("sore", "دردناک، کوفته، ملتهب"),
@@ -3683,6 +3694,14 @@ class VisualConceptCatalog {
       _nonvisualSenses.contains((target.trim(), gloss.trim()));
 
   static const _reviewedPairs = <(String, String), VisualConceptId>{
+    ("ռեհան", "ریحان"): VisualConceptId.artBasil,
+    ("համեմ", "گشنیز"): VisualConceptId.artCilantro,
+    ("թարխուն", "ترخون"): VisualConceptId.artTarragon,
+    ("մոշ", "تمشک سیاه"): VisualConceptId.artBlackberry,
+    ("ազնվամորի", "تمشک سرخ"): VisualConceptId.artRaspberry,
+    ("عَسل طَبيعِيّ", "عسل ارگانیک و طبیعی"): VisualConceptId.honey,
+    ("ուրց", "آویشن کوهی"): VisualConceptId.cardThyme,
+    ("արևածաղիկ", "گل آفتابگردان"): VisualConceptId.u1f33b,
     ("լեռնանցք", "گردنه کوهستانی"): VisualConceptId.artMountainPass,
     ("yayla", "ییلاق / فلات سرسبز کوهستانی"): VisualConceptId.artPlateau,
     ("kaplıca", "چشمه آب‌گرم درمانی"): VisualConceptId.artThermalSpring,

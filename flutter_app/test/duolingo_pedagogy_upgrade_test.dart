@@ -739,10 +739,27 @@ void main() {
       }
     });
 
+    test('Reviewed herbs, berries, honey and sunflower resolve to lesson art', () {
+      for (final (word, gloss, id) in const [
+        ("ռեհան", "ریحان", VisualConceptId.artBasil),
+        ("համեմ", "گشنیز", VisualConceptId.artCilantro),
+        ("թարխուն", "ترخون", VisualConceptId.artTarragon),
+        ("մոշ", "تمشک سیاه", VisualConceptId.artBlackberry),
+        ("ազնվամորի", "تمشک سرخ", VisualConceptId.artRaspberry),
+        ("عَسل طَبيعِيّ", "عسل ارگانیک و طبیعی", VisualConceptId.honey),
+        ("ուրց", "آویشن کوهی", VisualConceptId.cardThyme),
+        ("արևածաղիկ", "گل آفتابگردان", VisualConceptId.u1f33b),
+      ]) {
+        expect(VisualConceptCatalog.match(targetText: word, meaningFa: gloss), id);
+        expect(artIndex, contains(id));
+        expect(VectorObjectArt.artwork, contains(id));
+      }
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1552, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1557, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
       expect(paths, hasLength(25));
       for (final path in paths) {

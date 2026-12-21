@@ -1554,4 +1554,9 @@ const artIndex = <VisualConceptId, (String, int)>{
   VisualConceptId.artTourismLeaflet: ('098557f7ea6bfe2472ee26154a365463b5a24ee41feba985cd034aa669bd9d2e', 107710),
   VisualConceptId.artClassified: ('5a065400b7c66e5c5bccbab823cf3b6bbb3e8dcab33b81c3b19e888db0d708a5', 105366),
   VisualConceptId.artWeeklyGrid: ('80d394a48e8afb4a33bf7e7e425bc53c17b394a737682b0a154e72ff5249ed91', 54000),
+  VisualConceptId.artBasil: ('bd9b6e0ec3e86aefad6e12aa01a5f507c3f4de92d5c0e168d28f9afee18ffc47', 94688),
+  VisualConceptId.artCilantro: ('1f5e4a308ebe8906ccd144e4203fd43967f62d327bf6bf9b172d56bd5b6a64ba', 172124),
+  VisualConceptId.artTarragon: ('39d834f6df1e9ef5ee61a31e352c4611a7c173b7ce83a5fbb762a9414bd2a266', 159838),
+  VisualConceptId.artBlackberry: ('6ba0a0c02f88bc5bc0f12502e0af3355b8749a3bf8f458d50bb006a96f641bfd', 125094),
+  VisualConceptId.artRaspberry: ('14015c566cb8f78bf34aa6e45295fda0d264815c6b94a9710734e84227a9d590', 119232),
 };

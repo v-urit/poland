@@ -1573,6 +1573,11 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.artTourismLeaflet: 1549, // بروشور گردشگری
     VisualConceptId.artClassified: 1550, // آگهی استخدام
     VisualConceptId.artWeeklyGrid: 1551, // برنامه هفتگی کلاس‌ها
+    VisualConceptId.artBasil: 1552, // ریحان
+    VisualConceptId.artCilantro: 1553, // گشنیز
+    VisualConceptId.artTarragon: 1554, // ترخون
+    VisualConceptId.artBlackberry: 1555, // تمشک سیاه
+    VisualConceptId.artRaspberry: 1556, // تمشک سرخ
   };
   final VisualConceptId concept;
   final double size;
