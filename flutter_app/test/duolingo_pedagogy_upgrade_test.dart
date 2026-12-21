@@ -798,12 +798,80 @@ void main() {
       expect(VisualConceptCatalog.match(targetText: 'amphibious', meaningFa: 'دوزیست، توانمند به زیست یا عملیات در خشکی و آب'), isNull);
     });
 
+    test('Reviewed animal and plant vocabulary selects lesson art', () {
+      for (final (word, gloss, id) in const [
+        ("կակաչ", "گل شقایق", VisualConceptId.artOrientalPoppy),
+        ("bryophyte", "خزه‌تبار (گیاهان بدون آوند اولیه)", VisualConceptId.artMossPlant),
+        ("briófito", "خزه‌تبار و گیاه بی‌آوند رطوبت‌دوست", VisualConceptId.artMossPlant),
+        ("mammal", "پستاندار", VisualConceptId.artMammalia),
+        ("կաթնասուն", "پستاندار", VisualConceptId.artMammalia),
+        ("Säugetier", "پستاندار", VisualConceptId.artMammalia),
+        ("Zugvogel", "پرنده مهاجر", VisualConceptId.artMigratingBird),
+        ("طُيور مُهاجِرة", "پرندگان مهاجر", VisualConceptId.artMigratingBird),
+        ("oiseau migrateur", "پرنده مهاجر", VisualConceptId.artMigratingBird),
+        ("pinnípedo", "باله‌پا مانند فک، شیر دریایی و گراز دریایی", VisualConceptId.artPinniped),
+        ("canid", "سگ‌سان و پستاندار گوشت‌خوار اجتماعی عضو خانواده گرگ، روباه و شغال", VisualConceptId.artCanid),
+        ("cánido", "سگ‌سان مانند گرگ، روباه و شغال", VisualConceptId.artCanid),
+        ("félido", "گربه‌سان مانند پلنگ، جگوار و سیاه‌گوش", VisualConceptId.artFelid),
+        ("primate", "نخستی‌سان مانند میمون، لمور و شمپانزه", VisualConceptId.artPrimate),
+        ("marsupial", "کیسه‌دار و پستانداری که نوزاد بسیار نارس خود را درون کیسه شکمی پرورش می‌دهد مانند کانگورو و کوالا", VisualConceptId.artMarsupial),
+        ("marsupial", "کیسه‌دار با رشد نوزاد درون کیسه", VisualConceptId.artMarsupial),
+        ("ave pelágica", "پرنده دریازی دور از ساحل", VisualConceptId.artPelagicBird),
+        ("nectarívoro", "شهدخوار و گرده‌افشان گل‌ها", VisualConceptId.artNectarivore),
+        ("isopod", "جورپا و سخت‌پوست دارای هفت جفت پای همسان از خرخاکی‌های باغچه تا غول‌های ژرف‌زی", VisualConceptId.artIsopod),
+        ("cephalopod", "سرپا و نرم‌تن دریایی باهوش مانند اختاپوس، ماهی مرکب و ناتیلوس", VisualConceptId.artCephalopod),
+        ("molusco cefalópodo", "نرم‌تن سرپا مانند اختاپوس و سپیداج", VisualConceptId.artCephalopod),
+        ("equinodermo", "خارپوست مانند ستاره دریایی و توتیا", VisualConceptId.artEchinoderm),
+        ("anuran", "بی‌دم و دوزیست عضو راسته قورباغه‌ها و وزغ‌ها در جانورشناسی مهره‌داران", VisualConceptId.artAnuran),
+        ("hexapod", "شش‌پا و بندپای خشکی‌زی از زیرشاخه شامل حشرات و دم‌فنری‌ها با سه جفت پا", VisualConceptId.artHexapod),
+        ("hymenoptera", "راسته پرده‌بالان شامل زنبورها، مورچه‌ها و زنبورهای انگل‌وار با رفتارهای اجتماعی پیشرفته", VisualConceptId.artHymenoptera),
+        ("hemiptera", "راسته نیم‌بالان شامل سن‌ها، زنجره‌ها و شته‌ها با خرطوم مکنده شیره", VisualConceptId.artHemiptera),
+        ("lepidoptera", "راسته پولک‌بالان شامل پروانه‌ها و شب‌پره‌ها با بال‌های پوشیده از پولک‌های میکروسکوپی رنگین", VisualConceptId.artLepidoptera),
+        ("chelicerate", "گیره‌دار و شاخه بندپایان فاقد شاخک شامل عنکبوت‌ها، عقرب‌ها و خرچنگ نعل‌اسبی", VisualConceptId.artChelicerate),
+        ("chelonian", "لاک‌پشت‌سان و خزنده عضو راسته لاک‌پشت‌های خشکی‌زی، آب‌شیرین و دریایی", VisualConceptId.artChelonian),
+        ("lagomorph", "خرگوش‌سان و پستاندار گیاه‌خوار دارای دو جفت دندان پیش بالایی شامل خرگوش‌ها و پیکاها", VisualConceptId.artLagomorph),
+        ("corvid", "کلاغ‌سان و عضو خانواده بسیار باهوش پرندگان شامل کلاغ، زاغ، جیجاق و قرقاولک", VisualConceptId.artCorvid),
+        ("bovid", "گاوسان و پستاندار سم‌دار شاخ‌دائم از خانواده گاو، بز کوهی و غزال", VisualConceptId.artBovid),
+        ("rumiante", "نشخوارکننده با معده چهاربخشی", VisualConceptId.artRuminant),
+        ("ungulado", "سم‌دار مانند گوزن، اسب و بز کوهی", VisualConceptId.artUngulate),
+        ("basidiomycete", "قارچ چتری بازیدیومیست شامل قارچ‌های کلاهک‌دار، زنگ غلات و پاف‌بال", VisualConceptId.artBasidiomycete),
+        ("angiosperm", "نهان‌دانه و گیاه گلدار دارای تخمدان محافظ دانه و مسلط بر پوشش گیاهی زمین", VisualConceptId.artAngiosperm),
+        ("angiosperma", "نهان‌دانه و گیاه گلدار میوه‌ساز", VisualConceptId.artAngiosperm),
+        ("inflorescence", "گل‌آذین و آرایش ساختاری خوشه‌ای، چتری یا سنبله‌ای گروهی از گل‌ها بر یک محور", VisualConceptId.artInflorescence),
+        ("inflorescencia", "گل‌آذین و آرایش خوشه‌ای گل‌ها روی ساقه", VisualConceptId.artInflorescence),
+        ("granivore", "دانه‌خوار و جانوری که غذای اصلی او دانه‌های غنی از انرژی گیاهان است", VisualConceptId.artGranivore),
+        ("granívoro", "دانه‌خوار با منقار مخروطی نیرومند", VisualConceptId.artGranivore),
+        ("insectivore", "حشره‌خوار و جاندار یا گیاهی که بخش عمده نیاز غذایی یا نیتروژنی خود را از حشرات تأمین می‌کند", VisualConceptId.artInsectivore),
+        ("insectívoro", "حشره‌خوار و کنترل‌کننده آفات", VisualConceptId.artInsectivore),
+        ("tubérculo", "غده ساقه‌ای زیرزمینی پرنشاسته", VisualConceptId.artTuber),
+        ("bulbo", "پیاز گیاهی و اندام ذخیره زیرزمینی", VisualConceptId.artPlantBulb),
+        ("raíz pivotante", "ریشه راست و عمودی ژرف‌رو", VisualConceptId.artTaproot),
+        ("drupa", "شفته و میوه هسته‌دار گوشتی مانند هلو و زیتون", VisualConceptId.artDrupe),
+        ("hesperidium", "مرکب‌میوه و سته پوست‌چرمی بخش‌بندی‌شده ویژه تیره مرکبات همچون پرتقال و لیمو", VisualConceptId.artHesperidium),
+        ("leguminosa", "تیره بقولات تثبیت‌کننده نیتروژن خاک", VisualConceptId.artFabaceae),
+        ("gramínea", "تیره گندمیان شامل گندم، برنج و علف‌ها", VisualConceptId.artPoaceae),
+        ("labiada", "تیره نعناعیان معطر با ساقه چهارگوش", VisualConceptId.artLamiaceae),
+        ("solanácea", "تیره بادنجانیان شامل گوجه، سیب‌زمینی و فلفل", VisualConceptId.artSolanaceae),
+        ("cucurbitácea", "تیره کدوییان بالارونده با پیچک", VisualConceptId.artCucurbitaceae),
+        ("crucifer", "چلیپایی و گیاه دارای چهار گلبرگ صلیبی‌شکل در خانواده خردل، ترب و کلم", VisualConceptId.artCrucifer),
+        ("rosácea", "تیره گل‌سرخیان شامل سیب، بادام و گل سرخ", VisualConceptId.artRosaceae),
+        ("compuesta", "تیره کاسنیان با گل‌آذین نهنجی", VisualConceptId.artAsteraceae),
+        ("artrópodo", "بندپا با اسکلت بیرونی کیتینی", VisualConceptId.artArthropod),
+        ("cnidarian", "گزنده‌تبار و جانور دریایی دارای یاخته‌های گزنده شامل عروس دریایی، مرجان و شقایق", VisualConceptId.artCnidarian),
+        ("osteíctio", "استخوان‌ماهی با اسکلت استخوانی", VisualConceptId.artCichlid),
+      ]) {
+        expect(VisualConceptCatalog.match(targetText: word, meaningFa: gloss), id);
+        expect(artIndex, contains(id));
+        expect(VectorObjectArt.artwork, contains(id));
+      }
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1582, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1626, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
-      expect(paths, hasLength(25));
+      expect(paths, hasLength(26));
       for (final path in paths) {
         final bytes = await rootBundle.load(path);
         final codec = await ui.instantiateImageCodec(
