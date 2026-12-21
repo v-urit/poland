@@ -756,10 +756,52 @@ void main() {
       }
     });
 
+    test('Reviewed specimen and kitchen vocabulary selects lesson art', () {
+      for (final (word, gloss, id) in const [
+        ("kingfisher", "ماهی‌خورک و پرنده فیروزه‌ای‌رنگ با منقار خنجری که بی‌تلاطم برای شکار ماهی در آب شیرجه می‌زند", VisualConceptId.artKingfisher),
+        ("kestrel", "دلیجه و شاهین کوچک چابک نامدار به درجاپروازی در باد برای رصد جوندگان علفزار", VisualConceptId.artKestrel),
+        ("marmot", "موش کوهی آلپی و جونده بزرگ اجتماعی که با سوت‌های هشداردهنده کلونی را از عقاب آگاه می‌کند", VisualConceptId.artAlpineMarmot),
+        ("cicada", "زنجره و حشره آوازخوان با چرخه‌های زندگی زیرزمینی دقیقاً سیزده و هفده‌ساله", VisualConceptId.artCicada),
+        ("limpet", "کلاه‌صدف و نرم‌تن شکم‌پای مخروطی‌صدف که با چسبندگی حیرت‌آور به صخره‌های موج‌خیز می‌چسبد", VisualConceptId.artLimpet),
+        ("bromeliad", "بروملیاد و گیاه گرمسیری هوازی یا زمینی هم‌خانواده آناناس با مخزن آب برگی", VisualConceptId.artBromeliad),
+        ("cichlid", "سیچلید و خانواده ماهیان آب‌شیرین نماد گونه‌زایی انفجاری در دریاچه‌های آفریقا", VisualConceptId.artCichlid),
+        ("lichen", "گلسنگ", VisualConceptId.artLichen),
+        ("liquen", "گلسنگ و همزیستی قارچ و جلبک", VisualConceptId.artLichen),
+        ("reptile", "خزنده", VisualConceptId.artReptile),
+        ("սողուն", "خزنده", VisualConceptId.artReptile),
+        ("pollinator", "حشره یا جانور گرده‌افشان", VisualConceptId.artPollinator),
+        ("ave paseriforme", "گنجشک‌سان و پرنده آوازخوان شاخه‌نشین", VisualConceptId.artPasserine),
+        ("cnidario", "گزنده‌تبار مانند عروس دریایی و شقایق", VisualConceptId.artCnidarian),
+        ("gasterópodo", "شکم‌پا مانند حلزون و لیسه", VisualConceptId.artGastropod),
+        ("bivalve", "دوکفه‌ای و نرم‌تن دارای دو صدف لولادار مانند صدف خوراکی، میتیل و اسکالوپ", VisualConceptId.artBivalve),
+        ("bivalvo", "دوکفه‌ای مانند صدف و گوش‌ماهی", VisualConceptId.artBivalve),
+        ("invertebrate", "بی‌مهره و هر جانوری که فاقد ستون مهره‌ها باشد و بیش از نودوپنج درصد گونه‌های جانوری را می‌سازد", VisualConceptId.artInvertebrate),
+        ("amphibian", "دوزیست", VisualConceptId.artAmphibian),
+        ("երկկենցաղ", "دوزیست", VisualConceptId.artAmphibian),
+        ("amphibien", "دوزیست", VisualConceptId.artAmphibian),
+        ("coleoptera", "سخت‌بالپوشان یا سوسک‌ها و بزرگ‌ترین راسته تمام حشرات و جانوران روی زمین", VisualConceptId.artColeoptera),
+        ("arthropod", "بندپا و پرتنوع‌ترین شاخه جانوران دارای اسکلت بیرونی کیتینی و پاهای بندبند", VisualConceptId.artArthropod),
+        ("passoire", "آبکش", VisualConceptId.artColander),
+        ("քամիչ", "آبکش / صافی", VisualConceptId.artColander),
+        ("քերիչ", "رنده", VisualConceptId.artGrater),
+        ("bouilloire", "کتری برقی", VisualConceptId.artElectricKettle),
+        ("mixeur", "مخلوط‌کن، همزن", VisualConceptId.artBlender),
+      ]) {
+        expect(VisualConceptCatalog.match(targetText: word, meaningFa: gloss), id);
+        expect(artIndex, contains(id));
+        expect(VectorObjectArt.artwork, contains(id));
+      }
+    });
+
+    test('Mudstone and amphibious are not organism names', () {
+      expect(VisualConceptCatalog.match(targetText: 'mudstone', meaningFa: 'گِل‌سنگ، سنگ رسوبیِ ریزدانه و بی‌لایه‌بندی ورقه‌ای'), isNull);
+      expect(VisualConceptCatalog.match(targetText: 'amphibious', meaningFa: 'دوزیست، توانمند به زیست یا عملیات در خشکی و آب'), isNull);
+    });
+
     test('Every concept has one unique cell in a decodable atlas', () async {
       final cells = VectorObjectArt.artwork;
       expect(cells.keys.toSet(), VisualConceptId.values.toSet());
-      expect(cells.values.toSet(), List.generate(1557, (i) => i).toSet());
+      expect(cells.values.toSet(), List.generate(1582, (i) => i).toSet());
       final paths = cells.values.map(VectorObjectArt.assetFor).toSet();
       expect(paths, hasLength(25));
       for (final path in paths) {

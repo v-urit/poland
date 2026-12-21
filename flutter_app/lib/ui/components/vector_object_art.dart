@@ -1578,6 +1578,31 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.artTarragon: 1554, // ترخون
     VisualConceptId.artBlackberry: 1555, // تمشک سیاه
     VisualConceptId.artRaspberry: 1556, // تمشک سرخ
+    VisualConceptId.artKingfisher: 1557, // ماهی‌خورک
+    VisualConceptId.artKestrel: 1558, // دلیجه
+    VisualConceptId.artAlpineMarmot: 1559, // مارموت آلپی
+    VisualConceptId.artCicada: 1560, // زنجره
+    VisualConceptId.artLimpet: 1561, // کلاه‌صدف
+    VisualConceptId.artBromeliad: 1562, // بروملیاد
+    VisualConceptId.artCichlid: 1563, // سیچلید
+    VisualConceptId.artLichen: 1564, // گلسنگ روی شاخه
+    VisualConceptId.artReptile: 1565, // جانور خزنده
+    VisualConceptId.artPollinator: 1566, // حشره گرده‌افشان
+    VisualConceptId.artPasserine: 1567, // گنجشک‌سان
+    VisualConceptId.artCnidarian: 1568, // گزنده‌تبار
+    VisualConceptId.artGastropod: 1569, // شکم‌پا
+    VisualConceptId.artBivalve: 1570, // دوکفه‌ای
+    VisualConceptId.artInvertebrate: 1571, // جانور بی‌مهره
+    VisualConceptId.artAmphibian: 1572, // جانور دوزیست
+    VisualConceptId.artAmericanAlligator: 1573, // الیگاتور آمریکایی
+    VisualConceptId.artWoodpecker: 1574, // دارکوب
+    VisualConceptId.artColeoptera: 1575, // سخت‌بالپوشان
+    VisualConceptId.artCaliforniaKingsnake: 1576, // شاه‌مار کالیفرنیا
+    VisualConceptId.artArthropod: 1577, // جانور بندپا
+    VisualConceptId.artColander: 1578, // آبکش
+    VisualConceptId.artGrater: 1579, // رنده آشپزخانه
+    VisualConceptId.artElectricKettle: 1580, // کتری برقی
+    VisualConceptId.artBlender: 1581, // مخلوط‌کن
   };
   final VisualConceptId concept;
   final double size;
