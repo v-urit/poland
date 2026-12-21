@@ -30,7 +30,7 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/mestra/node_modules
         run: node mestra-pilot.cjs
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('pilot-review/**') != ''
+        if: always() && hashFiles('pilot-review/report.json') != ''
         with:
           name: mestra-nano-review
           path: pilot-review/
