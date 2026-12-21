@@ -84,7 +84,7 @@ test('every Flutter HD asset matches its offline shard and size', () => {
   const dir = new URL('../backend/internal/transport/http/artpacks/', import.meta.url);
   const manifest = fs.readFileSync(new URL('./lib/system/art_index.dart', import.meta.url), 'utf8');
   const expected = new Map([...manifest.matchAll(/'([0-9a-f]{64})', (\d+)/g)].map(m => [m[1], Number(m[2])]));
-  assert.equal(expected.size, 1626);
+  assert.equal(expected.size, 1753);
   for (const file of fs.readdirSync(dir).filter(name => name.endsWith('.pack'))) {
     const bytes = fs.readFileSync(new URL(file, dir));
     for (let i = 0; i < bytes.length;) {
