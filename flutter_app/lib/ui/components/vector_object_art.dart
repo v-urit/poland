@@ -1509,6 +1509,70 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.artEvBattery: 1485, // باتری خودروی برقی
     VisualConceptId.artHydropower: 1486, // نیروگاه برق‌آبی
     VisualConceptId.artWastewaterPlant: 1487, // تصفیه‌خانه فاضلاب
+    VisualConceptId.artMountainPass: 1488, // گردنه کوهستانی
+    VisualConceptId.artPlateau: 1489, // ییلاق کوهستانی
+    VisualConceptId.artThermalSpring: 1490, // چشمه آب‌گرم درمانی
+    VisualConceptId.artRiverCanyon: 1491, // تنگه رودخانه
+    VisualConceptId.artPassengerPier: 1492, // اسکله مسافربری
+    VisualConceptId.artRiverWalk: 1493, // ساحل‌راه
+    VisualConceptId.artLookout: 1494, // سکوی تماشا
+    VisualConceptId.artRiverbank: 1495, // کرانه رود
+    VisualConceptId.artCabinBag: 1496, // بار دستی هواپیما
+    VisualConceptId.artBoardingGate: 1497, // گیت پرواز
+    VisualConceptId.artReservedSeat: 1498, // صندلی رزروشده
+    VisualConceptId.artDetour: 1499, // مسیر انحرافی
+    VisualConceptId.artOneWayStreet: 1500, // خیابان یک‌طرفه
+    VisualConceptId.artServiceWindow: 1501, // باجه اداری
+    VisualConceptId.artCasement: 1502, // لنگه پنجره
+    VisualConceptId.artEntryHall: 1503, // هال ورودی
+    VisualConceptId.artChristmasTree: 1504, // درخت کریسمس
+    VisualConceptId.artPlayingCards: 1505, // دسته ورق بازی
+    VisualConceptId.artHandicrafts: 1506, // صنایع دستی
+    VisualConceptId.artPhotoAlbum: 1507, // آلبوم عکس
+    VisualConceptId.artComic: 1508, // داستان مصور
+    VisualConceptId.artDiary: 1509, // دفتر خاطرات روزانه
+    VisualConceptId.artPlanner: 1510, // دفترچه برنامه‌ریزی
+    VisualConceptId.artManual: 1511, // دفترچه راهنما
+    VisualConceptId.artSketch: 1512, // نقاشی خطی
+    VisualConceptId.artMiniature: 1513, // نگارگری
+    VisualConceptId.artMarbling: 1514, // نقاشی ابروباد
+    VisualConceptId.artInkBrush: 1515, // خوشنویسی چینی
+    VisualConceptId.artCombiBoiler: 1516, // پکیج گرمایشی خانگی
+    VisualConceptId.artRadiator: 1517, // سیستم گرمایش
+    VisualConceptId.artPhoneBattery: 1518, // باتری شارژی گوشی
+    VisualConceptId.artArtStudio: 1519, // کارگاه هنری
+    VisualConceptId.artHarvest: 1520, // محصول کشاورزی
+    VisualConceptId.artLitter: 1521, // زباله رهاشده
+    VisualConceptId.artDust: 1522, // گردوغبار
+    VisualConceptId.artFog: 1523, // مه غلیظ
+    VisualConceptId.artHorizon: 1524, // افق
+    VisualConceptId.artWindstorm: 1525, // طوفان باد
+    VisualConceptId.artSnacks: 1526, // تنقلات
+    VisualConceptId.artEssentials: 1527, // لوازم مصرفی روزانه
+    VisualConceptId.artJoint: 1528, // مفصل
+    VisualConceptId.artFracture: 1529, // شکستگی استخوان
+    VisualConceptId.artXray: 1530, // عکس رادیولوژی
+    VisualConceptId.artBruise: 1531, // کبودی
+    VisualConceptId.artDocuments: 1532, // مدارک اداری
+    VisualConceptId.artUtilityBill: 1533, // قبض آب و برق
+    VisualConceptId.artSignature: 1534, // امضا
+    VisualConceptId.artClassNotes: 1535, // جزوه
+    VisualConceptId.artTravelAgency: 1536, // آژانس مسافرتی
+    VisualConceptId.artPastryShop: 1537, // شیرینی‌فروشی
+    VisualConceptId.artMarina: 1538, // اسکله تفریحی
+    VisualConceptId.artLandmark: 1539, // بنای تاریخی
+    VisualConceptId.artCostume: 1540, // لباس نمایش
+    VisualConceptId.artPatterns: 1541, // طرح پارچه
+    VisualConceptId.artMusicAlbum: 1542, // آلبوم موسیقی
+    VisualConceptId.artPrint: 1543, // عکس چاپی
+    VisualConceptId.artScreenplay: 1544, // فیلم‌نامه
+    VisualConceptId.artReport: 1545, // گزارش کاری
+    VisualConceptId.artWarranty: 1546, // ضمانت‌نامه
+    VisualConceptId.artExamSheet: 1547, // برگه آزمون
+    VisualConceptId.artQrTile: 1548, // رمزینه پاسخ سریع
+    VisualConceptId.artTourismLeaflet: 1549, // بروشور گردشگری
+    VisualConceptId.artClassified: 1550, // آگهی استخدام
+    VisualConceptId.artWeeklyGrid: 1551, // برنامه هفتگی کلاس‌ها
   };
   final VisualConceptId concept;
   final double size;
