@@ -1774,6 +1774,37 @@ class VectorObjectArt extends StatelessWidget {
     VisualConceptId.picFruitingBody: 1750, // اندام بارده قارچ
     VisualConceptId.picCarapace: 1751, // لاک پشتی لاک‌پشت
     VisualConceptId.picWaterPlant: 1752, // گیاه آبزی برگ‌شناور
+    VisualConceptId.picBronzeGong: 1753, // صفحه گونگ
+    VisualConceptId.picOboe: 1754, // ساز ابوا
+    VisualConceptId.picKoto: 1755, // ساز کوتو
+    VisualConceptId.picRenaissanceLute: 1756, // ساز لوت
+    VisualConceptId.picCornet: 1757, // ساز کورنت
+    VisualConceptId.picBassoon: 1758, // ساز فاگوت
+    VisualConceptId.picBodhran: 1759, // طبل بُدران
+    VisualConceptId.picPanpipes: 1760, // ساز پن‌فلوت
+    VisualConceptId.picHarpsichord: 1761, // ساز هارپسیکورد
+    VisualConceptId.picMarimba: 1762, // ساز ماریمبا
+    VisualConceptId.picCastanets: 1763, // ساز قاشقک
+    VisualConceptId.picSantur: 1764, // ساز سنتور
+    VisualConceptId.picOcarina: 1765, // ساز اوکارینا
+    VisualConceptId.picEuphonium: 1766, // ساز یوفونیوم
+    VisualConceptId.picMelodica: 1767, // ساز ملودیکا
+    VisualConceptId.picDoubleBass: 1768, // ساز کنترباس
+    VisualConceptId.picDefibrillator: 1769, // دستگاه شوک قلبی
+    VisualConceptId.picFemur: 1770, // استخوان ران پا
+    VisualConceptId.picNeuron: 1771, // سلول عصبی نورون
+    VisualConceptId.picThyroid: 1772, // غده تیروئید
+    VisualConceptId.picAsteroid: 1773, // سیارک سنگی
+    VisualConceptId.picAtomizer: 1774, // افشانه مایع
+    VisualConceptId.picAudioAmplifier: 1775, // تقویت‌کننده صوتی
+    VisualConceptId.picMetalFoundry: 1776, // کارخانه ریخته‌گری
+    VisualConceptId.picJewelerLoupe: 1777, // ذره‌بین جواهرسازی
+    VisualConceptId.picKrater: 1778, // جام کراتر
+    VisualConceptId.picBookLectern: 1779, // پایه کتاب‌خوانی
+    VisualConceptId.picCrystalChandelier: 1780, // لوستر کریستالی
+    VisualConceptId.picSmallChapel: 1781, // نمازخانه مسیحی
+    VisualConceptId.picMacrame: 1782, // آویز مکرمه
+    VisualConceptId.picGrotto: 1783, // غار مصنوعی
   };
   final VisualConceptId concept;
   final double size;
